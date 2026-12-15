@@ -1426,15 +1426,17 @@
 }
 /* One cell per contact: the 1px gaps over a line-coloured ground are the rules. */
 .resume--ledger .r-contacts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   margin-top: 14px;
   border: 1px solid var(--r-line);
   background: var(--r-line);
   font-size: 11.5px;
 }
+/* Cells grow to share a row and wrap whole, so an address never breaks mid-word. */
 .resume--ledger .r-contacts li {
+  flex: 1 1 auto;
   padding: 6px 10px;
   background: var(--r-page);
 }
