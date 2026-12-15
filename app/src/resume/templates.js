@@ -52,7 +52,7 @@ export const TEMPLATES = {
     label: "Wall label",
     summary: "Each job set like the label beside a painting: wide margins, calm and roomy.",
     layout: "single",
-    style: { palette: 2, fontFamily: "Source Serif 4 Variable" },
+    style: { palette: 2, fontFamily: "Source Serif 4 Variable", spacing: "compact" },
   },
   steno: {
     id: "steno",
