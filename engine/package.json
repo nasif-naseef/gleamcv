@@ -1,6 +1,6 @@
 {
   "name": "shortlist-resume",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "mcpName": "io.github.nasif-naseef/shortlist-resume",
   "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind Shortlist.",
   "license": "MIT",
@@ -25,6 +25,9 @@
     "type": "git",
     "url": "git+https://github.com/nasif-naseef/shortlist-resume.git",
     "directory": "engine"
+  },
+  "bugs": {
+    "url": "https://github.com/nasif-naseef/shortlist-resume/issues"
   },
   "keywords": [
     "resume",

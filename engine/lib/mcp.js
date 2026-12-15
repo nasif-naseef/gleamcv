@@ -31,7 +31,7 @@ import {
   workspaceStatus,
 } from "./workspace.js";
 import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
-import { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
+import { REGISTER_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 import { shareLinkFor } from "./share.js";
 
 const source = {
@@ -190,17 +190,16 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Deal style ideas",
       description:
-        "Deals style ideas from a seed, as the editor's Style ideas do: each card is a template with its own colours, font, text size and spacing, all printable (colours pass contrast on the white page). The same seed, round and nudges deal the same cards, so a seed can be shared. To re-roll, deal again with round + 1 and the codes already shown in exclude. Nudges steer the hand: " +
-        NUDGE_IDS.join(", ") +
-        " (a later nudge wins over its opposite). Show the person the cards' labels and theses, then put the one they pick on with apply_style.",
+        "Deals a hand of five whole looks from a seed, as the editor's Style ideas do: the look the seed rolls (role dealt), Shortlist's own pick for this resume (pick), two challengers that argue with the dealt look (challenger, each with a verdict) and the plain resume most people send (usual). Every card has a label, a one-sentence thesis and an honest risk; show all three. Every look prints well and its colours pass contrast for colour-blind readers too. The same seed, round, register and steer deal the same hand, so a seed can be shared. To re-roll, deal again with round + 1, the codes already shown in exclude (the usual can stay out of it), and register plain, safer or bolder. Put what the person says they want in steer as plain words, e.g. 'warmer, serif, fits on one page', 'navy, two columns' or 'like a ferry timetable'; words the dealer couldn't use come back in unknown. From round 2 the result has ask: put that question to the person. exhausted means every look for that steer has been shown. Put the card they pick on with apply_style, with change if they want it altered.",
       inputSchema: {
         seed: z.string().optional().describe("Any words. Leave out for a new seed, which is returned."),
         round: z.number().int().min(0).default(0).describe("The re-roll count: 0, then 1, 2..."),
-        nudges: z.array(z.string()).default([]).describe("Steer the hand: " + NUDGE_IDS.join(", ") + "."),
+        register: z.enum(REGISTER_IDS).default("plain").describe("How the re-roll leans: plain, safer (quieter, more familiar) or bolder."),
+        steer: z.string().default("").describe("What the person wants, in plain words: colours (warmer, cooler, navy, green), type (serif, sans), columns, fits on one page, quieter, bolder, or a thing to look like."),
         exclude: z.array(z.string()).default([]).describe("Codes of cards already shown, so a re-roll repeats none."),
-        mode: z.enum(["student", "professional", "developer"]).default("professional").describe("The resume's mode: its recommended templates come up more often."),
-        count: z.number().int().min(1).max(6).default(3),
-      },      annotations: { readOnlyHint: true },
+        mode: z.enum(["student", "professional", "developer"]).default("professional").describe("The resume's mode: Shortlist's pick fits it."),
+      },
+      annotations: { readOnlyHint: true },
     },
     tool(async (args) => deal(args))
   );
@@ -212,13 +211,13 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
       _meta: ui,
       title: "Apply a style idea",
       description:
-        "Puts a card from deal_styles on a resume: its template, with the card's colours, font and spacing as the person's changes to that template (they stay with it, and the editor can reset to the template's own look). With a path, writes the new theme into that file and keeps everything else; with a resume object, returns the restyled resume. Run count_pages after, since a new template or size can change the length.",
-      inputSchema: { ...source, card },
+        "Puts a card from deal_styles on a resume: its template, with the card's colours, font and spacing as the person's changes to that template (they stay with it, and the editor can reset to the template's own look). change alters the card first, in plain words: darker, lighter, warmer, cooler, quieter, bolder, in a serif, in a sans, tighter or fits on one page, roomier, bigger or smaller text, centred, or a colour such as green or navy; colours stay legible. Words it couldn't use come back in unusedChangeWords. With a path, writes the new theme into that file and keeps everything else; with a resume object, returns the restyled resume. Run count_pages after, since a new template or size can change the length.",
+      inputSchema: { ...source, card, change: z.string().optional().describe("Alter the card first, e.g. 'darker, in a serif'.") },
     },
-    uiTool(async ({ card: chosen, ...args }) => {
-      if (args.path && !args.resume) return { file: args.path, ...(await applyStyleFile(resolve(cwd, args.path), chosen)) };
+    uiTool(async ({ card: chosen, change, ...args }) => {
+      if (args.path && !args.resume) return { file: args.path, ...(await applyStyleFile(resolve(cwd, args.path), chosen, { change })) };
       const { resume } = await load(args, cwd);
-      return applyStyle(resume, chosen);
+      return applyStyle(resume, chosen, { change });
     })
   );
 
@@ -522,11 +521,31 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     "list_templates",
     {
       title: "Templates",
-      description: 'The printed templates. Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.',
+      description: 'The printed templates: twelve layouts, and the worlds drawn on them (layout_of names a world\'s layout), each with its own colours and fonts. Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.',
       annotations: { readOnlyHint: true },
     },
     tool(async () => templateList())
   );
+
+  // Prompts and the format resource, for apps without the plugin's skills (Claude Desktop).
+  const RULES = "Rules: never invent a fact, number, title or date; ask the user instead. Ask before saving or overwriting any file. Fetch only URLs the user gives you.";
+  const prompts = {
+    build_resume: ["Build a resume", "Build a new resume, asking for the facts.", {}, () =>
+      "Help me build my resume with Shortlist. Read resume_format (or example_resume) first, then ask me for my details one section at a time. Check the result with validate_resume and count_pages, and offer render_pdf when it is ready."],
+    review_resume: ["Review a resume", "Critique a resume file and suggest fixes.", { path: z.string().optional().describe("The resume file. Optional.") }, ({ path }) =>
+      `Review my resume${path ? ` at ${path}` : ""} as a recruiter would. Use validate_resume, count_pages and ats_check, then list the most important fixes first. Don't change the file until I say which fixes to make.`],
+    tailor_resume: ["Tailor a resume to a job", "Tailor a resume to a job ad, keeping the facts.", { job_ad: z.string().describe("The job ad text."), path: z.string().optional().describe("The master resume file. Optional.") }, ({ job_ad, path }) =>
+      `Tailor my resume${path ? ` (${path})` : ""} to this job ad. Run match_job_ad first, then reorder and reword what is already true to fit it; never add a skill I haven't shown. Save the copy with tailor_resume, and check it with ats_check and count_pages.\n\nJob ad:\n${job_ad}`],
+    cover_letter: ["Write a cover letter", "Draft a cover letter from the resume and a job ad.", { job_ad: z.string().optional().describe("The job ad text. Optional."), path: z.string().optional().describe("The resume file. Optional.") }, ({ job_ad, path }) =>
+      `Draft a cover letter from my resume${path ? ` (${path})` : ""}${job_ad ? ` for this job ad:\n${job_ad}\n\n` : ". "}Use only what the resume and I say; ask me why I want the job rather than guessing a motive. Show me the draft before saving it into the resume file.`],
+  };
+  for (const [name, [title, description, argsSchema, text]] of Object.entries(prompts))
+    server.registerPrompt(name, { title, description, argsSchema }, (args) => ({
+      messages: [{ role: "user", content: { type: "text", text: `${text(args ?? {})}\n\n${RULES}` } }],
+    }));
+  server.registerResource("format", "shortlist://format", { title: "Resume file format", mimeType: "text/markdown" }, async (uri) => ({
+    contents: [{ uri: uri.href, mimeType: "text/markdown", text: formatGuide() }],
+  }));
 
   const close = server.close.bind(server);
   server.close = async () => {

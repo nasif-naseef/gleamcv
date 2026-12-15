@@ -163,14 +163,17 @@ describe("the MCP server", () => {
 });
 
 describe("style ideas", () => {
-  it("deals the same cards from the same seed, and puts one on a resume file", async () => {
+  it("deals the same hand from the same seed, re-rolls it, and puts a card on a resume file", async () => {
     const first = await call("deal_styles", { seed: "calm-harbour-12", mode: "developer" });
     expect(first.isError).toBe(false);
-    expect(first.data.cards).toHaveLength(3);
+    expect(first.data.cards.map((c) => c.role)).toEqual(["dealt", "pick", "challenger", "challenger", "usual"]);
     expect((await call("deal_styles", { seed: "calm-harbour-12", mode: "developer" })).data).toEqual(first.data);
-    const again = await call("deal_styles", { seed: "calm-harbour-12", mode: "developer", round: 1, exclude: first.data.cards.map((c) => c.code) });
-    expect(again.data.cards.map((c) => c.code)).not.toContain(first.data.cards[0].code);
-    expect((await call("deal_styles", { nudges: ["louder"] })).isError).toBe(true);
+    const shown = first.data.cards.filter((c) => c.role !== "usual").map((c) => c.code);
+    const again = await call("deal_styles", { seed: "calm-harbour-12", mode: "developer", round: 1, register: "bolder", steer: "warmer, zebra", exclude: shown });
+    for (const c of again.data.cards.filter((c) => c.role !== "usual")) expect(shown).not.toContain(c.code);
+    expect(again.data.unknown).toEqual(["zebra"]);
+    expect((await call("deal_styles", { seed: "a", round: 2 })).data.ask).toMatch(/missing/);
+    expect((await call("deal_styles", { register: "louder" })).isError).toBe(true);
     expect((await call("deal_styles")).data.seed).toMatch(/^[a-z]+-[a-z]+-\d+$/);
 
     const card = first.data.cards[0];
@@ -182,6 +185,12 @@ describe("style ideas", () => {
     expect(theme).toMatchObject({ template: card.template, styledFor: card.template, primary: card.primary, fontFamily: card.fontFamily });
     expect(JSON.parse(readFileSync(out, "utf8")).info.name).toBe("Jane Doe");
     expect((await call("apply_style", { path: out, card: { ...card, template: "nope" } })).isError).toBe(true);
+
+    const darker = await call("apply_style", { path: out, card, change: "darker, in a serif" });
+    expect(darker.isError).toBe(false);
+    const changed = JSON.parse(readFileSync(out, "utf8")).theme;
+    expect(changed.primary).not.toBe(card.primary);
+    expect(["Source Serif 4 Variable", "Georgia", "IBM Plex Serif", "Literata Variable", "EB Garamond Variable"]).toContain(changed.fontFamily);
   });
 });
 
@@ -262,6 +271,36 @@ describe("the workspace tools", () => {
     expect(status.applications.byStatus.applied).toBe(1);
     expect((await wsCall("list_templates")).data.map((t) => t.id)).toContain("classic");
     expect(await wsCall("save_resume", { file: "../out.json", resume })).toMatchObject({ isError: true });
+  });
+});
+
+describe("the MCP prompts and resources", () => {
+  it("lists the four prompts", async () => {
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((p) => p.name).sort()).toEqual(["build_resume", "cover_letter", "review_resume", "tailor_resume"]);
+  });
+
+  it("tailor_resume takes the job ad and keeps the rules", async () => {
+    const { messages } = await client.getPrompt({ name: "tailor_resume", arguments: { job_ad: "Data engineer, Kafka and SQL" } });
+    const text = messages.map((m) => m.content.text).join("\n");
+    expect(text).toContain("Data engineer, Kafka and SQL");
+    expect(text).toContain("match_job_ad");
+    expect(text).toMatch(/never invent/i);
+    expect(text).toMatch(/ask before saving/i);
+  });
+
+  it("build_resume works without arguments", async () => {
+    const { messages } = await client.getPrompt({ name: "build_resume", arguments: {} });
+    expect(messages[0].role).toBe("user");
+    expect(messages[0].content.text).toContain("resume_format");
+  });
+
+  it("serves the file format as a resource", async () => {
+    const { resources } = await client.listResources();
+    expect(resources.map((r) => r.uri)).toContain("shortlist://format");
+    const { contents } = await client.readResource({ uri: "shortlist://format" });
+    expect(contents[0].mimeType).toBe("text/markdown");
+    expect(contents[0].text).toContain("# The Shortlist resume file");
   });
 });
 

@@ -5,9 +5,16 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 ## Unreleased
 
 ### Web app
+- Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Noto Sans Arabic and Noto Sans Hebrew are bundled and used for those scripts after the chosen font. Editor fields follow the direction of what you type. The strings need a native speaker's review.
+
+### Engine, CLI and MCP (`shortlist-resume`)
+- `validate` and `format` accept the page languages `ar`, `he` and `fa`.
+
+## 0.1.1 (2026-12-15)
+
+### Web app
 - Paper size: A4 or US Letter (Theme > Page > Paper). The preview, its page breaks and count, printing, the cover letter and the template miniatures all follow it. A new resume starts on Letter where Letter is the usual paper (US, Canada, Mexico and a few more), A4 elsewhere; saved resumes stay A4. Backups keep it.
 - Page language: Italian, with the translated levels for the languages section.
-- Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Noto Sans Arabic and Noto Sans Hebrew are bundled and used for those scripts after the chosen font. Editor fields follow the direction of what you type. The strings need a native speaker's review.
 - JSON Resume: import (through the normal file picker) and "Save as JSON Resume".
 - Share by link: "Share by link" in the resume switcher packs the resume into the link's `#r=` fragment (deflate-compressed where the browser can), so nothing is uploaded. It shows the link's length, a QR code (PNG or SVG), warns that anyone with the link can read it, leaves the photo out by default and refuses links over 8,000 characters. Opening a link shows the printed page read-only, with Print and "Make a copy to edit", which adds it as a new resume.
 - "Save as Word", "Save as text" and "Copy as plain text" in the resume menu, for application forms that want Word or pasted text. One column, in the page language and section order; hidden sections stay out. The Word writer loads only when used.
@@ -27,7 +34,8 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Files that start with a byte-order mark (Notepad, PowerShell) import.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
-- `validate` and `format` accept the page languages `ar`, `he` and `fa`.
+- MCP prompts `build_resume`, `review_resume`, `tailor_resume` and `cover_letter`, and the file format as the resource `shortlist://format`, for apps without the plugin's skills (Claude Desktop).
+- `package.json` names the issue tracker (`bugs`).
 - `open` / `open_editor`: when the workspace kept a previous version of the file, the hand-off carries it (`before`) so the editor can show the changes; `open_editor` returns `review: true` then.
 - The resume in the chat: an MCP App shows the printed pages, the page count and an Open in editor button in Claude Desktop and other hosts with MCP Apps, after the new `preview_resume` tool and after `save_resume`, `patch_resume` and `apply_style`. The pictures come from the real PDF. Those tools, and `open_editor`, also return `structuredContent`; their text is unchanged.
 - Paper size: `theme.paper` (`a4` or `letter`) is printed as set; `pages`, `fit` and `render` take `--paper`, and `count_pages`, `fit_to_pages` and `render_pdf` take `paper`, to try the other one. `render` reports the paper and the PDF's page size.
@@ -45,6 +53,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - `track_application` takes `followUp`, `interview` and `contact` (each adds one); `list_applications` takes `due: true`; `workspace_status` counts a set follow-up date as due on its day. `applications.json` is written by the editor's own writer, so the two stay in lockstep.
 
 ### Plugin
+- The MCP server is pinned to one exact version (0.1.1), as the Claude directory requires; descriptions no longer promise Letter paper before it ships.
 - `resume-pdf` offers a share link (`share_link`) when the user wants to send the resume to someone to read.
 - Claude Desktop: a one-click bundle (`shortlist-resume.mcpb`, built with `npm run build:mcpb`) that asks for the resume folder; releases attach it.
 - MCP Registry: `engine/server.json` and `mcpName` in the package, ready to publish as `io.github.nasif-naseef/shortlist-resume`. The package description is shorter, to fit the registry.

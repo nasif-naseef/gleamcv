@@ -1,6 +1,6 @@
 # shortlist-resume
 
-The engine behind [Shortlist](https://github.com/nasif-naseef/shortlist-resume): validate, render and check resumes from a JSON file. It prints the PDF **through the Shortlist web app itself**, so the PDF is exactly what the editor previews, page breaks included.
+The engine behind [Shortlist](https://github.com/nasif-naseef/shortlist-resume): validate, render and check resumes from a JSON file. It prints the PDF **through the Shortlist web app itself**, so the PDF is exactly what the editor previews, page breaks included. Website: [nasif-naseef.github.io/shortlist-resume](https://nasif-naseef.github.io/shortlist-resume/).
 
 It works on its own, and it's what the Shortlist skills call from any agent (Claude Code, Codex, Gemini CLI, …). There's no AI in it and no network calls: everything runs on your machine.
 
@@ -39,6 +39,8 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 ## As an MCP server
 
 `shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `export_resume`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style`, `share_link`, `open_editor` and `preview_resume`, plus the workspace tools. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
+
+It also offers four prompts, for apps that have no Shortlist skills (Claude Desktop shows them in its prompt menu): `build_resume`, `review_resume`, `tailor_resume` (takes the job ad) and `cover_letter`. Each points at the tools and carries the plugin's rules: never invent facts, ask before saving. The file format is also a resource, `shortlist://format`.
 
 - **Claude Desktop (one click):** download `shortlist-resume.mcpb` from the [latest release](https://github.com/nasif-naseef/shortlist-resume/releases/latest) and open it. Claude Desktop asks for your resume folder and runs the server with Node it ships. Build it yourself with `npm run build:mcpb` at the repo root.
 - **Claude Code:** `claude mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin, which includes it).

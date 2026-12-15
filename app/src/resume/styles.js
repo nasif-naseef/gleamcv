@@ -25,7 +25,8 @@ export function templateStyle(id) {
   return {
     primary,
     secondary,
-    activeIndex: DEFAULT_PALETTE[palette] ? palette : 0,
+    // A world's own colours are no palette's: none is marked as chosen.
+    activeIndex: rest.primary ? -1 : DEFAULT_PALETTE[palette] ? palette : 0,
     fontFamily: DEFAULT_FONT,
     ...Object.fromEntries(OPTION_KEYS.map((k) => [k, PAGE_OPTIONS[k][0]])),
     ...rest,

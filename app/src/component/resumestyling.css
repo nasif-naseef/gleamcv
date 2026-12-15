@@ -95,6 +95,10 @@
 .r-heading {
   color: var(--r-primary);
 }
+/* A world's second font (worlds.js), for the name and the section headings. */
+.resume[data-head] :is(.r-name, .r-heading) {
+  font-family: var(--r-head);
+}
 .r-items {
   display: grid;
 }

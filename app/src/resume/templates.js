@@ -17,6 +17,8 @@
 // fills in the rest. The original three keep the base look, so "auto" prints as
 // it always has. A person's changes are kept per template, over this look.
 
+import { WORLDS } from "./worlds";
+
 // In a two-column template, these sections go in the narrow side column.
 const SIDE = ["skills", "education", "certificates", "achievements", "languages", "interests", "references"];
 
@@ -106,6 +108,16 @@ export const TEMPLATES = {
     style: { palette: 1 },
   },
 };
+
+// The twelve layouts above, then the worlds (worlds.js): named looks, each on
+// one of the layouts (`base`) with its own colours and fonts. A layout's base
+// is itself, so `base` always names the CSS that draws the page.
+export const LAYOUT_IDS = Object.keys(TEMPLATES);
+for (const id of LAYOUT_IDS) TEMPLATES[id].base = id;
+for (const w of WORLDS) {
+  const { layout, side } = TEMPLATES[w.base];
+  TEMPLATES[w.id] = { ...w, layout, ...(side ? { side } : {}) };
+}
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);
 

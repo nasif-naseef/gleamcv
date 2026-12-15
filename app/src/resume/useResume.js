@@ -5,7 +5,7 @@ import {
 } from "./model";
 import { getMode } from "./modes";
 import { resetStyle, restyle } from "./styles";
-import { applyCard } from "./seed";
+import { applyCard } from "./deal";
 
 const isBlank = (entry) => Object.values(entry).every((v) => !v.trim());
 
@@ -121,7 +121,7 @@ export function useResume(key = STORAGE_KEY) {
   );
 
   const resetLook = useCallback(() => setResume((r) => resetStyle(r)), []);
-  // A dealt style idea (seed.js): its template, with its colours and font as your changes.
+  // A dealt style idea (deal.js): its template, with its colours and font as your changes.
   const applyStyle = useCallback((card) => setResume((r) => applyCard(r, card)), []);
 
   const choosePalette = useCallback(

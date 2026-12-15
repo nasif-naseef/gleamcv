@@ -71,6 +71,14 @@ export const FONT_OPTIONS = [
   { value: "Source Serif 4 Variable", label: "Source Serif", note: "classic" },
   { value: "Georgia", label: "Georgia", note: "traditional" },
   { value: "Arial", label: "Arial", note: "plain" },
+  { value: "IBM Plex Serif", label: "IBM Plex Serif", note: "technical serif" },
+  { value: "Literata Variable", label: "Literata", note: "bookish" },
+  { value: "EB Garamond Variable", label: "EB Garamond", note: "old style" },
+  { value: "Public Sans Variable", label: "Public Sans", note: "neutral" },
+  { value: "Atkinson Hyperlegible", label: "Atkinson Hyperlegible", note: "easy to read" },
+  { value: "Libre Franklin Variable", label: "Libre Franklin", note: "newspaper" },
+  { value: "Work Sans Variable", label: "Work Sans", note: "friendly" },
+  { value: "Archivo Variable", label: "Archivo", note: "sturdy" },
 ];
 
 // The CSS font-family for a theme font: quoted, since a name like "Source
@@ -78,7 +86,8 @@ export const FONT_OPTIONS = [
 // drop it and print the fallback), with a generic family after it. On a
 // right-to-left page a bundled face with the script's glyphs comes next
 // (fonts/rtl.css), so Latin text keeps the chosen font and the rest falls back.
-const SERIF = ["Source Serif 4 Variable", "Georgia"];
+export const SERIF_FONTS = ["Source Serif 4 Variable", "Georgia", "IBM Plex Serif", "Literata Variable", "EB Garamond Variable"];
+const SERIF = SERIF_FONTS;
 const SCRIPT_FONT = { ar: "Noto Sans Arabic Variable", fa: "Noto Sans Arabic Variable", he: "Noto Sans Hebrew Variable" };
 export function fontStack(value, lang) {
   const name = String(value ?? "").replace(/["\\\n]/g, "").trim() || DEFAULT_FONT;
