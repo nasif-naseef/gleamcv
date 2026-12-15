@@ -2,7 +2,7 @@
 // shortlist-resume: validate, render and check resumes from the command line.
 // Agents (Claude Code, Codex, Gemini CLI, ...) call these through their shell;
 // --json gives them output they can parse. Exit codes: 0 ok, 1 failed, 2 usage.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -26,7 +26,9 @@ Commands:
                            What the target lost from the source, and numbers or names it
                            added: an old CV (PDF or text) against its import, or a master
                            resume against a tailored copy
-  export <resume.json>     The resume as a JSON Resume file, for other tools (--out file.json, else printed)
+  export <resume.json>     The resume in another format: --format jsonresume (default; for other
+                           tools), text (plain text for application forms) or docx (Word).
+                           --out file.json|.txt|.docx, else printed; docx needs --out
   open <resume.json>       Open the web editor with this file loaded (as a new resume)
   format                   The resume file format: every field and allowed value
   example [mode]           An example resume file (student, professional, developer)
@@ -35,6 +37,7 @@ Commands:
 
 Options:
   --out <file>    render: where to write the PDF (default: <resume>.pdf)
+  --format <f>    export: jsonresume, text or docx (default: from --out's extension, else jsonresume)
   --letter        pages, render: the cover letter instead of the resume
   --port <n>      open: port for the local editor (default: any free port)
   --keywords <k>  ats-check: comma-separated keywords from the job ad to look for
@@ -60,6 +63,7 @@ try {
     allowPositionals: true,
     options: {
       out: { type: "string" },
+      format: { type: "string" },
       letter: { type: "boolean" },
       port: { type: "string" },
       keywords: { type: "string" },
@@ -94,6 +98,10 @@ if (command === "match" && !target) usage("match needs two files: the resume, th
 if (command === "compare" && !target) usage("compare needs two files: the source, then the target.");
 if (rest.length) usage(`Unexpected argument "${rest[0]}".`);
 if (opts.dir !== undefined && command !== "mcp") usage("--dir is for mcp only.");
+if (opts.format !== undefined && command !== "export") usage("--format is for export only.");
+if (opts.format !== undefined && !["jsonresume", "json", "text", "txt", "docx"].includes(opts.format))
+  usage(`Unknown export format "${opts.format}". Use jsonresume, text or docx.`);
+if (command === "export" && opts.format === "docx" && !opts.out) usage("export --format docx needs --out <file.docx>.");
 
 const print = (human, data) => console.log(opts.json ? JSON.stringify(data, null, 2) : human);
 const show = (value) => (typeof value === "string" ? JSON.stringify(value) : JSON.stringify(value)?.slice(0, 60));
@@ -147,13 +155,19 @@ try {
   }
 
   if (command === "export") {
-    const text = await lib.exportJsonResume(file);
+    const { exportAs, exportTo, formatFor } = await import("./lib/export.js");
+    const format = { json: "jsonresume", txt: "text" }[opts.format] ?? opts.format ?? formatFor(opts.out);
+    const { resume } = await lib.readResumeFile(file);
     if (opts.out) {
-      const { checkOut } = await import("./lib/out.js");
-      writeFileSync(checkOut(opts.out, ".json", "The JSON Resume file"), text);
-      print(`✔ Wrote ${opts.out} (JSON Resume). Custom sections, the look and the cover letter aren't part of that format.`, { file, out: opts.out });
+      await exportTo(resume, format, opts.out);
+      const note = {
+        jsonresume: "JSON Resume. Custom sections, the look and the cover letter aren't part of that format.",
+        text: "plain text",
+        docx: "Word, one column",
+      }[format];
+      print(`✔ Wrote ${opts.out} (${note}).`, { file, out: opts.out, format });
     } else {
-      process.stdout.write(text);
+      process.stdout.write(await exportAs(resume, format));
     }
   }
 

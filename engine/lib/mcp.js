@@ -13,6 +13,7 @@ import { fit, fitFile } from "./fit.js";
 import { matchAd } from "./match.js";
 import { extractText } from "./text.js";
 import { openInEditor } from "./open.js";
+import { EXPORT_FORMATS, exportAs, exportTo } from "./export.js";
 import { atsCheck } from "./ats.js";
 import { compareContent, contentOf, readContent } from "./compare.js";
 import {
@@ -192,6 +193,27 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
       const { resume } = await load(args, cwd);
       const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume" });
       return { ...result, out };
+    })
+  );
+
+  server.registerTool(
+    "export_resume",
+    {
+      title: "Export the resume",
+      description:
+        "The resume in another format. text: plain text for pasting into an application form or an ATS box (headings, entries, • bullets, links as addresses, in the page language and section order). docx: a one-column Word file with real headings and bullet lists, for forms that ask for Word (needs out). jsonresume: the JSON Resume format, for other resume tools. Without out, text and jsonresume are returned; with out, the file is written (its extension must match: .txt, .docx, .json). The PDF from render_pdf is still the one to send.",
+      inputSchema: {
+        ...source,
+        format: z.enum(EXPORT_FORMATS).default("text"),
+        out: z.string().optional().describe("Where to write the file, e.g. cv.docx. Relative to the project folder. Required for docx."),
+      },
+    },
+    tool(async ({ format, out, ...args }) => {
+      const { resume } = await load(args, cwd);
+      if (out) return { ...(await exportTo(resume, format, resolve(cwd, out))), out };
+      if (format === "docx") throw new Error("A Word file needs out, e.g. cv.docx.");
+      const result = await exportAs(resume, format);
+      return format === "jsonresume" ? JSON.parse(result) : result;
     })
   );
 

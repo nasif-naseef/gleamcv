@@ -47,6 +47,7 @@ describe("the MCP server", () => {
       "count_pages",
       "deal_styles",
       "example_resume",
+      "export_resume",
       "fit_to_pages",
       "list_applications",
       "list_templates",
@@ -71,6 +72,18 @@ describe("the MCP server", () => {
   it("explains the format and gives examples", async () => {
     expect((await call("resume_format")).data).toMatch(/^# The Shortlist resume file/);
     expect((await call("example_resume", { mode: "student" })).data).toMatchObject({ format: "shortlist", resume: { mode: "student" } });
+  });
+
+  it("exports plain text, JSON Resume and Word", async () => {
+    const text = await call("export_resume", { path: "seed.json", format: "text" });
+    expect(text.data).toMatch(/^Jane Doe\n/);
+    expect((await call("export_resume", { path: "seed.json", format: "jsonresume" })).data.basics.name).toBe("Jane Doe");
+    const out = join(dir, "cv.docx");
+    expect((await call("export_resume", { path: "seed.json", format: "docx", out })).data).toMatchObject({ out, format: "docx" });
+    expect(readFileSync(out).subarray(0, 2).toString()).toBe("PK");
+    expect((await call("export_resume", { path: "seed.json", format: "docx" })).isError).toBe(true); // needs out
+    const bad = await call("export_resume", { path: "seed.json", format: "text", out: join(dir, "profile.sh") });
+    expect(bad).toMatchObject({ isError: true, data: expect.stringMatching(/must be written to a \.txt file/) });
   });
 
   it("validates by path (relative to the project) or by object", async () => {
@@ -167,7 +180,7 @@ describe("shortlist-resume mcp (stdio)", () => {
     const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
     await stdio.connect(transport);
     try {
-      expect((await stdio.listTools()).tools.length).toBe(22);
+      expect((await stdio.listTools()).tools.length).toBe(23);
       const result = await stdio.callTool({ name: "validate_resume", arguments: { path: "seed.json" } });
       expect(JSON.parse(result.content[0].text)).toMatchObject({ ok: true, person: "Jane Doe" });
     } finally {
