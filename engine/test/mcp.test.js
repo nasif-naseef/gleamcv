@@ -68,6 +68,7 @@ describe("the MCP server", () => {
       "restore_version",
       "resume_format",
       "save_resume",
+      "share_link",
       "tailor_resume",
       "track_application",
       "validate_resume",
@@ -188,7 +189,7 @@ describe("shortlist-resume mcp (stdio)", () => {
     const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
     await stdio.connect(transport);
     try {
-      expect((await stdio.listTools()).tools.length).toBe(24);
+      expect((await stdio.listTools()).tools.length).toBe(25);
       const result = await stdio.callTool({ name: "validate_resume", arguments: { path: "seed.json" } });
       expect(JSON.parse(result.content[0].text)).toMatchObject({ ok: true, person: "Jane Doe" });
     } finally {
@@ -259,5 +260,14 @@ describe("the workspace tools", () => {
     expect(status.applications.byStatus.applied).toBe(1);
     expect((await wsCall("list_templates")).data.map((t) => t.id)).toContain("classic");
     expect(await wsCall("save_resume", { file: "../out.json", resume })).toMatchObject({ isError: true });
+  });
+});
+
+describe("share_link", () => {
+  it("returns a link for a resume file", async () => {
+    const { isError, data } = await call("share_link", { path: "seed.json" });
+    expect(isError).toBe(false);
+    expect(data.url).toMatch(/#r=[01]/);
+    expect(data.note).toMatch(/Anyone with the link/);
   });
 });

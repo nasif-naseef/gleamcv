@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { describe } from "../resume/library";
+import ShareDialog from "./ShareDialog";
 
 // Which resume is open, and the others in this browser: open, add, copy,
 // rename, delete. A native popover hanging from the brand, top left.
@@ -12,6 +13,7 @@ function ResumeSwitcher({ library, currentName }) {
   const panelRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
   const [importError, setImportError] = useState("");
+  const [sharing, setSharing] = useState(null); // { resume, name } while the share dialog is open
   const [exportNote, setExportNote] = useState("");
   const fileRef = useRef(null);
 
@@ -178,6 +180,18 @@ function ResumeSwitcher({ library, currentName }) {
             onChange={onFile}
           />
         </div>
+        <button
+          type="button"
+          className="btn btn-secondary resume-json"
+          onClick={() => {
+            const { resume, name } = JSON.parse(backup(index.active).text);
+            close();
+            setSharing({ resume, name });
+          }}
+        >
+          <Icon name="link" />
+          Share by link
+        </button>
         <button type="button" className="btn btn-secondary resume-json" onClick={() => download(jsonResume)}>
           <Icon name="download" />
           Save as JSON Resume
@@ -207,6 +221,7 @@ function ResumeSwitcher({ library, currentName }) {
           </p>
         )}
       </div>
+      {sharing && <ShareDialog resume={sharing.resume} name={sharing.name} onClose={() => setSharing(null)} />}
     </>
   );
 }

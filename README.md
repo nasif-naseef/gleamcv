@@ -39,6 +39,7 @@ Everything you type is saved in your browser's localStorage. Nothing is sent any
 - **Look:** font, size, spacing, margins and colours, with a warning when a custom colour is weak on white.
 - **Applications tracker**, with interviews, contacts, a follow-up date that flags when it is due, a job-ad keyword match, a JSON file and a spreadsheet (CSV) export.
 - **No lock-in:** save a backup file, import and export [JSON Resume](https://jsonresume.org), or open a backup from the command line.
+- **Share by link, still no server:** the resume is packed into the link after `#`, which browsers never send to a server. The link opens a read-only page with Print and "Make a copy to edit", and comes with a QR code. Anyone with the link can read the resume; the photo is left out unless you add it.
 - **Word and plain text:** "Save as Word" (one column, real headings and bullet lists) and "Copy as plain text" / "Save as text" for application forms that won't take a PDF. Both follow the page language, the section order and hidden sections.
 - **ATS-safe by construction:** real text, real bullet characters and a sensible reading order. The preview is the PDF.
 

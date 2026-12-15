@@ -3423,3 +3423,89 @@ textarea.input {
     transform: none;
   }
 }
+
+/* ---- share by link (ShareDialog) and the read-only shared view (SharedView) ---- */
+.share-dialog {
+  margin: auto;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 4px 18px 16px;
+  border: 1px solid var(--pop-border);
+  border-radius: var(--radius-pop);
+  background: var(--cell);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+.share-dialog::backdrop {
+  background: rgb(0 0 0 / 0.38);
+}
+.share-warning {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.share-warning svg {
+  flex: none;
+  margin-top: 2px;
+}
+.share-dialog .check-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.share-link {
+  width: 100%;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  resize: vertical;
+}
+.share-qr {
+  margin: 12px 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.share-qr img {
+  background: #fff;
+  border-radius: 4px;
+}
+.share-close {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.shared-view {
+  min-height: 100dvh;
+}
+.shared-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--pop-border);
+  background: var(--cell);
+}
+.shared-note {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 13px;
+}
+.shared-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shared-page {
+  display: flex;
+  justify-content: center;
+  padding: 24px 12px;
+  overflow-x: auto;
+}

@@ -26,6 +26,9 @@ Commands:
                            What the target lost from the source, and numbers or names it
                            added: an old CV (PDF or text) against its import, or a master
                            resume against a tailored copy
+  export <resume.json>     The resume as a JSON Resume file, for other tools (--out file.json, else printed)
+  share <resume.json>      A link that opens it read-only in the Shortlist web app; the resume is in
+                           the link's # part, never uploaded, and anyone with the link can read it (--photo)
   export <resume.json>     The resume in another format: --format jsonresume (default; for other
                            tools), text (plain text for application forms) or docx (Word).
                            --out file.json|.txt|.docx, else printed; docx needs --out
@@ -37,6 +40,7 @@ Commands:
 
 Options:
   --out <file>    render: where to write the PDF (default: <resume>.pdf)
+  --photo         share: include the photo (left out by default; it makes the link much longer)
   --format <f>    export: jsonresume, text or docx (default: from --out's extension, else jsonresume)
   --letter        pages, render: the cover letter instead of the resume
   --paper <size>  pages, fit, render: a4 or letter, instead of the file's own paper
@@ -67,6 +71,7 @@ try {
       out: { type: "string" },
       format: { type: "string" },
       letter: { type: "boolean" },
+      photo: { type: "boolean" },
       port: { type: "string" },
       keywords: { type: "string" },
       dir: { type: "string" },
@@ -91,7 +96,7 @@ if (opts.help || !command || command === "help") {
   console.log(HELP);
   process.exit(command || opts.help ? 0 : 2);
 }
-const COMMANDS = ["validate", "pages", "fit", "render", "text", "ats-check", "match", "compare", "export", "open", "format", "example", "mcp", "doctor"];
+const COMMANDS = ["validate", "pages", "fit", "render", "text", "ats-check", "match", "compare", "export", "share", "open", "format", "example", "mcp", "doctor"];
 const NO_FILE = ["format", "example", "mcp", "doctor"]; // example takes an optional mode instead
 if (!COMMANDS.includes(command)) usage(`Unknown command "${command}".`);
 if (!file && !NO_FILE.includes(command)) usage(`${command} needs a file.`);
@@ -175,6 +180,14 @@ try {
     } else {
       process.stdout.write(await exportAs(resume, format));
     }
+  }
+
+  if (command === "share") {
+    const result = await lib.shareFile(file, { photo: Boolean(opts.photo) });
+    const lines = [result.url, "", `${result.length} characters. ${result.note}`];
+    if (result.warning) lines.push(`⚠ ${result.warning}`);
+    print(lines.join("\n"), { file, ...result });
+    if (!result.safe) process.exitCode = 1;
   }
 
   if (command === "text") {

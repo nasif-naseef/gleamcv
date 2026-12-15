@@ -32,6 +32,7 @@ import {
 } from "./workspace.js";
 import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
 import { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
+import { shareLinkFor } from "./share.js";
 
 const source = {
   path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, or JSON Resume). Relative to the project folder."),
@@ -117,6 +118,21 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     tool(async (args) => {
       const { resume, raw, name, format } = await load(args, cwd);
       return { ok: true, format, name, person: resume.info.name, mode: resume.mode, changes: changes(raw, resume) };
+    })
+  );
+
+  server.registerTool(
+    "share_link",
+    {
+      title: "Share link",
+      description:
+        "A link that opens the resume read-only in the Shortlist web app (with Print and 'Make a copy to edit'). The resume is packed into the link's # fragment, so it is never uploaded; anyone with the link can read it. The photo is left out unless photo is true. Check `safe`: links over 8000 characters may be cut by chat apps and mail.",
+      inputSchema: { ...source, photo: z.boolean().default(false).describe("Include the photo (makes the link much longer).") },
+      annotations: { readOnlyHint: true },
+    },
+    tool(async ({ photo, ...args }) => {
+      const { resume, name } = await load(args, cwd);
+      return shareLinkFor({ format: "shortlist", version: 1, name, resume }, { photo });
     })
   );
 
