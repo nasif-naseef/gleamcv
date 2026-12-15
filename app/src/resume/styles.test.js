@@ -56,6 +56,15 @@ describe("template styles", () => {
     expect(resetStyle(edited).theme).toMatchObject(templateStyle("label"));
   });
 
+  it("in a file, a template change brings its look, unless styledFor names the new template too", () => {
+    const made = resume({ template: "rail", styledFor: "rail", margins: "wide" });
+    const moved = normalizeResume({ ...made, theme: { ...made.theme, template: "classic" } });
+    expect(moved.theme.margins).toBe(templateStyle("classic").margins);
+    expect(moved.theme.styles.rail).toEqual({ margins: "wide" });
+    const kept = normalizeResume({ ...made, theme: { ...made.theme, template: "classic", styledFor: "classic" } });
+    expect(kept.theme.margins).toBe("wide");
+  });
+
   it("drops saved styles for unknown templates and unknown values", () => {
     const r = resume({ template: "rail", styledFor: "rail", styles: { nope: { size: "small" }, classic: { size: "huge", align: "center", x: 1 } } });
     expect(r.theme.styles).toEqual({ classic: { align: "center" } });
