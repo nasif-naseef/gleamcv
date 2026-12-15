@@ -81,7 +81,7 @@ const { pages, match } = await render(resume, { out: "cv.pdf" });
 
 ## Releasing
 
-Bump `version` in `engine/package.json` (and the `^x.y.z` range in `plugin/.mcp.json` and `gemini-extension.json` on a major change), commit, then push a tag `shortlist-resume-v<version>`. The release workflow tests, builds and publishes with provenance. It needs the repository's `NPM_TOKEN` secret. Bump `version` in `engine/manifest.json` and `engine/server.json` (both places) too; a test fails when they drift from `package.json`.
+Bump `version` in `engine/package.json`, `engine/manifest.json`, `engine/server.json` (both places), the plugin manifests and the exact pin in `plugin/.mcp.json` and `gemini-extension.json` in a PR; a test fails when they drift. Once it is merged, open Actions > **Release shortlist-resume** > **Run workflow** and type the version. The workflow tests, publishes to npm with provenance, then creates the tag `shortlist-resume-v<version>` and the GitHub release with notes generated since the previous release, and attaches `shortlist-resume.mcpb`. Pushing that tag by hand does the same. It needs the repository's `NPM_TOKEN` secret, and running it again for a version already on npm only refreshes the release files.
 
 Publishing a GitHub release for the tag makes the workflow attach `shortlist-resume.mcpb`, the Claude Desktop bundle, to it.
 
