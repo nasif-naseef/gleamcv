@@ -564,6 +564,37 @@ test("a resume can be saved as a JSON Resume file", async () => {
   click.mockRestore();
 });
 
+test("a resume can be saved as Word or plain text, and copied as text", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(screen.getByLabelText("Name"), "Jane Doe");
+  const blobs = [];
+  URL.createObjectURL = vi.fn((b) => (blobs.push(b), "blob:x"));
+  URL.revokeObjectURL = vi.fn();
+  const names = [];
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function () {
+    names.push(this.download);
+  });
+
+  await user.click(switcher());
+  await user.click(screen.getByRole("button", { name: "Save as text", hidden: true }));
+  expect(names.at(-1)).toBe("jane-doe.txt");
+  expect(await blobs.at(-1).text()).toMatch(/^Jane Doe\n/);
+
+  await user.click(switcher());
+  await user.click(screen.getByRole("button", { name: "Save as Word", hidden: true }));
+  await vi.waitFor(() => expect(names.at(-1)).toBe("jane-doe.docx"));
+  expect(blobs.at(-1).type).toMatch(/wordprocessingml/);
+
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  await user.click(switcher());
+  await user.click(screen.getByRole("button", { name: "Copy as plain text", hidden: true }));
+  expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^Jane Doe\n/));
+  expect(await screen.findByText("Copied", { exact: false })).toBeInTheDocument();
+  click.mockRestore();
+});
+
 test("the cover letter reuses the resume's name and prints its own body", async () => {
   const user = userEvent.setup();
   render(<App />);
@@ -630,6 +661,62 @@ test("applications are tracked with status, filtered, saved and linked to a resu
   expect(screen.getByText("Application removed")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Undo" }));
   expect(JSON.parse(localStorage.getItem("jobs:v1")).map((j) => j.company)).toEqual(["Globex", "Acme"]);
+});
+
+test("applications keep interviews, contacts and a follow-up date, and show what's due", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 15, 12));
+  localStorage.setItem(
+    "jobs:v1",
+    JSON.stringify([
+      { id: "a", status: "applied", company: "Later", followUp: "2026-12-30" },
+      { id: "b", status: "applied", company: "Old", role: "Dev" },
+      { id: "c", status: "interview", company: "Due", followUp: "2026-12-14" },
+    ])
+  );
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: "Applications" }));
+  // Old jobs:v1 data loads as it was.
+  expect(screen.getByRole("listitem", { name: "Dev at Old" })).toBeInTheDocument();
+  const due = screen.getByRole("listitem", { name: "Due" });
+  expect(within(due).getByText("Follow up due")).toBeInTheDocument();
+  expect(within(screen.getByRole("listitem", { name: "Later" })).queryByText("Follow up due")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: /^follow up due/i }));
+  expect(screen.getAllByRole("listitem", { name: /./ }).map((li) => li.getAttribute("aria-label"))).toEqual(["Due"]);
+  await user.click(screen.getByRole("button", { name: /^all/i }));
+  await user.selectOptions(screen.getByLabelText("Sort"), "followUp");
+  expect(screen.getAllByRole("listitem", { name: /./ }).map((li) => li.getAttribute("aria-label"))).toEqual(["Due", "Later", "Dev at Old"]);
+
+  const old = screen.getByRole("listitem", { name: "Dev at Old" });
+  fireEvent.change(within(old).getByLabelText("Follow up on"), { target: { value: "2026-12-10" } });
+  expect(within(old).getByText("Follow up due")).toBeInTheDocument();
+
+  await user.click(within(old).getByRole("button", { name: "Add interview" }));
+  fireEvent.change(within(old).getByLabelText("Interview date and time"), { target: { value: "2026-12-18T14:30" } });
+  await user.selectOptions(within(old).getByLabelText("Interview type"), "video");
+  await user.type(within(old).getByLabelText("Interview notes"), "With Sam");
+  await user.click(within(old).getByRole("button", { name: "Add contact" }));
+  await user.type(within(old).getByLabelText("Contact name"), "Sam Lee");
+  await user.type(within(old).getByLabelText("Contact role"), "Recruiter");
+  await user.type(within(old).getByLabelText("Email or link"), "sam@example.com");
+
+  let saved = JSON.parse(localStorage.getItem("jobs:v1")).find((j) => j.id === "b");
+  expect(saved.followUp).toBe("2026-12-10");
+  expect(saved.interviews).toEqual([expect.objectContaining({ when: "2026-12-18T14:30", kind: "video", notes: "With Sam" })]);
+  expect(saved.contacts).toEqual([expect.objectContaining({ name: "Sam Lee", role: "Recruiter", contact: "sam@example.com" })]);
+
+  // Removing an interview asks nothing; Undo brings it back.
+  await user.click(within(old).getByRole("button", { name: "Remove interview" }));
+  expect(screen.getByText("Interview removed")).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem("jobs:v1")).find((j) => j.id === "b").interviews).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  saved = JSON.parse(localStorage.getItem("jobs:v1")).find((j) => j.id === "b");
+  expect(saved.interviews).toHaveLength(1);
+  await user.click(within(old).getByRole("button", { name: "Remove contact Sam Lee" }));
+  expect(screen.getByText("Contact removed")).toBeInTheDocument();
+  vi.useRealTimers();
 });
 
 test("a deleted resume comes back with Undo, and deleting the only one really starts blank", async () => {
@@ -874,4 +961,16 @@ test("an empty resume previews each template with the mode's example", async () 
   expect(gallery.querySelector(".tpl-thumb .resume")).toHaveTextContent("Maya Okafor");
   // Nothing was written into the person's own resume.
   expect(preview()).not.toHaveTextContent("Maya Okafor");
+});
+
+test("the paper size changes the sheet, its facts and the saved theme", () => {
+  localStorage.setItem("resume:v2", JSON.stringify({ info: { name: "Jane" } })); // a saved resume: A4
+  render(<App />);
+  expect(screen.getByText("A4, 210 × 297 mm")).toBeInTheDocument();
+  expect(document.querySelector(".sheet")).toHaveAttribute("data-paper", "a4");
+  fireEvent.click(screen.getByRole("radio", { name: "US Letter", hidden: true }));
+  expect(screen.getByText("US Letter, 8.5 × 11 in")).toBeInTheDocument();
+  expect(document.querySelector(".sheet")).toHaveAttribute("data-paper", "letter");
+  expect(document.querySelector(".sheet").style.getPropertyValue("--page-w")).toBe("816px");
+  expect(JSON.parse(localStorage.getItem("resume:v2")).theme.paper).toBe("letter");
 });

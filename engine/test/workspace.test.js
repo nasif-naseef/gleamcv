@@ -13,6 +13,7 @@ import {
   workspaceStatus,
   WorkspaceError,
 } from "../lib/workspace.js";
+import { parseApplications } from "../dist/model.js";
 
 const fixtures = new URL("./fixtures/", import.meta.url).pathname;
 const seed = () => JSON.parse(readFileSync(join(fixtures, "seed.json"), "utf8"));
@@ -132,6 +133,50 @@ describe("applications", () => {
     expect(status.applications.byStatus.applied).toBe(1);
     expect(status.followUps).toEqual([expect.objectContaining({ company: "Old Co", days: 14 })]);
     expect(status.missingResumes).toEqual(["resume.gone.json"]);
+  });
+
+  it("records interviews, contacts and a follow-up date, in the editor's format", async () => {
+    const { application } = await trackApplication(
+      dir,
+      {
+        company: "Acme",
+        role: "PM",
+        status: "interview",
+        followUp: "2026-12-14",
+        interview: { when: "2026-12-18T14:30", kind: "video", notes: "With Sam" },
+        contact: { name: "Sam Lee", role: "Recruiter", contact: "sam@example.com" },
+      },
+      { now: NOW }
+    );
+    expect(application.followUp).toBe("2026-12-14");
+    expect(application.interviews).toEqual([expect.objectContaining({ when: "2026-12-18T14:30", kind: "video", notes: "With Sam" })]);
+    expect(application.contacts).toEqual([expect.objectContaining({ name: "Sam Lee", role: "Recruiter", contact: "sam@example.com" })]);
+    // A second call adds to the lists and never replaces them.
+    const again = await trackApplication(dir, { id: application.id, interview: { when: "2026-12-22T09:00", kind: "onsite" } }, { now: NOW });
+    expect(again.application.interviews.map((i) => i.kind)).toEqual(["video", "onsite"]);
+    expect(again.application.contacts).toHaveLength(1);
+    await expect(trackApplication(dir, { id: application.id, followUp: "next week" })).rejects.toThrow(/YYYY-MM-DD/);
+    await expect(trackApplication(dir, { id: application.id, interview: { kind: "dinner" } })).rejects.toThrow(/kind/);
+
+    await trackApplication(dir, { company: "Later", role: "Dev", status: "applied", followUp: "2026-12-30" }, { now: NOW });
+    expect((await listApplications(dir, { due: true, now: NOW })).map((j) => j.company)).toEqual(["Acme"]);
+    const status = await workspaceStatus(dir, { now: NOW });
+    expect(status.followUps).toEqual([expect.objectContaining({ company: "Acme", followUp: "2026-12-14", due: true })]);
+
+    // The file is the same as the editor's own.
+    const file = read(dir, "applications.json");
+    expect(file).toMatchObject({ format: "shortlist-applications", version: 1 });
+    expect(parseApplications(JSON.stringify(file))).toEqual(file.applications);
+  });
+
+  it("loads an applications file written before interviews and contacts", async () => {
+    writeFileSync(
+      join(dir, "applications.json"),
+      JSON.stringify({ format: "shortlist-applications", version: 1, applications: [{ id: "old00001", status: "applied", company: "Old", unknown: 1 }] })
+    );
+    const [job] = await listApplications(dir);
+    expect(job).toMatchObject({ company: "Old", followUp: "", interviews: [], contacts: [] });
+    expect(job.unknown).toBeUndefined();
   });
 
   it("leaves a hand-written applications file it can't read alone", async () => {

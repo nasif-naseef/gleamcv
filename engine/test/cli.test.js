@@ -21,6 +21,8 @@ describe("shortlist-resume CLI", () => {
     expect(run("validate", seed, "--nope").status).toBe(2);
     expect(run("validate", seed, "--no-source").stderr).toMatch(/--no-source is for render only/);
     expect(run("--help").stdout).toMatch(/--no-source/);
+    expect(run("render", seed, "--paper", "legal").stderr).toMatch(/--paper must be a4 or letter/);
+    expect(run("validate", seed, "--paper", "letter").stderr).toMatch(/--paper is for pages, fit and render/);
   });
 
   it("validates a file, for people and for agents (--json)", () => {
@@ -59,12 +61,32 @@ describe("shortlist-resume CLI", () => {
     expect(run("match", seed).status).toBe(2);
   });
 
+  it("exports plain text and Word", async () => {
+    const { mkdtempSync, readFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const text = run("export", seed, "--format", "text");
+    expect(text.status).toBe(0);
+    expect(text.stdout).toMatch(/^Jane Doe\n/);
+    const out = `${mkdtempSync(`${tmpdir()}/export-`)}/cv.docx`;
+    const word = run("export", seed, "--format", "docx", "--out", out);
+    expect(word.status).toBe(0);
+    expect(readFileSync(out).subarray(0, 2).toString()).toBe("PK");
+    // The format follows --out when --format is left out.
+    const txt = out.replace(/docx$/, "txt");
+    expect(run("export", seed, "--out", txt).status).toBe(0);
+    expect(readFileSync(txt, "utf8")).toMatch(/^Jane Doe\n/);
+    expect(run("export", seed, "--format", "docx").stderr).toMatch(/needs --out/);
+    expect(run("export", seed, "--format", "pdf").status).toBe(2);
+    expect(run("export", seed, "--format", "text", "--out", out).stderr).toMatch(/must be written to a \.txt file/);
+  });
+
   it("writes only the kind of file a command makes", () => {
     const render = run("render", seed, "--out", "/tmp/shortlist-should-not-exist.sh");
     expect(render.status).toBe(1);
     expect(render.stderr).toMatch(/must be written to a \.pdf file/);
-    const exported = run("export", seed, "--out", "/tmp/shortlist-should-not-exist.txt");
+    const exported = run("export", seed, "--format", "jsonresume", "--out", "/tmp/shortlist-should-not-exist.txt");
     expect(exported.status).toBe(1);
     expect(exported.stderr).toMatch(/must be written to a \.json file/);
+    expect(run("export", seed, "--out", "/tmp/shortlist-should-not-exist.sh").status).toBe(1);
   });
 });

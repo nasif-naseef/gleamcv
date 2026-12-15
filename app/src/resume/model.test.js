@@ -16,6 +16,7 @@ import {
   isLetterEmpty,
 } from "./model";
 import { getMode } from "./modes";
+import { browserPaper } from "./paper";
 
 beforeEach(() => localStorage.clear());
 
@@ -109,12 +110,12 @@ describe("save / load", () => {
   });
 
   test("returns an empty resume when nothing is stored", () => {
-    expect(loadResume()).toEqual(emptyResume());
+    expect(loadResume()).toEqual(emptyResume(browserPaper()));
   });
 
   test("returns an empty resume when stored JSON is corrupt", () => {
     localStorage.setItem(STORAGE_KEY, "{not json");
-    expect(loadResume()).toEqual(emptyResume());
+    expect(loadResume()).toEqual(emptyResume(browserPaper()));
   });
 
   test("fills in fields missing from stored data", () => {

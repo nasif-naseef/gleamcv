@@ -3,6 +3,7 @@ export { parseResumeText, readResumeFile, readResumeSource, validateFile, change
 export { pages, render, RenderError } from "./render.js";
 export { fit, fitFile, normPages } from "./fit.js";
 export { extractText, countPdfPages, listFonts } from "./text.js";
+export { exportAs, exportTo, EXPORT_FORMATS } from "./export.js";
 export { openInEditor } from "./open.js";
 export { launchBrowser, NoBrowserError } from "./browser.js";
 export { formatGuide, describeFormat } from "./format.js";
@@ -14,3 +15,4 @@ export { compareContent, compareFiles, contentOf, readContent, resumeLines, Comp
 export { saveResume, patchResume, tailorResume, listVersions, restoreVersion, trackApplication, listApplications, workspaceStatus, templateList, WorkspaceError } from "./workspace.js";
 export { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 export { attachSource, backupText, sourceFromPdf, SOURCE_NAME } from "./source.js";
+export { shareLinkFor, shareFile, SHARE_BASE } from "./share.js";

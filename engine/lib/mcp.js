@@ -3,6 +3,7 @@
 // `shortlist-resume mcp` (stdio). Relative paths resolve against the server's
 // working directory, which clients set to the project folder.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { formatGuide } from "./format.js";
@@ -13,6 +14,9 @@ import { fit, fitFile } from "./fit.js";
 import { matchAd } from "./match.js";
 import { extractText } from "./text.js";
 import { openInEditor } from "./open.js";
+import { EXPORT_FORMATS, exportAs, exportTo } from "./export.js";
+import { preview } from "./preview.js";
+import { PREVIEW_URI, previewHtml } from "./mcp-app.js";
 import { atsCheck } from "./ats.js";
 import { compareContent, contentOf, readContent } from "./compare.js";
 import {
@@ -26,8 +30,9 @@ import {
   trackApplication,
   workspaceStatus,
 } from "./workspace.js";
-import { STATUSES } from "../dist/model.js";
+import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
 import { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
+import { shareLinkFor } from "./share.js";
 
 const source = {
   path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, JSON Resume, or a PDF that render_pdf printed). Relative to the project folder."),
@@ -50,6 +55,17 @@ const tool = (fn) => async (args) => {
     return fail(error);
   }
 };
+// Tools the preview MCP App reads: the same text, plus the result as
+// structuredContent for the app (text-only hosts such as Claude Code ignore it).
+const uiTool = (fn) => async (args) => {
+  try {
+    const data = await fn(args);
+    return { ...ok(data), structuredContent: data };
+  } catch (error) {
+    return fail(error);
+  }
+};
+const ui = { ui: { resourceUri: PREVIEW_URI } };
 
 // The Shortlist website, where the editor also runs.
 const SITE_URL = "https://nasif-naseef.github.io/shortlist-resume/";
@@ -57,6 +73,18 @@ const SITE_URL = "https://nasif-naseef.github.io/shortlist-resume/";
 export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {}) {
   const server = new McpServer({ name: "shortlist", title: "Shortlist", version, websiteUrl: SITE_URL });
   const editors = []; // `open_editor` servers, closed with the MCP server
+
+  // The MCP App: hosts that support MCP Apps (Claude Desktop) show this page in
+  // the chat after preview_resume, save_resume, patch_resume and apply_style.
+  registerAppResource(
+    server,
+    "Resume preview",
+    PREVIEW_URI,
+    { description: "The printed pages of a resume, with its page count and an Open in editor button." },
+    async () => ({ contents: [{ uri: PREVIEW_URI, mimeType: RESOURCE_MIME_TYPE, text: previewHtml() }] })
+  );
+  // A4 or US Letter, instead of the resume's own theme.paper.
+  const paper = z.enum(["a4", "letter"]).optional().describe("a4 or letter: print on this paper instead of the resume's own (theme.paper).");
 
   server.registerTool(
     "resume_format",
@@ -94,16 +122,31 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
   );
 
   server.registerTool(
+    "share_link",
+    {
+      title: "Share link",
+      description:
+        "A link that opens the resume read-only in the Shortlist web app (with Print and 'Make a copy to edit'). The resume is packed into the link's # fragment, so it is never uploaded; anyone with the link can read it. The photo is left out unless photo is true. Check `safe`: links over 8000 characters may be cut by chat apps and mail.",
+      inputSchema: { ...source, photo: z.boolean().default(false).describe("Include the photo (makes the link much longer).") },
+      annotations: { readOnlyHint: true },
+    },
+    tool(async ({ photo, ...args }) => {
+      const { resume, name } = await load(args, cwd);
+      return shareLinkFor({ format: "shortlist", version: 1, name, resume }, { photo });
+    })
+  );
+
+  server.registerTool(
     "count_pages",
     {
       title: "Count pages",
-      description: "How many A4 pages the resume (or its cover letter) prints on, exactly as the Shortlist editor's preview shows it. Use it to check length before rendering.",
-      inputSchema: { ...source, letter: z.boolean().default(false).describe("Count the cover letter instead of the resume.") },
+      description: "How many pages the resume (or its cover letter) prints on, on its paper (A4 or US Letter: theme.paper), exactly as the Shortlist editor's preview shows it. Use it to check length before rendering.",
+      inputSchema: { ...source, letter: z.boolean().default(false).describe("Count the cover letter instead of the resume."), paper },
       annotations: { readOnlyHint: true },
     },
-    tool(async ({ letter, ...args }) => {
+    tool(async ({ letter, paper: size, ...args }) => {
       const { resume } = await load(args, cwd);
-      return pages(resume, { doc: letter ? "letter" : "resume" });
+      return pages(resume, { doc: letter ? "letter" : "resume", paper: size });
     })
   );
 
@@ -117,13 +160,14 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
         ...source,
         pages: z.number().int().min(1).optional().describe("Target page count. Default: the mode's norm."),
         apply: z.boolean().default(false).describe("Write the new page options into the file at path. Needs path."),
+        paper,
       },
     },
-    tool(async ({ pages: target, apply, ...args }) => {
+    tool(async ({ pages: target, apply, paper: size, ...args }) => {
       if (apply && !args.path) throw new Error("apply needs a path to write to.");
-      if (apply) return fitFile(resolve(cwd, args.path), { pages: target, out: resolve(cwd, args.path) });
+      if (apply) return fitFile(resolve(cwd, args.path), { pages: target, out: resolve(cwd, args.path), paper: size });
       const { resume } = await load(args, cwd);
-      return fit(resume, { pages: target });
+      return fit(resume, { pages: target, paper: size });
     })
   );
 
@@ -161,16 +205,18 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     tool(async (args) => deal(args))
   );
 
-  server.registerTool(
+  registerAppTool(
+    server,
     "apply_style",
     {
+      _meta: ui,
       title: "Apply a style idea",
       description:
         "Puts a card from deal_styles on a resume: its template, with the card's colours, font and spacing as the person's changes to that template (they stay with it, and the editor can reset to the template's own look). With a path, writes the new theme into that file and keeps everything else; with a resume object, returns the restyled resume. Run count_pages after, since a new template or size can change the length.",
       inputSchema: { ...source, card },
     },
-    tool(async ({ card: chosen, ...args }) => {
-      if (args.path && !args.resume) return applyStyleFile(resolve(cwd, args.path), chosen);
+    uiTool(async ({ card: chosen, ...args }) => {
+      if (args.path && !args.resume) return { file: args.path, ...(await applyStyleFile(resolve(cwd, args.path), chosen)) };
       const { resume } = await load(args, cwd);
       return applyStyle(resume, chosen);
     })
@@ -181,18 +227,64 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Render the PDF",
       description:
-        "Prints the resume (or cover letter) to a PDF through the Shortlist app, so it matches the editor's preview. Returns the page count and whether the preview agrees. The PDF carries the resume's backup as an attachment, so it opens again as an editable resume (the editor's Open file, or path in these tools); the page and the text an ATS reads are the same either way. include_source: false leaves it out.",
+        "Prints the resume (or cover letter) to a PDF through the Shortlist app, so it matches the editor's preview, on its paper (A4 or US Letter: theme.paper). Returns the page count, whether the preview agrees, the paper and the PDF's page size in points. The PDF carries the resume's backup as an attachment, so it opens again as an editable resume in the editor and in every tool that takes a resume file.",
       inputSchema: {
         ...source,
         out: z.string().describe("Where to write the PDF, e.g. cv.pdf. Relative to the project folder."),
         letter: z.boolean().default(false).describe("Render the cover letter instead of the resume."),
+        paper,
         include_source: z.boolean().default(true).describe("Attach the resume's data to the PDF so it can be opened and edited again. false for a PDF without it."),
       },
     },
-    tool(async ({ out, letter, include_source, ...args }) => {
+    tool(async ({ out, letter, paper: size, include_source, ...args }) => {
       const { resume, name } = await load(args, cwd);
-      const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume", name, source: include_source });
+      const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume", paper: size, name, source: include_source });
       return { ...result, out };
+    })
+  );
+
+  registerAppTool(
+    server,
+    "preview_resume",
+    {
+      title: "Preview the printed resume",
+      description:
+        "Prints the resume (or cover letter) through the Shortlist app, as render_pdf does, and shows its pages in the chat where the host supports MCP Apps (Claude Desktop), with the page count and an Open in editor button. Elsewhere it returns the page count. Writes no file.",
+      inputSchema: { ...source, letter: z.boolean().default(false).describe("Preview the cover letter instead of the resume.") },
+      annotations: { readOnlyHint: true },
+      _meta: ui,
+    },
+    async ({ letter, ...args }) => {
+      try {
+        const { resume } = await load(args, cwd);
+        const { images, ...result } = await preview(resume, { doc: letter ? "letter" : "resume" });
+        const data = { ...(args.path ? { file: args.path } : {}), doc: letter ? "letter" : "resume", ...result };
+        // The pictures go in _meta, for the app only: they'd only fill the model's context.
+        return { ...ok(data), structuredContent: data, _meta: { "shortlist/images": images } };
+      } catch (error) {
+        return fail(error);
+      }
+    }
+  );
+
+  server.registerTool(
+    "export_resume",
+    {
+      title: "Export the resume",
+      description:
+        "The resume in another format. text: plain text for pasting into an application form or an ATS box (headings, entries, • bullets, links as addresses, in the page language and section order). docx: a one-column Word file with real headings and bullet lists, for forms that ask for Word (needs out). jsonresume: the JSON Resume format, for other resume tools. Without out, text and jsonresume are returned; with out, the file is written (its extension must match: .txt, .docx, .json). The PDF from render_pdf is still the one to send.",
+      inputSchema: {
+        ...source,
+        format: z.enum(EXPORT_FORMATS).default("text"),
+        out: z.string().optional().describe("Where to write the file, e.g. cv.docx. Relative to the project folder. Required for docx."),
+      },
+    },
+    tool(async ({ format, out, ...args }) => {
+      const { resume } = await load(args, cwd);
+      if (out) return { ...(await exportTo(resume, format, resolve(cwd, out))), out };
+      if (format === "docx") throw new Error("A Word file needs out, e.g. cv.docx.");
+      const result = await exportAs(resume, format);
+      return format === "jsonresume" ? JSON.parse(result) : result;
     })
   );
 
@@ -268,7 +360,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
         "Starts the Shortlist web editor locally with this resume file loaded as a new resume, and returns its URL for the user to open. Changes are saved in the browser; the user saves a file back with \"Save file\".",
       inputSchema: { path: z.string().describe("Path to the resume file. Relative to the project folder.") },
     },
-    tool(async ({ path }) => {
+    uiTool(async ({ path }) => {
       const editor = await openInEditor(resolve(cwd, path), { launch: false });
       editors.push(editor);
       return {
@@ -294,9 +386,11 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     tool(async () => workspaceStatus(cwd))
   );
 
-  server.registerTool(
+  registerAppTool(
+    server,
     "save_resume",
     {
+      _meta: ui,
       title: "Save a resume",
       description:
         "Writes a resume to a file in the project folder as a Shortlist backup, which the editor opens. If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. A template change brings that template's own look (colours, font, spacing), reported apart as look. Prefer patch_resume for edits to an existing file.",
@@ -307,12 +401,14 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
         note: z.string().optional().describe("What this save changes, kept with the version it replaces."),
       },
     },
-    tool(async ({ file: f, resume, name, note }) => saveResume(cwd, f, resume, { name, note }))
+    uiTool(async ({ file: f, resume, name, note }) => saveResume(cwd, f, resume, { name, note }))
   );
 
-  server.registerTool(
+  registerAppTool(
+    server,
     "patch_resume",
     {
+      _meta: ui,
       title: "Edit a resume",
       description:
         'Applies edits to a resume file, all or none, and keeps the version they replace. Each op: {"op":"set","path":"info.name","value":"Ada"}, {"op":"insert","path":"experience","index":0,"value":{...}} (index defaults to the end), {"op":"remove","path":"skills[2]"}. Paths use dots and [n]. Returns values the app would not keep, and look when a new template brought its own look.',
@@ -331,7 +427,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
         note: z.string().optional().describe("What the edit is for, kept with the version it replaces."),
       },
     },
-    tool(async ({ file: f, ops, note }) => patchResume(cwd, f, ops, { note }))
+    uiTool(async ({ file: f, ops, note }) => patchResume(cwd, f, ops, { note }))
   );
 
   server.registerTool(
@@ -377,7 +473,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Track an application",
       description:
-        "Adds a job application to applications.json (the editor's Applications file), or updates the one with this id or the same company and role. A new status sets the date; notes are added, dated, and never replace earlier ones. Record the resume file that was sent.",
+        "Adds a job application to applications.json (the editor's Applications file), or updates the one with this id or the same company and role. A new status sets the date; notes are added, dated, and never replace earlier ones. `interview` and `contact` each add one to the application's list. Record the resume file that was sent.",
       inputSchema: {
         id: z.string().optional(),
         company: z.string().optional(),
@@ -387,6 +483,23 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
         resume: z.string().optional().describe("The resume file sent, like resume.acme-pm.json."),
         ad: z.string().optional().describe("The job ad's text, for the editor's keyword match."),
         notes: z.string().optional(),
+        followUp: z.string().optional().describe('The date to follow up, YYYY-MM-DD; "" clears it.'),
+        interview: z
+          .object({
+            when: z.string().optional().describe("YYYY-MM-DDTHH:MM local time, or YYYY-MM-DD."),
+            kind: z.enum(INTERVIEW_KINDS).optional(),
+            notes: z.string().optional(),
+          })
+          .optional()
+          .describe("Adds one interview."),
+        contact: z
+          .object({
+            name: z.string().optional(),
+            role: z.string().optional(),
+            contact: z.string().optional().describe("Email or link."),
+          })
+          .optional()
+          .describe("Adds one contact."),
       },
     },
     tool(async (args) => trackApplication(cwd, args))
@@ -396,11 +509,12 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     "list_applications",
     {
       title: "List applications",
-      description: "The applications in applications.json, newest first, optionally only one status.",
-      inputSchema: { status: z.enum(STATUSES).optional() },
+      description:
+        "The applications in applications.json, newest first, optionally only one status, or (due: true) only open ones whose follow-up date has come.",
+      inputSchema: { status: z.enum(STATUSES).optional(), due: z.boolean().optional() },
       annotations: { readOnlyHint: true },
     },
-    tool(async ({ status }) => listApplications(cwd, { status }))
+    tool(async ({ status, due }) => listApplications(cwd, { status, due }))
   );
 
   server.registerTool(
