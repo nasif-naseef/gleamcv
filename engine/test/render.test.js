@@ -77,6 +77,12 @@ describe.each(["student", "professional", "developer"])("%s mode", (mode) => {
     expect(await listFonts(out)).toContain("InstrumentSans-Regular");
   });
 
+  it("embeds a world's own heading font", async () => {
+    const out = join(dir, `${mode}-head-font.pdf`);
+    await render({ ...seed, mode, theme: { ...seed.theme, template: "broadsheet" } }, { out });
+    expect((await listFonts(out)).join(" ")).toMatch(/LibreFranklin/i);
+  });
+
   // Education prints after Experience in Professional and Student-with-order;
   // in Developer it is a side-column section, so Experience (main) is used there.
   it("starts a section on a new page, and the preview agrees", async () => {
@@ -138,6 +144,11 @@ describe.each([
   ["developer", "boxed"],
   ["student", "accent"],
   ["professional", "sidebar"],
+  // Worlds: a look on one of the layouts, some with their own heading font.
+  ["professional", "broadsheet"],
+  ["developer", "seed-packet"],
+  ["student", "wine-label"],
+  ["professional", "tailors-label"],
 ])("%s mode with the %s template", (mode, template) => {
   it("prints a PDF whose page count matches the preview", async () => {
     const out = join(dir, `${mode}-${template}.pdf`);
