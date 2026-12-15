@@ -27,6 +27,8 @@ Commands:
                            added: an old CV (PDF or text) against its import, or a master
                            resume against a tailored copy
   export <resume.json>     The resume as a JSON Resume file, for other tools (--out file.json, else printed)
+  share <resume.json>      A link that opens it read-only in the Shortlist web app; the resume is in
+                           the link's # part, never uploaded, and anyone with the link can read it (--photo)
   open <resume.json>       Open the web editor with this file loaded (as a new resume)
   format                   The resume file format: every field and allowed value
   example [mode]           An example resume file (student, professional, developer)
@@ -35,6 +37,7 @@ Commands:
 
 Options:
   --out <file>    render: where to write the PDF (default: <resume>.pdf)
+  --photo         share: include the photo (left out by default; it makes the link much longer)
   --letter        pages, render: the cover letter instead of the resume
   --port <n>      open: port for the local editor (default: any free port)
   --keywords <k>  ats-check: comma-separated keywords from the job ad to look for
@@ -61,6 +64,7 @@ try {
     options: {
       out: { type: "string" },
       letter: { type: "boolean" },
+      photo: { type: "boolean" },
       port: { type: "string" },
       keywords: { type: "string" },
       dir: { type: "string" },
@@ -84,7 +88,7 @@ if (opts.help || !command || command === "help") {
   console.log(HELP);
   process.exit(command || opts.help ? 0 : 2);
 }
-const COMMANDS = ["validate", "pages", "fit", "render", "text", "ats-check", "match", "compare", "export", "open", "format", "example", "mcp", "doctor"];
+const COMMANDS = ["validate", "pages", "fit", "render", "text", "ats-check", "match", "compare", "export", "share", "open", "format", "example", "mcp", "doctor"];
 const NO_FILE = ["format", "example", "mcp", "doctor"]; // example takes an optional mode instead
 if (!COMMANDS.includes(command)) usage(`Unknown command "${command}".`);
 if (!file && !NO_FILE.includes(command)) usage(`${command} needs a file.`);
@@ -155,6 +159,14 @@ try {
     } else {
       process.stdout.write(text);
     }
+  }
+
+  if (command === "share") {
+    const result = await lib.shareFile(file, { photo: Boolean(opts.photo) });
+    const lines = [result.url, "", `${result.length} characters. ${result.note}`];
+    if (result.warning) lines.push(`⚠ ${result.warning}`);
+    print(lines.join("\n"), { file, ...result });
+    if (!result.safe) process.exitCode = 1;
   }
 
   if (command === "text") {

@@ -61,7 +61,7 @@ const TAG_EDITORS = {
 
 // 12mm top and bottom so every page, not just the first, gets a margin.
 // Paper.jsx uses the same numbers to draw the page breaks.
-const PAGE_STYLE = `
+export const PAGE_STYLE = `
   @page { size: A4; margin: 12mm 0; }
   html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 `;

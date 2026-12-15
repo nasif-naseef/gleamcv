@@ -22,6 +22,10 @@ The engine prints through the Shortlist web app itself, so the PDF matches the e
 
 Same steps with the letter: `count_pages` / `render_pdf` with `letter: true`, or `--letter` on the command line. It must be one page.
 
+## Sharing a link
+
+When the user wants to send the resume for someone to read rather than attach a PDF, offer a link: `share_link`, or `npx -y shortlist-resume share <file>`. It opens a read-only page in the Shortlist web app, with Print and "Make a copy to edit". The resume is packed into the link itself (after `#`), so nothing is uploaded, but anyone with the link can read the whole resume: say so before giving it. The photo is left out unless they ask (`photo: true`, `--photo`). If `safe` is false the link is too long for chat apps and mail: offer it without the photo, or the PDF instead.
+
 ## Fine-tuning by eye
 
 For colours, fonts, photo, section order or anything visual, offer the editor: `open_editor`, or `npx -y shortlist-resume open <file>`. It opens the file as a new resume in the browser. Remind the user to use "Save file" in the editor and to tell you where they saved it, so you can work from the new version.
