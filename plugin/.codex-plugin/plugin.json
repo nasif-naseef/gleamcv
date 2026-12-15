@@ -6,8 +6,8 @@
     "name": "nasif-naseef",
     "url": "https://github.com/nasif-naseef"
   },
-  "homepage": "https://nasif-naseef.github.io/Custom-Resume-Generator/welcome/",
-  "repository": "https://github.com/nasif-naseef/Custom-Resume-Generator",
+  "homepage": "https://nasif-naseef.github.io/shortlist-resume/welcome/",
+  "repository": "https://github.com/nasif-naseef/shortlist-resume",
   "license": "MIT",
   "keywords": ["resume", "cv", "cover-letter", "job-application", "ats", "pdf"],
   "skills": "./skills/",
@@ -17,7 +17,7 @@
     "shortDescription": "Write, tailor and check your resume, then print a real PDF.",
     "developerName": "nasif-naseef",
     "category": "Productivity",
-    "websiteURL": "https://nasif-naseef.github.io/Custom-Resume-Generator/welcome/",
+    "websiteURL": "https://nasif-naseef.github.io/shortlist-resume/welcome/",
     "defaultPrompt": "Help me build my resume with Shortlist."
   }
 }

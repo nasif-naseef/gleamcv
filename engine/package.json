@@ -21,7 +21,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nasif-naseef/Custom-Resume-Generator.git",
+    "url": "git+https://github.com/nasif-naseef/shortlist-resume.git",
     "directory": "engine"
   },
   "keywords": [

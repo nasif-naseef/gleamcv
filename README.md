@@ -7,18 +7,18 @@
 In Claude Code (2.1.275 or later):
 
 ```
-/plugin install shortlist --marketplace nasif-naseef/Custom-Resume-Generator
+/plugin install shortlist --marketplace nasif-naseef/shortlist-resume
 ```
 
-Or in two steps: `/plugin marketplace add nasif-naseef/Custom-Resume-Generator`, then `/plugin install shortlist@shortlist`. The plugin is at an early stage (see `docs/plans/2026-12-07-plugin-brainstorm.md`).
+Or in two steps: `/plugin marketplace add nasif-naseef/shortlist-resume`, then `/plugin install shortlist@shortlist`. The plugin is at an early stage (see `docs/plans/2026-12-07-plugin-brainstorm.md`).
 
 ## Other agents
 
 The same skills and tools work in other agent CLIs, with whatever model you run there.
 
-- **Codex:** `codex plugin marketplace add nasif-naseef/Custom-Resume-Generator`, then `codex plugin add shortlist@shortlist`.
-- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/Custom-Resume-Generator`
-- **Any agent that reads skills** (Cursor, Copilot, OpenCode and others): `npx skills add nasif-naseef/Custom-Resume-Generator`, plus the MCP server (`npx -y shortlist-resume mcp`) in the agent's MCP settings.
+- **Codex:** `codex plugin marketplace add nasif-naseef/shortlist-resume`, then `codex plugin add shortlist@shortlist`.
+- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/shortlist-resume`
+- **Any agent that reads skills** (Cursor, Copilot, OpenCode and others): `npx skills add nasif-naseef/shortlist-resume`, plus the MCP server (`npx -y shortlist-resume mcp`) in the agent's MCP settings.
 - **No agent:** use the web app, or the command line: `npx shortlist-resume --help` ([engine/README.md](engine/README.md)).
 
 Run `npx shortlist-resume doctor` to check that your machine can print.
@@ -41,7 +41,7 @@ Everything you type is saved in your browser's localStorage. Nothing is sent any
 Requires Node.js 18 or newer.
 
 ```sh
-cd Custom-Resume-Generator
+cd shortlist-resume
 npm install
 npm run dev        # start the dev server at http://localhost:5173
 ```
