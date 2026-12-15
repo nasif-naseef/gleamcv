@@ -78,4 +78,12 @@ describe("fontStack", () => {
     expect(fontStack("IBM Plex Sans")).toBe('"IBM Plex Sans", sans-serif');
     expect(fontStack('Evil"; color: red')).toBe('"Evil; color: red", sans-serif');
   });
+
+  it("falls back to a bundled face with the script's glyphs on right-to-left pages", async () => {
+    const { fontStack } = await import("./model");
+    expect(fontStack("Georgia", "ar")).toBe('"Georgia", "Noto Sans Arabic Variable", serif');
+    expect(fontStack("Arial", "fa")).toBe('"Arial", "Noto Sans Arabic Variable", sans-serif');
+    expect(fontStack("Arial", "he")).toBe('"Arial", "Noto Sans Hebrew Variable", sans-serif');
+    expect(fontStack("Arial", "de")).toBe('"Arial", sans-serif');
+  });
 });

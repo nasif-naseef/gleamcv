@@ -58,6 +58,7 @@ function Field({
         aria-describedby={[help && `${id}-help`, fmt && `${id}-fmt`].filter(Boolean).join(" ") || undefined}
         aria-keyshortcuts={fmt ? "Control+B Control+I Control+K" : undefined}
         list={options ? `${id}-list` : undefined}
+        dir="auto"
         {...rest}
       />
       {options && (

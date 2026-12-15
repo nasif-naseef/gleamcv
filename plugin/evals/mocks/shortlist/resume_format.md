@@ -117,12 +117,12 @@ Entry fields:
 - `margins`: normal | narrow | wide
 - `align`: left | center
 - `photo`: auto | round | square | hidden
-- `language`: en | de | fr | es | pt | nl | it
+- `language`: en | de | fr | es | pt | nl | it | ar | he | fa
 - `fontFamily`: Instrument Sans Variable | IBM Plex Sans | Source Serif 4 Variable | Georgia | Arial
 
 - template: the printed look, separate from the mode. "auto" prints the mode's default. card (Soft card): A tinted header card, round markers and chips. Friendly for a short first resume. rail (Label rail): One quiet column with section labels in a narrow left rail and hairlines between sections. columns (Two columns): Main work on the left, skills and education in a narrow right column. timetable (Timetable): Dates in a bold column on the left, with a line joining each job like stops on a route. label (Wall label): Each job set like the label beside a painting: wide margins, calm and roomy. steno (Steno pad): Short notes in a narrow left column, the full story of each job on the right. classic (Classic): The standard resume: name centred in capitals, ruled headings, dates on the right. banner (Banner): Your name on a band of colour across the top, contacts on a tinted strip under it. ledger (Ledger): Contacts in ruled cells and each section under a solid title bar. Orderly and dense. boxed (Boxed): Each section in a thin outlined box with its name set into the top edge. accent (Accent): A centred name with the surname in bold, headings that run into a rule, dates in colour. sidebar (Sidebar): Skills and education in a tinted panel on the left, your experience on the right. Recommended per mode, default first: student: card, timetable, boxed, banner, classic, rail; professional: rail, classic, accent, label, ledger, timetable, steno; developer: columns, steno, sidebar, banner, timetable, rail.
 - size: text size (small, medium, large). spacing: space between sections. margins: page side margins.
-- language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it); the content stays as written.
+- language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it, ar, he, fa; ar, he and fa print right to left); the content stays as written.
 - primary and secondary: CSS colours for headings and accents. Palettes: Harbour (#34678c, rgb(242, 100, 100)); Evergreen (#2b273f, #2f9e44); Ink & olive (#1f1d1a, #8a7d12); Lagoon (#00797a, #d9730d); Periwinkle (#4658b2, #4a8bb0); Slate teal (#264653, #2a9d8f); Saddle (#8f4f16, #b9772d); Navy & red (#003049, #d62828); Claret (#8c2f39, #b23a48).
 - fontFamily default: Instrument Sans Variable.
 - Each template has its own look: colours, font, size, spacing, margins, header alignment and photo. A file whose theme sets none of those wears its template's look, so to restyle, set only theme.template and let it bring its look; set a style field only to change that one thing.

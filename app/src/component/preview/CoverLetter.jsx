@@ -1,3 +1,4 @@
+import "../../fonts/rtl.css";
 import "../resumestyling.css";
 import ContactList from "./ContactList";
 import NameText from "./NameText";
@@ -5,7 +6,7 @@ import { getMode } from "../../resume/modes";
 import { getTemplate } from "../../resume/templates";
 import { renderInline } from "../../resume/inline";
 import { TEXT_SIZE } from "./ResumePreview";
-import { strings } from "../../resume/i18n";
+import { direction, strings } from "../../resume/i18n";
 import { fontStack } from "../../resume/model";
 
 export const todayLong = (lang) =>
@@ -27,11 +28,12 @@ function CoverLetter({ resume, ref }) {
     <div
       className={`resume resume--${template.id} letter`}
       lang={theme.language}
+      dir={direction(theme.language)}
       data-align={theme.align}
       data-margins={theme.margins}
       data-spacing={theme.spacing}
       ref={ref}
-      style={{ "--r-primary": theme.primary, "--r-secondary": theme.secondary, fontFamily: fontStack(theme.fontFamily) }}
+      style={{ "--r-primary": theme.primary, "--r-secondary": theme.secondary, fontFamily: fontStack(theme.fontFamily, theme.language) }}
     >
       <div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
         {(info.name || info.subtitle) && (

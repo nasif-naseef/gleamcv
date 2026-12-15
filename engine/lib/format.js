@@ -132,7 +132,7 @@ export function describeFormat() {
       notes: [
         `template: the printed look, separate from the mode. "auto" prints the mode's default. ${Object.values(TEMPLATES).map((t) => `${t.id} (${t.label}): ${t.summary}`).join(" ")} Recommended per mode, default first: ${Object.entries(MODE_TEMPLATES).map(([m, ids]) => `${m}: ${ids.join(", ")}`).join("; ")}.`,
         "size: text size (small, medium, large). spacing: space between sections. margins: page side margins.",
-        "language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it); the content stays as written.",
+        "language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it, ar, he, fa; ar, he and fa print right to left); the content stays as written.",
         `primary and secondary: CSS colours for headings and accents. Palettes: ${PALETTE_NAMES.map((n, i) => `${n} (${DEFAULT_PALETTE[i].join(", ")})`).join("; ")}.`,
         `fontFamily default: ${DEFAULT_FONT}.`,
         "Each template has its own look: colours, font, size, spacing, margins, header alignment and photo. A file whose theme sets none of those wears its template's look, so to restyle, set only theme.template and let it bring its look; set a style field only to change that one thing.",

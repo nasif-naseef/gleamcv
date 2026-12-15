@@ -59,7 +59,7 @@ The structure is the same in all three, so switching mode never moves the layout
 - Saved status ("Saved in this browser" / storage full error with the recovery step). Clear all asks for confirmation on click or Enter; holding it for two seconds clears at once. Either way the same Undo toast can bring the whole resume back.
 - Sections per resume (Add & arrange): hide/show and reorder sections (a custom order is dropped when the mode changes, hidden ones stay hidden), add optional sections (Languages, Volunteering, Interests, References), and custom sections with their own title.
 - "Present" checkbox on end dates; `**bold**`, `*italic*` and `[link](url)` in descriptions (rendered as React nodes, safe links only; Ctrl/Cmd+B/I/K).
-- Page options in the theme popover: text size, line spacing, side margins, header alignment, photo shape or hidden, and the page language (EN/DE/FR/ES/PT/NL) for headings and fixed words.
+- Page options in the theme popover: text size, line spacing, side margins, header alignment, photo shape or hidden, and the page language (EN/DE/FR/ES/PT/NL/IT, and right-to-left AR/HE/FA, which mirror the page and fall back to a bundled Noto face for the script) for headings and fixed words.
 - Several resumes from the switcher in the top bar: new, duplicate, rename, delete, and save or open a backup file (an import always becomes a new resume).
 - Cover letter per resume (Resume | Cover letter | Applications tabs at the top of the editor), in the resume's look; Print prints whichever document is showing.
 - Applications: company, role, status, date, job-ad link, resume sent, notes; filter by status.

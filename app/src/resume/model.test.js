@@ -346,3 +346,14 @@ describe("several roles at one company", () => {
     expect(isResumeEmpty(r)).toBe(false);
   });
 });
+
+describe("right-to-left page languages", () => {
+  it("keeps ar, he and fa as page languages and drops unknown ones", () => {
+    for (const language of ["ar", "he", "fa"]) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: { language } }));
+      expect(loadResume(localStorage).theme.language).toBe(language);
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: { language: "rtl" } }));
+    expect(loadResume(localStorage).theme.language).toBe("en");
+  });
+});

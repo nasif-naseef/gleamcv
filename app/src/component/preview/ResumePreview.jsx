@@ -1,3 +1,4 @@
+import "../../fonts/rtl.css";
 import "../resumestyling.css";
 import ContactList from "./ContactList";
 import NameText from "./NameText";
@@ -7,7 +8,7 @@ import { getMode } from "../../resume/modes";
 import { getTemplate, inSideColumn } from "../../resume/templates";
 import { fontStack, isCustom, startsNewPage, visibleSections } from "../../resume/model";
 import { renderInline } from "../../resume/inline";
-import { strings } from "../../resume/i18n";
+import { direction, strings } from "../../resume/i18n";
 
 export const TEXT_SIZE = { small: 0.93, medium: 1, large: 1.07 };
 
@@ -139,6 +140,7 @@ function ResumePreview({ resume, ref }) {
     <div
       className={`resume resume--${template.id}`}
       lang={theme.language}
+      dir={direction(theme.language)}
       data-layout={template.layout}
       data-spacing={theme.spacing}
       data-margins={theme.margins}
@@ -148,7 +150,7 @@ function ResumePreview({ resume, ref }) {
       style={{
         "--r-primary": theme.primary,
         "--r-secondary": theme.secondary,
-        fontFamily: fontStack(theme.fontFamily),
+        fontFamily: fontStack(theme.fontFamily, theme.language),
       }}
     >
       {/* Text size scales everything inside the page margins, so each template keeps its proportions. */}

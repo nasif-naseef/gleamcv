@@ -143,3 +143,17 @@ describe("earlier roles at one company", () => {
     ]);
   });
 });
+
+// Arabic headings and Arabic text on a mirrored page: a parser must still get
+// the name first and each job's lines in order, with dates, emails and links intact.
+describe.each(EXAMPLE_MODES)("ATS check of the %s example printed right to left (printed)", (mode) => {
+  it("reads in order, in Arabic", async () => {
+    const { resume: r } = parseResumeText(await exampleText(mode));
+    r.theme.language = "ar";
+    r.info.subtitle = "مهندسة برمجيات";
+    const job = r.experience.find((e) => e.postname) ?? r.projects.find((e) => e.projectName);
+    if (job?.expdesc) job.expdesc = "قادت فريقًا من 5 مهندسين\nخفّضت زمن الاستجابة بنسبة 40%";
+    const result = await atsCheck(r);
+    expect(result.checks.filter((c) => c.status === "fail")).toEqual([]);
+  });
+});

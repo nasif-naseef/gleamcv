@@ -6,6 +6,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 
 ### Web app
 - Page language: Italian, with the translated levels for the languages section.
+- Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Noto Sans Arabic and Noto Sans Hebrew are bundled and used for those scripts after the chosen font. Editor fields follow the direction of what you type. The strings need a native speaker's review.
 - JSON Resume: import (through the normal file picker) and "Save as JSON Resume".
 - Undo for deleting an entry, an application or a whole resume.
 - Applications: a job-ad text box with a keyword match against the resume; "Save as spreadsheet (CSV)" with formula-safe cells.
@@ -19,6 +20,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Files that start with a byte-order mark (Notepad, PowerShell) import.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- `validate` and `format` accept the page languages `ar`, `he` and `fa`.
 - `fit` / `fit_to_pages`: tightens spacing, margins and text size, never the words, to reach a page target.
 - `match` / `match_job_ad`: which names and repeated words in a job ad the resume has or lacks.
 - `export`: the resume as a JSON Resume file. Backups and JSON Resume files are both accepted everywhere a resume file is.
