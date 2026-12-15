@@ -14,6 +14,20 @@ for (const id of TEMPLATE_IDS) {
   report.push({ id, pages: res.pages, match: res.match });
   console.log(id, res.pages, res.match);
 }
+// Dealt style ideas, printed: three seeds, three cards each, plus nudged hands.
+const { deal, applyStyleFile } = await import("./lib/styles.js");
+const hands = [["calm-harbour-12", []], ["brisk-meadow-47", []], ["noble-river-83", []], ["calm-harbour-12", ["quieter", "serif"]], ["calm-harbour-12", ["bolder", "warmer"]]];
+for (const [seed, nudges] of hands) {
+  const { cards } = deal({ seed, nudges, mode: "professional" });
+  for (const card of cards) {
+    const file = `out/idea-${seed}-${nudges.join("-") || "plain"}-${card.code}.json`;
+    writeFileSync(file, JSON.stringify(r));
+    await applyStyleFile(file, card);
+    const res = JSON.parse(execFileSync("node", ["engine/cli.js", "render", file, "--out", file.replace(".json", ".pdf"), "--json"]).toString());
+    report.push({ id: file, label: card.label, thesis: card.thesis, pages: res.pages, match: res.match, card });
+    console.log("IDEA", card.label, card.thesis, res.pages, res.match);
+  }
+}
 writeFileSync("out/report.json", JSON.stringify(report, null, 2));
 
 const seed = JSON.parse(readFileSync("engine/test/fixtures/seed.json", "utf8"));
