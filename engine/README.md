@@ -31,12 +31,12 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 ## As an MCP server
 
-`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style` and `open_editor`. Paths are relative to the folder the client starts it in.
+`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style` and `open_editor`. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
 
 - **Claude Code:** `claude mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin, which includes it).
-- **Claude Desktop, Cursor, and other clients with an `mcpServers` JSON config:**
+- **Claude Desktop, Cursor, and other clients with an `mcpServers` JSON config:** these don't start the server in your resume folder, so name it with `--dir` (or the `SHORTLIST_DIR` environment variable). The folder must exist; `~` means your home folder.
   ```json
-  { "mcpServers": { "shortlist": { "command": "npx", "args": ["-y", "shortlist-resume", "mcp"] } } }
+  { "mcpServers": { "shortlist": { "command": "npx", "args": ["-y", "shortlist-resume", "mcp", "--dir", "~/Documents/Resumes"] } } }
   ```
 - **Codex:** `codex mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin).
 - **Gemini CLI:** `gemini mcp add --scope user shortlist npx -y shortlist-resume mcp` (or install the Shortlist extension).
