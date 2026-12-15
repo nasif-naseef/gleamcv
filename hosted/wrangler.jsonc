@@ -1,0 +1,17 @@
+// The hosted Shortlist MCP server on Cloudflare Workers (free plan).
+// No bindings: no KV, D1, R2, Durable Objects or Browser Rendering. Nothing is stored.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "shortlist-resume-mcp",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // The engine modules import node:fs and node:path at the top (for their file
+  // functions, which this Worker never calls); nodejs_compat lets them load.
+  "compatibility_flags": ["nodejs_compat"],
+  // The engine imports the app's model as ../dist/model.js, a build output of the
+  // npm package. Here it comes straight from the app's sources instead.
+  "alias": { "../dist/model.js": "../engine/scripts/model-entry.js" },
+  "workers_dev": true,
+  // No request logs or traces are kept.
+  "observability": { "enabled": false }
+}

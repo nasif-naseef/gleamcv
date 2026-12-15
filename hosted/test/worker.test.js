@@ -1,0 +1,124 @@
+// Calls the Worker's fetch handler directly, as Cloudflare would.
+import { describe, expect, it } from "vitest";
+import worker, * as main from "../src/index.js";
+import { MAX_BODY } from "../src/server.js";
+import { decodeShare } from "../../engine/scripts/model-entry.js";
+import professional from "../../engine/examples/professional.json";
+
+const ORIGIN = "https://shortlist-resume-mcp.example.workers.dev";
+
+let id = 0;
+async function rpc(method, params) {
+  const response = await worker.fetch(
+    new Request(`${ORIGIN}/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, ...(params ? { params } : {}) }),
+    })
+  );
+  expect(response.status).toBe(200);
+  expect(response.headers.get("mcp-session-id")).toBeNull(); // stateless
+  const message = await response.json();
+  expect(message.error).toBeUndefined();
+  return message.result;
+}
+const call = async (name, args = {}) => {
+  const result = await rpc("tools/call", { name, arguments: args });
+  return { ...result, data: result.isError ? result.content[0].text : JSON.parse(result.content[0].text) };
+};
+
+describe("hosted MCP worker", () => {
+  it("exports only the handler from the main module (workerd refuses other exports)", () => {
+    expect(Object.keys(main)).toEqual(["default"]);
+  });
+
+  it("serves a plain text page at /", async () => {
+    const response = await worker.fetch(new Request(`${ORIGIN}/`));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toMatch(/^text\/plain/);
+    const body = await response.text();
+    expect(body).toContain(`${ORIGIN}/mcp`);
+    expect(body).toContain("https://nasif-naseef.github.io/shortlist-resume/");
+    expect(body).toMatch(/stores nothing/);
+  });
+
+  it("answers 404 elsewhere and 405 to GET /mcp", async () => {
+    expect((await worker.fetch(new Request(`${ORIGIN}/nope`))).status).toBe(404);
+    const get = await worker.fetch(new Request(`${ORIGIN}/mcp`, { headers: { accept: "text/event-stream" } }));
+    expect(get.status).toBe(405);
+    expect(get.headers.get("allow")).toBe("POST");
+  });
+
+  it("refuses bodies that are too large or not JSON", async () => {
+    const post = (body) => worker.fetch(new Request(`${ORIGIN}/mcp`, { method: "POST", headers: { accept: "application/json, text/event-stream" }, body }));
+    expect((await post("x".repeat(MAX_BODY + 1))).status).toBe(413);
+    expect((await post("{nope")).status).toBe(400);
+  });
+
+  it("initializes without a session and with instructions", async () => {
+    const result = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+    expect(result.serverInfo.name).toBe("shortlist");
+    expect(result.capabilities.tools).toBeDefined();
+    expect(result.capabilities.prompts).toBeDefined();
+    expect(result.capabilities.resources).toBeDefined();
+    expect(result.instructions).toMatch(/share_link/);
+  });
+
+  it("lists only the tools that work on JSON, none that print or touch files", async () => {
+    const { tools } = await rpc("tools/list");
+    const names = tools.map((t) => t.name).sort();
+    expect(names).toEqual(
+      ["apply_style", "deal_styles", "example_resume", "export_resume", "list_templates", "match_job_ad", "resume_format", "share_link", "validate_resume"].sort()
+    );
+    const share = tools.find((t) => t.name === "share_link");
+    expect(share.description).toMatch(/anyone with the link can read/i);
+    expect(share.inputSchema.required).toEqual(["resume"]);
+  });
+
+  it("validates a resume and reports what the app would drop", async () => {
+    const good = await call("validate_resume", { resume: professional });
+    expect(good.isError).toBeFalsy();
+    expect(good.data).toMatchObject({ ok: true, changes: [] });
+    expect(good.data.person).toBeTruthy();
+
+    const bad = await call("validate_resume", { resume: { ...professional.resume, bogus: 1 } });
+    expect(bad.data.changes).toContainEqual({ path: "bogus", kind: "dropped", from: 1 });
+
+    const empty = await call("validate_resume", { resume: {} });
+    expect(empty.isError).toBe(true);
+  });
+
+  it("makes a share link that opens on the site and decodes to the same resume", async () => {
+    const { data } = await call("share_link", { resume: professional });
+    expect(data.url.startsWith("https://nasif-naseef.github.io/shortlist-resume/#r=")).toBe(true);
+    expect(data.safe).toBe(true);
+    expect(data.note).toMatch(/Anyone with the link/);
+    const decoded = await decodeShare(data.url.split("#r=")[1]);
+    expect(decoded.resume.info.name).toBe(professional.resume.info.name);
+  });
+
+  it("matches a job ad, exports text and deals and applies a style", async () => {
+    const match = await call("match_job_ad", { resume: professional, ad: "We want SQL, Kubernetes and stakeholder management. SQL daily." });
+    expect(match.isError).toBeFalsy();
+
+    const text = await rpc("tools/call", { name: "export_resume", arguments: { resume: professional, format: "text" } });
+    expect(text.content[0].text).toContain(professional.resume.info.name);
+
+    const hand = await call("deal_styles", { seed: "test" });
+    const card = Object.values(hand.data).flat().find((c) => c && typeof c === "object" && c.template);
+    const styled = await call("apply_style", { resume: professional, card });
+    expect(styled.isError).toBeFalsy();
+    expect(styled.data.theme.template).toBe(card.template);
+  });
+
+  it("offers the four prompts and the format resource", async () => {
+    const { prompts } = await rpc("prompts/list");
+    expect(prompts.map((p) => p.name).sort()).toEqual(["build_resume", "cover_letter", "review_resume", "tailor_resume"]);
+    const tailored = await rpc("prompts/get", { name: "tailor_resume", arguments: { job_ad: "Barista" } });
+    expect(tailored.messages[0].content.text).toContain("Barista");
+
+    const { contents } = await rpc("resources/read", { uri: "shortlist://format" });
+    expect(contents[0].mimeType).toBe("text/markdown");
+    expect(contents[0].text.length).toBeGreaterThan(1000);
+  });
+});

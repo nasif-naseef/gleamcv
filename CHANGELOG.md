@@ -2,6 +2,11 @@
 
 What changed in Shortlist and `shortlist-resume`, newest first. The reasons behind each change are in `docs/plans/`.
 
+## Unreleased
+
+### Hosted MCP server
+- `hosted/`: a remote MCP server on Cloudflare Workers (free plan) for web chats: add its `/mcp` URL as a custom connector in claude.ai or ChatGPT developer mode. Stateless, no sign-in, stores and logs nothing. Tools that work on the resume JSON the chat sends (format, examples, validate, job-ad match, templates, style ideas, plain-text and JSON Resume export) and share_link, which opens the resume on the website to edit and print. No PDF rendering. Deployed by `.github/workflows/deploy-hosted.yml` once the Cloudflare secrets are set.
+
 ## 0.1.1 (2026-12-15)
 
 ### Web app
