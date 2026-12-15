@@ -15,3 +15,10 @@ Nasif asked for AI agents (Claude Code, Claude Desktop, others) to generate, cur
 - **Paths are confined.** Agents read text other people wrote, so a tool call can only write `.json` resume files inside the folder, `applications.json` (only through the tracker tools) and `.shortlist/`.
 - **The applications helpers moved** from `jobs.js` to `applications.js` (no React), so the engine shares the editor's normaliser; `jobs.js` re-exports them.
 - **Not yet:** a live preview inside Claude Desktop (MCP App) and a one-click Desktop bundle (.mcpb); planned as a later pull request. No CLI commands for these tools yet: shell agents can use the MCP server.
+
+## Update: choosing the folder (2026-12-15)
+
+Claude Desktop starts MCP servers outside the person's folder, so the workspace tools would write
+wherever that is. `shortlist-resume mcp --dir <folder>` (or `SHORTLIST_DIR`) sets the folder for every
+tool's relative paths and the workspace. It must exist; `~` is expanded. Without it the server keeps
+using the folder it was started in, as Claude Code and the plugins do.

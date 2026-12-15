@@ -38,6 +38,8 @@ Options:
   --letter        pages, render: the cover letter instead of the resume
   --port <n>      open: port for the local editor (default: any free port)
   --keywords <k>  ats-check: comma-separated keywords from the job ad to look for
+  --dir <folder>  mcp: the folder for resume files and the workspace (default: SHORTLIST_DIR,
+                  else the folder the client starts it in). Claude Desktop needs this.
   --json          Machine-readable output
   -h, --help      Show this help
   -v, --version   Show the version
@@ -61,6 +63,7 @@ try {
       letter: { type: "boolean" },
       port: { type: "string" },
       keywords: { type: "string" },
+      dir: { type: "string" },
       pages: { type: "string" },
       json: { type: "boolean" },
       help: { type: "boolean", short: "h" },
@@ -90,6 +93,7 @@ const [target, ...rest] = command === "compare" || command === "match" ? extra :
 if (command === "match" && !target) usage("match needs two files: the resume, then the job ad as a text file.");
 if (command === "compare" && !target) usage("compare needs two files: the source, then the target.");
 if (rest.length) usage(`Unexpected argument "${rest[0]}".`);
+if (opts.dir !== undefined && command !== "mcp") usage("--dir is for mcp only.");
 
 const print = (human, data) => console.log(opts.json ? JSON.stringify(data, null, 2) : human);
 const show = (value) => (typeof value === "string" ? JSON.stringify(value) : JSON.stringify(value)?.slice(0, 60));
@@ -231,7 +235,18 @@ try {
   if (command === "mcp") {
     const { createMcpServer } = await import("./lib/mcp.js");
     const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/stdio.js");
-    const server = createMcpServer({ version });
+    // Clients like Claude Desktop don't start the server in the person's
+    // folder, so --dir (or SHORTLIST_DIR) says where the resumes live.
+    const chosen = opts.dir ?? process.env.SHORTLIST_DIR;
+    let cwd = process.cwd();
+    if (chosen) {
+      const { resolve } = await import("node:path");
+      const { homedir } = await import("node:os");
+      const { statSync } = await import("node:fs");
+      cwd = resolve(chosen.replace(/^~(?=$|[/\\])/, homedir()));
+      if (!statSync(cwd, { throwIfNoEntry: false })?.isDirectory()) usage(`The folder "${chosen}" isn't a folder this computer has. Make it first, or check the path.`);
+    }
+    const server = createMcpServer({ version, cwd });
     await server.connect(new StdioServerTransport());
     // stdout is the protocol channel from here on: log to stderr only.
     console.error(`shortlist-resume ${version}: MCP server ready on stdio`);

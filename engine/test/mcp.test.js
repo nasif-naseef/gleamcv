@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -166,6 +167,32 @@ describe("shortlist-resume mcp (stdio)", () => {
     } finally {
       await stdio.close();
     }
+  });
+
+  it("keeps the workspace in the folder --dir or SHORTLIST_DIR names, wherever the client starts it", async () => {
+    const cli = new URL("../cli.js", import.meta.url).pathname;
+    const resume = JSON.parse(readFileSync(join(fixtures, "seed.json"), "utf8"));
+    for (const [name, args, env] of [
+      ["flag", ["mcp", "--dir", join(dir, "by-flag")], {}],
+      ["env", ["mcp"], { SHORTLIST_DIR: join(dir, "by-env") }],
+    ]) {
+      mkdirSync(join(dir, `by-${name}`), { recursive: true });
+      const transport = new StdioClientTransport({ command: process.execPath, args: [cli, ...args], cwd: tmpdir(), env: { ...process.env, ...env }, stderr: "pipe" });
+      const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
+      await stdio.connect(transport);
+      try {
+        await stdio.callTool({ name: "save_resume", arguments: { file: "resume.json", resume } });
+      } finally {
+        await stdio.close();
+      }
+      expect(existsSync(join(dir, `by-${name}`, "resume.json"))).toBe(true);
+    }
+  });
+
+  it("refuses a --dir that isn't a folder", () => {
+    const run = spawnSync(process.execPath, [new URL("../cli.js", import.meta.url).pathname, "mcp", "--dir", join(dir, "missing")], { encoding: "utf8" });
+    expect(run.status).toBe(2);
+    expect(run.stderr).toMatch(/isn't a folder/);
   });
 });
 
