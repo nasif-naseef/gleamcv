@@ -7,6 +7,8 @@
      rail     professional; Emil: one column, section labels in a narrow left rail
      columns  developer; Impeccable: two columns, GitHub first, a 2px primary rule,
               square markers, skills as a slash-separated run
+     timetable, label, steno, classic: dealt by Impeccable's concept seed
+              (2026-12-15) and picked by the owner; see each section below
 
    Paper.jsx assumes 48px of top padding on screen (3px + the 12mm @page margin
    in print); every template keeps that, and each template's side padding is the same on
@@ -651,6 +653,606 @@
   margin-top: 0.72em;
   width: 7px;
   height: 1.5px;
+}
+
+/* =====================================================================
+   Timetable template (concept seed: a printed train timetable). Dates in a
+   bold column on the left; a route line joins every entry like stops on a
+   line, the newest stop filled. The DOM keeps title before dates, so parsers
+   still read title, company, dates, bullets in that order; only the grid moves
+   the dates left. Undated entries keep the empty column so everything aligns.
+   ===================================================================== */
+.resume--timetable {
+  --r-route: color-mix(in srgb, var(--r-primary) 38%, var(--r-page));
+  --r-date-col: 76px; /* "Jun 2019 –" over "Mar 2022": a date range breaks after its dash */
+  --r-stop-col: 22px;
+  --r-indent: calc(var(--r-date-col) + var(--r-stop-col) + 6px);
+}
+.resume--timetable .r-photo {
+  order: -1;
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--r-page), 0 0 0 4px var(--r-primary);
+}
+.resume--timetable .r-name {
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+}
+.resume--timetable .r-role {
+  margin-top: 6px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--r-ink-2);
+}
+.resume--timetable .r-summary {
+  max-width: 66ch;
+  margin-top: 12px;
+}
+/* The header bar: a 3px line in the primary colour with a short secondary
+   segment at its start, like a line's colour on a route map. */
+.resume--timetable .r-contacts {
+  gap: 4px 18px;
+  margin-top: 14px;
+  padding-bottom: 12px;
+  font-size: 11.5px;
+  background:
+    linear-gradient(var(--r-secondary), var(--r-secondary)) left bottom / 56px 3px no-repeat,
+    linear-gradient(var(--r-primary), var(--r-primary)) left bottom / 100% 3px no-repeat;
+}
+.resume--timetable .r-contacts svg {
+  color: var(--r-primary);
+}
+.resume--timetable .r-body {
+  margin-top: 22px;
+}
+.resume--timetable .r-col {
+  gap: 20px;
+}
+.resume--timetable .r-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.08em; /* the ATS limit: see .resume--rail .r-role */
+  text-transform: uppercase;
+}
+.resume--timetable .r-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--r-line);
+}
+/* Content that isn't a list of stops (skills, languages, achievements)
+   lines up with the stops' titles. */
+.resume--timetable .r-content > :not(.r-items) {
+  margin-left: var(--r-indent);
+}
+.resume--timetable .r-items > article {
+  display: grid;
+  grid-template-columns: var(--r-date-col) var(--r-stop-col) minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto 14px; /* title, org, meta, text, the gap to the next stop */
+  column-gap: 6px;
+}
+.resume--timetable .r-items > article:last-child {
+  grid-template-rows: auto auto auto auto 0;
+}
+.resume--timetable .r-item-head {
+  display: contents;
+}
+.resume--timetable .r-item-title {
+  grid-column: 3;
+  grid-row: 1;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 18px;
+  letter-spacing: -0.005em;
+}
+.resume--timetable .r-dates {
+  grid-column: 1;
+  grid-row: 1 / span 3;
+  align-self: start;
+  white-space: normal;
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 18px;
+  color: var(--r-primary);
+}
+.resume--timetable .r-org {
+  grid-column: 3;
+  grid-row: 2;
+  font-weight: 500;
+}
+.resume--timetable .r-meta {
+  grid-column: 3;
+  grid-row: 3;
+  font-size: 11.5px;
+}
+.resume--timetable :is(.r-bullets, .r-desc) {
+  grid-column: 3;
+  grid-row: 4;
+}
+/* The route: a line down the stop column, and a stop on each entry's title. */
+.resume--timetable .r-items > article::before {
+  content: "";
+  grid-column: 2;
+  grid-row: 1 / span 5;
+  justify-self: center;
+  width: 2px;
+  margin-top: 9px;
+  background: var(--r-route);
+}
+.resume--timetable .r-items > article:last-child::before {
+  grid-row: 1 / span 4;
+}
+.resume--timetable .r-items > article::after {
+  content: "";
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: center;
+  align-self: start;
+  width: 11px;
+  height: 11px;
+  margin-top: 3.5px;
+  box-sizing: border-box;
+  border: 2px solid var(--r-primary);
+  border-radius: 50%;
+  background: var(--r-page);
+}
+.resume--timetable .r-items > article:first-child:not(:last-child)::after {
+  border-color: var(--r-secondary);
+  background: var(--r-secondary);
+  box-shadow: 0 0 0 2px var(--r-page), 0 0 0 3px color-mix(in srgb, var(--r-secondary) 45%, var(--r-page));
+}
+/* An earlier role at the same company: a smaller stop on the same line. */
+.resume--timetable .r-items > .r-earlier {
+  margin-top: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+.resume--timetable .r-items > .r-earlier::after {
+  width: 7px;
+  height: 7px;
+  margin-top: 5.5px;
+  border: 0;
+  background: var(--r-route);
+}
+.resume--timetable .r-desc {
+  margin-top: 3px;
+}
+.resume--timetable .r-bullets,
+.resume--timetable .r-achievements {
+  gap: 3px;
+}
+.resume--timetable .r-bullets {
+  margin-top: 4px;
+}
+.resume--timetable .r-bullets li,
+.resume--timetable .r-achievements li {
+  padding-left: 14px;
+}
+.resume--timetable .r-bullets li::before,
+.resume--timetable .r-achievements li::before {
+  margin-left: -13px;
+  margin-top: 0.58em;
+  width: 5px;
+  height: 5px;
+  background: var(--r-primary);
+}
+.resume--timetable .r-skills {
+  gap: 5px;
+}
+.resume--timetable .r-skill {
+  padding: 1px 8px;
+  border: 1px solid var(--r-route);
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* =====================================================================
+   Wall label template (concept seed: the label beside a work in a gallery).
+   One calm column on wide white margins; each entry is a label, its title in
+   bold and where and when in one quiet line beneath. Section names sit under
+   a short rule, like a room's sign. One column, so parsers read it cleanly.
+   ===================================================================== */
+.resume--label {
+  --r-hang: 30px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.resume--label .r-zoom > header,
+.resume--label .r-contacts {
+  padding-right: 40px;
+}
+.resume--label .r-photo {
+  order: -1;
+  width: 78px;
+  height: 78px;
+  border-radius: 2px;
+}
+.resume--label .r-name {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.resume--label .r-role {
+  margin-top: 8px;
+  font-size: 15px;
+  color: var(--r-ink-2);
+}
+.resume--label .r-summary {
+  max-width: 60ch;
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--r-ink);
+}
+.resume--label .r-contacts {
+  gap: 3px 22px;
+  margin-top: 16px;
+  font-size: 11.5px;
+}
+.resume--label .r-contacts svg {
+  display: none;
+}
+.resume--label .r-body {
+  margin-top: 24px;
+  padding-left: var(--r-hang);
+}
+.resume--label .r-col {
+  gap: 22px;
+}
+.resume--label .r-heading {
+  margin: 0 0 10px calc(-1 * var(--r-hang));
+  padding-top: 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  background: linear-gradient(var(--r-secondary), var(--r-secondary)) left top / 28px 2px no-repeat;
+}
+.resume--label .r-items {
+  gap: 14px;
+}
+.resume--label .r-items > article {
+  max-width: 64ch;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+}
+.resume--label .r-item-head {
+  display: contents;
+}
+.resume--label .r-item-title {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.resume--label .r-org {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: 2px;
+}
+.resume--label .r-dates {
+  grid-column: 2;
+  grid-row: 2;
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--r-ink-3);
+}
+/* With no organisation, the dates take its place. */
+.resume--label article:not(:has(> .r-org)) .r-dates {
+  grid-column: 1 / -1;
+}
+.resume--label :is(.r-meta, .r-desc, .r-bullets) {
+  grid-column: 1 / -1;
+}
+.resume--label .r-meta {
+  margin-top: 2px;
+  font-size: 11.5px;
+}
+.resume--label .r-desc {
+  margin-top: 6px;
+}
+.resume--label .r-bullets {
+  gap: 3px;
+  margin-top: 6px;
+}
+.resume--label .r-achievements {
+  gap: 6px;
+  max-width: 64ch;
+}
+.resume--label .r-bullets li,
+.resume--label .r-achievements li {
+  padding-left: 18px;
+}
+.resume--label .r-bullets li::before,
+.resume--label .r-achievements li::before {
+  margin-left: -18px;
+  margin-top: 0.78em;
+  width: 9px;
+  height: 2px;
+}
+.resume--label .r-skills {
+  max-width: 64ch;
+  gap: 2px 0;
+}
+.resume--label .r-skill:not(:last-child)::after {
+  content: ",";
+  margin-right: 0.45em;
+}
+.resume--label .r-earlier .r-org {
+  color: var(--r-ink-3);
+}
+
+/* =====================================================================
+   Steno pad template (concept seed: a stenographer's pad, two columns split
+   by one coloured rule). Short notes in a narrow left column, the full story
+   of each job on the right. The side column comes after the main one in the
+   DOM, so parsers read the experience first; the grid only shows it left.
+   ===================================================================== */
+.resume--steno .r-photo {
+  order: -1;
+  width: 72px;
+  height: 72px;
+  border-radius: 4px;
+}
+.resume--steno .r-name {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.resume--steno .r-role {
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--r-secondary);
+  color: color-mix(in srgb, var(--r-secondary) 70%, var(--r-ink));
+}
+.resume--steno .r-summary {
+  max-width: 70ch;
+  margin-top: 12px;
+}
+.resume--steno .r-contacts {
+  gap: 4px 16px;
+  margin-top: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--r-line);
+  font-size: 11.5px;
+}
+.resume--steno .r-contacts svg {
+  color: var(--r-primary);
+}
+.resume--steno .r-body {
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 0;
+}
+.resume--steno .r-side {
+  order: -1;
+  gap: 18px;
+  padding: 18px 20px 0 0;
+  border-right: 2px solid var(--r-secondary);
+}
+.resume--steno .r-main {
+  gap: 20px;
+  padding: 18px 0 0 22px;
+}
+.resume--steno .r-heading {
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--r-line);
+  font-size: 13px;
+  font-weight: 700;
+}
+.resume--steno .r-side .r-heading {
+  padding-bottom: 0;
+  border-bottom: 0;
+  font-size: 10.5px;
+  letter-spacing: 0.08em; /* the ATS limit: see .resume--rail .r-role */
+  text-transform: uppercase;
+}
+.resume--steno .r-items {
+  gap: 13px;
+}
+.resume--steno .r-item-title {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.resume--steno .r-dates {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--r-ink-3);
+}
+.resume--steno .r-side .r-items {
+  gap: 9px;
+}
+.resume--steno .r-side .r-item-head {
+  flex-direction: column;
+  gap: 0;
+}
+.resume--steno .r-side .r-item-title {
+  font-size: 12.5px;
+}
+.resume--steno .r-side .r-dates {
+  font-size: 11px;
+}
+.resume--steno .r-org {
+  font-weight: 500;
+}
+.resume--steno .r-meta {
+  font-size: 11.5px;
+}
+.resume--steno .r-desc {
+  margin-top: 3px;
+}
+.resume--steno .r-bullets,
+.resume--steno .r-achievements {
+  gap: 3px;
+}
+.resume--steno .r-bullets {
+  margin-top: 4px;
+}
+.resume--steno .r-bullets li,
+.resume--steno .r-achievements li {
+  padding-left: 14px;
+}
+.resume--steno .r-bullets li::before,
+.resume--steno .r-achievements li::before {
+  margin-left: -14px;
+  margin-top: 0.66em;
+  width: 7px;
+  height: 2px;
+}
+/* In the narrow column, skills read as a short list, one per line. */
+.resume--steno .r-side .r-skills {
+  display: grid;
+  gap: 3px;
+}
+.resume--steno .r-skills {
+  gap: 4px 14px;
+}
+.resume--steno .r-skill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.resume--steno .r-skill::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 4px;
+  background: var(--r-secondary);
+}
+.resume--steno .r-items > .r-earlier {
+  border-left-color: color-mix(in srgb, var(--r-secondary) 35%, var(--r-page));
+}
+
+/* =====================================================================
+   Classic template (canon): the resume most recruiters expect. Name in
+   capitals centred over a double rule, ruled section headings, dates on the
+   right. It always centres its header; the Alignment option has no effect.
+   ===================================================================== */
+.resume--classic .r-header {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.resume--classic .r-photo {
+  order: -1;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+}
+.resume--classic .r-name {
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.06em; /* under the ATS limit: see .resume--rail .r-role */
+  text-transform: uppercase;
+}
+.resume--classic .r-role {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--r-ink-2);
+}
+.resume--classic .r-summary {
+  margin: 14px auto 0;
+  max-width: 70ch;
+  text-align: center;
+}
+.resume--classic .r-contacts {
+  justify-content: center;
+  gap: 3px 0;
+  margin-top: 12px;
+  padding-bottom: 12px;
+  border-bottom: 3px double var(--r-primary);
+  font-size: 11.5px;
+}
+.resume--classic .r-contacts svg {
+  display: none;
+}
+.resume--classic .r-contacts li + li::before {
+  content: "";
+  width: 1px;
+  height: 10px;
+  margin: 0 11px;
+  background: var(--r-ink-3);
+}
+.resume--classic .r-body {
+  margin-top: 18px;
+}
+.resume--classic .r-col {
+  gap: 18px;
+}
+.resume--classic .r-heading {
+  margin-bottom: 8px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--r-primary);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em; /* the ATS limit: see .resume--rail .r-role */
+  text-transform: uppercase;
+}
+.resume--classic .r-items {
+  gap: 11px;
+}
+.resume--classic .r-item-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+.resume--classic .r-dates {
+  font-size: 12px;
+  color: var(--r-ink-2);
+}
+/* Not italic: the bundled fonts have no italic face, and Chrome's slanted
+   stand-in made pdf.js read the company onto the title's line, so a parser
+   lost which company an earlier role belonged to (engine/test/ats.test.js). */
+.resume--classic .r-org {
+  font-weight: 500;
+  color: var(--r-ink-2);
+}
+.resume--classic .r-meta {
+  font-size: 11.5px;
+}
+.resume--classic .r-desc {
+  margin-top: 2px;
+}
+.resume--classic .r-bullets,
+.resume--classic .r-achievements {
+  gap: 2px;
+}
+.resume--classic .r-bullets {
+  margin-top: 3px;
+}
+.resume--classic .r-bullets li,
+.resume--classic .r-achievements li {
+  padding-left: 15px;
+}
+.resume--classic .r-bullets li::before,
+.resume--classic .r-achievements li::before {
+  margin-left: -11px;
+  margin-top: 0.6em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--r-ink-2);
+}
+.resume--classic .r-skill:not(:last-child)::after {
+  content: ",";
+  margin-right: 0.45em;
 }
 
 /* ---- Customize options ---------------------------------------------

@@ -25,20 +25,29 @@ const resume = {
 };
 
 // Prints the resume and returns its text, one line per array item.
-async function printedLines(mode) {
+async function printedLines(mode, template = "auto") {
   const dir = mkdtempSync(join(tmpdir(), "shortlist-ats-"));
   try {
     const out = join(dir, "cv.pdf");
-    expect((await render({ ...resume, mode }, { out })).match).toBe(true);
+    expect((await render({ ...resume, mode, theme: { ...resume.theme, template } }, { out })).match).toBe(true);
     return (await extractText(readFileSync(out))).pages.join("\n").split("\n");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-describe.each(["student", "professional", "developer"])("%s mode, as an ATS reads it", (mode) => {
+// Each mode with its default template, then every other template once.
+describe.each([
+  ["student", "auto"],
+  ["professional", "auto"],
+  ["developer", "auto"],
+  ["professional", "timetable"],
+  ["professional", "label"],
+  ["professional", "steno"],
+  ["professional", "classic"],
+])("%s mode with the %s template, as an ATS reads it", (mode, template) => {
   it("keeps headings and the job title as whole words, and bullets under their job", async () => {
-    const lines = await printedLines(mode);
+    const lines = await printedLines(mode, template);
     const text = lines.join("\n");
 
     // Wide letter-spacing extracts as "E X P E R I E N C E"; see .r-role in resumestyling.css.
