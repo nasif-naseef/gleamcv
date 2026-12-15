@@ -2,6 +2,8 @@ name: Temporary style previews
 on:
   push:
     branches: [claude/tmp-style-previews]
+permissions:
+  contents: write
 jobs:
   previews:
     runs-on: ubuntu-latest
@@ -13,8 +15,12 @@ jobs:
       - run: npm ci && npm run build:engine
       - run: sudo apt-get install -y -q poppler-utils >/dev/null
       - run: mkdir -p out && cp .github/tmp/render.mjs engine/tmp-render.mjs && node engine/tmp-render.mjs
-      - run: for f in out/*.pdf; do pdftoppm -png -r 60 -f 1 -l 1 "$f" "${f%.pdf}"; done; ls out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: style-previews
-          path: out/
+      - run: for f in out/*.pdf; do pdftoppm -png -r 50 -f 1 -l 2 "$f" "${f%.pdf}"; done; ls out
+      - name: Commit the pictures to this branch
+        run: |
+          git fetch -q origin claude/tmp-style-previews
+          git checkout -q -B shots origin/claude/tmp-style-previews
+          mkdir -p shots && cp out/*.png out/report.json shots/
+          git add shots
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Temporary: preview pictures [skip ci]"
+          git push -q origin HEAD:claude/tmp-style-previews
