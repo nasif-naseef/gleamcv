@@ -1,29 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
-import { hasRtl, looksRtl, reorder, unshape } from "../lib/bidi.js";
+import { hasRtl, looksRtl, reorder, toLogical, unshape } from "../lib/bidi.js";
 import { extractText, readLine } from "../lib/text.js";
 
 describe("reading right-to-left text back in order", () => {
   it("turns a word drawn in visual order, in presentation forms, into the word", () => {
     // "التعليم" as Chrome draws it: last letter first, each letter in its joined form.
-    expect(unshape(reorder("ﻢﻴﻠﻌﺘﻟا", true))).toBe("التعليم");
+    expect(unshape(toLogical("ﻢﻴﻠﻌﺘﻟا", true))).toBe("التعليم");
   });
 
   it("keeps numbers, Latin words and the percent sign the right way round", () => {
-    const logical = "خفّضت زمن الاستجابة بنسبة 40% في Payments API";
-    const visual = reorder(logical, true);
-    expect(visual).not.toBe(logical);
-    expect(visual).toContain("Payments API");
-    expect(reorder(visual, looksRtl(visual))).toBe(logical);
+    for (const logical of ["خفّضت زمن الاستجابة بنسبة 40% في Payments API", "خفّضت زمن الاستجابة بنسبة 40%", "قادت فريقًا (من 2.5 ثانية) من 5 مهندسين"]) {
+      const visual = reorder(logical, true);
+      expect(visual).not.toBe(logical);
+      expect(toLogical(visual, looksRtl(visual))).toBe(logical);
+    }
+    // As Chrome draws a line ending in "40%": the percent sign on the left.
+    expect(reorder("بنسبة 40%", true)).toBe("%40 ةبسنب");
   });
 
   it("mirrors brackets drawn in right-to-left text", () => {
-    expect(reorder(reorder("قادت (فريقًا) صغيرًا", true), true)).toBe("قادت (فريقًا) صغيرًا");
+    expect(toLogical(reorder("قادت (فريقًا) صغيرًا", true), true)).toBe("قادت (فريقًا) صغيرًا");
   });
 
   it("leaves left-to-right text alone", () => {
     expect(hasRtl("Built the billing service.")).toBe(false);
-    expect(reorder(".Built the billing service", true)).toBe(".Built the billing service");
+    expect(toLogical(".Built the billing service", true)).toBe(".Built the billing service");
     expect(looksRtl("Workshop Assistant, ﻦﻵا")).toBe(false);
   });
 

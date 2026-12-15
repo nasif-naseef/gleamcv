@@ -34,14 +34,10 @@ const MIRROR = new Map(Object.entries({ "(": ")", ")": "(", "[": "]", "]": "[", 
 
 export const hasRtl = (text) => RTL_RANGES.test(text);
 
-// Reorders `text` for a paragraph that reads right to left (`rtl`) or left to
-// right. Applied to text in visual order it gives reading order, and the other
-// way round (for one line, reordering is its own inverse).
-export function reorder(text, rtl) {
-  const chars = [...text];
+// The embedding level of each character (UAX #9 rules W1 to I2) in a
+// paragraph that reads right to left (`rtl`) or left to right.
+function levelsOf(chars, rtl) {
   const n = chars.length;
-  if (!n || !hasRtl(text)) return text;
-  const base = rtl ? 1 : 0;
   const sos = rtl ? "R" : "L";
   const types = chars.map(bidiClass);
 
@@ -91,24 +87,76 @@ export function reorder(text, rtl) {
     for (let k = i; k < j; k++) types[k] = fill;
     i = j - 1;
   }
-  // I1, I2: levels.
-  const levels = types.map((t) => (base === 0 ? (t === "R" ? 1 : t === "AN" || t === "EN" ? 2 : 0) : t === "L" || t === "EN" || t === "AN" ? 2 : 1));
-  // L4 (mirroring), then L2: reverse every run at or above each odd level, highest first.
-  const out = chars.map((ch, i) => (levels[i] % 2 && MIRROR.has(ch) ? MIRROR.get(ch) : ch));
-  const max = Math.max(...levels);
-  for (let level = max; level >= 1; level--) {
-    for (let i = 0; i < n; i++) {
-      if (levels[i] < level) continue;
-      let j = i;
-      while (j < n && levels[j] >= level) j++;
-      const run = out.slice(i, j).reverse();
-      const lv = levels.slice(i, j).reverse();
-      out.splice(i, j - i, ...run);
-      levels.splice(i, j - i, ...lv);
-      i = j - 1;
-    }
+  // I1, I2.
+  return types.map((t) => (rtl ? (t === "L" || t === "EN" || t === "AN" ? 2 : 1) : t === "R" ? 1 : t === "AN" || t === "EN" ? 2 : 0));
+}
+
+// Rule L2: reverses every run of characters at `level` or above.
+function reverseRuns(chars, levels, level) {
+  for (let i = 0; i < chars.length; i++) {
+    if (levels[i] < level) continue;
+    let j = i;
+    while (j < chars.length && levels[j] >= level) j++;
+    chars.splice(i, j - i, ...chars.slice(i, j).reverse());
+    levels.splice(i, j - i, ...levels.slice(i, j).reverse());
+    i = j - 1;
   }
+}
+
+// L4: a bracket in right-to-left text is drawn mirrored.
+const mirrored = (chars, levels) => chars.map((ch, i) => (levels[i] % 2 && MIRROR.has(ch) ? MIRROR.get(ch) : ch));
+
+// Text in reading order, as it is drawn (the algorithm's own direction).
+export function reorder(text, rtl) {
+  if (!hasRtl(text)) return text;
+  const chars = [...text];
+  const levels = levelsOf(chars, rtl);
+  const out = mirrored(chars, levels);
+  for (let level = Math.max(...levels); level >= 1; level--) reverseRuns(out, levels, level);
   return out.join("");
+}
+
+// Text as drawn (visual order, left to right) back in reading order. The
+// levels can't be worked out again from drawn text (a number after an Arabic
+// word and one after a Latin word are drawn alike), so this goes by what a
+// drawn line shows: in a right-to-left line, the line reads from its right
+// end, except that each stretch of Latin words and numbers (with the spaces
+// and signs between them) still reads left to right, and brackets were drawn
+// mirrored. In a left-to-right line, each stretch of Arabic or Hebrew reads
+// from its right end, numbers inside it left to right.
+export function toLogical(text, rtl) {
+  if (!hasRtl(text)) return text;
+  const chars = [...text];
+  const types = chars.map(bidiClass);
+  for (let i = 0; i < types.length; i++) if (types[i] === "NSM" || types[i] === "BN") types[i] = i ? types[i - 1] : "ON";
+  const ltr = (t) => t === "L" || t === "EN" || t === "AN";
+  const rtlLetter = (t) => t === "R" || t === "AL";
+  // Stretches of `inside` characters, with what lies between two of them, but
+  // never across a character of the other direction.
+  const stretches = (inside, other) => {
+    const out = [];
+    for (let i = 0; i < chars.length; ) {
+      if (!inside(types[i])) {
+        out.push({ text: chars[i], stretch: false });
+        i++;
+        continue;
+      }
+      let end = i + 1;
+      for (let j = i + 1; j < chars.length && !other(types[j]); j++) if (inside(types[j])) end = j + 1;
+      out.push({ text: chars.slice(i, end).join(""), stretch: true });
+      i = end;
+    }
+    return out;
+  };
+  if (rtl) {
+    return stretches(ltr, rtlLetter)
+      .reverse()
+      .map((s) => (s.stretch ? s.text : (MIRROR.get(s.text) ?? s.text)))
+      .join("");
+  }
+  return stretches(rtlLetter, (t) => t === "L")
+    .map((s) => (s.stretch ? toLogical(s.text, true) : s.text))
+    .join("");
 }
 
 // Which way a run of visual text reads: right to left when most of its letters

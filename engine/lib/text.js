@@ -2,7 +2,7 @@
 // it: reading order, one string per page. Uses pdf.js, no native tools.
 import { readFile } from "node:fs/promises";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
-import { hasRtl, looksRtl, reorder, unshape } from "./bidi.js";
+import { hasRtl, looksRtl, reorder, toLogical, unshape } from "./bidi.js";
 
 async function open(source) {
   const data = typeof source === "string" ? await readFile(source) : source;
@@ -61,7 +61,7 @@ export function readLine(items) {
       const drawn = piece.map((item) => (hasRtl(item.str) ? reorder(item.str, item.dir === "rtl") : item.str));
       if (!hasRtl(drawn.join(""))) return drawn.join("");
       const kept = drawn.filter((str, i) => !(/^\s+$/.test(str) && piece[i].width < 0.2 * sizeOf(piece[i]))).join("");
-      return unshape(reorder(kept, looksRtl(kept)));
+      return unshape(toLogical(kept, looksRtl(kept)));
     })
     .join("");
 }
