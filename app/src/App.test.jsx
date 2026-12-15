@@ -543,6 +543,37 @@ test("a resume can be saved as a JSON Resume file", async () => {
   click.mockRestore();
 });
 
+test("a resume can be saved as Word or plain text, and copied as text", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(screen.getByLabelText("Name"), "Jane Doe");
+  const blobs = [];
+  URL.createObjectURL = vi.fn((b) => (blobs.push(b), "blob:x"));
+  URL.revokeObjectURL = vi.fn();
+  const names = [];
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function () {
+    names.push(this.download);
+  });
+
+  await user.click(switcher());
+  await user.click(screen.getByRole("button", { name: "Save as text", hidden: true }));
+  expect(names.at(-1)).toBe("jane-doe.txt");
+  expect(await blobs.at(-1).text()).toMatch(/^Jane Doe\n/);
+
+  await user.click(switcher());
+  await user.click(screen.getByRole("button", { name: "Save as Word", hidden: true }));
+  await vi.waitFor(() => expect(names.at(-1)).toBe("jane-doe.docx"));
+  expect(blobs.at(-1).type).toMatch(/wordprocessingml/);
+
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  await user.click(switcher());
+  await user.click(screen.getByRole("button", { name: "Copy as plain text", hidden: true }));
+  expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^Jane Doe\n/));
+  expect(await screen.findByText("Copied", { exact: false })).toBeInTheDocument();
+  click.mockRestore();
+});
+
 test("the cover letter reuses the resume's name and prints its own body", async () => {
   const user = userEvent.setup();
   render(<App />);

@@ -45,3 +45,6 @@ export {
 // Style ideas dealt from a seed, the same hand the editor deals.
 export { NUDGES, applyCard, dealStyles, newSeed } from "../../app/src/resume/seed.js";
 export { STYLE_KEYS } from "../../app/src/resume/styles.js";
+// The resume as plain text and as a Word document (the engine passes in its own docx).
+export { toPlainText, resumeDocument } from "../../app/src/resume/plaintext.js";
+export { buildDocx, docxBuffer } from "../../app/src/resume/docx.js";

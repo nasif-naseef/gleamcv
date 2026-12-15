@@ -8,6 +8,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Paper size: A4 or US Letter (Theme > Page > Paper). The preview, its page breaks and count, printing, the cover letter and the template miniatures all follow it. A new resume starts on Letter where Letter is the usual paper (US, Canada, Mexico and a few more), A4 elsewhere; saved resumes stay A4. Backups keep it.
 - Page language: Italian, with the translated levels for the languages section.
 - JSON Resume: import (through the normal file picker) and "Save as JSON Resume".
+- "Save as Word", "Save as text" and "Copy as plain text" in the resume menu, for application forms that want Word or pasted text. One column, in the page language and section order; hidden sections stay out. The Word writer loads only when used.
 - Undo for deleting an entry, an application or a whole resume.
 - Applications: a job-ad text box with a keyword match against the resume; "Save as spreadsheet (CSV)" with formula-safe cells.
 - Applications: interviews (date and time, type, notes), contacts (name, role, email or link) and a follow-up date. A "Follow up due" marker, filter and sort by follow-up date. Removing an interview or contact has Undo. Older saved applications and files load unchanged; the CSV gains Follow up, Interviews and Contacts columns.
@@ -25,6 +26,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Paper size: `theme.paper` (`a4` or `letter`) is printed as set; `pages`, `fit` and `render` take `--paper`, and `count_pages`, `fit_to_pages` and `render_pdf` take `paper`, to try the other one. `render` reports the paper and the PDF's page size.
 - `fit` / `fit_to_pages`: tightens spacing, margins and text size, never the words, to reach a page target.
 - `match` / `match_job_ad`: which names and repeated words in a job ad the resume has or lacks.
+- `export --format text|docx` and the `export_resume` MCP tool: plain text and Word, from the same converters as the editor. The format follows `--out`'s extension when `--format` is left out, and each format writes only to its own extension.
 - `export`: the resume as a JSON Resume file. Backups and JSON Resume files are both accepted everywhere a resume file is.
 - `ats-check` also warns about: a link whose address isn't in the PDF text, weak colours, a long word split across lines, a date with no four-digit year, and anything printed above the name.
 - `compare` and `text` refuse a PDF with no text layer (a scan) instead of reporting a false match.

@@ -6,6 +6,7 @@
 import { STORAGE_KEY, loadResume, saveResume, clearResume, emptyResume, isResumeEmpty, normalizeResume } from "./model";
 import { getMode } from "./modes";
 import { fromJsonResume, isJsonResume, toJsonResume } from "./jsonresume";
+import { toPlainText } from "./plaintext";
 import { browserPaper } from "./paper";
 
 export const INDEX_KEY = "resumes:index";
@@ -119,6 +120,19 @@ export function jsonResumeFile(id, name, storage = window.localStorage) {
   const { filename } = backupFile(id, name, storage);
   const resume = loadResume(storage, keyFor(id));
   return { filename: filename.replace(/\.json$/, ".jsonresume.json"), text: JSON.stringify(toJsonResume(resume), null, 2) };
+}
+
+// The same resume as plain text (headings, entries, bullets), for pasting into
+// an application form or an ATS.
+export function plainTextFile(id, name, storage = window.localStorage) {
+  const { filename } = backupFile(id, name, storage);
+  return { filename: filename.replace(/\.json$/, ".txt"), text: toPlainText(loadResume(storage, keyFor(id))) };
+}
+
+// The resume for a Word file, and its file name; docx.js builds the file.
+export function wordSource(id, name, storage = window.localStorage) {
+  const { filename } = backupFile(id, name, storage);
+  return { filename: filename.replace(/\.json$/, ".docx"), resume: loadResume(storage, keyFor(id)) };
 }
 
 // Reads a backup (or a bare resume object). Throws an Error whose message is

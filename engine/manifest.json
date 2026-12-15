@@ -45,6 +45,7 @@
     { "name": "deal_styles", "description": "Deals a few style ideas for the resume." },
     { "name": "apply_style", "description": "Applies one of the dealt style ideas." },
     { "name": "render_pdf", "description": "Prints the resume or cover letter to PDF." },
+    { "name": "export_resume", "description": "The resume as plain text, a Word file or JSON Resume." },
     { "name": "pdf_text", "description": "The text of a PDF in reading order, as a parser reads it." },
     { "name": "ats_check", "description": "Checks a PDF for problems applicant tracking systems have." },
     { "name": "match_job_ad", "description": "Which terms in a job ad the resume has or lacks." },

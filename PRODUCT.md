@@ -65,7 +65,7 @@ The structure is the same in all three, so switching mode never moves the layout
 - Cover letter per resume (Resume | Cover letter | Applications tabs at the top of the editor), in the resume's look; Print prints whichever document is showing.
 - Applications: company, role, status, date, job-ad link, resume sent, notes, follow-up date, interviews (date and time, phone/video/onsite/other, notes) and contacts (name, role, email or link); filter by status or by "Follow up due" (a follow-up date on or before today, on an open application), sort by newest or by follow-up date.
 - Spellcheck on prose fields only, auto-growing text areas, word counts for the summary (30–80) and letter body (200–400).
-- Out of scope by principle: anything needing a server or an AI model (AI writing, PDF/DOCX import, hosted sites).
+- Out of scope by principle: anything needing a server or an AI model (AI writing, PDF/DOCX import, hosted sites). DOCX and plain-text *export* are in: they are built in the browser, with no server.
 - Tests (`vitest`) cover the behaviours above and must keep passing.
 - The printed templates are in scope for redesign; new ones join templates.js and each mode's recommended list.
 
