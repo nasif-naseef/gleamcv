@@ -1,3 +1,4 @@
+import "../../fonts/rtl.css";
 import "../resumestyling.css";
 import ContactList from "./ContactList";
 import NameText from "./NameText";
@@ -7,7 +8,8 @@ import { getMode } from "../../resume/modes";
 import { getTemplate, inSideColumn } from "../../resume/templates";
 import { fontStack, isCustom, startsNewPage, visibleSections } from "../../resume/model";
 import { renderInline } from "../../resume/inline";
-import { strings } from "../../resume/i18n";
+import Typed, { RtlPage } from "./Typed";
+import { direction, strings } from "../../resume/i18n";
 
 export const TEXT_SIZE = { small: 0.93, medium: 1, large: 1.07 };
 
@@ -100,7 +102,7 @@ function Section({ id, resume, t, newPage }) {
         <ul className="r-skills">
           {items.map((skill, i) => (
             <li key={i} className="r-skill">
-              {skill}
+              <Typed>{skill}</Typed>
             </li>
           ))}
         </ul>
@@ -109,7 +111,7 @@ function Section({ id, resume, t, newPage }) {
           {items.map((a, i) => (
             <li key={i}>
               <span className="r-bm" aria-hidden="true">•</span>
-              {renderInline(a)}
+              <Typed>{renderInline(a)}</Typed>
             </li>
           ))}
         </ul>
@@ -139,6 +141,7 @@ function ResumePreview({ resume, ref }) {
     <div
       className={`resume resume--${template.base}`}
       lang={theme.language}
+      dir={direction(theme.language)}
       data-layout={template.layout}
       data-head={template.head ? "" : undefined}
       data-spacing={theme.spacing}
@@ -149,12 +152,12 @@ function ResumePreview({ resume, ref }) {
       style={{
         "--r-primary": theme.primary,
         "--r-secondary": theme.secondary,
-        fontFamily: fontStack(theme.fontFamily),
-        "--r-head": template.head ? fontStack(template.head) : undefined,
+        fontFamily: fontStack(theme.fontFamily, theme.language),
+        "--r-head": template.head ? fontStack(template.head, theme.language) : undefined,
       }}
     >
       {/* Text size scales everything inside the page margins, so each template keeps its proportions. */}
-      <div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
+      <RtlPage value={direction(theme.language) === "rtl"}><div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
         {hasHeader && (
           <header>
             <div className="r-header">
@@ -164,11 +167,19 @@ function ResumePreview({ resume, ref }) {
                     <NameText name={info.name} />
                   </h1>
                 )}
-                {info.subtitle && <p className="r-role">{info.subtitle}</p>}
+                {info.subtitle && (
+                  <p className="r-role">
+                    <Typed>{info.subtitle}</Typed>
+                  </p>
+                )}
               </div>
               {photo && <img className="r-photo" src={info.photourl} alt="" />}
             </div>
-            {info.userdesc && <p className="r-summary">{renderInline(info.userdesc)}</p>}
+            {info.userdesc && (
+              <p className="r-summary">
+                <Typed>{renderInline(info.userdesc)}</Typed>
+              </p>
+            )}
           </header>
         )}
         <ContactList info={info} lead={mode.id === "developer" ? "github" : null} />
@@ -187,7 +198,7 @@ function ResumePreview({ resume, ref }) {
             </div>
           )}
         </div>
-      </div>
+      </div></RtlPage>
     </div>
   );
 }

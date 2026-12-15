@@ -114,6 +114,8 @@ describe("ATS analysis (on given text)", () => {
 
   it("compares text the way a parser does", () => {
     expect(flat("Cut **31%**  of\nfailed – payments’")).toBe("cut 31% of failed - payments'");
+    // Zero-width joiners are invisible: a PDF's text often has none.
+    expect(flat("مهارت\u200cها")).toBe(flat("مهارتها"));
   });
 });
 
@@ -141,5 +143,19 @@ describe("earlier roles at one company", () => {
       { title: "Lead", org: "Acme", dates: ["2023", "Present"], bullets: ["Led"] },
       { title: "Engineer", org: "Acme", dates: ["2021", "2023"], bullets: ["Built"] },
     ]);
+  });
+});
+
+// Arabic headings and Arabic text on a mirrored page: a parser must still get
+// the name first and each job's lines in order, with dates, emails and links intact.
+describe.each(EXAMPLE_MODES)("ATS check of the %s example printed right to left (printed)", (mode) => {
+  it("reads in order, in Arabic", async () => {
+    const { resume: r } = parseResumeText(await exampleText(mode));
+    r.theme.language = "ar";
+    r.info.subtitle = "مهندسة برمجيات";
+    const job = r.experience.find((e) => e.postname) ?? r.projects.find((e) => e.projectName);
+    if (job?.expdesc) job.expdesc = "قادت فريقًا من 5 مهندسين\nخفّضت زمن الاستجابة بنسبة 40%";
+    const result = await atsCheck(r);
+    expect(result.checks.filter((c) => c.status === "fail")).toEqual([]);
   });
 });

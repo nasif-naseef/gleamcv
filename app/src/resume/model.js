@@ -83,12 +83,16 @@ export const FONT_OPTIONS = [
 
 // The CSS font-family for a theme font: quoted, since a name like "Source
 // Serif 4 Variable" holds a number and is invalid unquoted (the browser would
-// drop it and print the fallback), with a generic family after it.
+// drop it and print the fallback), with a generic family after it. On a
+// right-to-left page a bundled face with the script's glyphs comes next
+// (fonts/rtl.css), so Latin text keeps the chosen font and the rest falls back.
 export const SERIF_FONTS = ["Source Serif 4 Variable", "Georgia", "IBM Plex Serif", "Literata Variable", "EB Garamond Variable"];
 const SERIF = SERIF_FONTS;
-export function fontStack(value) {
+const SCRIPT_FONT = { ar: "Tajawal", fa: "Beiruti", he: "Noto Sans Hebrew Variable" };
+export function fontStack(value, lang) {
   const name = String(value ?? "").replace(/["\\\n]/g, "").trim() || DEFAULT_FONT;
-  return `"${name}", ${SERIF.includes(name) ? "serif" : "sans-serif"}`;
+  const script = Object.hasOwn(SCRIPT_FONT, lang ?? "") ? `"${SCRIPT_FONT[lang]}", ` : "";
+  return `"${name}", ${script}${SERIF.includes(name) ? "serif" : "sans-serif"}`;
 }
 
 // Make "github.com/you" a real link instead of one relative to this app.
@@ -127,7 +131,7 @@ export const PAGE_OPTIONS = {
   align: ["left", "center"],
   photo: ["auto", "round", "square", "hidden"],
   // The printed page's language (headings and fixed words); see i18n.js.
-  language: ["en", "de", "fr", "es", "pt", "nl", "it"],
+  language: ["en", "de", "fr", "es", "pt", "nl", "it", "ar", "he", "fa"],
   // The sheet (paper.js). A4 first, so a resume saved before this stays A4.
   paper: ["a4", "letter"],
 };

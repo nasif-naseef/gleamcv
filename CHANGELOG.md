@@ -4,6 +4,13 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 
 ## Unreleased
 
+### Web app
+- Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Tajawal (Arabic), Beiruti (Persian) and Noto Sans Hebrew are bundled and used for those scripts after the chosen font; Arabic in the printed PDF reads back as text. On those pages each piece of typed text takes its own direction, so an English line keeps its full stop at its end. Editor fields follow the direction of what you type. The strings need a native speaker's review.
+
+### Engine, CLI and MCP (`shortlist-resume`)
+- `validate` and `format` accept the page languages `ar`, `he` and `fa`.
+- `text`, `ats-check` and `compare` read Arabic and Hebrew from a PDF in reading order, with presentation forms read as letters, as PDFBox and poppler do.
+
 ### Web chats
 - A Shortlist skill for claude.ai, uploaded as a zip (`npm run build:web-skill` writes `build/shortlist-resume-skill.zip`). It builds, reviews, tailors or translates a resume in the chat without inventing facts, writes it in Shortlist's file format, and ends with a share link that opens it on the Shortlist site, made by a standard-library Python script with the app's exact encoding. Without code execution it gives the JSON and the site's Open file steps. Instructions for a Gemini Gem or a custom GPT (`web/gem-instructions.md`) use the same Open file route. See `web/README.md`.
 
