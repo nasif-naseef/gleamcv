@@ -76,7 +76,7 @@ function ClearButton({ onClear, onConfirmClear }) {
   );
 }
 
-function Header({ library, personName = "", theme, saved, themeActions, onClear, onConfirmClear, onPrint, canPrint }) {
+function Header({ library, personName = "", theme, mode, saved, themeActions, onClear, onConfirmClear, onPrint, canPrint }) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -113,7 +113,7 @@ function Header({ library, personName = "", theme, saved, themeActions, onClear,
           <Icon name="github" />
         </a>
         <span className="topbar-divider" aria-hidden="true" />
-        <ThemePicker theme={theme} {...themeActions} />
+        <ThemePicker theme={theme} mode={mode} {...themeActions} />
         <ClearButton onClear={onClear} onConfirmClear={onConfirmClear} />
         <button
           type="button"

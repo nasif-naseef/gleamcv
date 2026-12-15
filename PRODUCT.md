@@ -30,7 +30,7 @@ Write a resume in a structured editor, see it live on a true A4 sheet, and print
 
 ## Positioning
 
-Local-first: nothing leaves the browser. The audience mode is the mechanism a generic template picker lacks: it reorders sections, changes the layout, swaps the editor's guidance and changes the whole look of the tool and the printed template, without touching the person's content.
+Local-first: nothing leaves the browser. The audience mode is the mechanism a generic template picker lacks: it reorders sections, swaps the editor's guidance, changes the whole look of the tool and picks the printed template's default, without touching the person's content. Templates are separate from modes: any template works with any mode, and each mode recommends a few.
 
 The look follows the audience *(from brief: "the look can differ according to use case")*:
 
@@ -49,8 +49,8 @@ The structure is the same in all three, so switching mode never moves the layout
 
 ## Capabilities and Constraints
 
-- Audience modes: Student / Professional / Developer (`src/resume/modes.js`): section order, single vs two-column layout, side-column sections, per-mode hints, and the app's look (tokens scoped by `data-mode` on the app root). Switching never deletes content.
-- Printed template per mode: Student uses a soft header card, Professional a left label rail in one column, Developer two columns with GitHub first. Every template uses the colours and font chosen in the theme panel.
+- Audience modes: Student / Professional / Developer (`src/resume/modes.js`): section order, per-mode hints, the recommended templates, and the app's look (tokens scoped by `data-mode` on the app root). Switching never deletes content.
+- Printed templates (`src/resume/templates.js`), chosen in the theme panel and saved as `theme.template`: Soft card (student's default), Label rail in one column (professional's), Two columns with a side column (developer's). `auto` follows the mode. A template owns the layout and side-column sections. Every template uses the colours and font chosen in the theme panel.
 - Section tabs with a "has content" marker; roving focus with arrows and Home/End.
 - Entry cards (experience, education, projects, certificates): add, remove with a 6-second Undo toast (pauses on hover and focus, swipe to dismiss), move up/down with animated reordering. Each description line becomes a bullet where the section uses bullets.
 - Tag lists: skills (chips) and achievements (list).
@@ -66,7 +66,7 @@ The structure is the same in all three, so switching mode never moves the layout
 - Spellcheck on prose fields only, auto-growing text areas, word counts for the summary (30–80) and letter body (200–400).
 - Out of scope by principle: anything needing a server or an AI model (AI writing, PDF/DOCX import, hosted sites).
 - Tests (`vitest`) cover the behaviours above and must keep passing.
-- The printed resume template is in scope for redesign and must honour each mode's layout.
+- The printed templates are in scope for redesign; new ones join templates.js and each mode's recommended list.
 
 ## Brand Commitments
 

@@ -120,6 +120,17 @@ describe("text", () => {
   });
 });
 
+// A template is chosen apart from the mode, so check each one off its own mode:
+// the PDF must still match the preview's page count.
+describe.each([["student", "columns"], ["developer", "card"], ["professional", "columns"]])("%s mode with the %s template", (mode, template) => {
+  it("prints a PDF whose page count matches the preview", async () => {
+    const out = join(dir, `${mode}-${template}.pdf`);
+    const result = await render({ ...seed, mode, theme: { ...seed.theme, template } }, { out });
+    expect(result.match).toBe(true);
+    expect(await countPdfPages(out)).toBe(result.pages);
+  });
+});
+
 describe("a very large resume", () => {
   it.each(["student", "professional", "developer"])("keeps the preview's page count and every line in the %s layout", async (mode) => {
     const experience = Array.from({ length: 150 }, (_, i) => ({

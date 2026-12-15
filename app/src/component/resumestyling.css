@@ -2,14 +2,14 @@
    and the font as font-family on .resume, all from the theme panel; no mode
    overrides them. Sizes are in px so screen and print match.
 
-   The best template from each source, one per audience mode:
-     student       taste-skill: a soft tinted header card, round chips and bullets
-     professional  Emil: one column, section labels in a narrow left rail, hairlines
-     developer     Impeccable: two columns, GitHub first, a 2px primary rule,
-                   square markers, skills as a slash-separated run
+   Templates (templates.js), each a mode's default unless one is chosen:
+     card     student; taste-skill: a soft tinted header card, round chips and bullets
+     rail     professional; Emil: one column, section labels in a narrow left rail
+     columns  developer; Impeccable: two columns, GitHub first, a 2px primary rule,
+              square markers, skills as a slash-separated run
 
    Paper.jsx assumes 48px of top padding on screen (3px + the 12mm @page margin
-   in print); every mode keeps that, and each mode's side padding is the same on
+   in print); every template keeps that, and each template's side padding is the same on
    screen and in print so lines wrap identically. */
 :root {
   /* Resume document tokens: fixed ink on white paper, independent of the app. */
@@ -229,70 +229,70 @@
 }
 
 /* =====================================================================
-   Student (taste-skill): a soft header card, so a short first resume still
+   Soft card template (student's default; taste-skill): a soft header card, so a short first resume still
    looks finished. Round accent markers, tinted chips and date pills.
    ===================================================================== */
-.resume--student {
+.resume--card {
   --r-pad-x: 52px;
   --r-tint: color-mix(in srgb, var(--r-primary) 6%, var(--r-page));
   --r-tint-2: color-mix(in srgb, var(--r-secondary) 12%, var(--r-page));
   font-size: 13px;
 }
-.resume--student .r-zoom > header {
+.resume--card .r-zoom > header {
   margin: 0 -12px; /* never above the content box: print would clip it at the page margin */
   padding: 22px 24px;
   border-radius: 18px;
   background: var(--r-tint);
 }
-.resume--student .r-photo {
+.resume--card .r-photo {
   order: -1;
   width: 84px;
   height: 84px;
   border-radius: 50%;
   box-shadow: 0 0 0 3px var(--r-page), 0 0 0 5px var(--r-tint-2);
 }
-.resume--student .r-name {
+.resume--card .r-name {
   font-size: 31px;
   font-weight: 650;
   line-height: 1.1;
   letter-spacing: -0.02em;
 }
-.resume--student .r-role {
+.resume--card .r-role {
   margin-top: 5px;
   font-size: 15px;
   font-weight: 500;
   color: var(--r-ink-2);
 }
-.resume--student .r-summary {
+.resume--card .r-summary {
   margin-top: 12px;
 }
-.resume--student .r-contacts {
+.resume--card .r-contacts {
   gap: 6px;
   margin-top: 16px;
 }
-.resume--student .r-contacts a {
+.resume--card .r-contacts a {
   gap: 6px;
   padding: 3px 10px 3px 8px;
   border-radius: 999px;
   background: var(--r-tint);
   font-size: 12px;
 }
-.resume--student .r-zoom > header + .r-contacts {
+.resume--card .r-zoom > header + .r-contacts {
   margin-top: 14px;
 }
-.resume--student .r-contacts svg {
+.resume--card .r-contacts svg {
   width: 13px;
   height: 13px;
   color: var(--r-primary);
 }
-.resume--student .r-body {
+.resume--card .r-body {
   gap: 24px;
   margin-top: 20px;
 }
-.resume--student .r-col {
+.resume--card .r-col {
   gap: 18px;
 }
-.resume--student .r-heading {
+.resume--card .r-heading {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -301,7 +301,7 @@
   font-weight: 650;
   letter-spacing: -0.005em;
 }
-.resume--student .r-heading::before {
+.resume--card .r-heading::before {
   content: "";
   flex: none;
   width: 14px;
@@ -309,24 +309,24 @@
   border-radius: 999px;
   background: var(--r-secondary);
 }
-.resume--student .r-heading::after {
+.resume--card .r-heading::after {
   content: "";
   flex: 1;
   height: 1px;
   background: var(--r-line);
 }
-.resume--student .r-items {
+.resume--card .r-items {
   gap: 12px;
 }
-.resume--student .r-item-title {
+.resume--card .r-item-title {
   font-size: 14px;
   font-weight: 600;
 }
-.resume--student .r-link svg {
+.resume--card .r-link svg {
   width: 13px;
   height: 13px;
 }
-.resume--student .r-dates {
+.resume--card .r-dates {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--r-tint);
@@ -334,38 +334,38 @@
   font-weight: 500;
   color: var(--r-ink-2);
 }
-.resume--student .r-org {
+.resume--card .r-org {
   font-weight: 500;
 }
-.resume--student .r-meta {
+.resume--card .r-meta {
   font-size: 12px;
 }
-.resume--student .r-desc {
+.resume--card .r-desc {
   margin-top: 3px;
 }
-.resume--student .r-skills {
+.resume--card .r-skills {
   gap: 6px;
 }
-.resume--student .r-skill {
+.resume--card .r-skill {
   padding: 3px 11px;
   border-radius: 999px;
   background: var(--r-tint-2);
   font-size: 12px;
   font-weight: 500;
 }
-.resume--student .r-bullets {
+.resume--card .r-bullets {
   gap: 3px;
   margin-top: 4px;
 }
-.resume--student .r-achievements {
+.resume--card .r-achievements {
   gap: 6px;
 }
-.resume--student .r-bullets li,
-.resume--student .r-achievements li {
+.resume--card .r-bullets li,
+.resume--card .r-achievements li {
   padding-left: 16px;
 }
-.resume--student .r-bullets li::before,
-.resume--student .r-achievements li::before {
+.resume--card .r-bullets li::before,
+.resume--card .r-achievements li::before {
   margin-left: -14px; /* 2px into the 16px padding */
   margin-top: 0.62em;
   width: 6px;
@@ -374,26 +374,26 @@
 }
 
 /* =====================================================================
-   Professional (Emil): one quiet column. Section labels sit in a 116px left
+   Label rail template (professional's default; Emil): one quiet column. Section labels sit in a 116px left
    rail with hairlines between sections; DOM order stays heading → content,
    so applicant-tracking systems read it cleanly. No icons, no chips.
    ===================================================================== */
-.resume--professional {
+.resume--rail {
   line-height: 1.55;
 }
-.resume--professional .r-photo {
+.resume--rail .r-photo {
   order: -1;
   width: 72px;
   height: 72px;
   border-radius: 50%;
 }
-.resume--professional .r-name {
+.resume--rail .r-name {
   font-size: 30px;
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
-.resume--professional .r-role {
+.resume--rail .r-role {
   margin-top: 6px;
   font-size: 10.5px;
   font-weight: 500;
@@ -404,22 +404,22 @@
   text-transform: uppercase;
   color: var(--r-ink-3);
 }
-.resume--professional .r-summary {
+.resume--rail .r-summary {
   max-width: 62ch;
   margin-top: 16px;
   font-size: 13px;
 }
-.resume--professional .r-contacts {
+.resume--rail .r-contacts {
   gap: 4px 0;
   margin-top: 16px;
   padding-bottom: 20px;
   border-bottom: 1px solid var(--r-line);
   font-size: 11.5px;
 }
-.resume--professional .r-contacts svg {
+.resume--rail .r-contacts svg {
   display: none;
 }
-.resume--professional .r-contacts li + li::before {
+.resume--rail .r-contacts li + li::before {
   content: "";
   width: 3px;
   height: 3px;
@@ -427,13 +427,13 @@
   border-radius: 50%;
   background: var(--r-secondary);
 }
-.resume--professional .r-body {
+.resume--rail .r-body {
   margin-top: 26px;
 }
-.resume--professional .r-col {
+.resume--rail .r-col {
   gap: 20px;
 }
-.resume--professional .r-section {
+.resume--rail .r-section {
   display: grid;
   grid-template-columns: 116px minmax(0, 1fr);
   gap: 0 24px;
@@ -441,14 +441,14 @@
 /* Other languages have longer single-word headings (Vrijwilligerswerk,
    Berufserfahrung: up to 133px at this size), measured in the browser. The
    rail widens for them only, so English pages keep their exact layout. */
-.resume--professional:not([lang="en"]) .r-section {
+.resume--rail:not([lang="en"]) .r-section {
   grid-template-columns: 136px minmax(0, 1fr);
 }
-.resume--professional .r-section + .r-section {
+.resume--rail .r-section + .r-section {
   padding-top: 20px;
   border-top: 1px solid var(--r-line);
 }
-.resume--professional .r-heading {
+.resume--rail .r-heading {
   margin-top: 1px;
   font-size: 10px;
   font-weight: 600;
@@ -456,53 +456,53 @@
   letter-spacing: 0.08em; /* the ATS limit: see .r-role */
   text-transform: uppercase;
 }
-.resume--professional .r-items {
+.resume--rail .r-items {
   gap: 14px;
 }
-.resume--professional .r-item-head {
+.resume--rail .r-item-head {
   gap: 16px;
 }
-.resume--professional .r-item-title {
+.resume--rail .r-item-title {
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.005em;
 }
-.resume--professional .r-dates {
+.resume--rail .r-dates {
   font-size: 11px;
   color: var(--r-ink-3);
 }
-.resume--professional .r-meta {
+.resume--rail .r-meta {
   font-size: 11.5px;
 }
-.resume--professional .r-desc {
+.resume--rail .r-desc {
   margin-top: 4px;
 }
-.resume--professional .r-bullets,
-.resume--professional .r-achievements {
+.resume--rail .r-bullets,
+.resume--rail .r-achievements {
   gap: 3px;
   margin-top: 5px;
   padding-left: 14px;
 }
-.resume--professional .r-achievements {
+.resume--rail .r-achievements {
   margin-top: 0;
   gap: 5px;
 }
-.resume--professional .r-bullets li::before,
-.resume--professional .r-achievements li::before {
+.resume--rail .r-bullets li::before,
+.resume--rail .r-achievements li::before {
   margin-left: -13px; /* hangs in the margin */
   margin-top: 0.7em;
   width: 6px;
   height: 1.5px; /* 1px rasterises unevenly at fractional y */
 }
-.resume--professional .r-skills {
+.resume--rail .r-skills {
   gap: 2px 0;
   color: var(--r-ink-2);
 }
-.resume--professional .r-skill {
+.resume--rail .r-skill {
   display: inline-flex;
   align-items: center;
 }
-.resume--professional .r-skill + .r-skill::before {
+.resume--rail .r-skill + .r-skill::before {
   content: "";
   width: 3px;
   height: 3px;
@@ -512,65 +512,65 @@
 }
 
 /* =====================================================================
-   Developer (Impeccable): main work left, reference material right, GitHub
+   Two columns template (developer's default; Impeccable): main work left, reference material right, GitHub
    first. A 2px primary rule under the header, square markers, and skills as
    a plain slash-separated run that people and parsers both read.
    ===================================================================== */
-.resume--developer .r-header {
+.resume--columns .r-header {
   align-items: flex-end;
   justify-content: space-between;
   gap: 24px;
 }
-.resume--developer .r-photo {
+.resume--columns .r-photo {
   width: 76px;
   height: 76px;
   border-radius: 2px;
 }
-.resume--developer .r-name {
+.resume--columns .r-name {
   font-size: 30px;
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.02em;
 }
-.resume--developer .r-role {
+.resume--columns .r-role {
   margin-top: 5px;
   font-size: 14px;
   font-weight: 500;
   color: var(--r-ink-2);
 }
-.resume--developer .r-summary {
+.resume--columns .r-summary {
   margin-top: 12px;
 }
-.resume--developer .r-contacts {
+.resume--columns .r-contacts {
   gap: 4px 18px;
   margin-top: 16px;
   padding: 8px 0;
   border-top: 2px solid var(--r-primary);
 }
-.resume--developer .r-contacts a {
+.resume--columns .r-contacts a {
   font-size: 11.5px;
 }
-.resume--developer .r-contacts .is-lead a {
+.resume--columns .r-contacts .is-lead a {
   color: var(--r-ink);
   font-weight: 600;
 }
-.resume--developer .r-body {
+.resume--columns .r-body {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 28px;
   margin-top: 14px;
 }
-.resume--developer .r-col {
+.resume--columns .r-col {
   gap: 18px;
 }
-.resume--developer .r-side {
+.resume--columns .r-side {
   padding-left: 20px;
   border-left: 1px solid var(--r-line);
 }
-.resume--developer .r-section {
+.resume--columns .r-section {
   padding-top: 9px;
   border-top: 1px solid var(--r-line);
 }
-.resume--developer .r-heading {
+.resume--columns .r-heading {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -578,75 +578,75 @@
   font-size: 10.5px;
   font-weight: 700;
   line-height: 18px;
-  letter-spacing: 0.08em; /* the ATS limit: see .resume--professional .r-role */
+  letter-spacing: 0.08em; /* the ATS limit: see .resume--rail .r-role */
   text-transform: uppercase;
 }
-.resume--developer .r-heading::before {
+.resume--columns .r-heading::before {
   content: "";
   width: 6px;
   height: 6px;
   flex: none;
   background: var(--r-secondary);
 }
-.resume--developer .r-items {
+.resume--columns .r-items {
   gap: 12px;
 }
-.resume--developer .r-item-title {
+.resume--columns .r-item-title {
   font-size: 13px;
   font-weight: 650;
   line-height: 18px;
 }
-.resume--developer .r-dates {
+.resume--columns .r-dates {
   font-size: 11px;
   font-weight: 500;
   color: var(--r-ink-3);
 }
 /* Borrowed from Emil: the side column is narrow, so dates sit under the
    title instead of squeezing it ("State University" no longer wraps). */
-.resume--developer .r-side .r-item-head {
+.resume--columns .r-side .r-item-head {
   flex-direction: column;
   gap: 0;
 }
-.resume--developer .r-org {
+.resume--columns .r-org {
   font-weight: 500;
 }
-.resume--developer .r-meta {
+.resume--columns .r-meta {
   font-size: 11.5px;
 }
-.resume--developer .r-meta span {
+.resume--columns .r-meta span {
   font-weight: 500;
 }
-.resume--developer .r-desc {
+.resume--columns .r-desc {
   margin-top: 3px;
 }
-.resume--developer .r-skills {
+.resume--columns .r-skills {
   row-gap: 2px;
 }
-.resume--developer .r-skill {
+.resume--columns .r-skill {
   font-weight: 500;
 }
-.resume--developer .r-skill:not(:last-child)::after {
+.resume--columns .r-skill:not(:last-child)::after {
   content: "/";
   margin: 0 7px;
   color: var(--r-secondary);
   font-weight: 400;
 }
-.resume--developer .r-bullets,
-.resume--developer .r-achievements {
+.resume--columns .r-bullets,
+.resume--columns .r-achievements {
   gap: 2px;
 }
-.resume--developer .r-bullets {
+.resume--columns .r-bullets {
   margin-top: 3px;
 }
-.resume--developer .r-achievements {
+.resume--columns .r-achievements {
   gap: 4px;
 }
-.resume--developer .r-bullets li,
-.resume--developer .r-achievements li {
+.resume--columns .r-bullets li,
+.resume--columns .r-achievements li {
   padding-left: 14px;
 }
-.resume--developer .r-bullets li::before,
-.resume--developer .r-achievements li::before {
+.resume--columns .r-bullets li::before,
+.resume--columns .r-achievements li::before {
   margin-left: -13px; /* 1px into the 14px padding */
   margin-top: 0.72em;
   width: 7px;

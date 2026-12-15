@@ -96,7 +96,7 @@ Entry fields:
 
 - `order`: null to follow the mode's order, or an array of section ids (custom ids included) in print order
 - `hidden`: section ids that keep their content but don't print
-- `newPage`: section ids that start on a new printed page; ignored for a side-column section in the developer (two-column) layout
+- `newPage`: section ids that start on a new printed page; ignored for a side-column section in a two-column template (theme.template)
 - `added`: optional sections switched on (languages, volunteering, interests, references); one with content is added automatically
 
 ## letter (the cover letter)
@@ -111,6 +111,7 @@ Entry fields:
 
 ## theme (the look)
 
+- `template`: auto | card | rail | columns
 - `size`: medium | small | large
 - `spacing`: normal | compact | relaxed
 - `margins`: normal | narrow | wide
@@ -119,6 +120,7 @@ Entry fields:
 - `language`: en | de | fr | es | pt | nl | it
 - `fontFamily`: Instrument Sans Variable | IBM Plex Sans | Source Serif 4 Variable | Georgia | Arial
 
+- template: the printed look, separate from the mode. "auto" prints the mode's default. card (Soft card): A tinted header card, round markers and chips. Friendly for a short first resume. rail (Label rail): One quiet column with section labels in a narrow left rail and hairlines between sections. columns (Two columns): Main work on the left, skills and education in a narrow right column. Recommended per mode, default first: student: card, rail, columns; professional: rail, card, columns; developer: columns, rail, card.
 - size: text size (small, medium, large). spacing: space between sections. margins: page side margins.
 - language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it); the content stays as written.
 - primary and secondary: CSS colours for headings and accents. Palettes: Harbour (#34678c, rgb(242, 100, 100)); Evergreen (#2b273f, #2f9e44); Ink & olive (#1f1d1a, #8a7d12); Lagoon (#00797a, #d9730d); Periwinkle (#4658b2, #4a8bb0); Slate teal (#264653, #2a9d8f); Saddle (#8f4f16, #b9772d); Navy & red (#003049, #d62828); Claret (#8c2f39, #b23a48).

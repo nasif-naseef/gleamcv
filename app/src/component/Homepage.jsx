@@ -24,6 +24,7 @@ import {
 } from "../resume/model";
 import { Icon } from "./icons";
 import { getMode } from "../resume/modes";
+import { getTemplate, inSideColumn } from "../resume/templates";
 import UndoToast from "./UndoToast";
 import Tooltips from "./Tooltips";
 import ViewSwitch from "./ViewSwitch";
@@ -204,6 +205,7 @@ function Workspace({ storageKey, library }) {
   const isJobs = doc === "jobs"; // not a document: nothing to print
   const empty = isJobs || (isLetter ? isLetterEmpty(resume) : isResumeEmpty(resume));
   const mode = getMode(resume.mode);
+  const template = getTemplate(resume);
   const order = sectionOrder(resume, mode);
   // A section that was just removed falls back to Profile.
   const section = chosen === "info" || order.includes(chosen) ? chosen : "info";
@@ -298,6 +300,7 @@ function Workspace({ storageKey, library }) {
         library={library}
         personName={resume.info.name}
         theme={resume.theme}
+        mode={resume.mode}
         saved={store.saved}
         themeActions={themeActions}
         onClear={store.reset}
@@ -321,7 +324,7 @@ function Workspace({ storageKey, library }) {
         <div className="editor">
           <DocSwitch doc={doc} onChange={setDoc} />
           {/* On the letter, the mode only sets the look (the letter matches the resume). */}
-          <ModeSwitch mode={mode.id} onChange={changeMode} legend={isLetter ? "Look, matching the resume" : "Resume for"} />
+          <ModeSwitch mode={mode.id} template={resume.theme.template} onChange={changeMode} legend={isLetter ? "Look, matching the resume" : "Resume for"} />
           {isLetter ? (
             <div className="editor-body" id="editor-panel" tabIndex={-1}>
               <LetterEditor letter={resume.letter} onChange={store.setLetter} personName={name} language={resume.theme.language} />
@@ -346,7 +349,7 @@ function Workspace({ storageKey, library }) {
               onMove={store.moveSection}
               onToggle={store.toggleSection}
               newPage={resume.sections.newPage}
-              canStartPage={(sid) => mode.layout !== "two-column" || !mode.side.includes(sid)}
+              canStartPage={(sid) => !inSideColumn(template, sid)}
               onNewPage={store.toggleNewPage}
               onReset={store.resetSections}
               onAdd={(kind) => setSection(store.addSection(kind))}
@@ -382,7 +385,7 @@ function Workspace({ storageKey, library }) {
               </div>
               <div>
                 <dt>Layout</dt>
-                <dd>{mode.layout === "two-column" ? "Two columns" : "One column"}</dd>
+                <dd>{template.layout === "two-column" ? "Two columns" : "One column"}</dd>
               </div>
               <div>
                 <dt>Length</dt>

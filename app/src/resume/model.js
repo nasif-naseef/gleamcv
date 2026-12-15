@@ -2,6 +2,7 @@
 // Everything here is pure (apart from the storage argument) so it is easy to test.
 
 import { DEFAULT_MODE, MODES } from "./modes";
+import { TEMPLATE_IDS, getTemplate, inSideColumn } from "./templates";
 
 export const STORAGE_KEY = "resume:v2";
 
@@ -98,6 +99,8 @@ export const newCustomSection = (id = `${CUSTOM_PREFIX}${Math.random().toString(
 // Page options from the Customize group. Each lists its allowed values; the
 // first is the default. "auto" means "whatever the audience mode does".
 export const PAGE_OPTIONS = {
+  // The printed template (templates.js); "auto" follows the audience mode.
+  template: ["auto", ...TEMPLATE_IDS],
   size: ["medium", "small", "large"],
   spacing: ["normal", "compact", "relaxed"],
   margins: ["normal", "narrow", "wide"],
@@ -244,9 +247,9 @@ export function visibleSections(resume, mode) {
 // Whether a section starts on a new printed page. Never in a two-column
 // layout's side column: a break there would only push the narrow column down
 // while the main column runs on, which reads as a gap, not a new page.
-export function startsNewPage(resume, mode, id) {
+export function startsNewPage(resume, id) {
   if (!(resume.sections?.newPage ?? []).includes(id)) return false;
-  return !(mode.layout === "two-column" && mode.side.includes(id));
+  return !inSideColumn(getTemplate(resume), id);
 }
 
 function normalize(raw, { dropBlank = false } = {}) {

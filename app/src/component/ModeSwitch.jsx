@@ -1,13 +1,15 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { MODES, MODE_IDS } from "../resume/modes";
+import { getTemplate } from "../resume/templates";
 import { SECTION_LABELS } from "./SectionNav";
 import { canAnimate, reducedMotion } from "../motion/motion";
 
 // "Resume for: Student / Professional / Developer". A radio group, because it is
 // one choice among three; switching only reorders and re-lays-out, never deletes.
 // Each option states what it does to the page: column count and the lead section.
-const layoutNote = (mode) =>
-  `${mode.layout === "two-column" ? "Two columns" : "One column"}, ${SECTION_LABELS[mode.order[0]].toLowerCase()} first`;
+// The column count is the template's, so it follows a template chosen in Theme.
+const layoutNote = (mode, template) =>
+  `${getTemplate({ mode: mode.id, theme: { template } }).layout === "two-column" ? "Two columns" : "One column"}, ${SECTION_LABELS[mode.order[0]].toLowerCase()} first`;
 
 // The selected look is a second, inverted copy of the three cells laid over the
 // first and clipped to the chosen one (Emil's clip-path tabs). Moving the clip
@@ -15,7 +17,7 @@ const layoutNote = (mode) =>
 // colour transitions per cell can never keep in sync. The clip is driven by
 // --i on the overlay itself (see .mode-overlay), so it also works when the
 // cells stack vertically on very narrow phones.
-function ModeSwitch({ mode, onChange, legend = "Resume for" }) {
+function ModeSwitch({ mode, template = "auto", onChange, legend = "Resume for" }) {
   const id = useId();
   const index = Math.max(0, MODE_IDS.indexOf(mode));
   // Arrow keys on a radio group are a keyboard action: no animation for them.
@@ -63,7 +65,7 @@ function ModeSwitch({ mode, onChange, legend = "Resume for" }) {
             <span className="mode-box" aria-hidden="true" />
             <span className="mode-name">{MODES[key].label}</span>
             <span className="mode-note" id={`${id}-${key}`} aria-hidden="true">
-              {layoutNote(MODES[key])}
+              {layoutNote(MODES[key], template)}
             </span>
           </label>
         ))}
@@ -72,7 +74,7 @@ function ModeSwitch({ mode, onChange, legend = "Resume for" }) {
             <span key={key} className="mode-option mode-copy">
               <span className="mode-box" />
               <span className="mode-name">{MODES[key].label}</span>
-              <span className="mode-note">{layoutNote(MODES[key])}</span>
+              <span className="mode-note">{layoutNote(MODES[key], template)}</span>
             </span>
           ))}
         </div>

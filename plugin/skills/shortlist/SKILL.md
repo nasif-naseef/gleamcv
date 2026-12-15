@@ -62,4 +62,4 @@ When starting, or when a tool fails:
 | Have facts and preferences remembered next time | career-memory |
 | Change the resume's language | translate-resume |
 
-The audience modes decide layout and section order: `student` (education and projects first), `professional` (experience first, single column, the safest for ATS), `developer` (projects and skills first, two columns). Pick by the user's situation; ask if unclear.
+The audience modes decide section order and the editor's advice: `student` (education and projects first), `professional` (experience first), `developer` (projects and skills first, GitHub first). Pick by the user's situation; ask if unclear. The printed look is a separate `theme.template`: `auto` (the default) prints the mode's own, `card` for student, `rail` (one column, the safest for ATS) for professional, `columns` (two columns) for developer. Set another template only when the user asks for a different look; `shortlist-resume format` lists them.

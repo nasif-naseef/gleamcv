@@ -757,3 +757,20 @@ test("the headline under the name keeps its own style, not an earlier role's", (
   expect(headline).toHaveClass("r-role");
   expect(headline).not.toHaveClass("r-earlier");
 });
+
+test("a template is chosen separately from the mode and stays when the mode changes", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(screen.getByLabelText("Name"), "Jane");
+  // Professional prints the label rail by default.
+  expect(preview()).toHaveClass("resume--rail");
+  await user.click(screen.getByRole("radio", { name: /^Two columns/, hidden: true }));
+  expect(preview()).toHaveClass("resume--columns");
+  expect(preview()).toHaveAttribute("data-layout", "two-column");
+  await user.click(screen.getByRole("radio", { name: "Student" }));
+  expect(preview()).toHaveClass("resume--columns");
+  expect(JSON.parse(localStorage.getItem("resume:v2")).theme.template).toBe("columns");
+  // Following the mode again gives the student's own look.
+  await user.click(screen.getByRole("radio", { name: /^Follow the mode/, hidden: true }));
+  expect(preview()).toHaveClass("resume--card");
+});

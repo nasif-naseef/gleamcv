@@ -3,6 +3,7 @@ import ContactList from "./ContactList";
 import PreviewSection from "./PreviewSection";
 import EntryItem from "./EntryItem";
 import { getMode } from "../../resume/modes";
+import { getTemplate, inSideColumn } from "../../resume/templates";
 import { isCustom, startsNewPage, visibleSections } from "../../resume/model";
 import { renderInline } from "../../resume/inline";
 import { strings } from "../../resume/i18n";
@@ -127,16 +128,17 @@ function ResumePreview({ resume, ref }) {
   const t = strings(theme.language);
   const photo = theme.photo !== "hidden" && info.photourl;
   const hasHeader = info.name || info.subtitle || info.userdesc || photo;
-  const twoCol = mode.layout === "two-column";
+  const template = getTemplate(resume);
+  const twoCol = template.layout === "two-column";
   const order = visibleSections(resume, mode);
-  const main = twoCol ? order.filter((id) => !mode.side.includes(id)) : order;
-  const side = twoCol ? order.filter((id) => mode.side.includes(id)) : [];
+  const main = order.filter((id) => !inSideColumn(template, id));
+  const side = order.filter((id) => inSideColumn(template, id));
 
   return (
     <div
-      className={`resume resume--${mode.id}`}
+      className={`resume resume--${template.id}`}
       lang={theme.language}
-      data-layout={mode.layout}
+      data-layout={template.layout}
       data-spacing={theme.spacing}
       data-margins={theme.margins}
       data-align={theme.align}
@@ -148,7 +150,7 @@ function ResumePreview({ resume, ref }) {
         fontFamily: theme.fontFamily,
       }}
     >
-      {/* Text size scales everything inside the page margins, so each mode keeps its proportions. */}
+      {/* Text size scales everything inside the page margins, so each template keeps its proportions. */}
       <div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
         {hasHeader && (
           <header>
@@ -167,7 +169,7 @@ function ResumePreview({ resume, ref }) {
         <div className="r-body">
           <div className="r-col r-main">
             {main.map((id) => (
-              <Section key={id} id={id} resume={resume} t={t} newPage={startsNewPage(resume, mode, id)} />
+              <Section key={id} id={id} resume={resume} t={t} newPage={startsNewPage(resume, id)} />
             ))}
           </div>
           {twoCol && (

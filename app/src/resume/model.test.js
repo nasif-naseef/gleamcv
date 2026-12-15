@@ -227,12 +227,16 @@ describe("section arrangement", () => {
     expect(loadResume(localStorage).sections.newPage).toEqual([]);
   });
 
-  it("startsNewPage is off for side-column sections in two-column layouts", () => {
+  it("startsNewPage is off for side-column sections in two-column templates", () => {
     const resume = { ...emptyResume(), sections: { ...emptyResume().sections, newPage: ["experience", "skills"] } };
-    expect(startsNewPage(resume, getMode("professional"), "skills")).toBe(true);
-    expect(startsNewPage(resume, getMode("developer"), "experience")).toBe(true);
-    expect(startsNewPage(resume, getMode("developer"), "skills")).toBe(false);
-    expect(startsNewPage(resume, getMode("developer"), "projects")).toBe(false);
+    const as = (mode, template = "auto") => ({ ...resume, mode, theme: { ...resume.theme, template } });
+    expect(startsNewPage(as("professional"), "skills")).toBe(true);
+    expect(startsNewPage(as("developer"), "experience")).toBe(true);
+    expect(startsNewPage(as("developer"), "skills")).toBe(false);
+    expect(startsNewPage(as("developer"), "projects")).toBe(false);
+    // The template decides, not the mode.
+    expect(startsNewPage(as("developer", "rail"), "skills")).toBe(true);
+    expect(startsNewPage(as("student", "columns"), "skills")).toBe(false);
   });
 
   it("cleans a stored arrangement: unknown ids dropped, missing ones appended", () => {
