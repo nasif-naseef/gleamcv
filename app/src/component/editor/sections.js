@@ -14,6 +14,15 @@ export const ENTRY_EDITORS = {
       ] },
       { key: "expdesc", label: "What you did", placeholder: "Led the redesign of…\nCut onboarding time by 30%…", multiline: true, help: "Each line becomes a bullet point." },
     ],
+    // Earlier roles at the same company (a promotion). The fields above are the latest role.
+    roleFields: [
+      { key: "postname", label: "Job title", placeholder: "Product Designer" },
+      { row: [
+        { key: "from", label: "From", placeholder: "Jun 2018" },
+        { key: "to", label: "To", placeholder: "Jan 2021" },
+      ] },
+      { key: "expdesc", label: "What you did", placeholder: "Designed…", multiline: true, help: "Each line becomes a bullet point." },
+    ],
   },
   education: {
     title: "Education",

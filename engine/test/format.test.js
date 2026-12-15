@@ -45,3 +45,22 @@ describe.each(EXAMPLE_MODES)("the %s example", (mode) => {
     expect(changes(raw, resume)).toEqual([]);
   });
 });
+
+describe("earlier roles at one company", () => {
+  it("documents experience roles in the data and the guide", async () => {
+    const { describeFormat, formatGuide } = await import("../lib/format.js");
+    const roles = describeFormat().sections.experience.roles;
+    expect(Object.keys(roles.fields)).toEqual(["postname", "from", "to", "expdesc"]);
+    expect(roles.description).toMatch(/same company/);
+    expect(formatGuide()).toMatch(/`roles`/);
+  });
+});
+
+describe("validate with earlier roles", () => {
+  it("keeps roles and reports only what it drops from them", () => {
+    const text = JSON.stringify({ experience: [{ postname: "Lead", company: "Acme", roles: [{ postname: "Engineer", team: "x" }] }] });
+    const { resume, raw } = parseResumeText(text);
+    expect(resume.experience[0].roles[0].postname).toBe("Engineer");
+    expect(changes(raw, resume).map((c) => c.path)).toEqual(["experience[0].roles[0].team"]);
+  });
+});

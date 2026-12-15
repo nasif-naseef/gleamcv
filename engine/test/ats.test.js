@@ -14,7 +14,12 @@ const { resume: seed } = await readResumeFile(new URL("./fixtures/seed.json", im
 const resume = {
   ...seed,
   experience: [
-    { ...seed.experience[0], company: "Northwind", expdesc: "Led the billing rewrite.\nCut invoice failures by 40%." },
+    {
+      ...seed.experience[0],
+      company: "Northwind",
+      expdesc: "Led the billing rewrite.\nCut invoice failures by 40%.",
+      roles: [{ postname: "Billing Analyst", from: "2017", to: "2019", expdesc: "Reconciled the ledgers." }],
+    },
     { ...seed.experience[1], company: "Contoso", expdesc: "Built internal tools used by 300 staff." },
   ],
 };
@@ -46,7 +51,13 @@ describe.each(["student", "professional", "developer"])("%s mode, as an ATS read
     const at = (needle) => lines.findIndex((line) => line.includes(needle));
     expect(at("Northwind")).toBeGreaterThan(-1);
     expect(at("Northwind")).toBeLessThan(at("Led the billing rewrite."));
-    expect(at("Cut invoice failures by 40%.")).toBeLessThan(at("Contoso"));
+    expect(at("Cut invoice failures by 40%.")).toBeLessThan(at("Billing Analyst"));
+    // An earlier role at the same company prints the company again, after its
+    // title and before its bullets, so a parser ties the role to Northwind.
+    const second = lines.findIndex((line, i) => i > at("Billing Analyst") && line.includes("Northwind"));
+    expect(second).toBeGreaterThan(at("Billing Analyst"));
+    expect(second).toBeLessThan(at("Reconciled the ledgers."));
+    expect(at("Reconciled the ledgers.")).toBeLessThan(at("Contoso"));
     expect(at("Contoso")).toBeLessThan(at("Built internal tools used by 300 staff."));
   });
 });
