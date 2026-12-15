@@ -96,8 +96,8 @@ export async function render(resume, { out, doc = "resume", paper, source = true
     await page.emulateMedia({ media: "print" });
     // The PDF's title is the page's title: the same one the editor gives its own
     // prints ("Jane Doe", "Jane Doe – cover letter"), not "Shortlist".
-    const name = resume.info.name.trim();
-    await page.evaluate((t) => (document.title = t), doc === "letter" ? `${name || "Cover"} – cover letter` : name || "Resume");
+    const person = resume.info.name.trim();
+    await page.evaluate((t) => (document.title = t), doc === "letter" ? `${person || "Cover"} – cover letter` : person || "Resume");
     const printedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
     const pdf = source ? await attachSource(printedPdf, resume, { name }) : printedPdf;
     if (out) await writeFile(out, pdf);
