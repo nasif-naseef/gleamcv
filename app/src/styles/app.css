@@ -3169,6 +3169,37 @@ textarea.input {
 .tpl-tools .seg {
   min-width: 300px;
 }
+.tpl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+.tpl-filters .seg {
+  min-width: 0;
+}
+.tpl-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.tpl-search svg {
+  position: absolute;
+  left: 10px;
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.tpl-search .input {
+  width: 17em;
+  padding-left: 32px;
+}
+.tpl-found {
+  margin: 16px 0 0;
+  font-size: 13px;
+  color: var(--ink-3);
+}
 .tpl-follow {
   display: flex;
   align-items: flex-start;
@@ -3350,6 +3381,10 @@ textarea.input {
   }
   .tpl-tools .seg {
     min-width: 0;
+    width: 100%;
+  }
+  .tpl-search,
+  .tpl-search .input {
     width: 100%;
   }
   .tpl-body {

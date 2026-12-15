@@ -69,7 +69,7 @@ blocked here); no big scene; no count; no tabs.
 as you type; print or save as PDF; runs in the browser, no account, no server, data in browser storage; open
 source on GitHub; three modes (Student: education and projects first, soft look; Professional: experience
 first, one ATS-friendly column, austere look; Developer: projects and skills first, two columns, GitHub
-prominent, technical look); theme colours and five fonts; page count and page-break markers; undo for
+prominent, technical look); theme colours and fonts; page count and page-break markers; undo for
 removals; works on phones. Limit (the one admission): clearing browser data clears the resume.
 
 **Voice card:** `11 product as hero` with the dry habits of `2 technical-dry` (copy-registers.md). The editor

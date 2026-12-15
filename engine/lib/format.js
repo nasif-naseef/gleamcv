@@ -13,6 +13,7 @@ import {
   LANGUAGES,
   LETTER_FIELDS,
   MODES,
+  LAYOUT_IDS,
   MODE_TEMPLATES,
   OPTIONAL_SECTIONS,
   PAGE_OPTIONS,
@@ -130,7 +131,7 @@ export function describeFormat() {
       },
       defaults: { ...emptyResume().theme, palette: undefined },
       notes: [
-        `template: the printed look, separate from the mode. "auto" prints the mode's default. ${Object.values(TEMPLATES).map((t) => `${t.id} (${t.label}): ${t.summary}`).join(" ")} Recommended per mode, default first: ${Object.entries(MODE_TEMPLATES).map(([m, ids]) => `${m}: ${ids.join(", ")}`).join("; ")}.`,
+        `template: the printed look, separate from the mode. "auto" prints the mode's default. The layouts: ${LAYOUT_IDS.map((id) => `${id} (${TEMPLATES[id].label}): ${TEMPLATES[id].summary}`).join(" ")} Every other template id is a world: a named look on one of those layouts with its own colours and fonts (list_templates gives each one's layout and description). Recommended per mode, default first: ${Object.entries(MODE_TEMPLATES).map(([m, ids]) => `${m}: ${ids.join(", ")}`).join("; ")}.`,
         "size: text size (small, medium, large). spacing: space between sections. margins: page side margins.",
         "language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it); the content stays as written.",
         `primary and secondary: CSS colours for headings and accents. Palettes: ${PALETTE_NAMES.map((n, i) => `${n} (${DEFAULT_PALETTE[i].join(", ")})`).join("; ")}.`,

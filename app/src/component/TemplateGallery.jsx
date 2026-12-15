@@ -3,9 +3,9 @@ import ResumePreview from "./preview/ResumePreview";
 import StyleIdeas from "./StyleIdeas";
 import { Icon } from "./icons";
 import { MODES } from "../resume/modes";
-import { MODE_TEMPLATES, TEMPLATES, TEMPLATE_IDS } from "../resume/templates";
-import { STYLE_KEYS, restyle } from "../resume/styles";
-import { isResumeEmpty, normalizeResume } from "../resume/model";
+import { LAYOUT_IDS, MODE_TEMPLATES, TEMPLATES, TEMPLATE_IDS } from "../resume/templates";
+import { STYLE_KEYS, restyle, templateStyle } from "../resume/styles";
+import { SERIF_FONTS, isResumeEmpty, normalizeResume } from "../resume/model";
 import student from "../../../engine/examples/student.json";
 import professional from "../../../engine/examples/professional.json";
 import developer from "../../../engine/examples/developer.json";
@@ -17,6 +17,32 @@ const LAYOUTS = [
   ["single", "One column"],
   ["two-column", "Side column"],
 ];
+const TYPES = [
+  ["any", "Any font"],
+  ["serif", "Serif"],
+  ["sans", "Sans serif"],
+];
+
+// What a search looks through: the look's name, what it is like and its layout's name.
+const searchText = (id) => {
+  const t = TEMPLATES[id];
+  return `${t.label} ${t.summary} ${TEMPLATES[t.base].label}`.toLowerCase();
+};
+const isSerif = (id) => SERIF_FONTS.includes(templateStyle(id).fontFamily);
+
+// Renders its children only once it is near the screen, so a gallery of many
+// live pages draws the ones in view first. Without IntersectionObserver (tests,
+// old browsers) it renders at once.
+function useNearScreen(ref) {
+  const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (near || !ref.current) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: "600px 0px" });
+    io.observe(ref.current);
+    return () => io.disconnect();
+  }, [near, ref]);
+  return near;
+}
 
 // What the thumbnails show: the person's own resume in every template, so they
 // pick by how their words look. An empty resume borrows the mode's example
@@ -34,13 +60,13 @@ export function galleryResume(resume) {
 // screen reader (the card's name and summary say what it is) and inert, so
 // nothing inside it takes focus.
 const Thumb = memo(function Thumb({ resume, template }) {
+  const ref = useRef(null);
+  const near = useNearScreen(ref);
   // Each in its own look, with any changes the person made to it.
-  const shown = useMemo(() => restyle({ ...resume, theme: { ...resume.theme, template } }), [resume, template]);
+  const shown = useMemo(() => near && restyle({ ...resume, theme: { ...resume.theme, template } }), [near, resume, template]);
   return (
-    <span className="tpl-thumb" aria-hidden="true" inert>
-      <span className="tpl-thumb-sheet">
-        <ResumePreview resume={shown} />
-      </span>
+    <span className="tpl-thumb" aria-hidden="true" inert ref={ref}>
+      <span className="tpl-thumb-sheet">{shown && <ResumePreview resume={shown} />}</span>
     </span>
   );
 });
@@ -70,11 +96,16 @@ function TemplateGallery({ open, onClose, resume, onPick, onApplyStyle }) {
   const id = useId();
   const dialogRef = useRef(null);
   const [layout, setLayout] = useState("all");
+  const [type, setType] = useState("any");
+  const [query, setQuery] = useState("");
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) {
-      setLayout("all"); // each visit starts with every template in view
+      // Each visit starts with every look in view.
+      setLayout("all");
+      setType("any");
+      setQuery("");
       dialog.showModal();
     }
     if (!open && dialog.open) dialog.close();
@@ -85,8 +116,14 @@ function TemplateGallery({ open, onClose, resume, onPick, onApplyStyle }) {
   const recommended = MODE_TEMPLATES[mode] ?? MODE_TEMPLATES.professional;
   // Following the mode, the mode's first template is the one printing.
   const current = chosen === "auto" || !TEMPLATES[chosen] ? recommended[0] : chosen;
-  const rest = TEMPLATE_IDS.filter((t) => !recommended.includes(t));
-  const fits = (t) => layout === "all" || TEMPLATES[t].layout === layout;
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const fits = (t) =>
+    (layout === "all" || TEMPLATES[t].layout === layout) &&
+    (type === "any" || isSerif(t) === (type === "serif")) &&
+    words.every((w) => searchText(t).includes(w));
+  // The rest by layout: each layout, then the worlds drawn on it.
+  const families = LAYOUT_IDS.map((base) => [base, TEMPLATE_IDS.filter((t) => TEMPLATES[t].base === base && !recommended.includes(t) && fits(t))]);
+  const found = recommended.filter(fits).length + families.reduce((n, [, ids]) => n + ids.length, 0);
   // The thumbnails ignore the chosen template, so a pick doesn't re-render all
   // of them: only a change to the content, or to some template's look, does.
   // (A pick moves the look between fields without changing any template's.)
@@ -104,11 +141,11 @@ function TemplateGallery({ open, onClose, resume, onPick, onApplyStyle }) {
   const name = `${id}-template`;
   const example = open && isResumeEmpty(resume);
 
-  const group = (title, ids) =>
+  const group = (key, title, ids) =>
     ids.length > 0 && (
-      <section className="tpl-group" aria-labelledby={`${id}-${title}`}>
-        <h3 className="tpl-group-title" id={`${id}-${title}`}>
-          {title === "rec" ? `Recommended for ${modeLabel}` : "More templates"}
+      <section key={key} className="tpl-group" aria-labelledby={`${id}-${key}`}>
+        <h3 className="tpl-group-title" id={`${id}-${key}`}>
+          {title}
         </h3>
         <div className="tpl-grid">
           {ids.map((t) => (
@@ -144,13 +181,34 @@ function TemplateGallery({ open, onClose, resume, onPick, onApplyStyle }) {
         </button>
       </div>
       <div className="tpl-tools">
-        <div className="seg" role="radiogroup" aria-label="Layout">
-          {LAYOUTS.map(([v, text]) => (
-            <label key={v} className="seg-option">
-              <input type="radio" name={`${id}-layout`} value={v} checked={layout === v} onChange={() => setLayout(v)} />
-              <span>{text}</span>
-            </label>
-          ))}
+        <div className="tpl-filters">
+          <label className="tpl-search">
+            <Icon name="search" />
+            <input
+              className="input"
+              type="search"
+              value={query}
+              placeholder="Search looks, like serif or ferry"
+              aria-label="Search looks"
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <div className="seg" role="radiogroup" aria-label="Layout">
+            {LAYOUTS.map(([v, text]) => (
+              <label key={v} className="seg-option">
+                <input type="radio" name={`${id}-layout`} value={v} checked={layout === v} onChange={() => setLayout(v)} />
+                <span>{text}</span>
+              </label>
+            ))}
+          </div>
+          <div className="seg" role="radiogroup" aria-label="Font">
+            {TYPES.map(([v, text]) => (
+              <label key={v} className="seg-option">
+                <input type="radio" name={`${id}-type`} value={v} checked={type === v} onChange={() => setType(v)} />
+                <span>{text}</span>
+              </label>
+            ))}
+          </div>
         </div>
         <label className="tpl-follow">
           <input type="checkbox" checked={chosen === "auto"} onChange={(e) => onPick(e.target.checked ? "auto" : recommended[0])} />
@@ -165,9 +223,29 @@ function TemplateGallery({ open, onClose, resume, onPick, onApplyStyle }) {
       {open && (
         <div className="tpl-body">
           {onApplyStyle && <StyleIdeas resume={shown} onApply={onApplyStyle} />}
+          <p className="tpl-found" role="status">
+            {found === 0 ? (
+              <>
+                No looks match these filters.{" "}
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => {
+                    setQuery("");
+                    setLayout("all");
+                    setType("any");
+                  }}
+                >
+                  Show all looks
+                </button>
+              </>
+            ) : (
+              `${found} ${found === 1 ? "look" : "looks"}`
+            )}
+          </p>
           <div role="radiogroup" aria-label="Template">
-            {group("rec", recommended.filter(fits))}
-            {group("more", rest.filter(fits))}
+            {group("rec", `Recommended for ${modeLabel}`, recommended.filter(fits))}
+            {families.map(([base, ids]) => group(base, TEMPLATES[base].label, ids))}
           </div>
         </div>
       )}

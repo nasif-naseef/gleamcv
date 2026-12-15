@@ -137,9 +137,10 @@ function ResumePreview({ resume, ref }) {
 
   return (
     <div
-      className={`resume resume--${template.id}`}
+      className={`resume resume--${template.base}`}
       lang={theme.language}
       data-layout={template.layout}
+      data-head={template.head ? "" : undefined}
       data-spacing={theme.spacing}
       data-margins={theme.margins}
       data-align={theme.align}
@@ -149,6 +150,7 @@ function ResumePreview({ resume, ref }) {
         "--r-primary": theme.primary,
         "--r-secondary": theme.secondary,
         fontFamily: fontStack(theme.fontFamily),
+        "--r-head": template.head ? fontStack(template.head) : undefined,
       }}
     >
       {/* Text size scales everything inside the page margins, so each template keeps its proportions. */}
