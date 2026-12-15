@@ -19,6 +19,8 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Files that start with a byte-order mark (Notepad, PowerShell) import.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- MCP prompts `build_resume`, `review_resume`, `tailor_resume` and `cover_letter`, and the file format as the resource `shortlist://format`, for apps without the plugin's skills (Claude Desktop).
+- `package.json` names the issue tracker (`bugs`).
 - `fit` / `fit_to_pages`: tightens spacing, margins and text size, never the words, to reach a page target.
 - `match` / `match_job_ad`: which names and repeated words in a job ad the resume has or lacks.
 - `export`: the resume as a JSON Resume file. Backups and JSON Resume files are both accepted everywhere a resume file is.

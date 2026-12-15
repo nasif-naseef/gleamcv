@@ -240,3 +240,33 @@ describe("the workspace tools", () => {
     expect(await wsCall("save_resume", { file: "../out.json", resume })).toMatchObject({ isError: true });
   });
 });
+
+describe("the MCP prompts and resources", () => {
+  it("lists the four prompts", async () => {
+    const { prompts } = await client.listPrompts();
+    expect(prompts.map((p) => p.name).sort()).toEqual(["build_resume", "cover_letter", "review_resume", "tailor_resume"]);
+  });
+
+  it("tailor_resume takes the job ad and keeps the rules", async () => {
+    const { messages } = await client.getPrompt({ name: "tailor_resume", arguments: { job_ad: "Data engineer, Kafka and SQL" } });
+    const text = messages.map((m) => m.content.text).join("\n");
+    expect(text).toContain("Data engineer, Kafka and SQL");
+    expect(text).toContain("match_job_ad");
+    expect(text).toMatch(/never invent/i);
+    expect(text).toMatch(/ask before saving/i);
+  });
+
+  it("build_resume works without arguments", async () => {
+    const { messages } = await client.getPrompt({ name: "build_resume", arguments: {} });
+    expect(messages[0].role).toBe("user");
+    expect(messages[0].content.text).toContain("resume_format");
+  });
+
+  it("serves the file format as a resource", async () => {
+    const { resources } = await client.listResources();
+    expect(resources.map((r) => r.uri)).toContain("shortlist://format");
+    const { contents } = await client.readResource({ uri: "shortlist://format" });
+    expect(contents[0].mimeType).toBe("text/markdown");
+    expect(contents[0].text).toContain("# The Shortlist resume file");
+  });
+});

@@ -25,6 +25,9 @@
     "url": "git+https://github.com/nasif-naseef/shortlist-resume.git",
     "directory": "engine"
   },
+  "bugs": {
+    "url": "https://github.com/nasif-naseef/shortlist-resume/issues"
+  },
   "keywords": [
     "resume",
     "cv",

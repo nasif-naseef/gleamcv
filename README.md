@@ -1,6 +1,6 @@
 # Shortlist
 
-*Get shortlisted.* A resume builder that runs in your browser, and soon a plugin for Claude ("Shortlist for Claude").
+*Get shortlisted.* A resume builder that runs in your browser ([nasif-naseef.github.io/shortlist-resume](https://nasif-naseef.github.io/shortlist-resume/)), a plugin for Claude ("Shortlist for Claude") and other agents, and a command line and MCP server ([`shortlist-resume` on npm](https://www.npmjs.com/package/shortlist-resume)).
 
 ## Install the Claude plugin
 
