@@ -357,7 +357,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Open in the editor",
       description:
-        "Starts the Shortlist web editor locally with this resume file loaded as a new resume, and returns its URL for the user to open. Changes are saved in the browser; the user saves a file back with \"Save file\".",
+        "Starts the Shortlist web editor locally with this resume file loaded as a new resume, and returns its URL for the user to open. Changes are saved in the browser; the user saves a file back with \"Save file\". When the workspace kept a previous version of this file (an agent saved over it), the editor shows what changed against it, and the user can Keep or Undo each change; review is true then.",
       inputSchema: { path: z.string().describe("Path to the resume file. Relative to the project folder.") },
     },
     uiTool(async ({ path }) => {
@@ -365,6 +365,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
       editors.push(editor);
       return {
         url: editor.url,
+        review: editor.review,
         site: SITE_URL,
         note: `Open this URL in a browser. It stays available while this MCP server runs. Shortlist is also on the web at ${SITE_URL}; resumes saved in one don't show in the other.`,
       };

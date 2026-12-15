@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import Field from "./Field";
 import SectionHead from "./SectionHead";
+import { useChanged } from "../review/ReviewContext";
 import { Icon } from "../icons";
 
 const BASICS = [
@@ -97,6 +98,7 @@ async function shrinkPhoto(file) {
 }
 
 function InfoEditor({ info, onChange, number }) {
+  const changed = useChanged();
   const fileRef = useRef(null);
   const [photoError, setPhotoError] = useState("");
   const onPhoto = async (e) => {
@@ -118,6 +120,7 @@ function InfoEditor({ info, onChange, number }) {
         key={key}
         {...f}
         value={info[key]}
+        changed={changed.has(`info.${key}`)}
         onChange={(v) => onChange(key, v)}
       />
     ));

@@ -20,7 +20,7 @@ npx shortlist-resume fit resume.json --pages 1 --out resume.json   # tighten spa
 npx shortlist-resume export resume.json --out resume.jsonresume.json   # JSON Resume, for other tools
 npx shortlist-resume export resume.json --format text   # plain text for application forms (--out cv.txt to save)
 npx shortlist-resume export resume.json --out cv.docx   # Word, one column (the format follows --out, or give --format docx)
-npx shortlist-resume open resume.json         # edit it in the web editor (imported as a new resume)
+npx shortlist-resume open resume.json         # edit it in the web editor (imported as a new resume; in a workspace, with the changes since the previous version to review)
 npx shortlist-resume format                   # the file format: every field and allowed value
 npx shortlist-resume example developer        # a complete example file (student, professional, developer)
 npx shortlist-resume share cv.json            # a read-only link to the resume (in the link's #, never uploaded)
