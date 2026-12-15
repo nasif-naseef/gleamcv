@@ -4,7 +4,7 @@ import { Icon } from "./icons";
 import { LANGUAGES } from "../resume/i18n";
 import { weakColors } from "../resume/contrast";
 import { MODES } from "../resume/modes";
-import { MODE_TEMPLATES, TEMPLATES, TEMPLATE_IDS } from "../resume/templates";
+import { getTemplate } from "../resume/templates";
 
 const FONTS = FONT_OPTIONS;
 
@@ -75,15 +75,14 @@ export function panelRight(viewportWidth, buttonRight) {
   return Math.max(EDGE, Math.min(viewportWidth - buttonRight, viewportWidth - EDGE - width));
 }
 
-function ThemePicker({ theme, mode = "professional", onChoosePalette, onSavePalette, onRemovePalette, onThemeChange }) {
+function ThemePicker({ theme, mode = "professional", onChoosePalette, onSavePalette, onRemovePalette, onThemeChange, onBrowseTemplates }) {
   const id = useId();
   const panelId = `theme-${id}`;
   const isCustom = theme.activeIndex < 0 || theme.activeIndex >= theme.palette.length;
   const triggerRef = useRef(null);
   const panelRef = useRef(null);
-  // The mode's recommended templates first, then the rest; "auto" follows the mode.
-  const recommended = MODE_TEMPLATES[mode] ?? MODE_TEMPLATES.professional;
-  const templateOrder = [...recommended, ...TEMPLATE_IDS.filter((t) => !recommended.includes(t))];
+  // The template now printing; the gallery (TemplateGallery) is where it changes.
+  const current = getTemplate({ mode, theme });
   const modeLabel = MODES[mode]?.label ?? "this mode";
 
   useEffect(() => {
@@ -118,35 +117,21 @@ function ThemePicker({ theme, mode = "professional", onChoosePalette, onSavePale
       </button>
       <div ref={panelRef} id={panelId} popover="auto" className="theme-panel" aria-label="Theme">
         <h2 className="group-title">Template</h2>
-        <div className="font-list" role="radiogroup" aria-label="Template" aria-describedby={`${panelId}-tpl-note`}>
-          <label className="font-option">
-            <input
-              type="radio"
-              name={`${panelId}-template`}
-              value="auto"
-              checked={theme.template === "auto"}
-              onChange={() => onThemeChange({ template: "auto" })}
-            />
-            <span>Follow the mode</span>
-            <small>{TEMPLATES[recommended[0]].label} for {modeLabel}, and it changes when you switch mode.</small>
-          </label>
-          {templateOrder.map((t) => (
-            <label key={t} className="font-option">
-              <input
-                type="radio"
-                name={`${panelId}-template`}
-                value={t}
-                checked={theme.template === t}
-                onChange={() => onThemeChange({ template: t })}
-              />
-              <span>{TEMPLATES[t].label}</span>
-              <small>{TEMPLATES[t].summary}</small>
-            </label>
-          ))}
-        </div>
-        <p className="seg-note" id={`${panelId}-tpl-note`}>
-          Listed in the order recommended for {modeLabel}. A template changes only the look, never what you wrote.
-        </p>
+        <button
+          type="button"
+          className="tpl-current"
+          aria-haspopup="dialog"
+          onClick={() => {
+            panelRef.current?.hidePopover();
+            onBrowseTemplates?.();
+          }}
+        >
+          <span>
+            {current.label}
+            <small>{theme.template === "auto" ? `Following the mode: ${modeLabel}` : current.summary}</small>
+          </span>
+          <span className="tpl-current-action">Browse templates</span>
+        </button>
 
         <h2 className="group-title">Palette</h2>
         <div className="swatches">

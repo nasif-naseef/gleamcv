@@ -45,6 +45,11 @@ describe.each([
   ["professional", "label"],
   ["professional", "steno"],
   ["professional", "classic"],
+  ["professional", "banner"],
+  ["professional", "ledger"],
+  ["professional", "boxed"],
+  ["professional", "accent"],
+  ["professional", "sidebar"],
 ])("%s mode with the %s template, as an ATS reads it", (mode, template) => {
   it("keeps headings and the job title as whole words, and bullets under their job", async () => {
     const lines = await printedLines(mode, template);

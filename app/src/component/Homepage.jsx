@@ -3,6 +3,7 @@ import { useReactToPrint } from "react-to-print";
 import Header from "./Header";
 import SectionNav from "./SectionNav";
 import ModeSwitch from "./ModeSwitch";
+import TemplateGallery from "./TemplateGallery";
 import InfoEditor from "./editor/InfoEditor";
 import EntryListEditor from "./editor/EntryListEditor";
 import TagListEditor from "./editor/TagListEditor";
@@ -212,6 +213,8 @@ function Workspace({ storageKey, library }) {
   const labels = useMemo(() => customLabels(resume), [resume]);
   const filled = useMemo(() => filledSections(resume), [resume]);
   const [pages, setPages] = useState(1);
+  const [gallery, setGallery] = useState(false);
+  const openGallery = useCallback(() => setGallery(true), []);
   // A first resume should fit one page; one or two pages is normal otherwise
   // (PRODUCT.md). Only length past that norm is flagged.
   const maxPages = mode.id === "student" ? 1 : 2;
@@ -234,8 +237,9 @@ function Workspace({ storageKey, library }) {
       onSavePalette: store.savePalette,
       onRemovePalette: store.removePalette,
       onThemeChange: store.setTheme,
+      onBrowseTemplates: openGallery,
     }),
-    [store.choosePalette, store.savePalette, store.removePalette, store.setTheme]
+    [store.choosePalette, store.savePalette, store.removePalette, store.setTheme, openGallery]
   );
 
   const confirmClear = () => {
@@ -383,9 +387,15 @@ function Workspace({ storageKey, library }) {
                 <dt>Sheet</dt>
                 <dd>A4, 210 × 297 mm</dd>
               </div>
-              <div>
-                <dt>Layout</dt>
-                <dd>{template.layout === "two-column" ? "Two columns" : "One column"}</dd>
+              <div className="preview-template">
+                <dt>Template</dt>
+                <dd>
+                  <button type="button" className="tpl-trigger" onClick={openGallery} aria-haspopup="dialog">
+                    {template.label}
+                    <span className="visually-hidden">, {template.layout === "two-column" ? "two columns" : "one column"}. Change template</span>
+                    <Icon name="down" />
+                  </button>
+                </dd>
               </div>
               <div>
                 <dt>Length</dt>
@@ -415,6 +425,12 @@ function Workspace({ storageKey, library }) {
           </Paper>
         </section>
         <ViewSwitch view={view} onChange={setView} />
+        <TemplateGallery
+          open={gallery}
+          onClose={() => setGallery(false)}
+          resume={resume}
+          onPick={(t) => store.setTheme({ template: t })}
+        />
       </main>
       )}
       <UndoToast {...undo} />

@@ -49,6 +49,24 @@ describe("templates", () => {
     expect(getTemplate({ mode: "student", theme: { template: "steno" } }).layout).toBe("two-column");
   });
 
+  it("offers the five looks redrawn from openly licensed designs, each recommended and credited", async () => {
+    const credits = (await import("../../../docs/templates-credits.md?raw")).default;
+    for (const id of ["banner", "ledger", "boxed", "accent", "sidebar"]) {
+      expect(TEMPLATE_IDS).toContain(id);
+      expect(Object.values(MODE_TEMPLATES).some((list) => list.includes(id))).toBe(true);
+      expect(credits).toContain(`(\`${id}\`)`);
+    }
+    expect(inSideColumn(TEMPLATES.sidebar, "skills")).toBe(true);
+    expect(inSideColumn(TEMPLATES.banner, "skills")).toBe(false);
+  });
+
+  it("every mode's recommendations are real templates, without repeats", () => {
+    for (const list of Object.values(MODE_TEMPLATES)) {
+      expect(new Set(list).size).toBe(list.length);
+      for (const id of list) expect(TEMPLATES[id]).toBeDefined();
+    }
+  });
+
   it("the model allows exactly 'auto' and the template ids, and defaults to 'auto'", () => {
     expect(PAGE_OPTIONS.template).toEqual(["auto", ...TEMPLATE_IDS]);
     expect(normalizeResume({}).theme.template).toBe("auto");

@@ -9,6 +9,8 @@
               square markers, skills as a slash-separated run
      timetable, label, steno, classic: dealt by Impeccable's concept seed
               (2026-12-15) and picked by the owner; see each section below
+     banner, ledger, boxed, accent, sidebar: after openly licensed designs,
+              credited in docs/templates-credits.md
 
    Paper.jsx assumes 48px of top padding on screen (3px + the 12mm @page margin
    in print); every template keeps that, and each template's side padding is the same on
@@ -33,6 +35,10 @@
      page, past the margin. Grid and flex columns only shrink for it this way. */
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+  /* Tints, bands and title bars are part of the look: print them even when
+     the browser's "Background graphics" box is off, so the PDF matches the preview. */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 /* ---- Shared skeleton ------------------------------------------------ */
@@ -1253,6 +1259,642 @@
 .resume--classic .r-skill:not(:last-child)::after {
   content: ",";
   margin-right: 0.45em;
+}
+
+/* =====================================================================
+   Banner template (after Reactive Resume's Ditto, Pikachu and Leafish, MIT,
+   and the JSON Resume theme Kendall, MIT; see docs/templates-credits.md).
+   A band in the primary colour carries the name, with the contacts on a
+   tinted strip under it; the body is one column, so parsers read it in order.
+   ===================================================================== */
+.resume--banner {
+  --r-band-ink: #ffffff;
+}
+.resume--banner .r-zoom > header {
+  margin: 0 -16px; /* never above the content box: print would clip it at the page margin */
+  padding: 24px 26px 20px;
+  border-radius: 8px 8px 0 0;
+  background: var(--r-primary);
+  color: var(--r-band-ink);
+}
+.resume--banner .r-zoom > header:last-of-type:not(:has(+ .r-contacts)) {
+  border-radius: 8px;
+}
+.resume--banner .r-photo {
+  order: -1;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--r-band-ink) 85%, transparent);
+}
+.resume--banner .r-name {
+  color: var(--r-band-ink);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+.resume--banner .r-role {
+  margin-top: 6px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: color-mix(in srgb, var(--r-band-ink) 82%, var(--r-primary));
+}
+.resume--banner .r-summary {
+  max-width: 70ch;
+  margin-top: 12px;
+  color: color-mix(in srgb, var(--r-band-ink) 90%, var(--r-primary));
+}
+.resume--banner .r-summary strong {
+  color: var(--r-band-ink);
+}
+.resume--banner .r-contacts {
+  gap: 4px 18px;
+  margin: 0 -16px;
+  padding: 9px 26px;
+  border-radius: 0 0 8px 8px;
+  background: color-mix(in srgb, var(--r-primary) 10%, var(--r-page));
+  font-size: 11.5px;
+}
+.resume--banner .r-zoom > .r-contacts:first-child {
+  border-radius: 8px;
+}
+.resume--banner .r-contacts svg {
+  color: var(--r-primary);
+}
+.resume--banner .r-body {
+  margin-top: 22px;
+}
+.resume--banner .r-col {
+  gap: 18px;
+}
+.resume--banner .r-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.resume--banner .r-heading::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: color-mix(in srgb, var(--r-primary) 18%, var(--r-page));
+}
+.resume--banner .r-items {
+  gap: 12px;
+}
+.resume--banner .r-item-title {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.resume--banner .r-dates {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--r-primary);
+}
+.resume--banner .r-org {
+  font-weight: 500;
+}
+.resume--banner .r-meta {
+  font-size: 11.5px;
+}
+.resume--banner .r-desc {
+  margin-top: 3px;
+}
+.resume--banner .r-bullets,
+.resume--banner .r-achievements {
+  gap: 3px;
+}
+.resume--banner .r-bullets {
+  margin-top: 4px;
+}
+.resume--banner .r-bullets li,
+.resume--banner .r-achievements li {
+  padding-left: 15px;
+}
+.resume--banner .r-bullets li::before,
+.resume--banner .r-achievements li::before {
+  margin-left: -14px;
+  margin-top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+}
+.resume--banner .r-skills {
+  gap: 5px;
+}
+.resume--banner .r-skill {
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--r-primary) 8%, var(--r-page));
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* =====================================================================
+   Ledger template (after Reactive Resume's Porygon, MIT): the page reads like
+   a well-kept register. Contacts sit in ruled cells, every section opens
+   under a solid title bar, and a hairline rules off each entry.
+   ===================================================================== */
+.resume--ledger .r-header {
+  justify-content: space-between;
+}
+.resume--ledger .r-photo {
+  width: 74px;
+  height: 74px;
+  border-radius: 2px;
+}
+.resume--ledger .r-name {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.resume--ledger .r-role {
+  margin-top: 5px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--r-ink-2);
+}
+.resume--ledger .r-summary {
+  margin-top: 12px;
+}
+/* One cell per contact: the 1px gaps over a line-coloured ground are the rules. */
+.resume--ledger .r-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin-top: 14px;
+  border: 1px solid var(--r-line);
+  background: var(--r-line);
+  font-size: 11.5px;
+}
+/* Cells grow to share a row and wrap whole, so an address never breaks mid-word. */
+.resume--ledger .r-contacts li {
+  flex: 1 1 auto;
+  padding: 6px 10px;
+  background: var(--r-page);
+}
+.resume--ledger .r-contacts svg {
+  color: var(--r-primary);
+}
+.resume--ledger .r-body {
+  margin-top: 20px;
+}
+.resume--ledger .r-col {
+  gap: 18px;
+}
+.resume--ledger .r-heading {
+  margin-bottom: 8px;
+  padding: 3px 9px;
+  background: var(--r-primary);
+  color: var(--r-page);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.08em; /* the ATS limit: see .resume--rail .r-role */
+  text-transform: uppercase;
+}
+.resume--ledger .r-content {
+  padding: 0 9px;
+}
+.resume--ledger .r-items {
+  gap: 0;
+}
+.resume--ledger .r-items > article {
+  padding: 8px 0;
+}
+.resume--ledger .r-items > article:first-child {
+  padding-top: 2px;
+}
+.resume--ledger .r-items > article + article {
+  border-top: 1px solid var(--r-line);
+}
+.resume--ledger .r-items > .r-earlier {
+  margin-top: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--r-line);
+}
+.resume--ledger .r-item-title {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.resume--ledger .r-dates {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--r-primary);
+}
+.resume--ledger .r-org {
+  font-weight: 500;
+}
+.resume--ledger .r-meta {
+  font-size: 11.5px;
+}
+.resume--ledger .r-desc {
+  margin-top: 3px;
+}
+.resume--ledger .r-bullets,
+.resume--ledger .r-achievements {
+  gap: 2px;
+}
+.resume--ledger .r-bullets {
+  margin-top: 4px;
+}
+.resume--ledger .r-bullets li,
+.resume--ledger .r-achievements li {
+  padding-left: 14px;
+}
+.resume--ledger .r-bullets li::before,
+.resume--ledger .r-achievements li::before {
+  margin-left: -13px;
+  margin-top: 0.58em;
+  width: 5px;
+  height: 5px;
+}
+.resume--ledger .r-skills {
+  gap: 4px;
+}
+.resume--ledger .r-skill {
+  padding: 1px 8px;
+  border: 1px solid var(--r-line);
+  font-size: 12px;
+}
+
+/* =====================================================================
+   Boxed template (after Reactive Resume's Lapras, MIT): each section sits in
+   a thin outlined box with its name set into the top edge, like a form's
+   field group. One column, plain text headings.
+   ===================================================================== */
+.resume--boxed {
+  --r-box: color-mix(in srgb, var(--r-primary) 28%, var(--r-page));
+}
+.resume--boxed .r-photo {
+  order: -1;
+  width: 78px;
+  height: 78px;
+  border-radius: 12px;
+}
+.resume--boxed .r-name {
+  font-size: 31px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+.resume--boxed .r-role {
+  margin-top: 5px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--r-ink-2);
+}
+.resume--boxed .r-summary {
+  margin-top: 12px;
+}
+.resume--boxed .r-contacts {
+  gap: 4px 18px;
+  margin-top: 14px;
+  font-size: 11.5px;
+}
+.resume--boxed .r-contacts svg {
+  color: var(--r-secondary);
+}
+.resume--boxed .r-body {
+  margin-top: 26px;
+}
+.resume--boxed .r-col {
+  gap: 22px;
+}
+.resume--boxed .r-section {
+  padding: 0 16px 13px;
+  border: 1px solid var(--r-box);
+  border-radius: 10px;
+}
+/* The section name sits on the box's top edge; the page colour behind it
+   cuts the line, like a fieldset's legend. */
+.resume--boxed .r-heading {
+  width: fit-content;
+  margin: -9px 0 6px -6px;
+  padding: 0 6px;
+  background: var(--r-page);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+  letter-spacing: 0.08em; /* the ATS limit: see .resume--rail .r-role */
+  text-transform: uppercase;
+}
+.resume--boxed .r-items {
+  gap: 12px;
+}
+.resume--boxed .r-item-title {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.resume--boxed .r-dates {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--r-ink-3);
+}
+.resume--boxed .r-org {
+  font-weight: 500;
+  color: var(--r-primary);
+}
+.resume--boxed .r-meta {
+  font-size: 11.5px;
+}
+.resume--boxed .r-desc {
+  margin-top: 3px;
+}
+.resume--boxed .r-bullets,
+.resume--boxed .r-achievements {
+  gap: 3px;
+}
+.resume--boxed .r-bullets {
+  margin-top: 4px;
+}
+.resume--boxed .r-bullets li,
+.resume--boxed .r-achievements li {
+  padding-left: 15px;
+}
+.resume--boxed .r-bullets li::before,
+.resume--boxed .r-achievements li::before {
+  margin-left: -13px;
+  margin-top: 0.6em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--r-secondary);
+}
+.resume--boxed .r-skills {
+  gap: 5px;
+}
+.resume--boxed .r-skill {
+  padding: 2px 10px;
+  border: 1px solid var(--r-box);
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+/* =====================================================================
+   Accent template (after the look of Awesome-CV by Byungjin Park, LPPL 1.3c;
+   the general pattern only, no code or assets). A centred
+   name with the given names light and the surname bold, the headline in the
+   accent colour, headings that run into a rule, dates in the accent colour.
+   ===================================================================== */
+.resume--accent .r-header {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.resume--accent .r-photo {
+  order: -1;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+}
+.resume--accent .r-name {
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--r-ink-2);
+}
+.resume--accent .r-name-last {
+  font-weight: 700;
+  color: var(--r-ink);
+}
+.resume--accent .r-role {
+  margin-top: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  /* Never uppercased: a transform changes the printed text ("iOS" would read "IOS"). */
+  color: var(--r-secondary);
+  color: color-mix(in srgb, var(--r-secondary) 80%, var(--r-ink));
+}
+.resume--accent .r-summary {
+  max-width: 70ch;
+  margin: 14px auto 0;
+  text-align: center;
+}
+.resume--accent .r-contacts {
+  justify-content: center;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: 11.5px;
+}
+.resume--accent .r-contacts svg {
+  color: var(--r-secondary);
+}
+.resume--accent .r-body {
+  margin-top: 22px;
+}
+.resume--accent .r-col {
+  gap: 18px;
+}
+.resume--accent .r-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--r-ink);
+}
+.resume--accent .r-heading::before {
+  content: "";
+  flex: none;
+  width: 4px;
+  height: 15px;
+  border-radius: 2px;
+  background: var(--r-secondary);
+}
+.resume--accent .r-heading::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--r-ink-3);
+  opacity: 0.5;
+}
+.resume--accent .r-items {
+  gap: 12px;
+}
+.resume--accent .r-item-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.resume--accent .r-dates {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--r-secondary);
+  color: color-mix(in srgb, var(--r-secondary) 80%, var(--r-ink));
+}
+.resume--accent .r-org {
+  font-weight: 600;
+  color: var(--r-ink-3);
+}
+.resume--accent .r-meta {
+  font-size: 11.5px;
+}
+.resume--accent .r-desc {
+  margin-top: 3px;
+}
+.resume--accent .r-bullets,
+.resume--accent .r-achievements {
+  gap: 2px;
+}
+.resume--accent .r-bullets {
+  margin-top: 4px;
+}
+.resume--accent .r-bullets li,
+.resume--accent .r-achievements li {
+  padding-left: 14px;
+}
+.resume--accent .r-bullets li::before,
+.resume--accent .r-achievements li::before {
+  margin-left: -12px;
+  margin-top: 0.62em;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+.resume--accent .r-skill:not(:last-child)::after {
+  content: "·";
+  margin: 0 8px;
+  color: var(--r-secondary);
+}
+
+/* =====================================================================
+   Sidebar template (after Reactive Resume's Gengar and Glalie, MIT, and the
+   JSON Resume theme Elegant, MIT). The short facts sit in a tinted panel on
+   the left, the experience on the right. The panel comes after the main
+   column in the DOM, so parsers read the experience first.
+   ===================================================================== */
+.resume--sidebar {
+  --r-panel: color-mix(in srgb, var(--r-primary) 7%, var(--r-page));
+}
+.resume--sidebar .r-photo {
+  order: -1;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+}
+.resume--sidebar .r-name {
+  font-size: 31px;
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+}
+.resume--sidebar .r-role {
+  margin-top: 5px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--r-ink-2);
+}
+.resume--sidebar .r-summary {
+  max-width: 72ch;
+  margin-top: 12px;
+}
+.resume--sidebar .r-contacts {
+  gap: 4px 16px;
+  margin-top: 14px;
+  font-size: 11.5px;
+}
+.resume--sidebar .r-contacts svg {
+  color: var(--r-primary);
+}
+.resume--sidebar .r-body {
+  grid-template-columns: 198px minmax(0, 1fr);
+  gap: 24px;
+  margin-top: 20px;
+}
+.resume--sidebar .r-side {
+  order: -1;
+  gap: 16px;
+  padding: 16px 16px 18px;
+  border-radius: 10px;
+  background: var(--r-panel);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.resume--sidebar .r-main {
+  gap: 18px;
+}
+.resume--sidebar .r-heading {
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.resume--sidebar .r-main .r-heading {
+  padding-bottom: 5px;
+  border-bottom: 2px solid color-mix(in srgb, var(--r-primary) 22%, var(--r-page));
+}
+.resume--sidebar .r-side .r-heading {
+  font-size: 13px;
+}
+.resume--sidebar .r-items {
+  gap: 12px;
+}
+.resume--sidebar .r-side .r-items {
+  gap: 9px;
+}
+.resume--sidebar .r-item-title {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.resume--sidebar .r-side .r-item-head {
+  flex-direction: column;
+  gap: 0;
+}
+.resume--sidebar .r-side .r-item-title {
+  font-size: 12.5px;
+}
+.resume--sidebar .r-dates {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--r-ink-3);
+}
+.resume--sidebar .r-side .r-dates {
+  font-size: 11px;
+}
+.resume--sidebar .r-org {
+  font-weight: 500;
+}
+.resume--sidebar .r-meta {
+  font-size: 11.5px;
+}
+.resume--sidebar .r-desc {
+  margin-top: 3px;
+}
+.resume--sidebar .r-bullets,
+.resume--sidebar .r-achievements {
+  gap: 3px;
+}
+.resume--sidebar .r-bullets {
+  margin-top: 4px;
+}
+.resume--sidebar .r-bullets li,
+.resume--sidebar .r-achievements li {
+  padding-left: 14px;
+}
+.resume--sidebar .r-bullets li::before,
+.resume--sidebar .r-achievements li::before {
+  margin-left: -13px;
+  margin-top: 0.58em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.resume--sidebar .r-side .r-skills {
+  gap: 5px;
+}
+.resume--sidebar .r-skill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--r-page);
+  font-size: 11.5px;
+  font-weight: 500;
 }
 
 /* ---- Customize options ---------------------------------------------

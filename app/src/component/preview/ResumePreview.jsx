@@ -1,5 +1,6 @@
 import "../resumestyling.css";
 import ContactList from "./ContactList";
+import NameText from "./NameText";
 import PreviewSection from "./PreviewSection";
 import EntryItem from "./EntryItem";
 import { getMode } from "../../resume/modes";
@@ -156,7 +157,11 @@ function ResumePreview({ resume, ref }) {
           <header>
             <div className="r-header">
               <div className="r-ident">
-                {info.name && <h1 className="r-name">{info.name}</h1>}
+                {info.name && (
+                  <h1 className="r-name">
+                    <NameText name={info.name} />
+                  </h1>
+                )}
                 {info.subtitle && <p className="r-role">{info.subtitle}</p>}
               </div>
               {photo && <img className="r-photo" src={info.photourl} alt="" />}
