@@ -24,7 +24,7 @@ test("profile typed in the editor shows in the preview and enables Print", async
   render(<App />);
   await user.type(screen.getByLabelText("Name"), "Jane Doe");
   await user.type(screen.getByLabelText("Email"), "jane@example.com");
-  expect(within(preview()).getByText("Jane Doe")).toBeInTheDocument();
+  expect(within(preview()).getByRole("heading", { name: "Jane Doe" })).toBeInTheDocument();
   expect(within(preview()).getByText("jane@example.com").closest("a")).toHaveAttribute(
     "href",
     "mailto:jane@example.com"
@@ -764,13 +764,38 @@ test("a template is chosen separately from the mode and stays when the mode chan
   await user.type(screen.getByLabelText("Name"), "Jane");
   // Professional prints the label rail by default.
   expect(preview()).toHaveClass("resume--rail");
-  await user.click(screen.getByRole("radio", { name: /^Two columns/, hidden: true }));
+  await user.click(screen.getByRole("button", { name: /Label rail.*Change template/ }));
+  const gallery = screen.getByRole("dialog", { name: "Choose a template" });
+  // The mode's recommended templates come first, each previewed with this resume.
+  const groups = within(gallery).getAllByRole("region");
+  expect(within(groups[0]).getByRole("heading")).toHaveTextContent("Recommended for Professional");
+  expect(within(groups[0]).getByRole("radio", { name: /^Label rail/ })).toBeChecked();
+  expect(gallery.querySelectorAll(".tpl-thumb .resume")[0]).toHaveTextContent("Jane");
+  await user.click(within(gallery).getByRole("radio", { name: /^Two columns/ }));
   expect(preview()).toHaveClass("resume--columns");
   expect(preview()).toHaveAttribute("data-layout", "two-column");
+  // The filter keeps only the two-column templates.
+  await user.click(within(gallery).getByRole("radio", { name: "Side column" }));
+  expect(within(gallery).queryByRole("radio", { name: /^Label rail/ })).not.toBeInTheDocument();
+  await user.click(within(gallery).getByRole("button", { name: "Done" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await user.click(screen.getByRole("radio", { name: "Student" }));
   expect(preview()).toHaveClass("resume--columns");
   expect(JSON.parse(localStorage.getItem("resume:v2")).theme.template).toBe("columns");
   // Following the mode again gives the student's own look.
-  await user.click(screen.getByRole("radio", { name: /^Follow the mode/, hidden: true }));
+  await user.click(screen.getByRole("button", { name: /Two columns.*Change template/ }));
+  await user.click(screen.getByRole("checkbox", { name: /^Follow the mode/ }));
   expect(preview()).toHaveClass("resume--card");
+  expect(within(screen.getByRole("dialog")).getByRole("radio", { name: /^Soft card/ })).toBeChecked();
+});
+
+test("an empty resume previews each template with the mode's example", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: /Change template/ }));
+  const gallery = screen.getByRole("dialog", { name: "Choose a template" });
+  expect(gallery).toHaveTextContent("Shown with an example resume");
+  expect(gallery.querySelector(".tpl-thumb .resume")).toHaveTextContent("Maya Okafor");
+  // Nothing was written into the person's own resume.
+  expect(preview()).not.toHaveTextContent("Maya Okafor");
 });

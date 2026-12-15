@@ -7,8 +7,10 @@
 // The first three are the original looks, one per mode; each stays its mode's
 // default, so a resume saved before templates existed prints exactly as before.
 // The rest were dealt by Impeccable's concept seed and picked by the owner
-// (docs/plans/2026-12-15-templates.md). New templates join this list only once
-// they are designed and chosen.
+// (docs/plans/2026-12-15-templates.md). The last five follow openly licensed
+// designs, redrawn in our own CSS and credited in docs/templates-credits.md.
+// New templates join this list only once they are designed and checked on
+// printed PDFs.
 
 // In a two-column template, these sections go in the narrow side column.
 const SIDE = ["skills", "education", "certificates", "achievements", "languages", "interests", "references"];
@@ -58,15 +60,46 @@ export const TEMPLATES = {
     summary: "The standard resume: name centred in capitals, ruled headings, dates on the right.",
     layout: "single",
   },
+  banner: {
+    id: "banner",
+    label: "Banner",
+    summary: "Your name on a band of colour across the top, contacts on a tinted strip under it.",
+    layout: "single",
+  },
+  ledger: {
+    id: "ledger",
+    label: "Ledger",
+    summary: "Contacts in ruled cells and each section under a solid title bar. Orderly and dense.",
+    layout: "single",
+  },
+  boxed: {
+    id: "boxed",
+    label: "Boxed",
+    summary: "Each section in a thin outlined box with its name set into the top edge.",
+    layout: "single",
+  },
+  accent: {
+    id: "accent",
+    label: "Accent",
+    summary: "A centred name with the surname in bold, headings that run into a rule, dates in colour.",
+    layout: "single",
+  },
+  sidebar: {
+    id: "sidebar",
+    label: "Sidebar",
+    summary: "Skills and education in a tinted panel on the left, your experience on the right.",
+    layout: "two-column",
+    side: SIDE,
+  },
 };
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);
 
 // A few templates picked for each audience mode; the first is the default.
 export const MODE_TEMPLATES = {
-  student: ["card", "timetable", "classic", "rail"],
-  professional: ["rail", "classic", "label", "timetable", "steno"],
-  developer: ["columns", "steno", "timetable", "rail"],
+  student: ["card", "timetable", "boxed", "banner", "classic", "rail"],
+  professional: ["rail", "classic", "accent", "label", "ledger", "timetable", "steno"],
+  developer: ["columns", "steno", "sidebar", "banner", "timetable", "rail"],
 };
 
 const FALLBACK_MODE = "professional";

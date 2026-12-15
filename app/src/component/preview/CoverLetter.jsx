@@ -1,5 +1,6 @@
 import "../resumestyling.css";
 import ContactList from "./ContactList";
+import NameText from "./NameText";
 import { getMode } from "../../resume/modes";
 import { getTemplate } from "../../resume/templates";
 import { renderInline } from "../../resume/inline";
@@ -36,7 +37,11 @@ function CoverLetter({ resume, ref }) {
           <header>
             <div className="r-header">
               <div className="r-ident">
-                {info.name && <h1 className="r-name">{info.name}</h1>}
+                {info.name && (
+                  <h1 className="r-name">
+                    <NameText name={info.name} />
+                  </h1>
+                )}
                 {info.subtitle && <p className="r-role">{info.subtitle}</p>}
               </div>
             </div>

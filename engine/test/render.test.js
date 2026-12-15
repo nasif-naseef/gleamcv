@@ -130,6 +130,11 @@ describe.each([
   ["student", "label"],
   ["professional", "steno"],
   ["developer", "classic"],
+  ["student", "banner"],
+  ["professional", "ledger"],
+  ["developer", "boxed"],
+  ["student", "accent"],
+  ["professional", "sidebar"],
 ])("%s mode with the %s template", (mode, template) => {
   it("prints a PDF whose page count matches the preview", async () => {
     const out = join(dir, `${mode}-${template}.pdf`);

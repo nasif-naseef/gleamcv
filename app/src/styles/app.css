@@ -1827,11 +1827,6 @@ textarea.input {
     display: none;
   }
 }
-@media (max-width: 640px) {
-  .preview-facts > div:nth-child(2) {
-    display: none;
-  }
-}
 
 .paper-frame {
   width: 100%;
@@ -2983,4 +2978,310 @@ textarea.input {
 }
 .update-toast .toast-action:last-child {
   background: transparent;
+}
+
+/* ---- Template gallery ------------------------------------------------
+   A full chooser for the printed template. Each card is a live miniature of
+   the first page, laid on the tray colour like the sheet in the preview, so
+   the person compares real pages, not icons. Opened from the Template fact
+   above the preview and from the Theme panel. */
+.preview-template dd {
+  display: flex;
+}
+.tpl-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: -4px -6px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur) ease;
+}
+.tpl-trigger svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.tpl-trigger:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .tpl-trigger:hover {
+    background: var(--hover);
+  }
+}
+
+/* In the Theme panel: what prints now, and the way into the gallery. */
+.tpl-current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-cell);
+  background: var(--cell);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur) ease;
+}
+.tpl-current > span:first-child {
+  display: grid;
+  gap: 1px;
+}
+.tpl-current small {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--ink-3);
+}
+.tpl-current-action {
+  flex: none;
+  font-size: 12.5px;
+  font-weight: var(--label-weight);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.tpl-current:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .tpl-current:hover {
+    background: var(--band);
+  }
+}
+
+.tpl-dialog {
+  width: min(1040px, calc(100vw - 32px));
+  max-width: none;
+  height: min(860px, calc(100dvh - 32px));
+  max-height: none;
+  padding: 0;
+  border: 1px solid var(--pop-border);
+  border-radius: var(--radius-pop);
+  background: var(--cell);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity var(--pop-out) var(--ease-out),
+    transform var(--pop-out) var(--ease-out),
+    overlay var(--pop-out) allow-discrete,
+    display var(--pop-out) allow-discrete;
+}
+.tpl-dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--pop-in);
+}
+@starting-style {
+  .tpl-dialog[open] {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+.tpl-dialog::backdrop {
+  background: rgb(0 0 0 / 0.38);
+}
+.tpl-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.tpl-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 24px 14px;
+}
+.tpl-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  line-height: 1.2;
+}
+.tpl-note {
+  margin: 4px 0 0;
+  max-width: 60ch;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-3);
+}
+.tpl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 0 24px 14px;
+  border-bottom: 1px solid var(--rule);
+}
+.tpl-tools .seg {
+  min-width: 300px;
+}
+.tpl-follow {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: var(--label-weight);
+  cursor: pointer;
+}
+.tpl-follow input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  flex: none;
+}
+.tpl-follow span {
+  display: grid;
+  gap: 1px;
+}
+.tpl-follow small {
+  font-size: 12px;
+  font-weight: 450;
+  color: var(--ink-3);
+}
+.tpl-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 24px 32px;
+  background: var(--tray);
+}
+.tpl-group-title {
+  margin: 20px 0 12px;
+  font-size: 13px;
+  font-weight: var(--label-weight);
+  color: var(--ink-2);
+}
+.tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 168px);
+  gap: 24px 22px;
+}
+.tpl-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  cursor: pointer;
+}
+.tpl-card input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* 168px wide: the A4 sheet (794 x 1123) at the scale TemplateGallery sets. */
+.tpl-thumb {
+  position: relative;
+  display: block;
+  width: 168px;
+  height: 238px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #ffffff;
+  box-shadow: var(--shadow-sheet);
+  outline: 1px solid var(--sheet-outline);
+  outline-offset: 0;
+  transition: outline-color var(--dur) ease;
+}
+.tpl-thumb-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 794px;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.tpl-card:has(input:checked) .tpl-thumb {
+  outline: 2px solid var(--select-bg);
+  outline-offset: 3px;
+}
+.tpl-card:has(input:focus-visible) .tpl-thumb {
+  outline: 2px solid var(--focus-on-select);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  .tpl-card:not(:has(input:checked)):hover .tpl-thumb {
+    outline-color: var(--ink-3);
+  }
+}
+.tpl-card-text {
+  display: grid;
+  gap: 2px;
+}
+.tpl-card-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: var(--label-weight);
+}
+.tpl-card-check {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.tpl-card small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+@media (max-width: 640px) {
+  .tpl-dialog {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .tpl-head {
+    padding: 14px 14px 12px;
+  }
+  .tpl-tools {
+    padding: 0 14px 12px;
+  }
+  .tpl-tools .seg {
+    min-width: 0;
+    width: 100%;
+  }
+  .tpl-body {
+    padding: 4px 14px 28px;
+  }
+  .tpl-grid {
+    grid-template-columns: repeat(2, 168px);
+    justify-content: space-between;
+    gap: 20px 8px;
+  }
+  .preview-facts > div:first-child {
+    display: none;
+  }
+  .preview-facts > .preview-template {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tpl-dialog,
+  .tpl-dialog[open] {
+    transform: none;
+  }
 }
