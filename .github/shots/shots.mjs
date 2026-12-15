@@ -23,6 +23,7 @@ for (const j of jobs) {
   try {
     await page.goto(j.url, { waitUntil: "networkidle" });
     await page.waitForTimeout(j.wait || 800);
+    if (j.scrollthrough) { const H = await page.evaluate(() => document.body.scrollHeight); for (let y = 0; y < H; y += 400) { await page.evaluate((v) => window.scrollTo(0, v), y); await page.waitForTimeout(120); } await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(800); }
     for (const a of j.actions || []) {
       if (a.click) await page.getByRole(a.role || "button", { name: new RegExp(a.click) }).first().click();
       if (a.eval) console.log("EVAL", j.name, JSON.stringify(await page.evaluate(a.eval)));
