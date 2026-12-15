@@ -3,6 +3,7 @@ import ResumePreview from "./preview/ResumePreview";
 import { Icon } from "./icons";
 import { MODES } from "../resume/modes";
 import { MODE_TEMPLATES, TEMPLATES, TEMPLATE_IDS } from "../resume/templates";
+import { STYLE_KEYS, restyle } from "../resume/styles";
 import { isResumeEmpty, normalizeResume } from "../resume/model";
 import student from "../../../engine/examples/student.json";
 import professional from "../../../engine/examples/professional.json";
@@ -32,7 +33,8 @@ export function galleryResume(resume) {
 // screen reader (the card's name and summary say what it is) and inert, so
 // nothing inside it takes focus.
 const Thumb = memo(function Thumb({ resume, template }) {
-  const shown = useMemo(() => ({ ...resume, theme: { ...resume.theme, template } }), [resume, template]);
+  // Each in its own look, with any changes the person made to it.
+  const shown = useMemo(() => restyle({ ...resume, theme: { ...resume.theme, template } }), [resume, template]);
   return (
     <span className="tpl-thumb" aria-hidden="true" inert>
       <span className="tpl-thumb-sheet">
@@ -85,9 +87,13 @@ function TemplateGallery({ open, onClose, resume, onPick }) {
   const rest = TEMPLATE_IDS.filter((t) => !recommended.includes(t));
   const fits = (t) => layout === "all" || TEMPLATES[t].layout === layout;
   // The thumbnails ignore the chosen template, so a pick doesn't re-render all
-  // of them: only a change to the content, colours or font does.
+  // of them: only a change to the content, or to some template's look, does.
+  // (A pick moves the look between fields without changing any template's.)
   const { template: _picked, ...look } = resume.theme;
-  const lookKey = JSON.stringify(look);
+  const lookKey = JSON.stringify([
+    Object.fromEntries(Object.entries(look).filter(([k]) => !STYLE_KEYS.includes(k) && k !== "styledFor" && k !== "styles")),
+    TEMPLATE_IDS.map((t) => STYLE_KEYS.map((k) => restyle({ ...resume, theme: { ...resume.theme, template: t } }).theme[k])),
+  ]);
   const base = useMemo(
     () => (open ? galleryResume({ ...resume, theme: { ...look, template: "auto" } }) : null),
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -3,6 +3,7 @@
 
 import { DEFAULT_MODE, MODES } from "./modes";
 import { TEMPLATE_IDS, getTemplate, inSideColumn } from "./templates";
+import { STYLE_KEYS, normalizeStyles, resetStyle, restyle } from "./styles";
 
 export const STORAGE_KEY = "resume:v2";
 
@@ -71,6 +72,15 @@ export const FONT_OPTIONS = [
   { value: "Arial", label: "Arial", note: "plain" },
 ];
 
+// The CSS font-family for a theme font: quoted, since a name like "Source
+// Serif 4 Variable" holds a number and is invalid unquoted (the browser would
+// drop it and print the fallback), with a generic family after it.
+const SERIF = ["Source Serif 4 Variable", "Georgia"];
+export function fontStack(value) {
+  const name = String(value ?? "").replace(/["\\\n]/g, "").trim() || DEFAULT_FONT;
+  return `"${name}", ${SERIF.includes(name) ? "serif" : "sans-serif"}`;
+}
+
 // Make "github.com/you" a real link instead of one relative to this app.
 export function normalizeUrl(value) {
   // Browsers ignore tabs and line breaks inside a URL, so "java\nscript:" is "javascript:".
@@ -117,6 +127,10 @@ const defaultTheme = () => ({
   fontFamily: DEFAULT_FONT,
   activeIndex: 0,
   palette: DEFAULT_PALETTE.map((pair) => [...pair]),
+  // The template the style above belongs to, and the person's changes to other
+  // templates' looks (styles.js). null: the current template, whichever it is.
+  styledFor: null,
+  styles: {},
 });
 
 export function emptyResume() {
@@ -137,7 +151,7 @@ export function emptyResume() {
   };
   // Every entry section starts with one empty entry; users add more as needed.
   for (const section of ENTRY_SECTIONS) resume[section] = [blankEntry(section)];
-  return resume;
+  return restyle(resume);
 }
 
 const hasText = (obj) =>
@@ -202,6 +216,8 @@ function normalizeTheme(raw) {
     const valid = raw.palette.filter((p) => Array.isArray(p) && p.length === 2).map((p) => p.map(String));
     if (valid.length) theme.palette = valid;
   }
+  if (TEMPLATE_IDS.includes(raw.styledFor)) theme.styledFor = raw.styledFor;
+  theme.styles = normalizeStyles(raw.styles);
   return theme;
 }
 
@@ -272,7 +288,12 @@ function normalize(raw, { dropBlank = false } = {}) {
     const used = TAG_SECTIONS.includes(id) ? resume[id].length > 0 : resume[id].some(hasText);
     if (used && !resume.sections.added.includes(id)) resume.sections.added.push(id);
   }
-  return resume;
+  // A file with no style of its own (a new one an agent wrote, say) wears its
+  // template's look. One saved before template styles keeps its look; one whose
+  // template was changed outside the editor puts on the new template's look.
+  const theme = isObject(raw.theme) ? raw.theme : {};
+  if (!theme.styledFor && !STYLE_KEYS.some((k) => k in theme)) return resetStyle(restyle(resume));
+  return restyle(resume);
 }
 
 // ---- legacy format (one localStorage key per field, before v2) ----

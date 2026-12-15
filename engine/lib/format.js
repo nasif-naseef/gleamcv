@@ -135,6 +135,8 @@ export function describeFormat() {
         "language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it); the content stays as written.",
         `primary and secondary: CSS colours for headings and accents. Palettes: ${PALETTE_NAMES.map((n, i) => `${n} (${DEFAULT_PALETTE[i].join(", ")})`).join("; ")}.`,
         `fontFamily default: ${DEFAULT_FONT}.`,
+        "Each template has its own look: colours, font, size, spacing, margins, header alignment and photo. A file whose theme sets none of those wears its template's look, so to restyle, set only theme.template and let it bring its look; set a style field only to change that one thing.",
+        "styledFor: the template the style fields belong to. styles: { templateId: {changed fields} }, the person's changes to other templates' looks, put back when that template is chosen again. Shortlist keeps both. When you change the template in a file, its look comes with it and the old fields are kept for the old template; to set the template and style fields together, set styledFor to the new template too.",
       ],
     },
   };

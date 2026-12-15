@@ -789,6 +789,30 @@ test("a template is chosen separately from the mode and stays when the mode chan
   expect(within(screen.getByRole("dialog")).getByRole("radio", { name: /^Soft card/ })).toBeChecked();
 });
 
+test("each template wears its own look, and your changes stay with the template you made them in", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(screen.getByLabelText("Name"), "Jane");
+  const pick = async (from, to) => {
+    await user.click(screen.getByRole("button", { name: new RegExp(`${from}.*Change template`) }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("radio", { name: new RegExp(`^${to}`) }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Done" }));
+  };
+  await pick("Label rail", "Classic");
+  expect(preview().style.fontFamily).toMatch(/Source Serif/);
+  expect(screen.queryByRole("button", { name: /Reset to Classic/, hidden: true })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("radio", { name: /Georgia/, hidden: true }));
+  expect(preview().style.fontFamily).toMatch(/Georgia/);
+  expect(screen.getByText(/You changed the font/, { hidden: true })).toBeInTheDocument();
+  // Another template brings its own look; coming back brings your change back.
+  await pick("Classic", "Label rail");
+  expect(preview().style.fontFamily).toMatch(/Instrument Sans/);
+  await pick("Label rail", "Classic");
+  expect(preview().style.fontFamily).toMatch(/Georgia/);
+  fireEvent.click(screen.getByRole("button", { name: /Reset to Classic/, hidden: true }));
+  expect(preview().style.fontFamily).toMatch(/Source Serif/);
+});
+
 test("an empty resume previews each template with the mode's example", async () => {
   const user = userEvent.setup();
   render(<App />);

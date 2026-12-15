@@ -6,6 +6,7 @@ import { getTemplate } from "../../resume/templates";
 import { renderInline } from "../../resume/inline";
 import { TEXT_SIZE } from "./ResumePreview";
 import { strings } from "../../resume/i18n";
+import { fontStack } from "../../resume/model";
 
 export const todayLong = (lang) =>
   new Date().toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
@@ -30,7 +31,7 @@ function CoverLetter({ resume, ref }) {
       data-margins={theme.margins}
       data-spacing={theme.spacing}
       ref={ref}
-      style={{ "--r-primary": theme.primary, "--r-secondary": theme.secondary, fontFamily: theme.fontFamily }}
+      style={{ "--r-primary": theme.primary, "--r-secondary": theme.secondary, fontFamily: fontStack(theme.fontFamily) }}
     >
       <div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
         {(info.name || info.subtitle) && (

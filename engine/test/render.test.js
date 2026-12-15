@@ -28,6 +28,9 @@ async function rightEdge(path) {
 
 const seedPath = new URL("./fixtures/seed.json", import.meta.url).pathname;
 const { resume: seed } = await readResumeFile(seedPath);
+// The fixture's own look, without the note of which template it was made for,
+// so a test's size and margins apply to whatever template it prints.
+const { styledFor: _for, styles: _styles, ...look } = seed.theme;
 const dir = mkdtempSync(join(tmpdir(), "shortlist-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -52,7 +55,7 @@ describe.each(["student", "professional", "developer"])("%s mode", (mode) => {
 
   it("keeps a word too long for its column inside the right margin", async () => {
     const out = join(dir, `${mode}-long-word.pdf`);
-    const theme = { ...seed.theme, size: "large", margins: "wide", language: "de" };
+    const theme = { ...look, size: "large", margins: "wide", language: "de" };
     const word = "Internationalisierungsverantwortlicherhackathongewinner";
     await render({ ...seed, mode, theme, achievements: [`Winner, ${word}`], skills: [...seed.skills, word] }, { out });
     const { width, edge } = await rightEdge(out);
@@ -145,7 +148,7 @@ describe.each([
 
   it("keeps a word too long for its column inside the right margin", async () => {
     const out = join(dir, `${mode}-${template}-long-word.pdf`);
-    const theme = { ...seed.theme, template, size: "large", margins: "wide", language: "de" };
+    const theme = { ...look, template, size: "large", margins: "wide", language: "de" };
     const word = "Internationalisierungsverantwortlicherhackathongewinner";
     await render({ ...seed, mode, theme, achievements: [`Winner, ${word}`], skills: [...seed.skills, word] }, { out });
     const { width, edge } = await rightEdge(out);

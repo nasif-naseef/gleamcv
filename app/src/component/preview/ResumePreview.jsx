@@ -5,7 +5,7 @@ import PreviewSection from "./PreviewSection";
 import EntryItem from "./EntryItem";
 import { getMode } from "../../resume/modes";
 import { getTemplate, inSideColumn } from "../../resume/templates";
-import { isCustom, startsNewPage, visibleSections } from "../../resume/model";
+import { fontStack, isCustom, startsNewPage, visibleSections } from "../../resume/model";
 import { renderInline } from "../../resume/inline";
 import { strings } from "../../resume/i18n";
 
@@ -148,7 +148,7 @@ function ResumePreview({ resume, ref }) {
       style={{
         "--r-primary": theme.primary,
         "--r-secondary": theme.secondary,
-        fontFamily: theme.fontFamily,
+        fontFamily: fontStack(theme.fontFamily),
       }}
     >
       {/* Text size scales everything inside the page margins, so each template keeps its proportions. */}

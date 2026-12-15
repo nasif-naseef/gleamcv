@@ -4,6 +4,7 @@ import {
   loadResume, newCustomSection, saveResume, sectionOrder,
 } from "./model";
 import { getMode } from "./modes";
+import { resetStyle, restyle } from "./styles";
 
 const isBlank = (entry) => Object.values(entry).every((v) => !v.trim());
 
@@ -111,10 +112,14 @@ export function useResume(key = STORAGE_KEY) {
     []
   );
 
+  // A new template puts on its own look (styles.js); changes to the look are
+  // kept for the template they were made in.
   const setTheme = useCallback(
-    (patch) => setResume((r) => ({ ...r, theme: { ...r.theme, ...patch } })),
+    (patch) => setResume((r) => restyle({ ...r, theme: { ...r.theme, ...patch } })),
     []
   );
+
+  const resetLook = useCallback(() => setResume((r) => resetStyle(r)), []);
 
   const choosePalette = useCallback(
     (index) =>
@@ -153,7 +158,7 @@ export function useResume(key = STORAGE_KEY) {
 
   // A new audience brings its own section order; hidden sections stay hidden.
   const setMode = useCallback(
-    (mode) => setResume((r) => ({ ...r, mode, sections: { ...r.sections, order: null } })),
+    (mode) => setResume((r) => restyle({ ...r, mode, sections: { ...r.sections, order: null } })),
     []
   );
 
@@ -252,11 +257,11 @@ export function useResume(key = STORAGE_KEY) {
     () => ({
       resume, saved, removed,
       setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
-      addTag, removeTag, setTheme, choosePalette, savePalette, removePalette, setMode, reset,
+      addTag, removeTag, setTheme, resetLook, choosePalette, savePalette, removePalette, setMode, reset,
       moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter,
     }),
     [resume, saved, removed, setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
-      addTag, removeTag, setTheme, choosePalette, savePalette, removePalette, setMode, reset,
+      addTag, removeTag, setTheme, resetLook, choosePalette, savePalette, removePalette, setMode, reset,
       moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter]
   );
 }
