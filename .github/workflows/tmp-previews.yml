@@ -29,7 +29,7 @@ jobs:
           cp ../.github/shots/shots.mjs ./shots.mjs
           node shots.mjs || true
           ls -la ../out
-          CHROME_PATH=$(command -v google-chrome) node ../.github/shots/consistency.mjs http://localhost:4173/welcome/ --page software --primary "Open the editor" --category "free resume builder and editor" --profile /tmp/cprof --out ../out/consistency > ../out/consistency.txt 2>&1 || true
+          CHROME_PATH=$(command -v google-chrome) node ../.github/shots/consistency.mjs http://localhost:8000/app/welcome/ --page software --primary "Open the editor" --category "free resume builder and editor" --profile /tmp/cprof --out ../out/consistency > ../out/consistency.txt 2>&1 || true
           tail -60 ../out/consistency.txt
       - name: Push the previews to a temporary branch
         run: |

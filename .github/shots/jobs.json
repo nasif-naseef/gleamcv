@@ -1,26 +1,67 @@
 [
  {
-  "name": "share",
-  "url": "http://localhost:8000/docs/brand/share.html",
-  "w": 1200,
-  "h": 630,
-  "wait": 1200,
-  "type": "jpeg"
+  "name": "phone-student",
+  "url": "http://localhost:4173/",
+  "w": 320,
+  "h": 693,
+  "dpr": 2,
+  "resume": "engine/examples/student.json",
+  "type": "png"
  },
  {
-  "name": "desktop-developer",
+  "name": "phone-professional",
   "url": "http://localhost:4173/",
-  "w": 1280,
-  "h": 800,
+  "w": 320,
+  "h": 693,
+  "dpr": 2,
+  "resume": "engine/examples/professional.json",
+  "type": "png"
+ },
+ {
+  "name": "phone-developer",
+  "url": "http://localhost:4173/",
+  "w": 320,
+  "h": 693,
   "dpr": 2,
   "resume": "engine/examples/developer.json",
-  "type": "jpeg"
+  "type": "png"
+ },
+ {
+  "name": "phone-student-preview",
+  "url": "http://localhost:4173/",
+  "w": 370,
+  "h": 801,
+  "dpr": 2,
+  "resume": "engine/examples/student.json",
+  "type": "png",
+  "actions": [
+   {
+    "click": "^Preview$",
+    "wait": 800
+   }
+  ]
+ },
+ {
+  "name": "phone-professional-preview",
+  "url": "http://localhost:4173/",
+  "w": 370,
+  "h": 801,
+  "dpr": 2,
+  "resume": "engine/examples/professional.json",
+  "type": "png",
+  "actions": [
+   {
+    "click": "^Preview$",
+    "wait": 800
+   }
+  ]
  },
  {
   "name": "land-1440",
   "url": "http://localhost:4173/welcome/",
   "w": 1440,
   "h": 900,
+  "dpr": 1,
   "full": true,
   "wait": 2500,
   "type": "jpeg",
@@ -42,6 +83,7 @@
   "url": "http://localhost:4173/welcome/",
   "w": 820,
   "h": 1180,
+  "dpr": 1,
   "full": true,
   "wait": 2500,
   "type": "jpeg",
