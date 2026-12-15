@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import ResumePreview from "./preview/ResumePreview";
-import { PAGE_WIDTH } from "./preview/Paper";
 import { Icon } from "./icons";
 import { MODES } from "../resume/modes";
 import { MODE_TEMPLATES, TEMPLATES, TEMPLATE_IDS } from "../resume/templates";
@@ -10,10 +9,6 @@ import professional from "../../../engine/examples/professional.json";
 import developer from "../../../engine/examples/developer.json";
 
 const EXAMPLES = { student, professional, developer };
-
-// The thumbnail's width in CSS px; app.css sizes .tpl-thumb to match.
-export const THUMB_WIDTH = 168;
-const THUMB_SCALE = THUMB_WIDTH / PAGE_WIDTH;
 
 const LAYOUTS = [
   ["all", "All"],
@@ -32,14 +27,15 @@ export function galleryResume(resume) {
 
 // Clicks on the backdrop land on the dialog itself; .tpl-inner fills the box.
 
-// One live miniature of the first printed page. It is a picture to the
+// One live miniature of the first printed page, shrunk in CSS (--thumb in
+// app.css) from the real A4 layout, so it is the page that prints. It is a picture to the
 // screen reader (the card's name and summary say what it is) and inert, so
 // nothing inside it takes focus.
 function Thumb({ resume, template }) {
   const shown = useMemo(() => ({ ...resume, theme: { ...resume.theme, template } }), [resume, template]);
   return (
     <span className="tpl-thumb" aria-hidden="true" inert>
-      <span className="tpl-thumb-sheet" style={{ transform: `scale(${THUMB_SCALE})` }}>
+      <span className="tpl-thumb-sheet">
         <ResumePreview resume={shown} />
       </span>
     </span>

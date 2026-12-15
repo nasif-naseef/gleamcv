@@ -3063,7 +3063,9 @@ textarea.input {
 }
 
 .tpl-dialog {
-  width: min(1040px, calc(100vw - 32px));
+  --thumb: 192; /* thumbnail width in px, unitless so the scale can be worked out */
+  margin: auto;
+  width: min(1100px, calc(100vw - 32px));
   max-width: none;
   height: min(860px, calc(100dvh - 32px));
   max-height: none;
@@ -3173,8 +3175,8 @@ textarea.input {
 }
 .tpl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 168px);
-  gap: 24px 22px;
+  grid-template-columns: repeat(auto-fill, calc(var(--thumb) * 1px));
+  gap: 28px 24px;
 }
 .tpl-card {
   position: relative;
@@ -3190,25 +3192,25 @@ textarea.input {
   opacity: 0;
   pointer-events: none;
 }
-/* 168px wide: the A4 sheet (794 x 1123) at the scale TemplateGallery sets. */
+/* The A4 sheet (794 x 1123 px) shrunk to --thumb px wide. */
 .tpl-thumb {
   position: relative;
   display: block;
-  width: 168px;
-  height: 238px;
+  width: calc(var(--thumb) * 1px);
+  height: calc(var(--thumb) * 1123px / 794);
   overflow: hidden;
   border-radius: var(--radius);
   background: #ffffff;
   box-shadow: var(--shadow-sheet);
   outline: 1px solid var(--sheet-outline);
   outline-offset: 0;
-  transition: outline-color var(--dur) ease;
 }
 .tpl-thumb-sheet {
   position: absolute;
   top: 0;
   left: 0;
   width: 794px;
+  transform: scale(calc(var(--thumb) / 794));
   transform-origin: 0 0;
   pointer-events: none;
 }
@@ -3248,6 +3250,7 @@ textarea.input {
 }
 @media (max-width: 640px) {
   .tpl-dialog {
+    --thumb: 164;
     width: 100vw;
     height: 100dvh;
     border: 0;
@@ -3267,7 +3270,7 @@ textarea.input {
     padding: 4px 14px 28px;
   }
   .tpl-grid {
-    grid-template-columns: repeat(2, 168px);
+    grid-template-columns: repeat(2, calc(var(--thumb) * 1px));
     justify-content: space-between;
     gap: 20px 8px;
   }
