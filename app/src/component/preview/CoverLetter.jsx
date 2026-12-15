@@ -1,3 +1,4 @@
+import "../../fonts/rtl.css";
 import "../resumestyling.css";
 import ContactList from "./ContactList";
 import NameText from "./NameText";
@@ -5,7 +6,8 @@ import { getMode } from "../../resume/modes";
 import { getTemplate } from "../../resume/templates";
 import { renderInline } from "../../resume/inline";
 import { TEXT_SIZE } from "./ResumePreview";
-import { strings } from "../../resume/i18n";
+import Typed, { RtlPage } from "./Typed";
+import { direction, strings } from "../../resume/i18n";
 import { fontStack } from "../../resume/model";
 
 export const todayLong = (lang) =>
@@ -27,6 +29,7 @@ function CoverLetter({ resume, ref }) {
     <div
       className={`resume resume--${template.base} letter`}
       lang={theme.language}
+      dir={direction(theme.language)}
       data-align={theme.align}
       data-margins={theme.margins}
       data-spacing={theme.spacing}
@@ -35,11 +38,11 @@ function CoverLetter({ resume, ref }) {
       style={{
         "--r-primary": theme.primary,
         "--r-secondary": theme.secondary,
-        fontFamily: fontStack(theme.fontFamily),
-        "--r-head": template.head ? fontStack(template.head) : undefined,
+        fontFamily: fontStack(theme.fontFamily, theme.language),
+        "--r-head": template.head ? fontStack(template.head, theme.language) : undefined,
       }}
     >
-      <div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
+      <RtlPage value={direction(theme.language) === "rtl"}><div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
         {(info.name || info.subtitle) && (
           <header>
             <div className="r-header">
@@ -49,7 +52,11 @@ function CoverLetter({ resume, ref }) {
                     <NameText name={info.name} />
                   </h1>
                 )}
-                {info.subtitle && <p className="r-role">{info.subtitle}</p>}
+                {info.subtitle && (
+                  <p className="r-role">
+                    <Typed>{info.subtitle}</Typed>
+                  </p>
+                )}
               </div>
             </div>
           </header>
@@ -68,7 +75,7 @@ function CoverLetter({ resume, ref }) {
           {(hasBody || letter.greeting) && <p className="l-greeting">{letter.greeting.trim() || t.greeting}</p>}
           {paragraphs.map((p, i) => (
             <p key={i} className="l-para">
-              {renderInline(p)}
+              <Typed>{renderInline(p)}</Typed>
             </p>
           ))}
           {(hasBody || letter.closing) && (
@@ -78,7 +85,7 @@ function CoverLetter({ resume, ref }) {
             </div>
           )}
         </div>
-      </div>
+      </div></RtlPage>
     </div>
   );
 }

@@ -9,7 +9,14 @@ export const LANGUAGES = {
   pt: "Português",
   nl: "Nederlands",
   it: "Italiano",
+  ar: "العربية",
+  he: "עברית",
+  fa: "فارسی",
 };
+
+// Languages written right to left: the printed page mirrors for these.
+const RTL = new Set(["ar", "he", "fa"]);
+export const direction = (lang) => (RTL.has(lang) ? "rtl" : "ltr");
 
 const STRINGS = {
   en: {
@@ -67,6 +74,30 @@ const STRINGS = {
     present: "oggi", builtWith: "Realizzato con", issuedBy: "Rilasciato da",
     greeting: "Gentile responsabile della selezione,", closing: "Cordiali saluti,",
     levels: { native: "Madrelingua", fluent: "Fluente", professional: "Professionale", conversational: "Intermedio", basic: "Base" },
+  },
+  ar: {
+    experience: "الخبرة المهنية", education: "التعليم", skills: "المهارات", projects: "المشاريع",
+    certificates: "الشهادات", achievements: "الإنجازات", languages: "اللغات",
+    volunteering: "العمل التطوعي", interests: "الاهتمامات", references: "المراجع", other: "أخرى",
+    present: "حتى الآن", builtWith: "باستخدام", issuedBy: "صادرة عن",
+    greeting: "السيد/السيدة مسؤول التوظيف المحترم،", closing: "مع خالص التحية،",
+    levels: { native: "اللغة الأم", fluent: "طلاقة", professional: "مستوى مهني", conversational: "مستوى محادثة", basic: "مبتدئ" },
+  },
+  he: {
+    experience: "ניסיון תעסוקתי", education: "השכלה", skills: "כישורים", projects: "פרויקטים",
+    certificates: "תעודות", achievements: "הישגים", languages: "שפות",
+    volunteering: "התנדבות", interests: "תחומי עניין", references: "ממליצים", other: "אחר",
+    present: "היום", builtWith: "נבנה עם", issuedBy: "הונפק על ידי",
+    greeting: "לכבוד מנהל/ת הגיוס,", closing: "בברכה,",
+    levels: { native: "שפת אם", fluent: "שוטפת", professional: "מקצועית", conversational: "ברמת שיחה", basic: "בסיסית" },
+  },
+  fa: {
+    experience: "سوابق کاری", education: "تحصیلات", skills: "مهارت‌ها", projects: "پروژه‌ها",
+    certificates: "گواهینامه‌ها", achievements: "دستاوردها", languages: "زبان‌ها",
+    volunteering: "فعالیت‌های داوطلبانه", interests: "علایق", references: "معرف‌ها", other: "سایر",
+    present: "تاکنون", builtWith: "ساخته‌شده با", issuedBy: "صادرشده توسط",
+    greeting: "مدیر محترم استخدام،", closing: "با احترام،",
+    levels: { native: "زبان مادری", fluent: "مسلط", professional: "حرفه‌ای", conversational: "در حد مکالمه", basic: "مقدماتی" },
   },
 };
 

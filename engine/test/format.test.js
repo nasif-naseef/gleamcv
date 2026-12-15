@@ -75,3 +75,14 @@ describe("validate with earlier roles", () => {
     expect(changes(raw, resume).map((c) => c.path)).toEqual(["experience[0].roles[0].team"]);
   });
 });
+
+describe("right-to-left page languages", () => {
+  it("accepts ar, he and fa and keeps them when validating a file", () => {
+    expect(describeFormat().theme.options.language).toEqual(expect.arrayContaining(["ar", "he", "fa"]));
+    for (const language of ["ar", "he", "fa"]) {
+      const raw = { info: { name: "سارة" }, theme: { language } };
+      const { resume } = parseResumeText(JSON.stringify(raw));
+      expect(resume.theme.language).toBe(language);
+    }
+  });
+});

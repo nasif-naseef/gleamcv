@@ -1,62 +1,93 @@
 name: Release shortlist-resume
 
-# Publishes the engine to npm when a tag like shortlist-resume-v0.1.0 is
-# pushed. The tag must match engine/package.json's version. Needs the
-# NPM_TOKEN repository secret (an npm automation token), or npm trusted
-# publishing set up for this repository and workflow.
-# When a GitHub release is published, the mcpb job builds the Claude Desktop
-# bundle (shortlist-resume.mcpb) and attaches it to that release.
+# One button: Actions > Release shortlist-resume > Run workflow, with the
+# version that engine/package.json already has (bump it in a PR first).
+# It tests, publishes to npm, then creates the tag and the GitHub release
+# with notes generated since the previous release, and attaches the Claude
+# Desktop bundle (and the claude.ai skill zip when the repo builds one).
+# Pushing a tag like shortlist-resume-v0.1.1 by hand does the same.
+# Needs the NPM_TOKEN repository secret (an npm automation token).
 on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. 0.1.1 (must match engine/package.json)"
+        required: true
   push:
     tags: ["shortlist-resume-v*"]
-  release:
-    types: [published]
 
 permissions:
-  contents: read
+  contents: write # create the tag and the release
   id-token: write # npm provenance
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  publish:
-    if: github.event_name == 'push'
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           registry-url: https://registry.npmjs.org
-      - name: Tag matches the package version
+      - name: Version matches engine/package.json
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          version="$(node -p "require('./engine/package.json').version")"
-          test "$GITHUB_REF_NAME" = "shortlist-resume-v$version" || { echo "Tag $GITHUB_REF_NAME doesn't match version $version"; exit 1; }
+          pkg="$(node -p "require('./engine/package.json').version")"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            want="${INPUT_VERSION#v}"
+          else
+            want="${GITHUB_REF_NAME#shortlist-resume-v}"
+          fi
+          test "$want" = "$pkg" || { echo "::error::Asked for $want but engine/package.json is $pkg. Bump the version in a PR first."; exit 1; }
+          tag="shortlist-resume-v$pkg"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            test "$(git rev-list -n1 "$tag")" = "$GITHUB_SHA" || { echo "::error::Tag $tag already exists on another commit."; exit 1; }
+          fi
+          prev="$(git tag -l 'shortlist-resume-v*' --sort=-v:refname | grep -vx "$tag" | head -n1)"
+          echo "version=$pkg" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm test
       - run: npm run build:engine
       - run: node engine/cli.js doctor
       - run: npm test --workspace engine
-      - run: npm publish --workspace engine --provenance --access public
+      - name: Publish to npm (skipped if this version is already there)
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-  mcpb:
-    if: github.event_name == 'release'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write # upload the release asset
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm test --workspace engine -- registry
-      - run: npm run build:mcpb
-      - name: Attach the bundle to the release
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          if npm view "shortlist-resume@$VERSION" version >/dev/null 2>&1; then
+            echo "shortlist-resume@$VERSION is already on npm; not publishing again."
+          else
+            npm publish --workspace engine --provenance --access public
+          fi
+      - name: Build release files
+        run: |
+          npm run build:mcpb
+          npm run --if-present build:web-skill
+      - name: Create or update the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" engine/shortlist-resume.mcpb --clobber
+          TAG: ${{ steps.v.outputs.tag }}
+          PREV: ${{ steps.v.outputs.prev }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          files=(engine/shortlist-resume.mcpb)
+          [ -f build/shortlist-resume-skill.zip ] && files+=(build/shortlist-resume-skill.zip)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            args=(--title "shortlist-resume $VERSION" --generate-notes --target "$GITHUB_SHA")
+            [ -n "$PREV" ] && args+=(--notes-start-tag "$PREV")
+            gh release create "$TAG" "${args[@]}" "${files[@]}"
+          fi

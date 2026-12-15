@@ -25,6 +25,7 @@ function TagListEditor({ title, hint, label, placeholder, empty, items, onAdd, o
         <div className="tag-input">
           <input
             id={id}
+            dir="auto"
             className="input"
             type="text"
             placeholder={placeholder}

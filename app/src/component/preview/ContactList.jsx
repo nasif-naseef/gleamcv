@@ -22,7 +22,8 @@ function ContactList({ info, lead = null }) {
         <li key={key} className={key === lead ? "is-lead" : undefined}>
           <a href={href ? href(info[key]) : undefined} {...(external ? { target: "_blank", rel: "noreferrer" } : {})}>
             <Icon name={icon} />
-            {external ? pretty(info[key]) : info[key]}
+            {/* Emails, numbers and links read left to right even on a right-to-left page. */}
+            <bdi dir={key === "address" ? "auto" : "ltr"}>{external ? pretty(info[key]) : info[key]}</bdi>
           </a>
         </li>
       ))}
