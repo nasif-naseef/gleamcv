@@ -19,6 +19,7 @@ async function shot(name, { width, height, resume, action }) {
 }
 const openGallery = (p) => p.getByRole("button", { name: /Change template/ }).click();
 await shot("gallery-own", { width: 1366, height: 900, resume: example, action: openGallery });
+await shot("probe", { width: 1366, height: 900, resume: example, action: async (p) => { await openGallery(p); await p.waitForTimeout(500); console.log("PROBE", JSON.stringify(await p.evaluate(() => { const d = document.querySelector(".tpl-dialog"); const b = getComputedStyle(d, "::backdrop"); return { modal: d.matches(":modal"), open: d.open, bg: b.backgroundColor, op: b.opacity, disp: b.display, dop: getComputedStyle(d).opacity }; }))); } });
 await shot("gallery-empty", { width: 1366, height: 900, action: openGallery });
 await shot("gallery-scrolled", { width: 1366, height: 900, resume: example, action: async (p) => { await openGallery(p); await p.locator(".tpl-body").evaluate((e) => e.scrollTo(0, 620)); } });
 await shot("gallery-phone", { width: 390, height: 844, resume: example, action: async (p) => { const b = p.getByRole("button", { name: "Preview" }); if (await b.count()) await b.first().click(); await openGallery(p); } });

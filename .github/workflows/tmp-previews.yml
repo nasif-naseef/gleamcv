@@ -19,7 +19,7 @@ jobs:
       - name: Render each template
         run: |
           mkdir -p out
-          for t in accent banner boxed sidebar; do
+          for t in classic; do
             node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("engine/examples/professional.json"));const res=r.resume??r;res.theme={...(res.theme||{}),template:process.argv[1]};fs.writeFileSync("out/"+process.argv[1]+".json",JSON.stringify(r.resume?{...r,resume:res}:res))' "$t"
             node engine/cli.js render "out/$t.json" --out "out/$t.pdf"
             pdftoppm -r 90 -png "out/$t.pdf" "out/$t"
