@@ -238,8 +238,9 @@ function Workspace({ storageKey, library }) {
       onRemovePalette: store.removePalette,
       onThemeChange: store.setTheme,
       onBrowseTemplates: openGallery,
+      onResetLook: store.resetLook,
     }),
-    [store.choosePalette, store.savePalette, store.removePalette, store.setTheme, openGallery]
+    [store.choosePalette, store.savePalette, store.removePalette, store.setTheme, openGallery, store.resetLook]
   );
 
   const confirmClear = () => {
@@ -430,6 +431,7 @@ function Workspace({ storageKey, library }) {
           onClose={() => setGallery(false)}
           resume={resume}
           onPick={(t) => store.setTheme({ template: t })}
+          onApplyStyle={store.applyStyle}
         />
       </main>
       )}

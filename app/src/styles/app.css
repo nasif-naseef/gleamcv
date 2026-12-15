@@ -3052,6 +3052,28 @@ textarea.input {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.tpl-look {
+  margin: 8px 2px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+.tpl-look-reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--label-weight);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tpl-look-reset:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .tpl-current:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -3184,6 +3206,58 @@ textarea.input {
   font-size: 13px;
   font-weight: var(--label-weight);
   color: var(--ink-2);
+}
+/* Style ideas: a seed, deal-again, nudges, then three dealt looks. */
+.tpl-ideas-note {
+  margin: -6px 0 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.tpl-ideas-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.tpl-ideas-seed {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.tpl-ideas-seed .input {
+  width: 15em;
+  font-family: var(--font-meta);
+}
+.tpl-nudges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.tpl-nudges button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--cell-rule);
+  border-radius: 99px;
+  background: var(--cell);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.tpl-nudges button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--cell);
+}
+.tpl-idea {
+  cursor: default;
+}
+.tpl-idea-use {
+  justify-self: start;
 }
 .tpl-grid {
   display: grid;

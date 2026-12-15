@@ -12,6 +12,11 @@
 // New templates join this list only once they are designed and checked on
 // printed PDFs.
 
+// Each template has its own look (`style`): a palette from DEFAULT_PALETTE (by
+// index), a font and any page options that differ from the base look; styles.js
+// fills in the rest. The original three keep the base look, so "auto" prints as
+// it always has. A person's changes are kept per template, over this look.
+
 // In a two-column template, these sections go in the narrow side column.
 const SIDE = ["skills", "education", "certificates", "achievements", "languages", "interests", "references"];
 
@@ -40,12 +45,14 @@ export const TEMPLATES = {
     label: "Timetable",
     summary: "Dates in a bold column on the left, with a line joining each job like stops on a route.",
     layout: "single",
+    style: { palette: 7, fontFamily: "IBM Plex Sans" },
   },
   label: {
     id: "label",
     label: "Wall label",
     summary: "Each job set like the label beside a painting: wide margins, calm and roomy.",
     layout: "single",
+    style: { palette: 2, fontFamily: "Source Serif 4 Variable", spacing: "compact" },
   },
   steno: {
     id: "steno",
@@ -53,36 +60,42 @@ export const TEMPLATES = {
     summary: "Short notes in a narrow left column, the full story of each job on the right.",
     layout: "two-column",
     side: SIDE,
+    style: { palette: 5, fontFamily: "IBM Plex Sans" },
   },
   classic: {
     id: "classic",
     label: "Classic",
     summary: "The standard resume: name centred in capitals, ruled headings, dates on the right.",
     layout: "single",
+    style: { palette: 2, fontFamily: "Source Serif 4 Variable" },
   },
   banner: {
     id: "banner",
     label: "Banner",
     summary: "Your name on a band of colour across the top, contacts on a tinted strip under it.",
     layout: "single",
+    style: { palette: 4 },
   },
   ledger: {
     id: "ledger",
     label: "Ledger",
     summary: "Contacts in ruled cells and each section under a solid title bar. Orderly and dense.",
     layout: "single",
+    style: { palette: 6, fontFamily: "IBM Plex Sans", spacing: "compact" },
   },
   boxed: {
     id: "boxed",
     label: "Boxed",
     summary: "Each section in a thin outlined box with its name set into the top edge.",
     layout: "single",
+    style: { palette: 3 },
   },
   accent: {
     id: "accent",
     label: "Accent",
     summary: "A centred name with the surname in bold, headings that run into a rule, dates in colour.",
     layout: "single",
+    style: { palette: 8 },
   },
   sidebar: {
     id: "sidebar",
@@ -90,6 +103,7 @@ export const TEMPLATES = {
     summary: "Skills and education in a tinted panel on the left, your experience on the right.",
     layout: "two-column",
     side: SIDE,
+    style: { palette: 1 },
   },
 };
 

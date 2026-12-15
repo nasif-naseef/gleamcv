@@ -14,7 +14,7 @@
 // resume files, applications.json and .shortlist/.
 import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { APPLICATIONS_FORMAT, BACKUP_FORMAT, STATUSES, TEMPLATES, normalizeJobs } from "../dist/model.js";
+import { APPLICATIONS_FORMAT, BACKUP_FORMAT, STATUSES, STYLE_KEYS, TEMPLATES, normalizeJobs } from "../dist/model.js";
 import { changes, parseResumeText } from "./resume-file.js";
 
 export class WorkspaceError extends Error {}
@@ -110,7 +110,22 @@ export async function saveResume(dir, file, resume, { name, note = "", now = new
   const keepName = name ?? (parsed.name || (previous !== null ? safeName(previous) : ""));
   await writeAtomic(full, backupText(keepName, parsed.resume, now));
   if (version) await saveIndex(dir, index);
-  return { file: rel, person: parsed.resume.info.name, mode: parsed.resume.mode, version, changes: changes(parsed.raw, parsed.resume) };
+  return { file: rel, person: parsed.resume.info.name, mode: parsed.resume.mode, version, ...splitLook(parsed.raw, parsed.resume) };
+}
+
+// Each template has its own look (colours, font, spacing): when the template
+// changed, Shortlist put on the new template's look and kept the old one's
+// fields for it. Those moves are reported apart, as `look`, so `changes`
+// stays the list of values that didn't stick.
+const LOOK_PATHS = new Set([...STYLE_KEYS.map((k) => `theme.${k}`), "theme.styledFor"]);
+function splitLook(raw, resume) {
+  const all = changes(raw, resume);
+  if (!all.some((c) => c.path === "theme.styledFor")) return { changes: all };
+  const moved = all.filter((c) => LOOK_PATHS.has(c.path) || c.path.startsWith("theme.styles"));
+  return {
+    changes: all.filter((c) => !moved.includes(c)),
+    look: { template: resume.theme.styledFor, note: "The new template brought its own look; your fields for the old template are kept with it.", fields: moved.filter((c) => c.path !== "theme.styledFor").map((c) => c.path) },
+  };
 }
 
 function safeName(text) {

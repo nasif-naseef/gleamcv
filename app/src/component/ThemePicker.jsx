@@ -5,6 +5,7 @@ import { LANGUAGES } from "../resume/i18n";
 import { weakColors } from "../resume/contrast";
 import { MODES } from "../resume/modes";
 import { getTemplate } from "../resume/templates";
+import { editedStyle } from "../resume/styles";
 
 const FONTS = FONT_OPTIONS;
 
@@ -75,7 +76,15 @@ export function panelRight(viewportWidth, buttonRight) {
   return Math.max(EDGE, Math.min(viewportWidth - buttonRight, viewportWidth - EDGE - width));
 }
 
-function ThemePicker({ theme, mode = "professional", onChoosePalette, onSavePalette, onRemovePalette, onThemeChange, onBrowseTemplates }) {
+// What a person changed from the template's look, in words: "the font and text size".
+const STYLE_WORDS = { primary: "colours", secondary: "colours", activeIndex: "colours", fontFamily: "font", size: "text size", spacing: "line spacing", margins: "margins", align: "header", photo: "photo" };
+export function changedWords(edited) {
+  const words = [...new Set(Object.keys(edited).map((k) => STYLE_WORDS[k]))];
+  if (words.length < 2) return words.join("");
+  return `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`;
+}
+
+function ThemePicker({ theme, mode = "professional", onChoosePalette, onSavePalette, onRemovePalette, onThemeChange, onBrowseTemplates, onResetLook }) {
   const id = useId();
   const panelId = `theme-${id}`;
   const isCustom = theme.activeIndex < 0 || theme.activeIndex >= theme.palette.length;
@@ -84,6 +93,8 @@ function ThemePicker({ theme, mode = "professional", onChoosePalette, onSavePale
   // The template now printing; the gallery (TemplateGallery) is where it changes.
   const current = getTemplate({ mode, theme });
   const modeLabel = MODES[mode]?.label ?? "this mode";
+  // The look below is this template's; what the person changed is kept for it.
+  const changed = changedWords(editedStyle({ mode, theme }));
 
   useEffect(() => {
     const panel = panelRef.current;
@@ -132,6 +143,18 @@ function ThemePicker({ theme, mode = "professional", onChoosePalette, onSavePale
           </span>
           <span className="tpl-current-action">Browse templates</span>
         </button>
+        <p className="tpl-look">
+          {changed ? (
+            <>
+              You changed the {changed} for {current.label}.{" "}
+              <button type="button" className="tpl-look-reset" onClick={onResetLook}>
+                Reset to {current.label}&rsquo;s look
+              </button>
+            </>
+          ) : (
+            `Colours, font and spacing are ${current.label}’s own. Changes you make stay with this template.`
+          )}
+        </p>
 
         <h2 className="group-title">Palette</h2>
         <div className="swatches">

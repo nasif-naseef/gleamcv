@@ -27,6 +27,7 @@ import {
   workspaceStatus,
 } from "./workspace.js";
 import { STATUSES } from "../dist/model.js";
+import { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 
 const source = {
   path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, or JSON Resume). Relative to the project folder."),
@@ -120,6 +121,55 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
       if (apply) return fitFile(resolve(cwd, args.path), { pages: target, out: resolve(cwd, args.path) });
       const { resume } = await load(args, cwd);
       return fit(resume, { pages: target });
+    })
+  );
+
+  const card = z
+    .object({
+      template: z.string(),
+      primary: z.string(),
+      secondary: z.string(),
+      fontFamily: z.string(),
+      size: z.string().optional(),
+      spacing: z.string().optional(),
+      margins: z.string().optional(),
+      align: z.string().optional(),
+    })
+    .passthrough()
+    .describe("A card from deal_styles, as it came.");
+
+  server.registerTool(
+    "deal_styles",
+    {
+      title: "Deal style ideas",
+      description:
+        "Deals style ideas from a seed, as the editor's Style ideas do: each card is a template with its own colours, font, text size and spacing, all printable (colours pass contrast on the white page). The same seed, round and nudges deal the same cards, so a seed can be shared. To re-roll, deal again with round + 1 and the codes already shown in exclude. Nudges steer the hand: " +
+        NUDGE_IDS.join(", ") +
+        " (a later nudge wins over its opposite). Show the person the cards' labels and theses, then put the one they pick on with apply_style.",
+      inputSchema: {
+        seed: z.string().optional().describe("Any words. Leave out for a new seed, which is returned."),
+        round: z.number().int().min(0).default(0).describe("The re-roll count: 0, then 1, 2..."),
+        nudges: z.array(z.string()).default([]).describe("Steer the hand: " + NUDGE_IDS.join(", ") + "."),
+        exclude: z.array(z.string()).default([]).describe("Codes of cards already shown, so a re-roll repeats none."),
+        mode: z.enum(["student", "professional", "developer"]).default("professional").describe("The resume's mode: its recommended templates come up more often."),
+        count: z.number().int().min(1).max(6).default(3),
+      },      annotations: { readOnlyHint: true },
+    },
+    tool(async (args) => deal(args))
+  );
+
+  server.registerTool(
+    "apply_style",
+    {
+      title: "Apply a style idea",
+      description:
+        "Puts a card from deal_styles on a resume: its template, with the card's colours, font and spacing as the person's changes to that template (they stay with it, and the editor can reset to the template's own look). With a path, writes the new theme into that file and keeps everything else; with a resume object, returns the restyled resume. Run count_pages after, since a new template or size can change the length.",
+      inputSchema: { ...source, card },
+    },
+    tool(async ({ card: chosen, ...args }) => {
+      if (args.path && !args.resume) return applyStyleFile(resolve(cwd, args.path), chosen);
+      const { resume } = await load(args, cwd);
+      return applyStyle(resume, chosen);
     })
   );
 
@@ -241,7 +291,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Save a resume",
       description:
-        "Writes a resume to a file in the project folder as a Shortlist backup, which the editor opens. If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. Prefer patch_resume for edits to an existing file.",
+        "Writes a resume to a file in the project folder as a Shortlist backup, which the editor opens. If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. A template change brings that template's own look (colours, font, spacing), reported apart as look. Prefer patch_resume for edits to an existing file.",
       inputSchema: {
         file,
         resume: z.record(z.any()).describe("The resume object (or a backup). Read resume_format first."),
@@ -257,7 +307,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Edit a resume",
       description:
-        'Applies edits to a resume file, all or none, and keeps the version they replace. Each op: {"op":"set","path":"info.name","value":"Ada"}, {"op":"insert","path":"experience","index":0,"value":{...}} (index defaults to the end), {"op":"remove","path":"skills[2]"}. Paths use dots and [n]. Returns values the app would not keep.',
+        'Applies edits to a resume file, all or none, and keeps the version they replace. Each op: {"op":"set","path":"info.name","value":"Ada"}, {"op":"insert","path":"experience","index":0,"value":{...}} (index defaults to the end), {"op":"remove","path":"skills[2]"}. Paths use dots and [n]. Returns values the app would not keep, and look when a new template brought its own look.',
       inputSchema: {
         file,
         ops: z

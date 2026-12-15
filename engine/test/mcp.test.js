@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -40,9 +40,11 @@ describe("the MCP server", () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
     expect(names).toEqual([
+      "apply_style",
       "ats_check",
       "compare_resumes",
       "count_pages",
+      "deal_styles",
       "example_resume",
       "fit_to_pages",
       "list_applications",
@@ -129,13 +131,36 @@ describe("the MCP server", () => {
   });
 });
 
+describe("style ideas", () => {
+  it("deals the same cards from the same seed, and puts one on a resume file", async () => {
+    const first = await call("deal_styles", { seed: "calm-harbour-12", mode: "developer" });
+    expect(first.isError).toBe(false);
+    expect(first.data.cards).toHaveLength(3);
+    expect((await call("deal_styles", { seed: "calm-harbour-12", mode: "developer" })).data).toEqual(first.data);
+    const again = await call("deal_styles", { seed: "calm-harbour-12", mode: "developer", round: 1, exclude: first.data.cards.map((c) => c.code) });
+    expect(again.data.cards.map((c) => c.code)).not.toContain(first.data.cards[0].code);
+    expect((await call("deal_styles", { nudges: ["louder"] })).isError).toBe(true);
+    expect((await call("deal_styles")).data.seed).toMatch(/^[a-z]+-[a-z]+-\d+$/);
+
+    const card = first.data.cards[0];
+    const out = join(dir, "styled.json");
+    writeFileSync(out, readFileSync(join(fixtures, "seed.json")));
+    const written = await call("apply_style", { path: out, card });
+    expect(written.isError).toBe(false);
+    const theme = JSON.parse(readFileSync(out, "utf8")).theme;
+    expect(theme).toMatchObject({ template: card.template, styledFor: card.template, primary: card.primary, fontFamily: card.fontFamily });
+    expect(JSON.parse(readFileSync(out, "utf8")).info.name).toBe("Jane Doe");
+    expect((await call("apply_style", { path: out, card: { ...card, template: "nope" } })).isError).toBe(true);
+  });
+});
+
 describe("shortlist-resume mcp (stdio)", () => {
   it("speaks MCP over stdin and stdout", async () => {
     const transport = new StdioClientTransport({ command: process.execPath, args: [new URL("../cli.js", import.meta.url).pathname, "mcp"], cwd: fixtures, stderr: "pipe" });
     const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
     await stdio.connect(transport);
     try {
-      expect((await stdio.listTools()).tools.length).toBe(20);
+      expect((await stdio.listTools()).tools.length).toBe(22);
       const result = await stdio.callTool({ name: "validate_resume", arguments: { path: "seed.json" } });
       expect(JSON.parse(result.content[0].text)).toMatchObject({ ok: true, person: "Jane Doe" });
     } finally {
@@ -171,6 +196,8 @@ describe("the workspace tools", () => {
     expect(copy.file).toBe("resume.acme-pm.json");
     const patched = await wsCall("patch_resume", { file: copy.file, ops: [{ op: "set", path: "theme.template", value: "classic" }] });
     expect(patched.data.changes).toEqual([]);
+    expect(patched.data.look).toMatchObject({ template: "classic" });
+    expect(patched.data.look.fields).toContain("theme.fontFamily");
     expect((await wsCall("list_versions", { file: copy.file })).data).toHaveLength(1);
     await wsCall("track_application", { company: "Acme", role: "PM", status: "applied", resume: copy.file });
     const status = (await wsCall("workspace_status")).data;
