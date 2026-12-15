@@ -272,6 +272,24 @@ describe("open", () => {
     }
   });
 
+  it("shows what changed against the previous version, with Keep and Undo", async () => {
+    const before = readFileSync(seedPath, "utf8");
+    const server = await openInEditor(seedPath, { launch: false, before: before.replace("Jane Doe", "Jane Roe") });
+    expect(server.review).toBe(true);
+    const browser = await launchBrowser();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.goto(server.url);
+      const panel = page.getByRole("region", { name: /to review/i });
+      await expect.poll(() => panel.getByText("Profile › name changed").count()).toBe(1);
+      await panel.getByRole("button", { name: /undo: profile › name/i }).click();
+      await expect.poll(() => page.locator('input[autocomplete="name"]').first().inputValue()).toBe("Jane Roe");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("won't serve files outside the app", async () => {
     const server = await openInEditor(seedPath, { launch: false });
     try {

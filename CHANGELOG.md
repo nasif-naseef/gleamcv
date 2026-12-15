@@ -11,6 +11,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Share by link: "Share by link" in the resume switcher packs the resume into the link's `#r=` fragment (deflate-compressed where the browser can), so nothing is uploaded. It shows the link's length, a QR code (PNG or SVG), warns that anyone with the link can read it, leaves the photo out by default and refuses links over 8,000 characters. Opening a link shows the printed page read-only, with Print and "Make a copy to edit", which adds it as a new resume.
 - "Save as Word", "Save as text" and "Copy as plain text" in the resume menu, for application forms that want Word or pasted text. One column, in the page language and section order; hidden sections stay out. The Word writer loads only when used.
 - Undo for deleting an entry, an application or a whole resume.
+- Review an agent's changes: a resume opened from a workspace lists what changed since its previous version, highlights the changed fields, and offers Keep or Undo per change and for all.
 - Applications: a job-ad text box with a keyword match against the resume; "Save as spreadsheet (CSV)" with formula-safe cells.
 - Applications: interviews (date and time, type, notes), contacts (name, role, email or link) and a follow-up date. A "Follow up due" marker, filter and sort by follow-up date. Removing an interview or contact has Undo. Older saved applications and files load unchanged; the CSV gains Follow up, Interviews and Contacts columns.
 - A warning when a custom colour is hard to read on white, with a button that darkens it. The theme panel stays on screen on phones.
@@ -25,6 +26,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Files that start with a byte-order mark (Notepad, PowerShell) import.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- `open` / `open_editor`: when the workspace kept a previous version of the file, the hand-off carries it (`before`) so the editor can show the changes; `open_editor` returns `review: true` then.
 - The resume in the chat: an MCP App shows the printed pages, the page count and an Open in editor button in Claude Desktop and other hosts with MCP Apps, after the new `preview_resume` tool and after `save_resume`, `patch_resume` and `apply_style`. The pictures come from the real PDF. Those tools, and `open_editor`, also return `structuredContent`; their text is unchanged.
 - Paper size: `theme.paper` (`a4` or `letter`) is printed as set; `pages`, `fit` and `render` take `--paper`, and `count_pages`, `fit_to_pages` and `render_pdf` take `paper`, to try the other one. `render` reports the paper and the PDF's page size.
 - `fit` / `fit_to_pages`: tightens spacing, margins and text size, never the words, to reach a page target.

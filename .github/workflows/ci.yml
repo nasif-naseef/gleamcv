@@ -67,7 +67,12 @@ jobs:
           codex plugin marketplace add "$PWD"
           codex plugin add shortlist@shortlist
           codex plugin list | grep -E 'shortlist@shortlist +installed'
-          test "$(codex debug prompt-input hi | grep -o 'shortlist:[a-z-]*' | sort -u | wc -l)" -eq "$(ls plugin/skills | wc -l)"
+          # Every skill is listed by name. (Counting every "shortlist:" in the prompt
+          # also counted AGENTS.md's storage keys, such as shortlist:review:<id>.)
+          prompt="$(codex debug prompt-input hi)"
+          for skill in $(ls plugin/skills); do
+            grep -qF -- "- shortlist:${skill}: " <<<"$prompt" || { echo "codex does not list shortlist:${skill}"; exit 1; }
+          done
       - name: Gemini CLI
         run: |
           npm install --global @google/gemini-cli
