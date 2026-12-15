@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import ThemePicker from "./ThemePicker";
 import ResumeSwitcher from "./ResumeSwitcher";
+import { SITE_URL, awayFromSite } from "../site";
 
 const REPO_URL = "https://github.com/nasif-naseef/shortlist-resume";
 const HOLD_MS = 2000; // matches the 2s linear fill in .hold.is-holding .hold-fill
@@ -102,6 +103,19 @@ function Header({ library, personName = "", theme, mode, saved, themeActions, on
         <a className="btn btn-ghost hide-sm" href="welcome/" data-tip="What this is and how it works">
           About
         </a>
+        {/* Resumes live in each address's own browser storage, so the two don't share them. */}
+        {awayFromSite(window.location) && (
+          <a
+            className="btn btn-ghost hide-sm"
+            href={SITE_URL}
+            target="_blank"
+            rel="noreferrer"
+            aria-description="Shortlist on the web. Resumes saved here don't show there."
+            data-tip="Shortlist on the web. Resumes saved here don't show there."
+          >
+            Website
+          </a>
+        )}
         <a
           className="btn btn-ghost btn-icon hide-sm"
           href={REPO_URL}

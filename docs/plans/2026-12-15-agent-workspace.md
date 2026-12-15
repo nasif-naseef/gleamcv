@@ -22,3 +22,11 @@ Claude Desktop starts MCP servers outside the person's folder, so the workspace 
 wherever that is. `shortlist-resume mcp --dir <folder>` (or `SHORTLIST_DIR`) sets the folder for every
 tool's relative paths and the workspace. It must exist; `~` is expanded. Without it the server keeps
 using the folder it was started in, as Claude Code and the plugins do.
+
+## Update: a link back to the website
+
+The MCP server and `open` run the editor on this computer and never touch the website, so people who meet Shortlist through an agent had no way to find it. Now:
+
+- The editor's top bar shows a "Website" link everywhere except on the website itself. Its tip says that resumes saved locally don't show on the website, since each address keeps its own browser storage.
+- The MCP server names the website in its server info (`websiteUrl`), and `open_editor` returns it as `site` and in its note.
+- The npm package's `homepage` is the website, so the npm page links to it.
