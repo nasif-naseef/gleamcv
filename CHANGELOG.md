@@ -5,30 +5,45 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 ## Unreleased
 
 ### Web app
+- Paper size: A4 or US Letter (Theme > Page > Paper). The preview, its page breaks and count, printing, the cover letter and the template miniatures all follow it. A new resume starts on Letter where Letter is the usual paper (US, Canada, Mexico and a few more), A4 elsewhere; saved resumes stay A4. Backups keep it.
 - Page language: Italian, with the translated levels for the languages section.
 - JSON Resume: import (through the normal file picker) and "Save as JSON Resume".
+- Share by link: "Share by link" in the resume switcher packs the resume into the link's `#r=` fragment (deflate-compressed where the browser can), so nothing is uploaded. It shows the link's length, a QR code (PNG or SVG), warns that anyone with the link can read it, leaves the photo out by default and refuses links over 8,000 characters. Opening a link shows the printed page read-only, with Print and "Make a copy to edit", which adds it as a new resume.
+- "Save as Word", "Save as text" and "Copy as plain text" in the resume menu, for application forms that want Word or pasted text. One column, in the page language and section order; hidden sections stay out. The Word writer loads only when used.
 - Undo for deleting an entry, an application or a whole resume.
 - Review an agent's changes: a resume opened from a workspace lists what changed since its previous version, highlights the changed fields, and offers Keep or Undo per change and for all.
 - Applications: a job-ad text box with a keyword match against the resume; "Save as spreadsheet (CSV)" with formula-safe cells.
+- Applications: interviews (date and time, type, notes), contacts (name, role, email or link) and a follow-up date. A "Follow up due" marker, filter and sort by follow-up date. Removing an interview or contact has Undo. Older saved applications and files load unchanged; the CSV gains Follow up, Interviews and Contacts columns.
 - A warning when a custom colour is hard to read on white, with a button that darkens it. The theme panel stays on screen on phones.
 - Very long words (a long URL, a pasted token) wrap inside their column instead of overflowing.
 - The preview pane can be reached and scrolled with the keyboard.
+- Open file reads PDFs printed by the `shortlist-resume` engine: they carry the resume itself, so the PDF opens again as an editable resume. Other PDFs (browser prints included) get a clear message.
 - Each bullet carries an invisible real "•" in the PDF's text layer, so parsers can tell where one bullet ends. The printed page is pixel-identical.
 
 ### Security
 - Links in a loaded resume open only if they are http, https, mailto or tel; a `javascript:` link in a file someone sent is shown as plain text.
+- Share links are untrusted input: capped at 200,000 characters before decoding and 1 MB once inflated, then normalised like any import; nothing is stored unless the reader makes a copy.
 - Files that start with a byte-order mark (Notepad, PowerShell) import.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
 - `open` / `open_editor`: when the workspace kept a previous version of the file, the hand-off carries it (`before`) so the editor can show the changes; `open_editor` returns `review: true` then.
+- The resume in the chat: an MCP App shows the printed pages, the page count and an Open in editor button in Claude Desktop and other hosts with MCP Apps, after the new `preview_resume` tool and after `save_resume`, `patch_resume` and `apply_style`. The pictures come from the real PDF. Those tools, and `open_editor`, also return `structuredContent`; their text is unchanged.
+- Paper size: `theme.paper` (`a4` or `letter`) is printed as set; `pages`, `fit` and `render` take `--paper`, and `count_pages`, `fit_to_pages` and `render_pdf` take `paper`, to try the other one. `render` reports the paper and the PDF's page size.
 - `fit` / `fit_to_pages`: tightens spacing, margins and text size, never the words, to reach a page target.
 - `match` / `match_job_ad`: which names and repeated words in a job ad the resume has or lacks.
+- `share` / `share_link`: a read-only share link for a resume file, made by the same encoder as the editor (`--photo` to include the photo; `safe` is false past 8,000 characters).
+- `export --format text|docx` and the `export_resume` MCP tool: plain text and Word, from the same converters as the editor. The format follows `--out`'s extension when `--format` is left out, and each format writes only to its own extension.
 - `export`: the resume as a JSON Resume file. Backups and JSON Resume files are both accepted everywhere a resume file is.
 - `ats-check` also warns about: a link whose address isn't in the PDF text, weak colours, a long word split across lines, a date with no four-digit year, and anything printed above the name.
 - `compare` and `text` refuse a PDF with no text layer (a scan) instead of reporting a false match.
 - `open` no longer crashes on a malformed URL, and answers only requests addressed to `127.0.0.1` or `localhost` (DNS rebinding).
 - `render --out`, `fit --out` and `export --out` write only `.pdf` or `.json` files.
 - The PDF's title is the person's name.
+- `render` / `render_pdf` attach the resume's backup file to the PDF (`shortlist-resume.json`, a standard PDF attachment marked as its source), so the PDF opens again losslessly in the editor and in every command that takes a resume file. The page and the text an ATS reads are unchanged. Opt out with `--no-source` or `include_source: false`.
+- `track_application` takes `followUp`, `interview` and `contact` (each adds one); `list_applications` takes `due: true`; `workspace_status` counts a set follow-up date as due on its day. `applications.json` is written by the editor's own writer, so the two stay in lockstep.
 
 ### Plugin
-- `resume-pdf` fits the page before cutting words; `tailor-resume` checks the job ad's terms with `match_job_ad`; `import-resume` reads JSON Resume directly and explains the no-text-layer warning; `track-applications` knows the `ad` field; `translate-resume` includes Italian.
+- `resume-pdf` offers a share link (`share_link`) when the user wants to send the resume to someone to read.
+- Claude Desktop: a one-click bundle (`shortlist-resume.mcpb`, built with `npm run build:mcpb`) that asks for the resume folder; releases attach it.
+- MCP Registry: `engine/server.json` and `mcpName` in the package, ready to publish as `io.github.nasif-naseef/shortlist-resume`. The package description is shorter, to fit the registry.
+- `resume-pdf` fits the page before cutting words; `tailor-resume` checks the job ad's terms with `match_job_ad`; `import-resume` reads JSON Resume directly and explains the no-text-layer warning; `track-applications` knows the `ad` field and records interviews, contacts and follow-up dates; `translate-resume` includes Italian.

@@ -9,6 +9,8 @@ npx shortlist-resume validate resume.json     # is the file valid? what would th
 npx shortlist-resume pages resume.json        # page count, as the editor's preview shows it
 npx shortlist-resume render resume.json --out cv.pdf
 npx shortlist-resume render resume.json --letter   # the cover letter instead
+npx shortlist-resume render resume.json --no-source   # without the resume data attached (see below)
+npx shortlist-resume render resume.json --paper letter   # on US Letter instead of the file's paper (A4 by default)
 npx shortlist-resume text cv.pdf              # the text an ATS parser would read
 npx shortlist-resume ats-check resume.json --keywords "SQL, Kafka"   # what an ATS would read, checked
 npx shortlist-resume match resume.json ad.txt   # which names and repeated words in a job ad the resume has or lacks
@@ -16,28 +18,35 @@ npx shortlist-resume compare old-cv.pdf resume.json   # what an import lost, and
 npx shortlist-resume compare resume.json resume.acme.json   # the same for a tailored copy
 npx shortlist-resume fit resume.json --pages 1 --out resume.json   # tighten spacing, margins, size; never the words
 npx shortlist-resume export resume.json --out resume.jsonresume.json   # JSON Resume, for other tools
+npx shortlist-resume export resume.json --format text   # plain text for application forms (--out cv.txt to save)
+npx shortlist-resume export resume.json --out cv.docx   # Word, one column (the format follows --out, or give --format docx)
 npx shortlist-resume open resume.json         # edit it in the web editor (imported as a new resume; in a workspace, with the changes since the previous version to review)
 npx shortlist-resume format                   # the file format: every field and allowed value
 npx shortlist-resume example developer        # a complete example file (student, professional, developer)
+npx shortlist-resume share cv.json            # a read-only link to the resume (in the link's #, never uploaded)
 npx shortlist-resume mcp                      # run as an MCP server (stdio)
 npx shortlist-resume doctor                   # can this machine print? Node, browser, a test page
 ```
 
 Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1` failed, `2` usage mistake.
 
-**Resume files:** a Shortlist backup ("Save file" in the editor: `{ "format": "shortlist", "version": 1, "name", "resume" }`), a bare resume object, or a [JSON Resume](https://jsonresume.org) file from another builder, converted as it is read (`validate` says so).
+**Resume files:** a Shortlist backup ("Save file" in the editor: `{ "format": "shortlist", "version": 1, "name", "resume" }`), a bare resume object, or a [JSON Resume](https://jsonresume.org) file from another builder, converted as it is read (`validate` says so), or a PDF that `render` printed.
+
+**The resume inside the PDF:** `render` attaches the resume's backup file to the PDF it prints (an embedded file named `shortlist-resume.json`, marked as the PDF's source). Drop that PDF on the editor's Open file, or pass it to any command here, and you get the editable resume back, exactly. The printed page and the text an ATS reads are the same with or without it; most PDF readers list it under attachments. If you'd rather not send your data along inside the file, use `--no-source` (MCP: `include_source: false`). PDFs printed from the browser (the editor's own Download PDF) can't carry it; for those, keep the backup file. Incoming PDFs are size-capped and the data goes through the same checks as a backup file.
 
 **A browser for printing:** `render` and `pages` use Chrome, Edge or Chromium. If none is installed, run `npx playwright install chromium`, or set `SHORTLIST_CHROME` to a browser executable. No browser is bundled.
 
 ## As an MCP server
 
-`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style` and `open_editor`. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
+`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `export_resume`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style`, `share_link`, `open_editor` and `preview_resume`, plus the workspace tools. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
 
+- **Claude Desktop (one click):** download `shortlist-resume.mcpb` from the [latest release](https://github.com/nasif-naseef/shortlist-resume/releases/latest) and open it. Claude Desktop asks for your resume folder and runs the server with Node it ships. Build it yourself with `npm run build:mcpb` at the repo root.
 - **Claude Code:** `claude mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin, which includes it).
 - **Claude Desktop, Cursor, and other clients with an `mcpServers` JSON config:** these don't start the server in your resume folder, so name it with `--dir` (or the `SHORTLIST_DIR` environment variable). The folder must exist; `~` means your home folder.
   ```json
   { "mcpServers": { "shortlist": { "command": "npx", "args": ["-y", "shortlist-resume", "mcp", "--dir", "~/Documents/Resumes"] } } }
   ```
+- **The preview in the chat (MCP App):** in hosts that support MCP Apps, such as Claude Desktop, `preview_resume`, `save_resume`, `patch_resume` and `apply_style` show the printed pages inside the chat, with the page count and an Open in editor button (it calls `open_editor`). The pictures are drawn from the real PDF, printed the same way as `render_pdf`, so the preview is the PDF. The page is served as `ui://shortlist/preview.html` and loads nothing from the network. Drawing the pages needs `@napi-rs/canvas`, which npm installs with `pdfjs-dist` on most systems; without it the preview shows the page count only. Text-only hosts, such as Claude Code, get the same text results as before, plus `structuredContent`.
 - **Codex:** `codex mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin).
 - **Gemini CLI:** `gemini mcp add --scope user shortlist npx -y shortlist-resume mcp` (or install the Shortlist extension).
 
@@ -51,7 +60,7 @@ The server also keeps one person's resumes and applications in the folder it sta
 - `save_resume`, `patch_resume` (set, insert and remove by path, all or none): write through the app's normaliser and report what didn't stick. A template change brings that template's own look, reported apart as `look`. Each keeps the version it replaces in `.shortlist/history/`.
 - `list_versions`, `restore_version`: go back to any earlier version; restoring keeps the current one too.
 - `tailor_resume`: copies a master to `resume.<company>-<role>.json` and records the job, in `.shortlist/workspace.json`.
-- `track_application`, `list_applications`: `applications.json`, the editor's Applications file. Same company and role updates instead of duplicating; notes are dated and kept.
+- `track_application`, `list_applications`: `applications.json`, the editor's Applications file. Same company and role updates instead of duplicating; notes are dated and kept. `followUp` sets a follow-up date; `interview` and `contact` each add one to the application's list. `list_applications` with `due: true` lists only follow-ups that have come.
 - `list_templates`: the printed templates, to set with `patch_resume`.
 
 Writes stay inside the folder and touch only `.json` resume files, `applications.json` and `.shortlist/`.
@@ -70,7 +79,15 @@ const { pages, match } = await render(resume, { out: "cv.pdf" });
 
 ## Releasing
 
-Bump `version` in `engine/package.json` (and the `^x.y.z` range in `plugin/.mcp.json` and `gemini-extension.json` on a major change), commit, then push a tag `shortlist-resume-v<version>`. The release workflow tests, builds and publishes with provenance. It needs the repository's `NPM_TOKEN` secret.
+Bump `version` in `engine/package.json` (and the `^x.y.z` range in `plugin/.mcp.json` and `gemini-extension.json` on a major change), commit, then push a tag `shortlist-resume-v<version>`. The release workflow tests, builds and publishes with provenance. It needs the repository's `NPM_TOKEN` secret. Bump `version` in `engine/manifest.json` and `engine/server.json` (both places) too; a test fails when they drift from `package.json`.
+
+Publishing a GitHub release for the tag makes the workflow attach `shortlist-resume.mcpb`, the Claude Desktop bundle, to it.
+
+To list the new version in the [MCP Registry](https://registry.modelcontextprotocol.io) (after npm has it; `mcpName` in `package.json` is how the registry checks the npm package is ours), run once from `engine/`, with [`mcp-publisher`](https://modelcontextprotocol.io/registry/quickstart) installed:
+
+```
+mcp-publisher login github && mcp-publisher publish
+```
 
 ## Developing
 

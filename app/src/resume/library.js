@@ -6,6 +6,8 @@
 import { STORAGE_KEY, loadResume, saveResume, clearResume, emptyResume, isResumeEmpty, normalizeResume } from "./model";
 import { getMode } from "./modes";
 import { fromJsonResume, isJsonResume, toJsonResume } from "./jsonresume";
+import { toPlainText } from "./plaintext";
+import { browserPaper } from "./paper";
 
 export const INDEX_KEY = "resumes:index";
 export const MAIN_ID = "main";
@@ -50,7 +52,7 @@ export function describe(item, storage = window.localStorage) {
 // The operations return the next index; they also write the resume data.
 export function createResume(index, { from, name = "" } = {}, storage = window.localStorage) {
   const id = newId();
-  const resume = from ? loadResume(storage, keyFor(from)) : emptyResume();
+  const resume = from ? loadResume(storage, keyFor(from)) : emptyResume(browserPaper());
   if (!saveResume(resume, storage, keyFor(id))) return index;
   return { active: id, items: [...index.items, { id, name }] };
 }
@@ -120,6 +122,19 @@ export function jsonResumeFile(id, name, storage = window.localStorage) {
   const { filename } = backupFile(id, name, storage);
   const resume = loadResume(storage, keyFor(id));
   return { filename: filename.replace(/\.json$/, ".jsonresume.json"), text: JSON.stringify(toJsonResume(resume), null, 2) };
+}
+
+// The same resume as plain text (headings, entries, bullets), for pasting into
+// an application form or an ATS.
+export function plainTextFile(id, name, storage = window.localStorage) {
+  const { filename } = backupFile(id, name, storage);
+  return { filename: filename.replace(/\.json$/, ".txt"), text: toPlainText(loadResume(storage, keyFor(id))) };
+}
+
+// The resume for a Word file, and its file name; docx.js builds the file.
+export function wordSource(id, name, storage = window.localStorage) {
+  const { filename } = backupFile(id, name, storage);
+  return { filename: filename.replace(/\.json$/, ".docx"), resume: loadResume(storage, keyFor(id)) };
 }
 
 // Reads a backup (or a bare resume object). Throws an Error whose message is

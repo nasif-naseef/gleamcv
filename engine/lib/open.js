@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { parseResumeText } from "./resume-file.js";
+import { parseResumeText, readResumeSource } from "./resume-file.js";
 import { serveApp } from "./server.js";
 
 // `</script>` inside the JSON must not end the injected script early.
@@ -33,7 +33,7 @@ export async function previousVersion(path) {
 // workspace's previous version; false for none. With one, the editor shows
 // what changed and offers Keep or Undo for each change.
 export async function openInEditor(path, { port = 0, launch = true, before } = {}) {
-  const text = await readFile(path, "utf8");
+  const { text } = await readResumeSource(path); // a Shortlist PDF hands over the backup it carries
   parseResumeText(text); // fail here, with a clear message, rather than in the browser
   const previous = before === false ? null : before === undefined ? await previousVersion(path) : before;
   if (previous !== null) parseResumeText(previous);

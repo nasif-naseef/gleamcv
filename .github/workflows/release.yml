@@ -4,9 +4,13 @@ name: Release shortlist-resume
 # pushed. The tag must match engine/package.json's version. Needs the
 # NPM_TOKEN repository secret (an npm automation token), or npm trusted
 # publishing set up for this repository and workflow.
+# When a GitHub release is published, the mcpb job builds the Claude Desktop
+# bundle (shortlist-resume.mcpb) and attaches it to that release.
 on:
   push:
     tags: ["shortlist-resume-v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -14,6 +18,7 @@ permissions:
 
 jobs:
   publish:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -34,3 +39,24 @@ jobs:
       - run: npm publish --workspace engine --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  mcpb:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # upload the release asset
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm test --workspace engine -- registry
+      - run: npm run build:mcpb
+      - name: Attach the bundle to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" engine/shortlist-resume.mcpb --clobber
