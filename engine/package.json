@@ -1,7 +1,8 @@
 {
   "name": "shortlist-resume",
   "version": "0.1.0",
-  "description": "Validate, render and check resumes from a JSON file: the engine behind Shortlist. Prints the PDF through the Shortlist web app, so the PDF matches the editor's preview.",
+  "mcpName": "io.github.nasif-naseef/shortlist-resume",
+  "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind Shortlist.",
   "license": "MIT",
   "homepage": "https://nasif-naseef.github.io/shortlist-resume/",
   "type": "module",
@@ -38,6 +39,7 @@
     "prepublishOnly": "node -e \"for (const f of ['dist/model.js','dist/app/index.html']) require('fs').statSync(f)\" || (echo 'Build first: npm run build:engine (at the repo root)' && exit 1)"
   },
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "docx": "^9.16.2",
     "pdfjs-dist": "^5.7.284",

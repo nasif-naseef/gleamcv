@@ -1,0 +1,69 @@
+{
+  "manifest_version": "0.3",
+  "name": "shortlist-resume",
+  "display_name": "Shortlist",
+  "version": "0.1.0",
+  "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind Shortlist.",
+  "long_description": "Shortlist keeps your resumes as JSON files in a folder you choose, and lets Claude write, edit, fit, tailor and check them. PDFs are printed through the Shortlist web app in a headless browser, so they match the editor's preview. Printing needs Google Chrome or Chromium on this computer (run `npx shortlist-resume doctor` to check). Nothing leaves your computer.",
+  "author": {
+    "name": "Nasif Naseef",
+    "url": "https://github.com/nasif-naseef"
+  },
+  "homepage": "https://nasif-naseef.github.io/shortlist-resume/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nasif-naseef/shortlist-resume"
+  },
+  "documentation": "https://github.com/nasif-naseef/shortlist-resume/blob/main/engine/README.md",
+  "support": "https://github.com/nasif-naseef/shortlist-resume/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "keywords": ["resume", "cv", "pdf", "ats", "job-search"],
+  "server": {
+    "type": "node",
+    "entry_point": "cli.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/cli.js", "mcp", "--dir", "${user_config.resume_dir}"]
+    }
+  },
+  "user_config": {
+    "resume_dir": {
+      "type": "directory",
+      "title": "Resume folder",
+      "description": "The folder where Shortlist keeps your resume files, their earlier versions and applications.json.",
+      "required": true,
+      "default": "${HOME}/Documents"
+    }
+  },
+  "tools": [
+    { "name": "resume_format", "description": "The resume file format: every field and its allowed values." },
+    { "name": "example_resume", "description": "A complete example resume for an audience mode." },
+    { "name": "validate_resume", "description": "Lists every value the app would drop or change in a resume file." },
+    { "name": "count_pages", "description": "How many pages the resume or cover letter prints on." },
+    { "name": "fit_to_pages", "description": "Tightens spacing and text size, never the words, to reach a page target." },
+    { "name": "deal_styles", "description": "Deals a few style ideas for the resume." },
+    { "name": "apply_style", "description": "Applies one of the dealt style ideas." },
+    { "name": "render_pdf", "description": "Prints the resume or cover letter to PDF." },
+    { "name": "export_resume", "description": "The resume as plain text, a Word file or JSON Resume." },
+    { "name": "pdf_text", "description": "The text of a PDF in reading order, as a parser reads it." },
+    { "name": "ats_check", "description": "Checks a PDF for problems applicant tracking systems have." },
+    { "name": "match_job_ad", "description": "Which terms in a job ad the resume has or lacks." },
+    { "name": "compare_resumes", "description": "Compares two versions of a resume." },
+    { "name": "preview_resume", "description": "Shows the printed pages of a resume in the chat, with its page count." },
+    { "name": "open_editor", "description": "Opens a resume in the Shortlist editor in the browser." },
+    { "name": "workspace_status", "description": "The resume files and applications in the folder." },
+    { "name": "save_resume", "description": "Saves a resume file, keeping the earlier version." },
+    { "name": "patch_resume", "description": "Edits fields of a resume file." },
+    { "name": "tailor_resume", "description": "Copies a resume for a job." },
+    { "name": "list_versions", "description": "The earlier versions kept of a resume file." },
+    { "name": "restore_version", "description": "Puts an earlier version of a resume file back." },
+    { "name": "track_application", "description": "Adds or updates a job application." },
+    { "name": "list_applications", "description": "The applications, newest first." },
+    { "name": "list_templates", "description": "The printed templates." }
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=20.0.0" }
+  }
+}

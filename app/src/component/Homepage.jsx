@@ -25,6 +25,7 @@ import {
 } from "../resume/model";
 import { Icon } from "./icons";
 import { getMode } from "../resume/modes";
+import { paperFor, pageStyle } from "../resume/paper";
 import { getTemplate, inSideColumn } from "../resume/templates";
 import UndoToast from "./UndoToast";
 import Tooltips from "./Tooltips";
@@ -59,12 +60,6 @@ const TAG_EDITORS = {
   },
 };
 
-// 12mm top and bottom so every page, not just the first, gets a margin.
-// Paper.jsx uses the same numbers to draw the page breaks.
-const PAGE_STYLE = `
-  @page { size: A4; margin: 12mm 0; }
-  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-`;
 
 // Top-bar colour per mode, for <meta name="theme-color">. Mirrors --bar-bg in app.css.
 const THEME_COLOR = { student: "#f8f8f8", professional: "#ffffff", developer: "#0b0b0b" };
@@ -181,7 +176,9 @@ function Workspace({ storageKey, library }) {
   const previewRef = useRef(null);
   const name = resume.info.name.trim();
   const documentTitle = isLetter ? `${name || "Cover"} – cover letter` : name || "Resume";
-  const print = useReactToPrint({ contentRef: previewRef, documentTitle, pageStyle: PAGE_STYLE });
+  // The resume's paper (A4 or Letter): the preview's sheet, its page breaks and the print.
+  const paper = paperFor(resume);
+  const print = useReactToPrint({ contentRef: previewRef, documentTitle, pageStyle: pageStyle(paper.id) });
 
   // One undo toast for three kinds of removal: an entry or section, an
   // application, a whole resume. A new removal replaces the older undo.
@@ -386,7 +383,9 @@ function Workspace({ storageKey, library }) {
             <dl className="preview-facts">
               <div>
                 <dt>Sheet</dt>
-                <dd>A4, 210 × 297 mm</dd>
+                <dd>
+                  {paper.label}, {paper.size}
+                </dd>
               </div>
               <div className="preview-template">
                 <dt>Template</dt>
@@ -411,7 +410,9 @@ function Workspace({ storageKey, library }) {
             </span>
           </div>
           {/* Keyed by document, so Paper re-measures the one now showing. */}
-          <Paper onPages={setPages} key={doc}>
+          {/* The browser's own Print, and the engine's PDF, take the size from here; app.css has A4. */}
+          <style>{`@media print { @page { size: ${paper.css}; } }`}</style>
+          <Paper onPages={setPages} key={doc} paper={paper}>
             {isLetter ? <CoverLetter resume={resume} ref={previewRef} /> : <ResumePreview resume={resume} ref={previewRef} />}
             {empty && (
               <div className="sheet-empty">
