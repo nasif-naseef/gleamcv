@@ -81,9 +81,9 @@ function Header({ library, personName = "", theme, mode, saved, themeActions, on
     <header className="topbar">
       <div className="brand">
         <span className="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 512 512" width="14" height="14">
+          <svg viewBox="96 94 354 354" width="14" height="14">
             <path d="M350 146H184a54 54 0 0 0 0 108h132a54 54 0 0 1 0 108H138" fill="none" stroke="currentColor" strokeWidth="64" strokeLinecap="round" strokeLinejoin="round" />
-            <circle cx="384" cy="366" r="36" fill="currentColor" />
+            <circle cx="410" cy="388" r="34" fill="currentColor" />
           </svg>
         </span>
         <span className="brand-name">Shortlist</span>

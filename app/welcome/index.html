@@ -4,15 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shortlist: a free resume builder for students, professionals and developers</title>
-<meta name="description" content="Write your resume in the browser, watch it set on a real A4 page as you type, then print it or save a PDF. No account, no server.">
+<meta name="description" content="Write your resume in the browser, see it on a real A4 page as you type, pick one of twelve templates, then print it or save a PDF. No account, no server.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Shortlist: a free resume builder for students, professionals and developers">
 <meta property="og:description" content="Write your resume in the browser and see it on a real A4 page as you type. No account, no server.">
-<meta property="og:image" content="share.jpg">
+<meta property="og:url" content="https://nasif-naseef.github.io/shortlist-resume/welcome/">
+<meta property="og:image" content="https://nasif-naseef.github.io/shortlist-resume/welcome/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Shortlist: the resume editor beside a printed A4 page">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://nasif-naseef.github.io/shortlist-resume/welcome/share.jpg">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#f7f9fa">
-<!-- canonical link: added once the site's own domain is known -->
+<link rel="canonical" href="https://nasif-naseef.github.io/shortlist-resume/welcome/">
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 <!-- Fonts: the dealt pairing (Manrope + JetBrains Mono), self-hosted from fonts/ instead of the Google Fonts link -->
@@ -61,6 +68,12 @@
   @media (max-width: 639px) { .app-shot .shot--wide { display: none; } }
   @media (min-width: 640px) { .app-shot .shot--phone { display: none; } }
   .app-shot .shot--phone { width: 100%; }
+  /* the template gallery: one shot at every width, cut by the frame's foot */
+  .app-shot .shot--all { display: block; }
+  /* the cover letter: the editor window rising out of the lit ground */
+  #apply-visual { background: var(--ground-bg, #cdd6c6); }
+  #apply-visual .shot { width: 100%; }
+  @media (max-width: 1023px) { #apply { --h: 2; } #apply-visual { order: 2; } }
   /* the three modes: one A4 sheet per card, cropped to its top */
   #modes .panel { --p-h: 400px; }
   #modes .panel > .frame__img { object-fit: cover; }
@@ -95,15 +108,15 @@
 <body>
 <!-- type: software (site-kind software; an open-source web app)
      deal: hero split (deal.mjs --type software --has ui), nav nav-mega, close close-type, footer footer-dark,
-           rhythm surface-pairs (#modes on .ground-surface), buttons pill, mark ring, lit ground sage,
+           rhythm surface-pairs (#modes on .ground-surface), buttons pill, mark: the Shortlist S icon (docs/brand/icon.svg), lit ground sage,
            palette cool-white-slate, type manrope (self-hosted), radius soft
      effect: fluted-glass, held still, in the one [data-visual] frame (#print); no card grounds; no CSS grounds dealt
      moments: iris-opens on #modes (the page turns to the surface ground as the three modes open)
-     screens at 1440x900: hero 1, editor 1, modes 1, local 1, details 2, print 1, faq 1, footer 1 = 9 -->
+     screens at 1440x900: hero 1, editor 1, modes 1, templates 1, local 1, apply 1, details 2, print 1, faq 1, footer 1 = 11 -->
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
-    <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Shortlist</a>
+    <a class="nav__logo" href="#top"><img src="favicon.svg" alt="" width="24" height="24">Shortlist</a>
     <nav class="nav__links" aria-label="Main">
       <div class="nav__item"><a class="nav__link" href="#editor">Editor</a></div>
       <div class="nav__item">
@@ -118,6 +131,7 @@
             </div>
             <div class="menu-col span-3">
               <p class="t-label">On the page</p>
+              <a href="#templates">Templates<span>Twelve looks, a few per mode</span></a>
               <a href="#details">Theme<span>Colours and five fonts</span></a>
               <a href="#details">Pages<span>Count and page breaks</span></a>
               <a href="#print">Print<span>On paper or as a PDF</span></a>
@@ -130,7 +144,8 @@
           </div>
         </div>
       </div>
-      <div class="nav__item"><a class="nav__link" href="#local">Storage</a></div>
+      <div class="nav__item"><a class="nav__link" href="#templates">Templates</a></div>
+      <div class="nav__item"><a class="nav__link" href="#apply">Cover letters</a></div>
       <div class="nav__item"><a class="nav__link" href="#details">Details</a></div>
       <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
     </nav>
@@ -149,7 +164,7 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">Resume builder for grads, pros and developers</h1>
-        <p class="hero__lead">Type in the editor and watch it set on a real A4 page. Pick Student, Professional or Developer mode, add a matching cover letter, then print or save a PDF. Free, with no account.</p>
+        <p class="hero__lead">Type in the editor and watch it set on a real A4 page. Pick a mode and one of twelve templates, add a matching cover letter, then print or save a PDF. Free, with no account.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="../">Open the editor<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="https://github.com/nasif-naseef/shortlist-resume"><img class="ic ic-ink ic-inline" src="assets/icons/github.svg" alt="" width="20" height="20">See the code on GitHub</a>
@@ -157,7 +172,7 @@
       </div>
       <div class="hero__media span-6 start-7" id="hero-shot" data-enter-media>
         <div class="stage stage--fade-br"><div class="at-corner" style="--ax:24px;--ay:48px">
-          <img class="shot" src="shots/hero-professional.webp" srcset="shots/hero-professional-1280.webp 1280w, shots/hero-professional.webp 2000w" sizes="(max-width: 639px) 640px, (max-width: 1023px) 880px, 1040px" alt="The resume editor: the form on the left, the A4 sheet with a sample resume on the right" width="2000" height="1525" fetchpriority="high">
+          <img class="shot" src="shots/hero-professional.webp" srcset="shots/hero-professional-1280.webp 1280w, shots/hero-professional.webp 2000w" sizes="(max-width: 639px) 640px, (max-width: 1023px) 880px, 1040px" alt="The resume editor: the form on the left, the A4 sheet with a sample resume on the right" width="2000" height="1520" fetchpriority="high">
         </div></div>
         <div class="ly-float">
           <div class="ly-float__row"><span class="ly-live">Saved</span><span>Browser storage</span></div>
@@ -211,6 +226,23 @@
     </div>
   </section>
 
+  <section class="section" id="templates" aria-labelledby="templates-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 id="templates-h" class="span-5">Twelve templates, a few picked for each mode</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>The template gallery draws every template with your own resume, and the ones that suit your mode come first. A template changes the look, never what you wrote.</p>
+          <p class="muted">Label rail, Classic, Accent, Wall label, Ledger, Timetable, Steno pad, Soft card, Boxed, Banner, Two columns and Sidebar.</p>
+        </div>
+      </div>
+      <div class="app-shot fill frame" role="img" aria-label="The template gallery: a sample resume drawn in Label rail, Classic, Accent, Wall label, Ledger and more, with the ones for Professional first">
+        <div class="stage stage--fade-b">
+          <img class="shot shot--all" src="shots/gallery.webp" srcset="shots/gallery-1280.webp 1280w, shots/gallery.webp 2400w" sizes="(max-width: 639px) 640px, 1280px" alt="" width="2400" height="1640" loading="lazy" decoding="async">
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="local" aria-labelledby="local-h">
     <div class="wrap">
       <div class="grid grid--top fill">
@@ -229,6 +261,28 @@
           <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--w:300px;--ay:48px">
             <img class="shot shot--device" src="shots/phone-professional.webp" alt="The editor open on a phone in Professional mode, its form filled in" width="640" height="1385" loading="lazy" decoding="async">
           </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="apply" aria-labelledby="apply-h">
+    <div class="wrap">
+      <div class="grid grid--top fill">
+        <div class="frame frame--split frame--lit frame--fill span-6" id="apply-visual">
+          <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--w:86%;--ay:48px">
+            <img class="shot" src="shots/letter.webp" srcset="shots/letter-1280.webp 1280w, shots/letter.webp 2400w" sizes="(max-width: 639px) 640px, 900px" alt="A cover letter in the editor, set on an A4 page with the same name, contacts and colours as the resume" width="2400" height="1640" loading="lazy" decoding="async">
+          </div></div>
+        </div>
+        <div class="span-5 start-8 stack-5">
+          <h2 id="apply-h">A cover letter and a list of applications</h2>
+          <p>Each resume has its own cover letter, set on A4 with the same name, contacts and colours. The Applications tab keeps track of where you applied and which resume you sent.</p>
+        <ul class="rows rows--spec">
+          <li><span class="rows__name">Cover letter</span><span class="rows__value">One per resume</span></li>
+          <li><span class="rows__name">Applications</span><span class="rows__value">Wishlist to offer</span></li>
+          <li><span class="rows__name">Job ad</span><span class="rows__value">Keyword match</span></li>
+          <li><span class="rows__name">Export</span><span class="rows__value">JSON and CSV</span></li>
+        </ul>
         </div>
       </div>
     </div>
@@ -303,6 +357,8 @@
           <div class="faq__item"><h3>Does the editor need an account?</h3><p>No. Open it and start typing.</p></div>
           <div class="faq__item"><h3>Where is my resume saved?</h3><p>In this browser's storage on this device. Clearing browser data clears it too, so save a backup file from the resume menu.</p></div>
           <div class="faq__item"><h3>Which mode fits my resume?</h3><p>Student leads with education, Professional with work, Developer with projects.</p></div>
+          <div class="faq__item"><h3>Which template should I pick?</h3><p>Start with the ones the gallery shows first for your mode. You can switch at any time, and your text stays as it is.</p></div>
+          <div class="faq__item"><h3>Can the headings print in another language?</h3><p>Yes: English, German, French, Spanish, Portuguese, Dutch or Italian.</p></div>
           <div class="faq__item"><h3>Can I take my resume to another tool?</h3><p>Yes. Save a backup file, or save it as JSON Resume, which many other resume tools read. Either kind of file opens here again as a new resume.</p></div>
           <div class="faq__item"><h3>How do I save my resume as a PDF?</h3><p>Print it and choose Save as PDF in the print dialog.</p></div>
         </div>
@@ -323,12 +379,12 @@
     <div class="closing__links">
       <div class="grid">
         <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><span class="mark" data-mark="ring" aria-hidden="true"></span>Shortlist</a>
+          <a class="nav__logo" href="#top"><img src="favicon.svg" alt="" width="24" height="24">Shortlist</a>
           <p class="footer__lede">A resume editor with a live A4 page.</p>
         </div>
-        <div class="span-2 footer__col"><h3>Editor</h3><ul><li><a href="#editor">Form and page</a></li><li><a href="#print">Print and PDF</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Editor</h3><ul><li><a href="#editor">Form and page</a></li><li><a href="#templates">Templates</a></li><li><a href="#print">Print and PDF</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Modes</h3><ul><li><a href="#modes">Student</a></li><li><a href="#modes">Professional</a></li><li><a href="#modes">Developer</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Details</h3><ul><li><a href="#details">Theme and fonts</a></li><li><a href="#local">Storage</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Details</h3><ul><li><a href="#details">Theme and fonts</a></li><li><a href="#apply">Cover letters</a></li><li><a href="#local">Storage</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="#faq">Questions</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li></ul></div>
       </div>
       <div class="footer__legal">
