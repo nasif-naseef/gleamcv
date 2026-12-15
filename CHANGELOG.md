@@ -9,6 +9,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - JSON Resume: import (through the normal file picker) and "Save as JSON Resume".
 - Undo for deleting an entry, an application or a whole resume.
 - Applications: a job-ad text box with a keyword match against the resume; "Save as spreadsheet (CSV)" with formula-safe cells.
+- Applications: interviews (date and time, type, notes), contacts (name, role, email or link) and a follow-up date. A "Follow up due" marker, filter and sort by follow-up date. Removing an interview or contact has Undo. Older saved applications and files load unchanged; the CSV gains Follow up, Interviews and Contacts columns.
 - A warning when a custom colour is hard to read on white, with a button that darkens it. The theme panel stays on screen on phones.
 - Very long words (a long URL, a pasted token) wrap inside their column instead of overflowing.
 - The preview pane can be reached and scrolled with the keyboard.
@@ -27,6 +28,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - `open` no longer crashes on a malformed URL, and answers only requests addressed to `127.0.0.1` or `localhost` (DNS rebinding).
 - `render --out`, `fit --out` and `export --out` write only `.pdf` or `.json` files.
 - The PDF's title is the person's name.
+- `track_application` takes `followUp`, `interview` and `contact` (each adds one); `list_applications` takes `due: true`; `workspace_status` counts a set follow-up date as due on its day. `applications.json` is written by the editor's own writer, so the two stay in lockstep.
 
 ### Plugin
-- `resume-pdf` fits the page before cutting words; `tailor-resume` checks the job ad's terms with `match_job_ad`; `import-resume` reads JSON Resume directly and explains the no-text-layer warning; `track-applications` knows the `ad` field; `translate-resume` includes Italian.
+- `resume-pdf` fits the page before cutting words; `tailor-resume` checks the job ad's terms with `match_job_ad`; `import-resume` reads JSON Resume directly and explains the no-text-layer warning; `track-applications` knows the `ad` field and records interviews, contacts and follow-up dates; `translate-resume` includes Italian.

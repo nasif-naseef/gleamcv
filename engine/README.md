@@ -51,7 +51,7 @@ The server also keeps one person's resumes and applications in the folder it sta
 - `save_resume`, `patch_resume` (set, insert and remove by path, all or none): write through the app's normaliser and report what didn't stick. A template change brings that template's own look, reported apart as `look`. Each keeps the version it replaces in `.shortlist/history/`.
 - `list_versions`, `restore_version`: go back to any earlier version; restoring keeps the current one too.
 - `tailor_resume`: copies a master to `resume.<company>-<role>.json` and records the job, in `.shortlist/workspace.json`.
-- `track_application`, `list_applications`: `applications.json`, the editor's Applications file. Same company and role updates instead of duplicating; notes are dated and kept.
+- `track_application`, `list_applications`: `applications.json`, the editor's Applications file. Same company and role updates instead of duplicating; notes are dated and kept. `followUp` sets a follow-up date; `interview` and `contact` each add one to the application's list. `list_applications` with `due: true` lists only follow-ups that have come.
 - `list_templates`: the printed templates, to set with `patch_resume`.
 
 Writes stay inside the folder and touch only `.json` resume files, `applications.json` and `.shortlist/`.

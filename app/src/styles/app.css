@@ -1019,7 +1019,52 @@ textarea {
 .job .cells + .cells {
   margin-top: -1px;
 }
+/* A follow-up date that has come: the words say it, the colour only helps. */
+.job-due {
+  flex: none;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #fde4e1;
+  color: #9a2a1d;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.job-sort {
+  max-width: 220px;
+  margin: -6px 0 16px;
+}
+.job-items {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.job-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.job-item > .cells {
+  flex: 1;
+}
+.job-item-add {
+  justify-self: start;
+}
+.cells-3 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1.3fr);
+}
+.cells-3 > * + * {
+  margin-top: 0;
+  margin-left: -1px;
+}
 @media (max-width: 640px) {
+  .cells-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cells-3 > * + * {
+    margin-top: -1px;
+    margin-left: 0;
+  }
   .jobs-head {
     flex-direction: column;
     align-items: stretch;

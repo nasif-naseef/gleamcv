@@ -14,7 +14,17 @@
 // resume files, applications.json and .shortlist/.
 import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { APPLICATIONS_FORMAT, BACKUP_FORMAT, STATUSES, STYLE_KEYS, TEMPLATES, normalizeJobs } from "../dist/model.js";
+import {
+  APPLICATIONS_FORMAT,
+  BACKUP_FORMAT,
+  INTERVIEW_KINDS,
+  STATUSES,
+  STYLE_KEYS,
+  TEMPLATES,
+  applicationsFile,
+  followUpDue,
+  normalizeJobs,
+} from "../dist/model.js";
 import { changes, parseResumeText } from "./resume-file.js";
 
 export class WorkspaceError extends Error {}
@@ -281,18 +291,26 @@ async function loadApplications(dir) {
   return normalizeJobs(list);
 }
 
-const saveApplications = (dir, jobs) =>
-  writeAtomic(join(dir, APPLICATIONS), JSON.stringify({ format: APPLICATIONS_FORMAT, version: 1, applications: jobs }, null, 2) + "\n");
+// The editor's own writer, so the file stays in lockstep with the app.
+const saveApplications = (dir, jobs) => writeAtomic(join(dir, APPLICATIONS), applicationsFile(jobs).text);
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
 
 // Adds an application, or updates the one with this id (or the same company
 // and role). A status change sets the date; notes are added, newest first,
-// dated, and never replace earlier ones.
+// dated, and never replace earlier ones. `interview` and `contact` each add
+// one to the application's list; `followUp` (YYYY-MM-DD, or "" to clear) sets
+// the follow-up date.
 export async function trackApplication(dir, input = {}, { now = new Date() } = {}) {
-  const { id, company = "", role = "", status, link, resume, ad, notes = "" } = input;
+  const { id, company = "", role = "", status, link, resume, ad, notes = "", followUp, interview, contact } = input;
   if (status !== undefined && !STATUSES.includes(status)) throw new WorkspaceError(`Unknown status "${status}": use ${STATUSES.join(", ")}.`);
+  if (followUp !== undefined && followUp !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(followUp))
+    throw new WorkspaceError(`followUp "${followUp}" isn't a date: use YYYY-MM-DD.`);
+  if (interview?.kind !== undefined && !INTERVIEW_KINDS.includes(interview.kind))
+    throw new WorkspaceError(`Unknown interview kind "${interview.kind}": use ${INTERVIEW_KINDS.join(", ")}.`);
+  if (interview?.when && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(interview.when))
+    throw new WorkspaceError(`Interview time "${interview.when}" isn't a date: use YYYY-MM-DD or YYYY-MM-DDTHH:MM.`);
   const jobs = await loadApplications(dir);
   const found = id ? jobs.find((j) => j.id === id) : jobs.find((j) => same(j.company, company) && same(j.role, role));
   if (id && !found) throw new WorkspaceError(`No application with id "${id}".`);
@@ -308,13 +326,19 @@ export async function trackApplication(dir, input = {}, { now = new Date() } = {
     [job] = normalizeJobs([{ id: newId(), status: status ?? "wishlist", company, role, date: day(now), link, resume, ad, notes: note }]);
     jobs.unshift(job);
   }
+  // Through the editor's normaliser, so ids, kinds and fields match the app.
+  if (followUp !== undefined) job.followUp = followUp;
+  if (interview) job.interviews = [...job.interviews, { kind: "other", ...interview, id: undefined }];
+  if (contact) job.contacts = [...job.contacts, { ...contact, id: undefined }];
+  Object.assign(job, normalizeJobs([job])[0]);
   await saveApplications(dir, jobs);
   return { action: found ? "updated" : "added", application: job };
 }
 
-export async function listApplications(dir, { status } = {}) {
+// `due`: only open applications whose follow-up date has come.
+export async function listApplications(dir, { status, due = false, now = new Date() } = {}) {
   const jobs = await loadApplications(dir);
-  return status ? jobs.filter((j) => j.status === status) : jobs;
+  return jobs.filter((j) => (!status || j.status === status) && (!due || followUpDue(j, day(now))));
 }
 
 // ---- the overview ----
@@ -352,10 +376,12 @@ export async function workspaceStatus(dir, { now = new Date() } = {}) {
 
   const jobs = await loadApplications(dir);
   const byStatus = Object.fromEntries(STATUSES.map((s) => [s, jobs.filter((j) => j.status === s).length]));
+  // A follow-up date the user set wins; without one, 10 quiet days since the
+  // last status change count as due.
   const followUps = jobs
-    .filter((j) => ["applied", "interview"].includes(j.status) && /^\d{4}-\d{2}-\d{2}$/.test(j.date))
-    .map((j) => ({ id: j.id, company: j.company, role: j.role, status: j.status, days: daysBetween(j.date, now) }))
-    .filter((j) => j.days >= FOLLOW_UP_DAYS);
+    .filter((j) => (j.followUp ? followUpDue(j, day(now)) : ["applied", "interview"].includes(j.status) && /^\d{4}-\d{2}-\d{2}$/.test(j.date)))
+    .map((j) => ({ id: j.id, company: j.company, role: j.role, status: j.status, days: j.date ? daysBetween(j.date, now) : null, followUp: j.followUp, due: true }))
+    .filter((j) => j.followUp || j.days >= FOLLOW_UP_DAYS);
   const files = new Set(resumes.map((r) => r.file));
   const missingResumes = [...new Set(jobs.map((j) => j.resume).filter((f) => f && !files.has(f)))];
   return { resumes, applications: { total: jobs.length, byStatus }, followUps, missingResumes };

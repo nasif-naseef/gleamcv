@@ -62,7 +62,7 @@ The structure is the same in all three, so switching mode never moves the layout
 - Page options in the theme popover: text size, line spacing, side margins, header alignment, photo shape or hidden, and the page language (EN/DE/FR/ES/PT/NL) for headings and fixed words.
 - Several resumes from the switcher in the top bar: new, duplicate, rename, delete, and save or open a backup file (an import always becomes a new resume).
 - Cover letter per resume (Resume | Cover letter | Applications tabs at the top of the editor), in the resume's look; Print prints whichever document is showing.
-- Applications: company, role, status, date, job-ad link, resume sent, notes; filter by status.
+- Applications: company, role, status, date, job-ad link, resume sent, notes, follow-up date, interviews (date and time, phone/video/onsite/other, notes) and contacts (name, role, email or link); filter by status or by "Follow up due" (a follow-up date on or before today, on an open application), sort by newest or by follow-up date.
 - Spellcheck on prose fields only, auto-growing text areas, word counts for the summary (30–80) and letter body (200–400).
 - Out of scope by principle: anything needing a server or an AI model (AI writing, PDF/DOCX import, hosted sites).
 - Tests (`vitest`) cover the behaviours above and must keep passing.

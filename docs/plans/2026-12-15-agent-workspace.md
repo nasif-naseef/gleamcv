@@ -30,3 +30,11 @@ The MCP server and `open` run the editor on this computer and never touch the we
 - The editor's top bar shows a "Website" link everywhere except on the website itself. Its tip says that resumes saved locally don't show on the website, since each address keeps its own browser storage.
 - The MCP server names the website in its server info (`websiteUrl`), and `open_editor` returns it as `site` and in its note.
 - The npm package's `homepage` is the website, so the npm page links to it.
+
+## Update: interviews, contacts and follow-ups (2026-12-15)
+
+- Each application gains `followUp` (YYYY-MM-DD), `interviews` (`{id, when, kind, notes}`) and `contacts` (`{id, name, role, contact}`). They are additive, so the wrapper stays `version: 1`: older files and `jobs:v1` load through `normalizeJobs` with empty values, and an older editor drops the new fields instead of failing.
+- "Due" means a follow-up date on or before today while the status is still open (wishlist, applied, interview). Offers and rejections never nag. `workspace_status` uses a set date when there is one and keeps the 10-quiet-days rule otherwise.
+- The engine now writes the file with the app's own `applicationsFile` and runs new interviews and contacts through `normalizeJobs`, so the two can't drift.
+- `track_application` adds one interview or contact per call and never replaces the lists: an agent can't wipe what the user typed in the editor. Editing or removing them stays in the editor, where removal has Undo.
+- The CSV puts interviews and contacts in one cell each ("2026-12-18 14:30 Video: notes; …"), so the sheet keeps one row per application. Cells keep the formula guard.

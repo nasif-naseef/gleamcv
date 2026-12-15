@@ -32,7 +32,7 @@ Everything you type is saved in your browser's localStorage. Nothing is sent any
 - **Several resumes**, with undo after a delete, and a cover letter for each.
 - **Page language** for the printed headings: English, German, French, Spanish, Portuguese, Dutch and Italian.
 - **Look:** font, size, spacing, margins and colours, with a warning when a custom colour is weak on white.
-- **Applications tracker**, with a job-ad keyword match, a JSON file and a spreadsheet (CSV) export.
+- **Applications tracker**, with interviews, contacts, a follow-up date that flags when it is due, a job-ad keyword match, a JSON file and a spreadsheet (CSV) export.
 - **No lock-in:** save a backup file, import and export [JSON Resume](https://jsonresume.org), or open a backup from the command line.
 - **ATS-safe by construction:** real text, real bullet characters and a sensible reading order. The preview is the PDF.
 
