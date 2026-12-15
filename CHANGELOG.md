@@ -2,6 +2,15 @@
 
 What changed in Shortlist and `shortlist-resume`, newest first. The reasons behind each change are in `docs/plans/`.
 
+## Unreleased
+
+### Web app
+- Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Tajawal (Arabic), Beiruti (Persian) and Noto Sans Hebrew are bundled and used for those scripts after the chosen font; Arabic in the printed PDF reads back as text. On those pages each piece of typed text takes its own direction, so an English line keeps its full stop at its end. Editor fields follow the direction of what you type. The strings need a native speaker's review.
+
+### Engine, CLI and MCP (`shortlist-resume`)
+- `validate` and `format` accept the page languages `ar`, `he` and `fa`.
+- `text`, `ats-check` and `compare` read Arabic and Hebrew from a PDF in reading order, with presentation forms read as letters, as PDFBox and poppler do.
+
 ## 0.1.1 (2026-12-15)
 
 ### Web app
