@@ -8,6 +8,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Page language: Italian, with the translated levels for the languages section.
 - JSON Resume: import (through the normal file picker) and "Save as JSON Resume".
 - Undo for deleting an entry, an application or a whole resume.
+- Review an agent's changes: a resume opened from a workspace lists what changed since its previous version, highlights the changed fields, and offers Keep or Undo per change and for all.
 - Applications: a job-ad text box with a keyword match against the resume; "Save as spreadsheet (CSV)" with formula-safe cells.
 - A warning when a custom colour is hard to read on white, with a button that darkens it. The theme panel stays on screen on phones.
 - Very long words (a long URL, a pasted token) wrap inside their column instead of overflowing.
@@ -19,6 +20,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Files that start with a byte-order mark (Notepad, PowerShell) import.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- `open` / `open_editor`: when the workspace kept a previous version of the file, the hand-off carries it (`before`) so the editor can show the changes; `open_editor` returns `review: true` then.
 - `fit` / `fit_to_pages`: tightens spacing, margins and text size, never the words, to reach a page target.
 - `match` / `match_job_ad`: which names and repeated words in a job ad the resume has or lacks.
 - `export`: the resume as a JSON Resume file. Backups and JSON Resume files are both accepted everywhere a resume file is.

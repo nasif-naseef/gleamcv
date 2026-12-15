@@ -16,7 +16,7 @@ npx shortlist-resume compare old-cv.pdf resume.json   # what an import lost, and
 npx shortlist-resume compare resume.json resume.acme.json   # the same for a tailored copy
 npx shortlist-resume fit resume.json --pages 1 --out resume.json   # tighten spacing, margins, size; never the words
 npx shortlist-resume export resume.json --out resume.jsonresume.json   # JSON Resume, for other tools
-npx shortlist-resume open resume.json         # edit it in the web editor (imported as a new resume)
+npx shortlist-resume open resume.json         # edit it in the web editor (imported as a new resume; in a workspace, with the changes since the previous version to review)
 npx shortlist-resume format                   # the file format: every field and allowed value
 npx shortlist-resume example developer        # a complete example file (student, professional, developer)
 npx shortlist-resume mcp                      # run as an MCP server (stdio)

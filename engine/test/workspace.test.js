@@ -141,3 +141,18 @@ describe("applications", () => {
     expect(existsSync(join(dir, ".shortlist"))).toBe(false);
   });
 });
+
+describe("opening a changed resume for review", () => {
+  it("finds the version an agent's last save replaced", async () => {
+    const { previousVersion } = await import("../lib/open.js");
+    const path = join(dir, "resume.json");
+    await saveResume(dir, "resume.json", seed(), { now: NOW });
+    expect(await previousVersion(path)).toBeNull();
+    const edited = seed();
+    (edited.resume ?? edited).info.name = "Jane Q. Doe";
+    await patchResume(dir, "resume.json", [{ op: "set", path: "info.name", value: "Jane Q. Doe" }], { now: new Date("2026-12-15T11:00:00Z") });
+    const before = await previousVersion(path);
+    expect(JSON.parse(before).resume.info.name).toBe("Jane Doe");
+    expect(await previousVersion(join(dir, "missing.json"))).toBeNull();
+  });
+});

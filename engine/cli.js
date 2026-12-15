@@ -256,9 +256,11 @@ try {
     const port = opts.port === undefined ? 0 : Number.parseInt(opts.port, 10);
     if (!Number.isInteger(port) || port < 0 || port > 65535) usage(`--port must be a number from 0 to 65535.`);
     const server = await lib.openInEditor(file, { port });
-    print(`Editor running at ${server.url} with ${file} loaded as a new resume.\nSave your changes with "Save file" in the editor. Press Ctrl+C to stop.`, {
+    const review = server.review ? "\nIt shows what changed since the previous version, with Keep or Undo for each change." : "";
+    print(`Editor running at ${server.url} with ${file} loaded as a new resume.${review}\nSave your changes with "Save file" in the editor. Press Ctrl+C to stop.`, {
       file,
       url: server.url,
+      review: server.review,
     });
     process.on("SIGINT", () => server.close().then(() => process.exit(0)));
   }

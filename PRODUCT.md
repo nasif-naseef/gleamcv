@@ -61,6 +61,7 @@ The structure is the same in all three, so switching mode never moves the layout
 - "Present" checkbox on end dates; `**bold**`, `*italic*` and `[link](url)` in descriptions (rendered as React nodes, safe links only; Ctrl/Cmd+B/I/K).
 - Page options in the theme popover: text size, line spacing, side margins, header alignment, photo shape or hidden, and the page language (EN/DE/FR/ES/PT/NL) for headings and fixed words.
 - Several resumes from the switcher in the top bar: new, duplicate, rename, delete, and save or open a backup file (an import always becomes a new resume).
+- Reviewing an agent's changes: a resume opened from a workspace (`open_editor`, `shortlist-resume open`) carries its previous version. The editor lists each change ("Experience › Ledgerline › bullet 2 changed") above the form and marks the changed fields and entries. Keep or Undo each change, or all; Undo puts back the earlier value for that change only and can itself be undone from the toast. Nothing is discarded unless asked: the list stays across reloads until every change is kept or undone.
 - Cover letter per resume (Resume | Cover letter | Applications tabs at the top of the editor), in the resume's look; Print prints whichever document is showing.
 - Applications: company, role, status, date, job-ad link, resume sent, notes; filter by status.
 - Spellcheck on prose fields only, auto-growing text areas, word counts for the summary (30–80) and letter body (200–400).

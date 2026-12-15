@@ -2,21 +2,23 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Field from "./Field";
 import SectionHead from "./SectionHead";
+import { useChanged } from "../review/ReviewContext";
 import { Icon } from "../icons";
 import { blankRole } from "../../resume/model";
 import { EASE_OUT, canAnimate, flip, fromKeyboard, reducedMotion } from "../../motion/motion";
 
-function renderField(field, entry, onChange) {
+// `changed(key)`: whether an agent changed this field (see ReviewContext).
+function renderField(field, entry, onChange, changed = () => false) {
   if (field.row) {
     return (
       <div className="row-2" key={field.row.map((f) => f.key).join("-")}>
-        {field.row.map((f) => renderField(f, entry, onChange))}
+        {field.row.map((f) => renderField(f, entry, onChange, changed))}
       </div>
     );
   }
   const { key, present, ...props } = field;
-  if (present) return <EndDateField key={key} {...props} value={entry[key]} onChange={(v) => onChange(key, v)} />;
-  return <Field key={key} {...props} value={entry[key]} onChange={(v) => onChange(key, v)} />;
+  if (present) return <EndDateField key={key} {...props} changed={changed(key)} value={entry[key]} onChange={(v) => onChange(key, v)} />;
+  return <Field key={key} {...props} changed={changed(key)} value={entry[key]} onChange={(v) => onChange(key, v)} />;
 }
 
 export const PRESENT = "Present";
@@ -100,7 +102,10 @@ function RolesEditor({ fields, roles, onChange }) {
 // was, let React re-render, then slide each one from where its content used to
 // be. Nothing animates when the action came from the keyboard.
 // `children` render between the heading and the entries (a custom section's title).
-function EntryListEditor({ config, entries, onChange, onAdd, onRemove, onMove, number, children }) {
+// `place`: where these entries sit in the resume ("experience",
+// "custom.<id>.entries"), to mark the ones an agent changed.
+function EntryListEditor({ config, entries, onChange, onAdd, onRemove, onMove, number, children, place }) {
+  const places = useChanged();
   const cards = useRef([]);
   const pending = useRef(null); // { animate, pairs: [[newIndex, oldTop]], options, focus }
   const removing = useRef(false);
@@ -194,6 +199,7 @@ function EntryListEditor({ config, entries, onChange, onAdd, onRemove, onMove, n
           return (
             <section
               className={index === fresh ? "entry is-fresh" : "entry"}
+              data-changed={(place && places.has(`${place}.${index}`)) || undefined}
               key={index}
               ref={(el) => (cards.current[index] = el)}
               aria-label={`${config.noun} ${index + 1}`}
@@ -240,7 +246,9 @@ function EntryListEditor({ config, entries, onChange, onAdd, onRemove, onMove, n
                 </button>
               </div>
               <div className="cells">
-                {config.fields.map((field) => renderField(field, entry, (key, value) => onChange(index, key, value)))}
+                {config.fields.map((field) =>
+                  renderField(field, entry, (key, value) => onChange(index, key, value), (key) => Boolean(place) && places.has(`${place}.${index}.${key}`))
+                )}
               </div>
               {config.roleFields && (
                 <RolesEditor fields={config.roleFields} roles={entry.roles ?? []} onChange={(roles) => onChange(index, "roles", roles.length ? roles : undefined)} />

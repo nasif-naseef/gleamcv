@@ -131,6 +131,7 @@ describe("the MCP server", () => {
     expect((await fetch(data.url)).status).toBe(200);
     expect(data.site).toBe("https://nasif-naseef.github.io/shortlist-resume/");
     expect(data.note).toContain(data.site);
+    expect(data.review).toBe(false); // no earlier version kept for this file
   });
 
   it("names the Shortlist website in its server info", () => {

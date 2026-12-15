@@ -49,7 +49,7 @@ Other agents use the same plugin:
   - Applications are under `jobs:v1`.
   - Changing a key loses users' data, so add a migration instead (see `migrateLegacyStorage`).
 - **Backup file:** `{format: "shortlist", version: 1, exportedAt, name, resume}`. The old id `"custom-resume-generator"` must keep importing (`LEGACY_BACKUP_FORMATS`). Importing always creates a new resume and never overwrites one.
-- **CLI hand-off:** `shortlist-resume open` serves the app with `window.__SHORTLIST_IMPORT__ = {id, text}`. `consumeHandoff` in `library.js` imports it once per id, as a new resume.
+- **CLI hand-off:** `shortlist-resume open` serves the app with `window.__SHORTLIST_IMPORT__ = {id, text}`. `consumeHandoff` in `library.js` imports it once per id, as a new resume. An optional `before` (the previous version, from a workspace) is kept under `shortlist:review:<id>` for the change review (`review.js`).
 - **The preview is the PDF.** Page count in the preview must match the printed PDF. After any change to `resumestyling.css` or `preview/`, check a printed PDF in all three modes, not just the tests.
 
 ## Conventions

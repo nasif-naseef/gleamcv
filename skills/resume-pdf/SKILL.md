@@ -26,4 +26,4 @@ Same steps with the letter: `count_pages` / `render_pdf` with `letter: true`, or
 
 ## Fine-tuning by eye
 
-For colours, fonts, photo, section order or anything visual, offer the editor: `open_editor`, or `npx -y shortlist-resume open <file>`. It opens the file as a new resume in the browser. Remind the user to use "Save file" in the editor and to tell you where they saved it, so you can work from the new version.
+For colours, fonts, photo, section order or anything visual, offer the editor: `open_editor`, or `npx -y shortlist-resume open <file>`. It opens the file as a new resume in the browser. If you changed the file with `save_resume`, `patch_resume` or `tailor_resume`, the editor also lists what changed since the previous version, and the user can Keep or Undo each change there. Remind the user to use "Save file" in the editor and to tell you where they saved it, so you can work from the new version.

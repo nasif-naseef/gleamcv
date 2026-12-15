@@ -256,14 +256,17 @@ export function useResume(key = STORAGE_KEY) {
     });
   }, [key]);
 
+  // Puts a whole resume in place (reviewing an agent's changes: Undo).
+  const replaceResume = useCallback((next) => setResume(next), []);
+
   return useMemo(
     () => ({
-      resume, saved, removed,
+      resume, saved, removed, replaceResume,
       setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
       addTag, removeTag, setTheme, resetLook, applyStyle, choosePalette, savePalette, removePalette, setMode, reset,
       moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter,
     }),
-    [resume, saved, removed, setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
+    [resume, saved, removed, replaceResume, setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
       addTag, removeTag, setTheme, resetLook, applyStyle, choosePalette, savePalette, removePalette, setMode, reset,
       moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter]
   );

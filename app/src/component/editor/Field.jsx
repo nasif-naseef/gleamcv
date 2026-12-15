@@ -23,7 +23,7 @@ const words = (text) => text.trim().split(/\s+/).filter(Boolean).length;
 // `formatting={false}` for multiline text that prints as typed (an address).
 // `wordTarget` ([min, max]) shows a live word count against a suggested range.
 function Field({
-  label, value, onChange, multiline, help, type = "text", aside, options, formatting = true, wordTarget, ...rest
+  label, value, onChange, multiline, help, type = "text", aside, options, formatting = true, wordTarget, changed, ...rest
 }) {
   const fmt = multiline && formatting;
   // Spellcheck prose; never links, emails or phone numbers.
@@ -35,10 +35,11 @@ function Field({
   const labelEl = (
     <label className="field-label" htmlFor={id}>
       {label}
+      {changed && <span className="field-changed"> · changed</span>}
     </label>
   );
   return (
-    <div className="field">
+    <div className={changed ? "field is-changed" : "field"}>
       {aside ? (
         <div className="field-top">
           {labelEl}
