@@ -79,6 +79,14 @@ describe("backup files", () => {
     expect(imported.mode).toBe("developer");
   });
 
+  it("keeps the start-on-a-new-page choices through a backup", () => {
+    const sections = { ...emptyResume().sections, newPage: ["education"] };
+    saveResume({ ...emptyResume(), skills: ["Go"], sections }, localStorage);
+    const { text } = backupFile(MAIN_ID, "Mine", localStorage);
+    const next = importResume(loadIndex(localStorage), parseBackup(text), localStorage);
+    expect(loadResume(localStorage, keyFor(next.active)).sections.newPage).toEqual(["education"]);
+  });
+
   it("accepts a bare resume object and cleans it", () => {
     const { resume } = parseBackup(JSON.stringify({ info: { name: "Sam", evil: "<script>" }, skills: ["Go", 3] }));
     expect(resume.info.name).toBe("Sam");

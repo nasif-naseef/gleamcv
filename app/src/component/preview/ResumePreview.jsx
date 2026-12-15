@@ -3,7 +3,7 @@ import ContactList from "./ContactList";
 import PreviewSection from "./PreviewSection";
 import EntryItem from "./EntryItem";
 import { getMode } from "../../resume/modes";
-import { isCustom, visibleSections } from "../../resume/model";
+import { isCustom, startsNewPage, visibleSections } from "../../resume/model";
 import { renderInline } from "../../resume/inline";
 import { strings } from "../../resume/i18n";
 
@@ -80,12 +80,12 @@ function customSection(resume, id, t) {
   };
 }
 
-function Section({ id, resume, t }) {
+function Section({ id, resume, t, newPage }) {
   const def = isCustom(id) ? customSection(resume, id, t) : SECTIONS[id];
   const items = def.items(resume);
   const render = (item, i) => def.render(item, i, t);
   return (
-    <PreviewSection title={isCustom(id) ? def.title : t[id]} show={items.length > 0}>
+    <PreviewSection title={isCustom(id) ? def.title : t[id]} show={items.length > 0} newPage={newPage}>
       {def.tags ? (
         <ul className="r-skills">
           {items.map((skill, i) => (
@@ -159,7 +159,7 @@ function ResumePreview({ resume, ref }) {
         <div className="r-body">
           <div className="r-col r-main">
             {main.map((id) => (
-              <Section key={id} id={id} resume={resume} t={t} />
+              <Section key={id} id={id} resume={resume} t={t} newPage={startsNewPage(resume, mode, id)} />
             ))}
           </div>
           {twoCol && (

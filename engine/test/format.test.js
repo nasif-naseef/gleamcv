@@ -20,6 +20,17 @@ describe("the format guide", () => {
     }
   });
 
+  it("describes every arrangement field the model has", () => {
+    expect(Object.keys(describeFormat().arrangement.fields).sort()).toEqual(Object.keys(empty.sections).sort());
+  });
+
+  it("keeps sections.newPage when validating a file", () => {
+    const raw = { info: { name: "Sam" }, sections: { newPage: ["education"] } };
+    const { resume } = parseResumeText(JSON.stringify(raw));
+    expect(resume.sections.newPage).toEqual(["education"]);
+    expect(changes(raw, resume)).toEqual([]);
+  });
+
   it("lists every theme option the model accepts", () => {
     const { theme } = describeFormat();
     for (const key of ["size", "spacing", "margins", "align", "photo", "language", "fontFamily"]) {

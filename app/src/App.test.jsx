@@ -283,7 +283,7 @@ test("switching audience mode drops a custom order but keeps hidden sections", a
   await user.click(screen.getByLabelText("Show Achievements"));
   await user.click(screen.getByRole("radio", { name: /student/i }));
   const saved = JSON.parse(localStorage.getItem("resume:v2"));
-  expect(saved.sections).toEqual({ order: null, hidden: ["achievements"], added: [] });
+  expect(saved.sections).toEqual({ order: null, hidden: ["achievements"], added: [], newPage: [] });
 });
 
 test("'Present' marks a current role and locks its end date", async () => {
@@ -305,6 +305,30 @@ test("'Present' marks a current role and locks its end date", async () => {
 
 const openArrange = (user) => user.click(screen.getByRole("button", { name: /add & arrange/i }));
 const hiddenButton = (name) => screen.getByRole("button", { name, hidden: true });
+
+test("a section can start on a new page, but not in Developer's side column", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(tab(/^skills/i));
+  await user.type(screen.getByLabelText(/add a skill/i), "Go{Enter}");
+  await openArrange(user);
+  const toggle = hiddenButton("Start Skills on a new page");
+  expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await user.click(toggle);
+  expect(toggle).toHaveAttribute("aria-pressed", "true");
+  const section = () => within(preview()).getByRole("heading", { name: "Skills" }).closest("section");
+  expect(section()).toHaveClass("r-new-page");
+  expect(JSON.parse(localStorage.getItem("resume:v2")).sections.newPage).toEqual(["skills"]);
+
+  // Developer puts Skills in the narrow side column: no new-page choice there, and it isn't applied.
+  await user.click(screen.getByRole("radio", { name: /developer/i }));
+  expect(screen.queryByRole("button", { name: "Start Skills on a new page", hidden: true })).not.toBeInTheDocument();
+  expect(section()).not.toHaveClass("r-new-page");
+  expect(hiddenButton("Start Experience on a new page")).toBeInTheDocument();
+  // The choice is kept for the single-column modes.
+  await user.click(screen.getByRole("radio", { name: /professional/i }));
+  expect(section()).toHaveClass("r-new-page");
+});
 
 test("optional sections are added from the arrange panel and print", async () => {
   const user = userEvent.setup();

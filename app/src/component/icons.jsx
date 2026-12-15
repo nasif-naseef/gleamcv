@@ -19,6 +19,7 @@ const PATHS = {
   alert: <><circle cx="12" cy="12" r="10" /><path d="M12 8v4" /><path d="M12 16h.01" /></>,
   up: <path d="m18 15-6-6-6 6" />,
   down: <path d="m6 9 6 6 6-6" />,
+  newPage: <><path d="M6 2h9l4 4v6" /><path d="M6 2v10" /><path d="M3 15h18" strokeDasharray="2 2" /><path d="M6 18v4h12v-4" /></>,
   reset: <><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></>,
 };
 

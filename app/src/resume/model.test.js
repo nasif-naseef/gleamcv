@@ -11,6 +11,7 @@ import {
   normalizeUrl,
   SECTION_IDS,
   visibleSections,
+  startsNewPage,
   sectionOrder,
   isLetterEmpty,
 } from "./model";
@@ -211,7 +212,27 @@ describe("migrateLegacyStorage", () => {
 
 describe("section arrangement", () => {
   it("defaults to the mode's order with nothing hidden", () => {
-    expect(emptyResume().sections).toEqual({ order: null, hidden: [], added: [] });
+    expect(emptyResume().sections).toEqual({ order: null, hidden: [], added: [], newPage: [] });
+  });
+
+  it("loads an old resume with no new-page list as all off, and cleans a stored one", () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sections: { order: null, hidden: [] } }));
+    expect(loadResume(localStorage).sections.newPage).toEqual([]);
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ sections: { newPage: ["education", "nope", "education", 3] } })
+    );
+    expect(loadResume(localStorage).sections.newPage).toEqual(["education"]);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ sections: { newPage: "education" } }));
+    expect(loadResume(localStorage).sections.newPage).toEqual([]);
+  });
+
+  it("startsNewPage is off for side-column sections in two-column layouts", () => {
+    const resume = { ...emptyResume(), sections: { ...emptyResume().sections, newPage: ["experience", "skills"] } };
+    expect(startsNewPage(resume, getMode("professional"), "skills")).toBe(true);
+    expect(startsNewPage(resume, getMode("developer"), "experience")).toBe(true);
+    expect(startsNewPage(resume, getMode("developer"), "skills")).toBe(false);
+    expect(startsNewPage(resume, getMode("developer"), "projects")).toBe(false);
   });
 
   it("cleans a stored arrangement: unknown ids dropped, missing ones appended", () => {
