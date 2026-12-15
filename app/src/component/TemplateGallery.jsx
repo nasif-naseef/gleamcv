@@ -1,5 +1,6 @@
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import ResumePreview from "./preview/ResumePreview";
+import StyleIdeas from "./StyleIdeas";
 import { Icon } from "./icons";
 import { MODES } from "../resume/modes";
 import { MODE_TEMPLATES, TEMPLATES, TEMPLATE_IDS } from "../resume/templates";
@@ -65,7 +66,7 @@ function Card({ id, name, checked, onPick, resume }) {
 // once (the preview behind updates), so the person can try a few and close
 // when they like one. The radios keep it one choice, with arrow keys between cards.
 // The parent owns `open`, so the thumbnails render only while it shows.
-function TemplateGallery({ open, onClose, resume, onPick }) {
+function TemplateGallery({ open, onClose, resume, onPick, onApplyStyle }) {
   const id = useId();
   const dialogRef = useRef(null);
   const [layout, setLayout] = useState("all");
@@ -162,9 +163,12 @@ function TemplateGallery({ open, onClose, resume, onPick }) {
         </label>
       </div>
       {open && (
-        <div className="tpl-body" role="radiogroup" aria-label="Template">
-          {group("rec", recommended.filter(fits))}
-          {group("more", rest.filter(fits))}
+        <div className="tpl-body">
+          {onApplyStyle && <StyleIdeas resume={shown} onApply={onApplyStyle} />}
+          <div role="radiogroup" aria-label="Template">
+            {group("rec", recommended.filter(fits))}
+            {group("more", rest.filter(fits))}
+          </div>
         </div>
       )}
       </div>
