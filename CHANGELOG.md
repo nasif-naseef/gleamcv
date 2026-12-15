@@ -31,4 +31,5 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - The PDF's title is the person's name.
 
 ### Plugin
+- The MCP server is pinned to one exact version (0.1.1), as the Claude directory requires; `mcpName` is set for the MCP Registry; descriptions no longer promise Letter paper before it ships.
 - `resume-pdf` fits the page before cutting words; `tailor-resume` checks the job ad's terms with `match_job_ad`; `import-resume` reads JSON Resume directly and explains the no-text-layer warning; `track-applications` knows the `ad` field; `translate-resume` includes Italian.

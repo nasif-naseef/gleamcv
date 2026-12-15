@@ -1,6 +1,7 @@
 {
   "name": "shortlist-resume",
   "version": "0.1.0",
+  "mcpName": "io.github.nasif-naseef/shortlist-resume",
   "description": "Validate, render and check resumes from a JSON file: the engine behind Shortlist. Prints the PDF through the Shortlist web app, so the PDF matches the editor's preview.",
   "license": "MIT",
   "homepage": "https://nasif-naseef.github.io/shortlist-resume/",
