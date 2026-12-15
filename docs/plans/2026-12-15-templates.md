@@ -10,3 +10,12 @@ What changed:
 - The engine's real-PDF tests print each mode with another mode's template, so preview and PDF page counts are checked off the defaults too.
 
 Next: new templates are dealt with the Impeccable concept seed from agentwork-fe 1.0.175, shown to Nasif as mockups, and only the ones he picks are built and added to the recommended lists.
+
+## 2026-12-15: four new templates
+
+- Impeccable's concept seed (seed:896bbfb3e339b6e9, read mode, assigned index 5) dealt four looks: Wall label (assigned card), Timetable (Impeccable's pick), Steno pad (a challenger, two columns) and Classic (the canon). Declined: card catalogue, Amsterdam brickwork, chalk coast, evening cloister, Sacred Harp; their useful details went into the four.
+- The owner saw hand-built mockups on the Maya Okafor sample and picked all four, asking for each to be polished beyond the mockups.
+- Built as `timetable`, `label`, `steno`, `classic`. Each wears the theme's colours and font, like the originals. The originals stay each mode's default.
+- Recommended per mode: student card, timetable, classic, rail; professional rail, classic, label, timetable, steno; developer columns, steno, timetable, rail.
+- Text order stays parser-safe: Timetable and Wall label move dates with the grid only, Steno pad shows its side column on the left with CSS order while the DOM keeps the main column first. engine/test/ats.test.js checks every new template.
+- Classic always centres its header, so the Alignment option has no effect there.

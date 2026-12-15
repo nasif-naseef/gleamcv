@@ -4,9 +4,11 @@
 // mode recommends a few (its first is what "auto" prints). Switching either
 // never touches the content.
 //
-// These are the original looks, one per mode; each stays its mode's default, so
-// a resume saved before templates existed prints exactly as before. New
-// templates join this list once they are designed and chosen.
+// The first three are the original looks, one per mode; each stays its mode's
+// default, so a resume saved before templates existed prints exactly as before.
+// The rest were dealt by Impeccable's concept seed and picked by the owner
+// (docs/plans/2026-12-15-templates.md). New templates join this list only once
+// they are designed and chosen.
 
 // In a two-column template, these sections go in the narrow side column.
 const SIDE = ["skills", "education", "certificates", "achievements", "languages", "interests", "references"];
@@ -31,15 +33,40 @@ export const TEMPLATES = {
     layout: "two-column",
     side: SIDE,
   },
+  timetable: {
+    id: "timetable",
+    label: "Timetable",
+    summary: "Dates in a bold column on the left, with a line joining each job like stops on a route.",
+    layout: "single",
+  },
+  label: {
+    id: "label",
+    label: "Wall label",
+    summary: "Each job set like the label beside a painting: wide margins, calm and roomy.",
+    layout: "single",
+  },
+  steno: {
+    id: "steno",
+    label: "Steno pad",
+    summary: "Short notes in a narrow left column, the full story of each job on the right.",
+    layout: "two-column",
+    side: SIDE,
+  },
+  classic: {
+    id: "classic",
+    label: "Classic",
+    summary: "The standard resume: name centred in capitals, ruled headings, dates on the right.",
+    layout: "single",
+  },
 };
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);
 
 // A few templates picked for each audience mode; the first is the default.
 export const MODE_TEMPLATES = {
-  student: ["card", "rail", "columns"],
-  professional: ["rail", "card", "columns"],
-  developer: ["columns", "rail", "card"],
+  student: ["card", "timetable", "classic", "rail"],
+  professional: ["rail", "classic", "label", "timetable", "steno"],
+  developer: ["columns", "steno", "timetable", "rail"],
 };
 
 const FALLBACK_MODE = "professional";

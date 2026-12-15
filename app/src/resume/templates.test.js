@@ -37,6 +37,16 @@ describe("templates", () => {
     expect(inSideColumn(TEMPLATES.columns, "skills")).toBe(true);
     expect(inSideColumn(TEMPLATES.columns, "experience")).toBe(false);
     expect(inSideColumn(TEMPLATES.rail, "skills")).toBe(false);
+    expect(inSideColumn(TEMPLATES.steno, "skills")).toBe(true);
+    expect(inSideColumn(TEMPLATES.timetable, "skills")).toBe(false);
+  });
+
+  it("offers the four looks picked from the concept seed, each recommended somewhere", () => {
+    for (const id of ["timetable", "label", "steno", "classic"]) {
+      expect(TEMPLATE_IDS).toContain(id);
+      expect(Object.values(MODE_TEMPLATES).some((list) => list.includes(id))).toBe(true);
+    }
+    expect(getTemplate({ mode: "student", theme: { template: "steno" } }).layout).toBe("two-column");
   });
 
   it("the model allows exactly 'auto' and the template ids, and defaults to 'auto'", () => {

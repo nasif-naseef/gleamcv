@@ -50,7 +50,7 @@ The structure is the same in all three, so switching mode never moves the layout
 ## Capabilities and Constraints
 
 - Audience modes: Student / Professional / Developer (`src/resume/modes.js`): section order, per-mode hints, the recommended templates, and the app's look (tokens scoped by `data-mode` on the app root). Switching never deletes content.
-- Printed templates (`src/resume/templates.js`), chosen in the theme panel and saved as `theme.template`: Soft card (student's default), Label rail in one column (professional's), Two columns with a side column (developer's). `auto` follows the mode. A template owns the layout and side-column sections. Every template uses the colours and font chosen in the theme panel.
+- Printed templates (`src/resume/templates.js`), chosen in the theme panel and saved as `theme.template`: Soft card (student's default), Label rail in one column (professional's), Two columns with a side column (developer's), plus Timetable, Wall label, Steno pad (two columns, side column on the left) and Classic, dealt by Impeccable's concept seed and picked by the owner. `auto` follows the mode. A template owns the layout and side-column sections. Every template uses the colours and font chosen in the theme panel.
 - Section tabs with a "has content" marker; roving focus with arrows and Home/End.
 - Entry cards (experience, education, projects, certificates): add, remove with a 6-second Undo toast (pauses on hover and focus, swipe to dismiss), move up/down with animated reordering. Each description line becomes a bullet where the section uses bullets.
 - Tag lists: skills (chips) and achievements (list).

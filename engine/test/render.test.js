@@ -122,10 +122,35 @@ describe("text", () => {
 
 // A template is chosen apart from the mode, so check each one off its own mode:
 // the PDF must still match the preview's page count.
-describe.each([["student", "columns"], ["developer", "card"], ["professional", "columns"]])("%s mode with the %s template", (mode, template) => {
+describe.each([
+  ["student", "columns"],
+  ["developer", "card"],
+  ["professional", "columns"],
+  ["professional", "timetable"],
+  ["student", "label"],
+  ["professional", "steno"],
+  ["developer", "classic"],
+])("%s mode with the %s template", (mode, template) => {
   it("prints a PDF whose page count matches the preview", async () => {
     const out = join(dir, `${mode}-${template}.pdf`);
     const result = await render({ ...seed, mode, theme: { ...seed.theme, template } }, { out });
+    expect(result.match).toBe(true);
+    expect(await countPdfPages(out)).toBe(result.pages);
+  });
+
+  it("keeps a word too long for its column inside the right margin", async () => {
+    const out = join(dir, `${mode}-${template}-long-word.pdf`);
+    const theme = { ...seed.theme, template, size: "large", margins: "wide", language: "de" };
+    const word = "Internationalisierungsverantwortlicherhackathongewinner";
+    await render({ ...seed, mode, theme, achievements: [`Winner, ${word}`], skills: [...seed.skills, word] }, { out });
+    const { width, edge } = await rightEdge(out);
+    expect(width - edge).toBeGreaterThan(50);
+  });
+
+  it("keeps the preview's page count over several pages", async () => {
+    const out = join(dir, `${mode}-${template}-long.pdf`);
+    const result = await render({ ...long, mode, theme: { ...long.theme, template } }, { out });
+    expect(result.pages).toBeGreaterThan(1);
     expect(result.match).toBe(true);
     expect(await countPdfPages(out)).toBe(result.pages);
   });
