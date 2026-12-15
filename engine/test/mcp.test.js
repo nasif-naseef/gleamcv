@@ -55,6 +55,7 @@ describe("the MCP server", () => {
       "open_editor",
       "patch_resume",
       "pdf_text",
+      "preview_resume",
       "render_pdf",
       "restore_version",
       "resume_format",
@@ -167,7 +168,7 @@ describe("shortlist-resume mcp (stdio)", () => {
     const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
     await stdio.connect(transport);
     try {
-      expect((await stdio.listTools()).tools.length).toBe(22);
+      expect((await stdio.listTools()).tools.length).toBe(23);
       const result = await stdio.callTool({ name: "validate_resume", arguments: { path: "seed.json" } });
       expect(JSON.parse(result.content[0].text)).toMatchObject({ ok: true, person: "Jane Doe" });
     } finally {

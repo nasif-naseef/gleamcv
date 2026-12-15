@@ -19,6 +19,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Files that start with a byte-order mark (Notepad, PowerShell) import.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- The resume in the chat: an MCP App shows the printed pages, the page count and an Open in editor button in Claude Desktop and other hosts with MCP Apps, after the new `preview_resume` tool and after `save_resume`, `patch_resume` and `apply_style`. The pictures come from the real PDF. Those tools, and `open_editor`, also return `structuredContent`; their text is unchanged.
 - `fit` / `fit_to_pages`: tightens spacing, margins and text size, never the words, to reach a page target.
 - `match` / `match_job_ad`: which names and repeated words in a job ad the resume has or lacks.
 - `export`: the resume as a JSON Resume file. Backups and JSON Resume files are both accepted everywhere a resume file is.

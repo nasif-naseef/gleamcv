@@ -14,7 +14,8 @@ Nasif asked for AI agents (Claude Code, Claude Desktop, others) to generate, cur
 - **Patch ops are set / insert / remove by path**, all or none. Simpler than JSON Patch, enough for every field, and a bad path writes nothing. `__proto__`, `constructor` and `prototype` are refused.
 - **Paths are confined.** Agents read text other people wrote, so a tool call can only write `.json` resume files inside the folder, `applications.json` (only through the tracker tools) and `.shortlist/`.
 - **The applications helpers moved** from `jobs.js` to `applications.js` (no React), so the engine shares the editor's normaliser; `jobs.js` re-exports them.
-- **Not yet:** a live preview inside Claude Desktop (MCP App) and a one-click Desktop bundle (.mcpb); planned as a later pull request. No CLI commands for these tools yet: shell agents can use the MCP server.
+- **The preview in the chat is an MCP App** (`ui://shortlist/preview.html`, from `@modelcontextprotocol/ext-apps` 1.x to match the SDK). It shows pictures of the real PDF, printed by `render` and drawn by pdf.js, so the preview is still the PDF and there is no second renderer. The pictures go in the result's `_meta`, not `structuredContent`, so they don't fill the model's context. The host bridge is inlined into the page so it works offline under the default sandbox policy. `save_resume`, `patch_resume` and `apply_style` show the same page, which prints the file they wrote through `preview_resume`; render_pdf doesn't, since it already writes a file to open.
+- **Not yet:** a one-click Desktop bundle (.mcpb); planned as a later pull request. No CLI commands for these tools yet: shell agents can use the MCP server.
 
 ## Update: choosing the folder (2026-12-15)
 
