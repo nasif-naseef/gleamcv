@@ -31,23 +31,8 @@
 <link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
 <link rel="stylesheet" href="assets/layout/layout.css">
 <link rel="stylesheet" href="assets/icons/icon.css">
-<!-- <html lang="en" data-radius="soft">; keep this <style> after the links: layout.css resets --ly-scale -->
-<style>
-/* html:root outranks the kit's :root: Vite puts the bundled kit CSS after this tag */
-html:root {
-  --p-bg: #f7f9fa; --p-surface: #ecf0f2; --p-ink: #1f3038; --p-muted: #5d6b72;
-  --p-accent: #0d7480; --p-accent-ink: #ffffff; --p-action: #0d7480; --p-action-ink: #ffffff;
-  --p-inv-bg: #1f3038; --p-inv-surface: #2c3c44; --p-inv-ink: #f7f9fa; --p-inv-muted: #9ea7ab;
-  --p-inv-accent: #f7f9fa; --p-inv-accent-ink: #1f3038; --p-inv-action: #f7f9fa; --p-inv-action-ink: #1f3038;
-  --font-display: "Manrope", system-ui, sans-serif;
-  --font-text: "Manrope", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 500;
-  --display-tracking: -0.035em;
-  --display-tracking-xl: -0.045em;
-  --ly-scale: 0.97;
-}
-</style>
+<link rel="stylesheet" href="tokens.css">
+<!-- tokens.css comes after layout.css, which resets --ly-scale -->
 <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
 <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
 <link rel="modulepreload" href="assets/moments/moments.js">
@@ -72,9 +57,8 @@ html:root {
   /* the template gallery: one shot at every width, cut by the frame's foot */
   .app-shot .shot--all { display: block; }
   /* the cover letter: the editor window rising out of the lit ground */
-  #apply-visual { background: var(--ground-bg, #cdd6c6); }
+  #apply-visual { background: var(--ground-bg); }
   #apply-visual .shot { width: 100%; }
-  @media (max-width: 1023px) { #apply { --h: 2; } #apply-visual { order: 2; } }
   /* the three modes: one A4 sheet per card, cropped to its top */
   #modes .panel { --p-h: 400px; }
   #modes .panel > .frame__img { object-fit: cover; }
@@ -233,7 +217,7 @@ html:root {
         <h2 id="templates-h" class="span-5">Twelve templates, a few picked for each mode</h2>
         <div class="span-6 start-7 stack-4">
           <p>The template gallery draws every template with your own resume, and the ones that suit your mode come first. A template changes the look, never what you wrote.</p>
-          <p class="muted">Label rail, Classic, Accent, Wall label, Ledger, Timetable, Steno pad, Soft card, Boxed, Banner, Two columns and Sidebar.</p>
+          <p>Label rail, Classic, Accent, Wall label, Ledger, Timetable, Steno pad, Soft card, Boxed, Banner, Two columns and Sidebar.</p>
         </div>
       </div>
       <div class="app-shot fill frame" role="img" aria-label="The template gallery: a sample resume drawn in Label rail, Classic, Accent, Wall label, Ledger and more, with the ones for Professional first">
@@ -270,13 +254,8 @@ html:root {
   <section class="section" id="apply" aria-labelledby="apply-h">
     <div class="wrap">
       <div class="grid grid--top fill">
-        <div class="frame frame--split frame--lit frame--fill span-6" id="apply-visual">
-          <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--w:78%;--ay:48px">
-            <img class="shot" src="shots/letter.webp" srcset="shots/letter-800.webp 800w, shots/letter.webp 1390w" sizes="(max-width: 639px) 320px, 520px" alt="A cover letter on its A4 page, with the same name, contacts and colours as the resume" width="1390" height="1450" loading="lazy" decoding="async">
-          </div></div>
-        </div>
-        <div class="span-5 start-8 stack-5">
-          <h2 id="apply-h">A cover letter and a list of applications</h2>
+        <div class="span-5 stack-5">
+          <h2 id="apply-h">Cover letters and the Applications tab</h2>
           <p>Each resume has its own cover letter, set on A4 with the same name, contacts and colours. The Applications tab keeps track of where you applied and which resume you sent.</p>
         <ul class="rows rows--spec">
           <li><span class="rows__name">Cover letter</span><span class="rows__value">One per resume</span></li>
@@ -284,6 +263,11 @@ html:root {
           <li><span class="rows__name">Job ad</span><span class="rows__value">Keyword match</span></li>
           <li><span class="rows__name">Export</span><span class="rows__value">JSON and CSV</span></li>
         </ul>
+        </div>
+        <div class="frame frame--split frame--lit frame--fill span-6 start-7" id="apply-visual">
+          <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--w:78%;--ay:48px">
+            <img class="shot" src="shots/letter.webp" srcset="shots/letter-800.webp 800w, shots/letter.webp 1390w" sizes="(max-width: 639px) 320px, 520px" alt="A cover letter on its A4 page, with the same name, contacts and colours as the resume" width="1390" height="1450" loading="lazy" decoding="async">
+          </div></div>
         </div>
       </div>
     </div>
@@ -356,8 +340,8 @@ html:root {
         <div class="faq span-6 start-7">
           <div class="faq__item"><h3>Is the editor free?</h3><p>Yes, and the code is open source.</p></div>
           <div class="faq__item"><h3>Where is my resume saved?</h3><p>In this browser's storage on this device. Clearing browser data clears it too, so save a backup file from the resume menu.</p></div>
-          <div class="faq__item"><h3>Which template should I pick?</h3><p>Start with the ones the gallery shows first for your mode. You can switch at any time, and your text stays as it is.</p></div>
-          <div class="faq__item"><h3>Can the headings print in another language?</h3><p>Yes: English, German, French, Spanish, Portuguese, Dutch or Italian.</p></div>
+          <div class="faq__item"><h3>Which template suits my resume?</h3><p>Start with the ones the gallery lists first for your mode.</p></div>
+          <div class="faq__item"><h3>Can my resume print in another language?</h3><p>Yes, its headings come in seven languages.</p></div>
           <div class="faq__item"><h3>Can I take my resume to another tool?</h3><p>Yes. Save a backup file, or save it as JSON Resume, which many other resume tools read. Either kind of file opens here again as a new resume.</p></div>
           <div class="faq__item"><h3>How do I save my resume as a PDF?</h3><p>Print it and choose Save as PDF in the print dialog.</p></div>
         </div>

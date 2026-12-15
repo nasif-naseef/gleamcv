@@ -6,7 +6,7 @@ The Shortlist icon is an S drawn as two list lines, with a full stop: white stro
 - `icon-square.svg`: full-bleed square, for the Apple touch icon (iOS rounds the corners itself).
 - `icon-maskable.svg`: full-bleed, the S inside the central 80%, for Android's maskable icon.
 - `icon-1024.png`: 1024 px render, for directory submissions.
-- `share.html`: the 1200x630 share image (`app/welcome/share.jpg`), rendered in Chrome.
+- `share.html`: the 1200x630 share image (`app/public/welcome/share.jpg`), rendered in Chrome.
 - `concepts/`, `iterations/`, `preview.html`: the five first ideas and the refinements; `preview.html` shows each at 64, 32 and 16 px on light and dark.
 
 Exports in `app/public/`: `favicon.svg`, `favicon.ico` (16, 32, 48), `apple-touch-icon.png` (180, opaque), `logo192.png`, `logo512.png`, `maskable-512.png`. They were rendered from the SVGs in Chrome; render them again the same way after changing an SVG.
