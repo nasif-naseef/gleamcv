@@ -32,7 +32,7 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 ## As an MCP server
 
-`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style` and `open_editor`. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
+`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style`, `open_editor` and `preview_resume`, plus the workspace tools. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
 
 - **Claude Desktop (one click):** download `shortlist-resume.mcpb` from the [latest release](https://github.com/nasif-naseef/shortlist-resume/releases/latest) and open it. Claude Desktop asks for your resume folder and runs the server with Node it ships. Build it yourself with `npm run build:mcpb` at the repo root.
 - **Claude Code:** `claude mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin, which includes it).
@@ -40,6 +40,7 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
   ```json
   { "mcpServers": { "shortlist": { "command": "npx", "args": ["-y", "shortlist-resume", "mcp", "--dir", "~/Documents/Resumes"] } } }
   ```
+- **The preview in the chat (MCP App):** in hosts that support MCP Apps, such as Claude Desktop, `preview_resume`, `save_resume`, `patch_resume` and `apply_style` show the printed pages inside the chat, with the page count and an Open in editor button (it calls `open_editor`). The pictures are drawn from the real PDF, printed the same way as `render_pdf`, so the preview is the PDF. The page is served as `ui://shortlist/preview.html` and loads nothing from the network. Drawing the pages needs `@napi-rs/canvas`, which npm installs with `pdfjs-dist` on most systems; without it the preview shows the page count only. Text-only hosts, such as Claude Code, get the same text results as before, plus `structuredContent`.
 - **Codex:** `codex mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin).
 - **Gemini CLI:** `gemini mcp add --scope user shortlist npx -y shortlist-resume mcp` (or install the Shortlist extension).
 

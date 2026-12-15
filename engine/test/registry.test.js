@@ -31,7 +31,7 @@ describe("the Claude Desktop bundle and MCP Registry entry", () => {
   });
 
   it("list every tool the server registers", () => {
-    const registered = [...read("lib/mcp.js").matchAll(/registerTool\(\s*"([a-z_]+)"/g)].map((m) => m[1]);
+    const registered = [...read("lib/mcp.js").matchAll(/register(?:App)?Tool\(\s*(?:server,\s*)?"([a-z_]+)"/g)].map((m) => m[1]);
     expect(manifest.tools.map((t) => t.name).sort()).toEqual(registered.sort());
   });
 });
