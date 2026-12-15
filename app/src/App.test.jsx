@@ -244,6 +244,11 @@ test("the top bar links to the landing page", () => {
   expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "welcome/");
 });
 
+test("away from the website, as in the local editor, the top bar links to it", () => {
+  render(<App />);
+  expect(screen.getByRole("link", { name: "Website" })).toHaveAttribute("href", "https://nasif-naseef.github.io/shortlist-resume/");
+});
+
 test("sections can be hidden, reordered and reset to the mode's order", async () => {
   const user = userEvent.setup();
   render(<App />);

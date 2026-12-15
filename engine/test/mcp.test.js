@@ -129,6 +129,12 @@ describe("the MCP server", () => {
     const { data } = await call("open_editor", { path: "seed.json" });
     expect(data.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
     expect((await fetch(data.url)).status).toBe(200);
+    expect(data.site).toBe("https://nasif-naseef.github.io/shortlist-resume/");
+    expect(data.note).toContain(data.site);
+  });
+
+  it("names the Shortlist website in its server info", () => {
+    expect(client.getServerVersion()).toMatchObject({ name: "shortlist", websiteUrl: "https://nasif-naseef.github.io/shortlist-resume/" });
   });
 });
 

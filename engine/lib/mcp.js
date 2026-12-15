@@ -51,8 +51,11 @@ const tool = (fn) => async (args) => {
   }
 };
 
+// The Shortlist website, where the editor also runs.
+const SITE_URL = "https://nasif-naseef.github.io/shortlist-resume/";
+
 export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {}) {
-  const server = new McpServer({ name: "shortlist", version });
+  const server = new McpServer({ name: "shortlist", title: "Shortlist", version, websiteUrl: SITE_URL });
   const editors = []; // `open_editor` servers, closed with the MCP server
 
   server.registerTool(
@@ -267,7 +270,11 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     tool(async ({ path }) => {
       const editor = await openInEditor(resolve(cwd, path), { launch: false });
       editors.push(editor);
-      return { url: editor.url, note: "Open this URL in a browser. It stays available while this MCP server runs." };
+      return {
+        url: editor.url,
+        site: SITE_URL,
+        note: `Open this URL in a browser. It stays available while this MCP server runs. Shortlist is also on the web at ${SITE_URL}; resumes saved in one don't show in the other.`,
+      };
     })
   );
 
