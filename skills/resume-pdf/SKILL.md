@@ -9,6 +9,10 @@ description: Produces the PDF of a Shortlist resume or cover letter exactly as t
 
 The engine prints through the Shortlist web app itself, so the PDF matches the editor's preview page for page. Never build a PDF another way.
 
+## Paper size
+
+A resume prints on A4 or US Letter: `theme.paper` (`a4`, the default, or `letter`). Pages are counted and fitted on that paper, so a resume can be one page on A4 and two on Letter. Use Letter when the user is applying in the US or Canada (or asks for it), A4 elsewhere; if the file's paper doesn't fit where they're applying, say so and offer to switch. To try the other paper without changing the file, pass `paper` to `count_pages`, `fit_to_pages` and `render_pdf` (or `--paper letter` on the command line); `fit_to_pages` with `apply` (or `--out`) then writes the paper into the file with the other options.
+
 ## Steps
 
 1. **Validate** the file and fix anything that would be dropped.
@@ -18,7 +22,7 @@ The engine prints through the Shortlist web app itself, so the PDF matches the e
    Tell the user which options changed. If it's much shorter than a page, the reverse steps can make it breathe (`relaxed` spacing, `wide` margins).
 4. **Render** (`render_pdf`, or `npx -y shortlist-resume render <file> --out <name>.pdf`). Name the PDF after the person and the target, e.g. `maya-okafor-acme.pdf`. If the result says the preview and the PDF disagree (`match: false`), tell the user; it's a Shortlist bug worth reporting.
 5. **ATS check** (`ats_check`, or `npx -y shortlist-resume ats-check <file>`), with the job ad's keywords if there's a target. For each failure, explain it plainly and fix what's in the content (unusual characters, a missing email). A *links* warning means a project's or certificate's link prints only as a clickable icon, so its address isn't in the text: ask whether to write the address into the description (only an address the user gave you); don't invent one. A failure in headings or reading order is a template problem: report it, and suggest the Professional mode in the meantime.
-6. **Report** in two or three lines: the file written, the page count, the ATS result, and any layout options you changed.
+6. **Report** in two or three lines: the file written, the paper and page count, the ATS result, and any layout options you changed.
 
 ## The cover letter
 

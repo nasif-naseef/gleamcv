@@ -910,3 +910,15 @@ test("an empty resume previews each template with the mode's example", async () 
   // Nothing was written into the person's own resume.
   expect(preview()).not.toHaveTextContent("Maya Okafor");
 });
+
+test("the paper size changes the sheet, its facts and the saved theme", () => {
+  localStorage.setItem("resume:v2", JSON.stringify({ info: { name: "Jane" } })); // a saved resume: A4
+  render(<App />);
+  expect(screen.getByText("A4, 210 × 297 mm")).toBeInTheDocument();
+  expect(document.querySelector(".sheet")).toHaveAttribute("data-paper", "a4");
+  fireEvent.click(screen.getByRole("radio", { name: "US Letter", hidden: true }));
+  expect(screen.getByText("US Letter, 8.5 × 11 in")).toBeInTheDocument();
+  expect(document.querySelector(".sheet")).toHaveAttribute("data-paper", "letter");
+  expect(document.querySelector(".sheet").style.getPropertyValue("--page-w")).toBe("816px");
+  expect(JSON.parse(localStorage.getItem("resume:v2")).theme.paper).toBe("letter");
+});

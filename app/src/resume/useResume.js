@@ -246,13 +246,13 @@ export function useResume(key = STORAGE_KEY) {
     []
   );
 
-  // Clearing content keeps the chosen audience mode. The cleared resume is
+  // Clearing content keeps the chosen audience mode and paper. The cleared resume is
   // held for the undo toast: the one destructive action is never final at once.
   const reset = useCallback(() => {
     clearResume(window.localStorage, key);
     setResume((r) => {
       setRemoved({ section: "all", resume: r });
-      return { ...emptyResume(), mode: r.mode };
+      return { ...emptyResume(r.theme.paper), mode: r.mode };
     });
   }, [key]);
 
