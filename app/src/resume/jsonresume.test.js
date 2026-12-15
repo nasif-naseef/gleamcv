@@ -141,3 +141,38 @@ describe("JSON Resume export", () => {
     expect(back.projects[0].tech).toBe(first.projects[0].tech);
   });
 });
+
+describe("several roles at one company", () => {
+  const acme = {
+    postname: "Senior Engineer", company: "Acme", from: "Mar 2023", to: "Present", expdesc: "Led",
+    roles: [{ postname: "Engineer", from: "Jan 2021", to: "Mar 2023", expdesc: "Built" }],
+  };
+
+  it("exports each role as its own work item with the company repeated", () => {
+    const r = normalizeResume({ experience: [acme] });
+    expect(toJsonResume(r).work).toEqual([
+      { name: "Acme", position: "Senior Engineer", startDate: "2023-03", highlights: ["Led"] },
+      { name: "Acme", position: "Engineer", startDate: "2021-01", endDate: "2023-03", highlights: ["Built"] },
+    ]);
+  });
+
+  it("imports back-to-back jobs at the same company as one entry with roles", () => {
+    const work = toJsonResume(normalizeResume({ experience: [acme, { postname: "Dev", company: "Beta" }] })).work;
+    const { resume } = fromJsonResume({ work });
+    const [first, second] = normalizeResume(resume).experience;
+    expect(first).toEqual(acme);
+    expect(second).toEqual({ postname: "Dev", company: "Beta", from: "", to: "", expdesc: "" });
+  });
+
+  it("keeps jobs apart when the company or location differs, or is blank", () => {
+    const { resume } = fromJsonResume({
+      work: [
+        { name: "Acme", location: "Oslo", position: "A" },
+        { name: "Acme", location: "Bergen", position: "B" },
+        { position: "C" },
+        { position: "D" },
+      ],
+    });
+    expect(resume.experience.map((e) => e.postname)).toEqual(["A", "B", "C", "D"]);
+  });
+});

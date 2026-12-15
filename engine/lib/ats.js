@@ -40,8 +40,11 @@ export function expectedContent(resume) {
     }
     const editor = custom ? CUSTOM_EDITOR : ENTRY_EDITORS[id];
     const all = custom ? custom.entries : resume[id];
+    // Earlier roles at one company print as their own items, with the company
+    // (see ResumePreview), so a parser should find each as an entry.
     const entries = (all ?? [])
       .filter((e) => e[editor.titleKey])
+      .flatMap((e) => [e, ...(id === "experience" ? (e.roles ?? []).filter((r) => r.postname).map((r) => ({ ...r, company: e.company })) : [])])
       .map((e) => ({
         title: e[editor.titleKey],
         org: custom ? e.subtitle : id === "languages" ? t.level(e.level || "") : e[ORG_KEY[id]] || "",

@@ -39,6 +39,11 @@ A JSON object: either { "format": "shortlist", "version": 1, "name": "<label for
   - `from`: From; e.g. Jan 2021
   - `to`: To; e.g. Mar 2024; "Present" for a current role
   - `expdesc`: What you did; Each line becomes a bullet point.
+  - `roles`: Optional, experience only: earlier roles at the same company (a promotion), most recent first. The entry's own fields are the latest role. Each role prints as its own item with the company repeated, so parsers tie it to the employer. Leave it out for one role. An array of objects with:
+    - `postname`: Job title; e.g. Product Designer
+    - `from`: From; e.g. Jun 2018
+    - `to`: To; e.g. Jan 2021
+    - `expdesc`: What you did; Each line becomes a bullet point.
 - `education`: Degrees, courses and schools.
   - `school`: School; e.g. State University
   - `course`: Course; e.g. BSc Computer Science

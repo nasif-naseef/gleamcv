@@ -353,3 +353,24 @@ The landing page doesn't mention JSON Resume, backups, page languages, the CSV e
 Axe on `/welcome/` at 1440 and 390: no violations, no horizontal overflow. Layout notes in `app/welcome/NOTES.md` §8.
 
 **Filter note:** axe can't see overlap. After any copy change on a fixed-height page, measure the content's bottom against its section.
+
+## 2026-12-15: several roles under one employer (built)
+
+The parked item from the first table ("Kept, parked") and the proper model the 12-07 follow-up pointed to. Branch `claude/roles-at-one-company`.
+
+**Model.** An experience entry may carry `roles`: earlier roles at the same company, most recent first, each `{postname, from, to, expdesc}`. The entry's own fields stay the latest role, so every existing entry is already valid and means the same thing. Considered and rejected: a company → roles[] shape (every saved resume, backup, example, skill and the format guide would need a rewrite, and a storage-key or format bump for no gain); a `group` id linking separate entries (reordering could split a group silently).
+
+**Migration.** None needed and no key change: `normalizeResume` keeps `roles` only on experience, only when it is a non-empty array, keeps only object items and only the four role fields. A single-role entry has no `roles` key at all, before or after loading, so old saves and backups load byte-for-byte the same shape. The editor writes `undefined` (dropped by JSON) when the last role is removed. A role's text counts as content (`isResumeEmpty`).
+
+**Print, and the ATS reasoning from 12-07.** Each earlier role prints as its own item in the same `.r-items` list, with its title, dates, the company repeated on the org line and its own bullets. So the PDF text reads "Title / dates / Company / bullets" for every role, which is what parsers tie together; nothing relies on inheriting the company from the line above. Visually `.r-earlier` tucks it under the latest role: 2px rule on the left, 10px indent, 4px less gap, company in the lighter ink. One shared rule for all three modes. Each role is its own `article`, so the existing break rules (`break-inside: avoid` per item, in print and in Paper's measurer alike) apply unchanged, and a long promotion history can still break between roles.
+
+**Edge cases.**
+- A role with no job title doesn't print, like an entry with none. Roles under an entry with no job title don't print either: the latest role is the anchor.
+- Earlier roles have a plain To field, no "Present" box: only the latest role is current.
+- Scope is experience only. Volunteering, education and custom sections drop a `roles` key (validate lists it).
+- JSON Resume export: each role is its own `work` item with the company repeated (the schema has no roles). Import: back-to-back work items with the same non-empty company (and location) become one entry with roles, so export → import round-trips. A blank company never groups.
+- Engine: `expectedContent` (ats-check, compare) expects each role as an entry with the company; the dates check covers role dates; `validate` reports unknown keys inside a role; the format guide and the eval mocks document `roles`.
+
+**Editor access.** Each experience card ends with "Add an earlier role at this company". A role is a `fieldset` named "Earlier role N at this company", with the same labelled fields and a "Remove earlier role N" button. Adding focuses the new role's job title; removing returns focus to the add button.
+
+**Not checked here:** printed PDFs. This machine had no Chromium and the Playwright download was refused, so the engine's render tests (including the new ATS order check in `engine/test/ats.test.js`) and the three-mode print check still need a run where a browser is available.
