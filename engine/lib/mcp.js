@@ -15,6 +15,18 @@ import { extractText } from "./text.js";
 import { openInEditor } from "./open.js";
 import { atsCheck } from "./ats.js";
 import { compareContent, contentOf, readContent } from "./compare.js";
+import {
+  listApplications,
+  listVersions,
+  patchResume,
+  restoreVersion,
+  saveResume,
+  tailorResume,
+  templateList,
+  trackApplication,
+  workspaceStatus,
+} from "./workspace.js";
+import { STATUSES } from "../dist/model.js";
 import { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 
 const source = {
@@ -257,6 +269,140 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
       editors.push(editor);
       return { url: editor.url, note: "Open this URL in a browser. It stays available while this MCP server runs." };
     })
+  );
+
+  // ---- the workspace: make, curate and track resumes in the project folder ----
+
+  const file = z.string().describe("A resume file in the project folder, like resume.json.");
+
+  server.registerTool(
+    "workspace_status",
+    {
+      title: "Workspace status",
+      description:
+        "Everything in the project folder: each resume file (person, mode, template, which master a tailored copy came from and the job it is for, its copies, how many earlier versions are kept), applications by status, applications with no change for 10+ days that could use a follow-up, and resume files that applications name but that don't exist. Start here.",
+      annotations: { readOnlyHint: true },
+    },
+    tool(async () => workspaceStatus(cwd))
+  );
+
+  server.registerTool(
+    "save_resume",
+    {
+      title: "Save a resume",
+      description:
+        "Writes a resume to a file in the project folder as a Shortlist backup, which the editor opens. If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. A template change brings that template's own look (colours, font, spacing), reported apart as look. Prefer patch_resume for edits to an existing file.",
+      inputSchema: {
+        file,
+        resume: z.record(z.any()).describe("The resume object (or a backup). Read resume_format first."),
+        name: z.string().optional().describe("A name for it in the editor's resume list."),
+        note: z.string().optional().describe("What this save changes, kept with the version it replaces."),
+      },
+    },
+    tool(async ({ file: f, resume, name, note }) => saveResume(cwd, f, resume, { name, note }))
+  );
+
+  server.registerTool(
+    "patch_resume",
+    {
+      title: "Edit a resume",
+      description:
+        'Applies edits to a resume file, all or none, and keeps the version they replace. Each op: {"op":"set","path":"info.name","value":"Ada"}, {"op":"insert","path":"experience","index":0,"value":{...}} (index defaults to the end), {"op":"remove","path":"skills[2]"}. Paths use dots and [n]. Returns values the app would not keep, and look when a new template brought its own look.',
+      inputSchema: {
+        file,
+        ops: z
+          .array(
+            z.object({
+              op: z.enum(["set", "insert", "remove"]),
+              path: z.string(),
+              value: z.any().optional(),
+              index: z.number().int().min(0).optional(),
+            })
+          )
+          .min(1),
+        note: z.string().optional().describe("What the edit is for, kept with the version it replaces."),
+      },
+    },
+    tool(async ({ file: f, ops, note }) => patchResume(cwd, f, ops, { note }))
+  );
+
+  server.registerTool(
+    "tailor_resume",
+    {
+      title: "Copy a resume for a job",
+      description:
+        "Copies a resume (the master) to resume.<company>-<role>.json for one job and records where it came from, so the master is never edited. Tailor the copy with patch_resume, then check it against the master with compare_resumes.",
+      inputSchema: {
+        from: z.string().describe("The resume to copy, like resume.json."),
+        company: z.string(),
+        role: z.string().default(""),
+        link: z.string().default("").describe("The job ad's address."),
+        file: z.string().optional().describe("A file name for the copy instead of the default."),
+      },
+    },
+    tool(async (args) => tailorResume(cwd, args))
+  );
+
+  server.registerTool(
+    "list_versions",
+    {
+      title: "Earlier versions",
+      description: "The earlier versions kept of a resume file, newest first, each with the note of the save that replaced it.",
+      inputSchema: { file },
+      annotations: { readOnlyHint: true },
+    },
+    tool(async ({ file: f }) => listVersions(cwd, f))
+  );
+
+  server.registerTool(
+    "restore_version",
+    {
+      title: "Restore a version",
+      description: "Puts an earlier version of a resume file back. The current one is kept as a version, so this can be undone too.",
+      inputSchema: { file, version: z.string().describe("A version from list_versions.") },
+    },
+    tool(async ({ file: f, version }) => restoreVersion(cwd, f, version))
+  );
+
+  server.registerTool(
+    "track_application",
+    {
+      title: "Track an application",
+      description:
+        "Adds a job application to applications.json (the editor's Applications file), or updates the one with this id or the same company and role. A new status sets the date; notes are added, dated, and never replace earlier ones. Record the resume file that was sent.",
+      inputSchema: {
+        id: z.string().optional(),
+        company: z.string().optional(),
+        role: z.string().optional(),
+        status: z.enum(STATUSES).optional(),
+        link: z.string().optional(),
+        resume: z.string().optional().describe("The resume file sent, like resume.acme-pm.json."),
+        ad: z.string().optional().describe("The job ad's text, for the editor's keyword match."),
+        notes: z.string().optional(),
+      },
+    },
+    tool(async (args) => trackApplication(cwd, args))
+  );
+
+  server.registerTool(
+    "list_applications",
+    {
+      title: "List applications",
+      description: "The applications in applications.json, newest first, optionally only one status.",
+      inputSchema: { status: z.enum(STATUSES).optional() },
+      annotations: { readOnlyHint: true },
+    },
+    tool(async ({ status }) => listApplications(cwd, { status }))
+  );
+
+  server.registerTool(
+    "list_templates",
+    {
+      title: "Templates",
+      description: 'The printed templates. Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.',
+      annotations: { readOnlyHint: true },
+    },
+    tool(async () => templateList())
   );
 
   const close = server.close.bind(server);

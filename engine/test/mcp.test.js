@@ -47,12 +47,21 @@ describe("the MCP server", () => {
       "deal_styles",
       "example_resume",
       "fit_to_pages",
+      "list_applications",
+      "list_templates",
+      "list_versions",
       "match_job_ad",
       "open_editor",
+      "patch_resume",
       "pdf_text",
       "render_pdf",
+      "restore_version",
       "resume_format",
+      "save_resume",
+      "tailor_resume",
+      "track_application",
       "validate_resume",
+      "workspace_status",
     ]);
     expect(tools.find((t) => t.name === "validate_resume").annotations.readOnlyHint).toBe(true);
     expect(tools.find((t) => t.name === "render_pdf").annotations?.readOnlyHint).not.toBe(true);
@@ -151,11 +160,50 @@ describe("shortlist-resume mcp (stdio)", () => {
     const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
     await stdio.connect(transport);
     try {
-      expect((await stdio.listTools()).tools.length).toBe(13);
+      expect((await stdio.listTools()).tools.length).toBe(22);
       const result = await stdio.callTool({ name: "validate_resume", arguments: { path: "seed.json" } });
       expect(JSON.parse(result.content[0].text)).toMatchObject({ ok: true, person: "Jane Doe" });
     } finally {
       await stdio.close();
     }
+  });
+});
+
+describe("the workspace tools", () => {
+  let ws, wsClient, wsServer;
+  beforeAll(async () => {
+    ws = mkdtempSync(join(tmpdir(), "shortlist-mcp-ws-"));
+    wsServer = createMcpServer({ cwd: ws });
+    wsClient = new Client({ name: "test", version: "1.0.0" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([wsServer.connect(a), wsClient.connect(b)]);
+  });
+  afterAll(async () => {
+    await wsClient.close();
+    await wsServer.close();
+    rmSync(ws, { recursive: true, force: true });
+  });
+  const wsCall = async (name, args = {}) => {
+    const result = await wsClient.callTool({ name, arguments: args });
+    const text = result.content[0].text;
+    return { isError: Boolean(result.isError), data: text.startsWith("{") || text.startsWith("[") ? JSON.parse(text) : text };
+  };
+
+  it("saves, tailors, patches, tracks and reports, all inside the workspace", async () => {
+    const resume = JSON.parse(readFileSync(join(fixtures, "seed.json"), "utf8"));
+    expect((await wsCall("save_resume", { file: "resume.json", resume })).data).toMatchObject({ file: "resume.json", person: "Jane Doe" });
+    const copy = (await wsCall("tailor_resume", { from: "resume.json", company: "Acme", role: "PM" })).data;
+    expect(copy.file).toBe("resume.acme-pm.json");
+    const patched = await wsCall("patch_resume", { file: copy.file, ops: [{ op: "set", path: "theme.template", value: "classic" }] });
+    expect(patched.data.changes).toEqual([]);
+    expect(patched.data.look).toMatchObject({ template: "classic" });
+    expect(patched.data.look.fields).toContain("theme.fontFamily");
+    expect((await wsCall("list_versions", { file: copy.file })).data).toHaveLength(1);
+    await wsCall("track_application", { company: "Acme", role: "PM", status: "applied", resume: copy.file });
+    const status = (await wsCall("workspace_status")).data;
+    expect(status.resumes.map((r) => r.file)).toEqual(["resume.acme-pm.json", "resume.json"]);
+    expect(status.applications.byStatus.applied).toBe(1);
+    expect((await wsCall("list_templates")).data.map((t) => t.id)).toContain("classic");
+    expect(await wsCall("save_resume", { file: "../out.json", resume })).toMatchObject({ isError: true });
   });
 });
