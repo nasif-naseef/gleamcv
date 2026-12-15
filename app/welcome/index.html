@@ -72,7 +72,7 @@
   @media (max-width: 639px) { #details .panel { --p-h: 150px; } }
   /* print: the printed page rising out of the fluted glass */
   #print-visual .shot { width: 100%; }
-  :is(#local-visual, #faq-visual, #print-visual) .stage > .at-rise { width: var(--w); max-width: calc(100% - 48px); }
+  :is(#local-visual, #faq-visual, #print-visual, #apply-visual) .stage > .at-rise { width: var(--w); max-width: calc(100% - 48px); }
   #local-visual .shot { width: 100%; }
   #faq .span-5 { display: flex; flex-direction: column; }
   @media (min-width: 1024px) { #faq .span-5 { align-self: stretch; } }
@@ -255,13 +255,12 @@
     <div class="wrap">
       <div class="grid grid--top fill">
         <div class="span-5 stack-5">
-          <h2 id="apply-h">Cover letters and the Applications tab</h2>
-          <p>Each resume has its own cover letter, set on A4 with the same name, contacts and colours. The Applications tab keeps track of where you applied and which resume you sent.</p>
+          <h2 id="apply-h">A cover letter for every resume</h2>
+          <p>Each letter matches its resume on A4. The Applications tab tracks where you applied.</p>
         <ul class="rows rows--spec">
           <li><span class="rows__name">Cover letter</span><span class="rows__value">One per resume</span></li>
           <li><span class="rows__name">Applications</span><span class="rows__value">Wishlist to offer</span></li>
           <li><span class="rows__name">Job ad</span><span class="rows__value">Keyword match</span></li>
-          <li><span class="rows__name">Export</span><span class="rows__value">JSON and CSV</span></li>
         </ul>
         </div>
         <div class="frame frame--split frame--lit frame--fill span-6 start-7" id="apply-visual">
@@ -340,7 +339,6 @@
         <div class="faq span-6 start-7">
           <div class="faq__item"><h3>Is the editor free?</h3><p>Yes, and the code is open source.</p></div>
           <div class="faq__item"><h3>Where is my resume saved?</h3><p>In this browser's storage on this device. Clearing browser data clears it too, so save a backup file from the resume menu.</p></div>
-          <div class="faq__item"><h3>Which template suits my resume?</h3><p>Start with the ones the gallery lists first for your mode.</p></div>
           <div class="faq__item"><h3>Can my resume print in another language?</h3><p>Yes, its headings come in seven languages.</p></div>
           <div class="faq__item"><h3>Can I take my resume to another tool?</h3><p>Yes. Save a backup file, or save it as JSON Resume, which many other resume tools read. Either kind of file opens here again as a new resume.</p></div>
           <div class="faq__item"><h3>How do I save my resume as a PDF?</h3><p>Print it and choose Save as PDF in the print dialog.</p></div>
