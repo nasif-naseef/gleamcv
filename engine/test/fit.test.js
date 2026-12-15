@@ -21,6 +21,19 @@ function longer(extra) {
 const resumeOf = (file) => parseResumeText(JSON.stringify(file)).resume;
 
 describe("fit", () => {
+  it("counts on the paper asked for, and returns it with the options to write", async () => {
+    const seen = [];
+    const answers = [3, 2];
+    const result = await fit(
+      { mode: "professional", theme: { paper: "a4", spacing: "normal", margins: "normal", size: "medium" } },
+      { pages: 2, paper: "letter", count: async (r) => (seen.push(r.theme.paper), { pages: answers.shift() }) }
+    );
+    expect(seen).toEqual(["letter", "letter"]);
+    expect(result).toMatchObject({ fits: true, theme: { paper: "letter", spacing: "compact" } });
+    const same = await fit({ mode: "professional", theme: { paper: "letter" } }, { pages: 2, paper: "letter", count: async () => ({ pages: 1 }) });
+    expect(same.theme).toEqual({});
+  });
+
   it("changes nothing when the resume already fits", async () => {
     const result = await fit(resumeOf(example("professional")), { pages: 2 });
     expect(result).toMatchObject({ fits: true, steps: [], theme: {} });

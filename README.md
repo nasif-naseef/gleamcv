@@ -12,6 +12,10 @@ In Claude Code (2.1.275 or later):
 
 Or in two steps: `/plugin marketplace add nasif-naseef/shortlist-resume`, then `/plugin install shortlist@shortlist`. The plugin is at an early stage (see `docs/plans/2026-12-07-plugin-brainstorm.md`).
 
+## Claude Desktop
+
+Download `shortlist-resume.mcpb` from the [latest release](https://github.com/nasif-naseef/shortlist-resume/releases/latest) and open it (or drag it into Settings > Extensions). Pick the folder for your resumes when it asks. Printing PDFs needs Google Chrome or Chromium on the computer.
+
 ## Other agents
 
 The same skills and tools work in other agent CLIs, with whatever model you run there.
@@ -30,6 +34,7 @@ Everything you type is saved in your browser's localStorage. Nothing is sent any
 
 - **Three audience modes** (student, professional, developer), each with its own layout and section order; switching never deletes anything.
 - **Several resumes**, with undo after a delete, and a cover letter for each.
+- **A4 or US Letter**, per resume: the preview, page count and PDF all follow it.
 - **Page language** for the printed headings: English, German, French, Spanish, Portuguese, Dutch and Italian.
 - **Look:** font, size, spacing, margins and colours, with a warning when a custom colour is weak on white.
 - **Applications tracker**, with a job-ad keyword match, a JSON file and a spreadsheet (CSV) export.

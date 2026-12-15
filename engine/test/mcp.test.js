@@ -37,6 +37,13 @@ const call = async (name, args = {}) => {
 };
 
 describe("the MCP server", () => {
+  it("takes a paper size where pages are counted or printed", async () => {
+    const { tools } = await client.listTools();
+    for (const name of ["count_pages", "render_pdf", "fit_to_pages"]) {
+      expect(tools.find((t) => t.name === name).inputSchema.properties.paper.enum).toEqual(["a4", "letter"]);
+    }
+  });
+
   it("lists its tools, with read-only ones marked", async () => {
     const { tools } = await client.listTools();
     const names = tools.map((t) => t.name).sort();
@@ -98,7 +105,7 @@ describe("the MCP server", () => {
   });
 
   it("counts pages, renders the PDF and reads it back", async () => {
-    expect((await call("count_pages", { path: "seed.json" })).data).toEqual({ pages: 1 });
+    expect((await call("count_pages", { path: "seed.json" })).data).toEqual({ pages: 1, paper: "a4" });
     expect((await call("fit_to_pages", { path: "seed.json" })).data).toMatchObject({ fits: true, steps: [], theme: {} });
     expect((await call("fit_to_pages", { resume: { info: { name: "A" } }, apply: true })).isError).toBe(true);
     const out = join(dir, "cv.pdf");
