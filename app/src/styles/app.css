@@ -3243,6 +3243,21 @@ textarea.input {
   width: 17em;
   padding-left: 32px;
 }
+/* The gallery's own fields stand alone, outside a field cell, so each one draws
+   its own edge: otherwise the seed reads as plain text, not a box to type in. */
+.tpl-search .input,
+.tpl-ideas-seed .input,
+.tpl-ideas-steer .input,
+.tpl-idea-change .input {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--cell-rule);
+  border-radius: var(--radius-cell);
+  background: var(--cell);
+}
+.tpl-search .input {
+  padding-left: 32px;
+}
 .tpl-found {
   margin: 16px 0 0;
   font-size: 13px;
