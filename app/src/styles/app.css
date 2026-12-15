@@ -1019,7 +1019,52 @@ textarea {
 .job .cells + .cells {
   margin-top: -1px;
 }
+/* A follow-up date that has come: the words say it, the colour only helps. */
+.job-due {
+  flex: none;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: #fde4e1;
+  color: #9a2a1d;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.job-sort {
+  max-width: 220px;
+  margin: -6px 0 16px;
+}
+.job-items {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.job-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.job-item > .cells {
+  flex: 1;
+}
+.job-item-add {
+  justify-self: start;
+}
+.cells-3 {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1.3fr);
+}
+.cells-3 > * + * {
+  margin-top: 0;
+  margin-left: -1px;
+}
 @media (max-width: 640px) {
+  .cells-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cells-3 > * + * {
+    margin-top: -1px;
+    margin-left: 0;
+  }
   .jobs-head {
     flex-direction: column;
     align-items: stretch;
@@ -1830,7 +1875,7 @@ textarea.input {
 
 .paper-frame {
   width: 100%;
-  max-width: 794px;
+  max-width: var(--page-w, 794px);
   flex: none;
 }
 /* Off-screen clone Paper uses to paginate: one column is one printed page.
@@ -1847,7 +1892,7 @@ textarea.input {
   position: absolute;
   top: 0;
   left: 0;
-  width: 794px;
+  width: var(--page-w, 794px);
   column-gap: 0;
   column-fill: auto;
   visibility: hidden;
@@ -1856,8 +1901,10 @@ textarea.input {
 }
 .sheet {
   position: relative;
-  width: 794px; /* A4 at 96dpi; scaled down by <Paper> when the pane is narrower */
-  min-height: 1123px;
+  /* The paper at 96dpi (A4 794 x 1123, Letter 816 x 1056; Paper sets them);
+     scaled down by <Paper> when the pane is narrower */
+  width: var(--page-w, 794px);
+  min-height: var(--page-h, 1123px);
   background: #fff;
   outline: 1px solid var(--sheet-outline);
   box-shadow: var(--shadow-sheet);
@@ -2838,6 +2885,7 @@ textarea.input {
 /* The browser's own Print (menu, or a shortcut we couldn't catch) prints the
    resume alone at full size, not the editor around it. */
 @media print {
+  /* A4 unless the resume is on Letter: Homepage adds a later @page rule. */
   @page {
     size: A4;
     margin: 12mm 0;
@@ -3278,12 +3326,13 @@ textarea.input {
   opacity: 0;
   pointer-events: none;
 }
-/* The A4 sheet (794 x 1123 px) shrunk to --thumb px wide. */
+/* The sheet (A4 794 x 1123 px, or Letter 816 x 1056; unitless --page-w and
+   --page-h from TemplateGallery) shrunk to --thumb px wide. */
 .tpl-thumb {
   position: relative;
   display: block;
   width: calc(var(--thumb) * 1px);
-  height: calc(var(--thumb) * 1123px / 794);
+  height: calc(var(--thumb) * 1px * var(--page-h, 1123) / var(--page-w, 794));
   overflow: hidden;
   border-radius: var(--radius);
   background: #ffffff;
@@ -3295,8 +3344,8 @@ textarea.input {
   position: absolute;
   top: 0;
   left: 0;
-  width: 794px;
-  transform: scale(calc(var(--thumb) / 794));
+  width: calc(var(--page-w, 794) * 1px);
+  transform: scale(calc(var(--thumb) / var(--page-w, 794)));
   transform-origin: 0 0;
   pointer-events: none;
 }
@@ -3373,4 +3422,165 @@ textarea.input {
   .tpl-dialog[open] {
     transform: none;
   }
+}
+
+/* ---- Reviewing an agent's changes (component/review) ---------------- */
+.review {
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--rule-strong);
+  border-left: var(--tab-bar) solid var(--signal);
+  border-radius: var(--radius-cell);
+  background: var(--cell);
+}
+.review-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.review-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.review-all {
+  display: flex;
+  gap: 8px;
+}
+.review-hint {
+  margin: 6px 0 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.review-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.review-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px solid var(--rule);
+}
+.review-label {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.review-label:hover {
+  text-decoration: underline;
+}
+.review-item .btn {
+  min-height: 40px;
+}
+/* Fields and entries the agent changed, still to review. */
+.field.is-changed .input {
+  border-color: var(--signal);
+  box-shadow: inset 3px 0 0 var(--signal);
+}
+.field-changed {
+  color: var(--signal-ink);
+  font-weight: 500;
+}
+.entry[data-changed] {
+  outline: 1px dashed var(--signal);
+  outline-offset: 2px;
+}
+/* ---- share by link (ShareDialog) and the read-only shared view (SharedView) ---- */
+.share-dialog {
+  margin: auto;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  padding: 4px 18px 16px;
+  border: 1px solid var(--pop-border);
+  border-radius: var(--radius-pop);
+  background: var(--cell);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+.share-dialog::backdrop {
+  background: rgb(0 0 0 / 0.38);
+}
+.share-warning {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.share-warning svg {
+  flex: none;
+  margin-top: 2px;
+}
+.share-dialog .check-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.share-link {
+  width: 100%;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  word-break: break-all;
+  resize: vertical;
+}
+.share-qr {
+  margin: 12px 0 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.share-qr img {
+  background: #fff;
+  border-radius: 4px;
+}
+.share-close {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+.shared-view {
+  min-height: 100dvh;
+}
+.shared-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--pop-border);
+  background: var(--cell);
+}
+.shared-note {
+  flex: 1 1 260px;
+  margin: 0;
+  font-size: 13px;
+}
+.shared-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shared-page {
+  display: flex;
+  justify-content: center;
+  padding: 24px 12px;
+  overflow-x: auto;
 }

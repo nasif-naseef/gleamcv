@@ -4,6 +4,7 @@
 import { DEFAULT_MODE, MODES } from "./modes";
 import { TEMPLATE_IDS, getTemplate, inSideColumn } from "./templates";
 import { STYLE_KEYS, normalizeStyles, resetStyle, restyle } from "./styles";
+import { browserPaper } from "./paper";
 
 export const STORAGE_KEY = "resume:v2";
 
@@ -122,6 +123,8 @@ export const PAGE_OPTIONS = {
   photo: ["auto", "round", "square", "hidden"],
   // The printed page's language (headings and fixed words); see i18n.js.
   language: ["en", "de", "fr", "es", "pt", "nl", "it", "ar", "he", "fa"],
+  // The sheet (paper.js). A4 first, so a resume saved before this stays A4.
+  paper: ["a4", "letter"],
 };
 
 const defaultTheme = () => ({
@@ -137,14 +140,14 @@ const defaultTheme = () => ({
   styles: {},
 });
 
-export function emptyResume() {
+export function emptyResume(paper) {
   const resume = {
     mode: DEFAULT_MODE,
     info: fromKeys(INFO_FIELDS),
     skills: [],
     achievements: [],
     interests: [],
-    theme: defaultTheme(),
+    theme: { ...defaultTheme(), ...(PAGE_OPTIONS.paper.includes(paper) && { paper }) },
     // Per-resume arrangement. `order: null` follows the audience mode's order;
     // hidden sections keep their content but leave the printed page.
     // `added`: optional sections switched on for this resume.
@@ -355,7 +358,7 @@ export function loadResume(storage = window.localStorage, key = STORAGE_KEY) {
     const parsed = parseJSON(stored);
     if (parsed !== undefined) return normalize(parsed);
   }
-  return (key === STORAGE_KEY && migrateLegacyStorage(storage)) || emptyResume();
+  return (key === STORAGE_KEY && migrateLegacyStorage(storage)) || emptyResume(browserPaper());
 }
 
 // Returns false instead of throwing when storage is full or unavailable,

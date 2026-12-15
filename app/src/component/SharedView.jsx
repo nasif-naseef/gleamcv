@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState } from "react";
+import { useReactToPrint } from "react-to-print";
+import ResumePreview from "./preview/ResumePreview";
+import Paper from "./preview/Paper";
+import { Icon } from "./icons";
+import { paperFor, pageStyle } from "../resume/paper";
+import { decodeShare } from "../resume/share";
+import { importResume, loadIndex, saveIndex } from "../resume/library";
+
+// A resume opened from a share link (#r=...): read-only. The resume came from
+// whoever made the link, so it's decoded with size caps and normalised, and
+// nothing is stored unless the reader asks for a copy, which is always added
+// as a new resume, never written over one.
+function SharedView({ payload, onDone }) {
+  const [state, setState] = useState({ status: "loading" });
+  const [copyError, setCopyError] = useState("");
+  const previewRef = useRef(null);
+  useEffect(() => {
+    let live = true;
+    decodeShare(payload).then(
+      (shared) => live && setState({ status: "ready", shared }),
+      (error) => live && setState({ status: "error", message: error.message })
+    );
+    return () => {
+      live = false;
+    };
+  }, [payload]);
+  const shared = state.shared;
+  const person = shared?.resume.info.name.trim();
+  const print = useReactToPrint({ contentRef: previewRef, documentTitle: person || "Resume", pageStyle: pageStyle(paperFor(shared?.resume).id) });
+
+  const makeCopy = () => {
+    try {
+      saveIndex(importResume(loadIndex(), shared));
+      onDone();
+    } catch (error) {
+      setCopyError(error.message);
+    }
+  };
+
+  return (
+    <div className="app shared-view" data-mode={shared?.resume.mode ?? "professional"}>
+      <header className="shared-bar">
+        <span className="brand-name">Shortlist</span>
+        <p className="shared-note" role="status">
+          {state.status === "loading" && "Opening the shared resume…"}
+          {state.status === "error" && state.message}
+          {state.status === "ready" && `A shared resume${person ? ` from ${person}` : ""}, read-only. Nothing is saved unless you make a copy.`}
+        </p>
+        <div className="shared-actions">
+          {state.status === "ready" && (
+            <>
+              <button type="button" className="btn btn-secondary" onClick={() => print()}>
+                <Icon name="printer" />
+                Print / PDF
+              </button>
+              <button type="button" className="btn btn-primary" onClick={makeCopy}>
+                <Icon name="copy" />
+                Make a copy to edit
+              </button>
+            </>
+          )}
+          <button type="button" className="btn btn-secondary" onClick={onDone}>
+            {state.status === "ready" ? "Open my resumes" : "Go to the editor"}
+          </button>
+        </div>
+        {copyError && <p className="field-error" role="alert">{copyError}</p>}
+      </header>
+      {state.status === "ready" && (
+        <main className="shared-page" aria-label="Shared resume">
+          <Paper onPages={() => {}} paper={paperFor(shared.resume)}>
+            <ResumePreview resume={shared.resume} ref={previewRef} />
+          </Paper>
+        </main>
+      )}
+    </div>
+  );
+}
+
+export default SharedView;

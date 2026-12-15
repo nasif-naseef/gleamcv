@@ -1,19 +1,23 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { PAPERS, PRINT_MARGIN_MM } from "../../resume/paper";
 
-// A4 at 96dpi. These match PAGE_STYLE in Homepage and the print rules in
-// resumestyling.css, so the break markers land where the printed pages break.
-export const PAGE_WIDTH = 794;
+// The sheet at 96dpi (paper.js: A4 794 x 1122.5px, Letter 816 x 1056px). These
+// match pageStyle() and the print rules in resumestyling.css, so the break
+// markers land where the printed pages break. Heights stay exact: a rounded
+// 1123 drifts across a boundary.
 const MM = 96 / 25.4;
-const PAGE_HEIGHT = 297 * MM; // 1122.5px: exact; a rounded 1123 drifts across a boundary
-const PRINT_MARGIN = 12 * MM; // 12mm top and bottom (45.35px)
+const PRINT_MARGIN = PRINT_MARGIN_MM * MM; // 12mm top and bottom (45.35px)
 const CONTENT_TOP = 48; // .resume padding-top on screen (3px + the 12mm margin in print)
-export const PAGE_CONTENT = PAGE_HEIGHT - 2 * PRINT_MARGIN; // 1031.8px of content per page
+// Content per page: 1031.8px on A4, 965.3px on Letter.
+export const pageContent = (paper = PAPERS.a4) => paper.height - 2 * PRINT_MARGIN;
+export const PAGE_WIDTH = PAPERS.a4.width;
+export const PAGE_CONTENT = pageContent(PAPERS.a4);
 
 // Leaf elements used to find where each page starts.
 const LEAVES = "h1, h2, h3, p, li, .r-dates, img";
 
-export function pageCount(contentHeight) {
-  return Math.max(1, Math.ceil(contentHeight / PAGE_CONTENT));
+export function pageCount(contentHeight, paper = PAPERS.a4) {
+  return Math.max(1, Math.ceil(contentHeight / pageContent(paper)));
 }
 
 // Paginate the way the printer will, by letting the browser do it. A hidden
@@ -23,11 +27,13 @@ export function pageCount(contentHeight) {
 // in the same places they will in the PDF. Each overflow column is a page.
 // Returns the page count and, for each later page, where on the screen sheet
 // it starts (px from the top of the content).
-export function paginate(measure, resume) {
+export function paginate(measure, resume, paper = PAPERS.a4) {
+  const width = paper.width;
+  const content = pageContent(paper);
   measure.replaceChildren(resume.cloneNode(true));
   const clone = measure.firstChild;
   clone.classList.add("is-measuring");
-  const pages = Math.max(1, Math.round(measure.scrollWidth / PAGE_WIDTH));
+  const pages = Math.max(1, Math.round(measure.scrollWidth / width));
   if (pages === 1) return { pages, breaks: [] };
 
   const box = measure.getBoundingClientRect();
@@ -40,19 +46,19 @@ export function paginate(measure, resume) {
     const first = el.getClientRects()[0];
     const original = originals[i];
     if (!first || !original) return;
-    const page = Math.floor((first.left - box.left + 1) / PAGE_WIDTH);
+    const page = Math.floor((first.left - box.left + 1) / width);
     if (page < 1 || page >= pages) return;
     const y = (original.getBoundingClientRect().top - sheetBox.top) / scale - padTop;
     starts[page - 1] = Math.min(starts[page - 1], y);
   });
-  const breaks = starts.map((y, i) => (Number.isFinite(y) ? y : (i + 1) * PAGE_CONTENT));
+  const breaks = starts.map((y, i) => (Number.isFinite(y) ? y : (i + 1) * content));
   measure.replaceChildren();
   return { pages, breaks };
 }
 
-// Lays the resume out at real A4 width and scales it to fit the pane,
+// Lays the resume out at the paper's real width and scales it to fit the pane,
 // so the preview always matches what prints. Reports the page count.
-function Paper({ children, onPages }) {
+function Paper({ children, onPages, paper = PAPERS.a4 }) {
   const frameRef = useRef(null);
   const sheetRef = useRef(null);
   const measureRef = useRef(null);
@@ -67,12 +73,12 @@ function Paper({ children, onPages }) {
     const measure = measureRef.current;
     if (!frame || !sheet || !measure || typeof ResizeObserver === "undefined") return;
     const update = () => {
-      const s = Math.min(1, frame.clientWidth / PAGE_WIDTH);
+      const s = Math.min(1, frame.clientWidth / paper.width);
       const resume = sheet.querySelector(".resume");
       setScale(s);
       setHeight(sheet.offsetHeight * s);
       if (resume) {
-        const next = paginate(measure, resume);
+        const next = paginate(measure, resume, paper);
         setLayout((prev) =>
           prev.pages === next.pages && prev.breaks.join() === next.breaks.join() ? prev : next
         );
@@ -99,20 +105,25 @@ function Paper({ children, onPages }) {
       ro.disconnect();
       mo.disconnect();
     };
-  }, []);
+  }, [paper]);
 
   useLayoutEffect(() => {
     onPages?.(pages);
   }, [pages, onPages]);
 
+  const content = pageContent(paper);
+  // --page-w and --page-h size the frame, the sheet and the measuring box (app.css).
+  const size = { "--page-w": `${paper.width}px`, "--page-h": `${paper.height}px` };
   return (
-    <div className="paper-frame" ref={frameRef} style={{ height }}>
+    <div className="paper-frame" ref={frameRef} style={{ height, ...size }}>
       <div
         className="sheet"
         ref={sheetRef}
+        data-paper={paper.id}
         style={{
+          ...size,
           transform: scale < 1 ? `scale(${scale})` : undefined,
-          minHeight: pages > 1 ? CONTENT_TOP + pages * PAGE_CONTENT + PRINT_MARGIN : undefined,
+          minHeight: pages > 1 ? CONTENT_TOP + pages * content + PRINT_MARGIN : undefined,
         }}
       >
         {children}
@@ -123,7 +134,7 @@ function Paper({ children, onPages }) {
         ))}
       </div>
       <div className="page-measure-box" aria-hidden="true" inert>
-        <div className="page-measure" ref={measureRef} style={{ height: PAGE_CONTENT, columnWidth: PAGE_WIDTH }} />
+        <div className="page-measure" ref={measureRef} style={{ height: content, columnWidth: paper.width }} />
       </div>
     </div>
   );
