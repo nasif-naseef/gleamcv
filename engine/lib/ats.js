@@ -14,9 +14,11 @@ const BULLET_KEY = { experience: "expdesc", education: "ach", volunteering: "des
 const TAGS = new Set(["skills", "interests", "achievements"]);
 
 // Text as a parser compares it: no formatting markers, one case, one kind of
-// dash and quote, single spaces (PDF lines wrap anywhere).
+// dash and quote, single spaces (PDF lines wrap anywhere), and no zero-width
+// joiners (invisible, so a PDF's text often has none: Persian "مهارت‌ها").
 export const flat = (text) =>
   stripInline(String(text))
+    .replace(/[\u200b-\u200d\u2060\ufeff]/g, "")
     .toLowerCase()
     .replace(/[‘’‛]/g, "'")
     .replace(/[“”]/g, '"')

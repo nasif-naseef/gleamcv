@@ -36,7 +36,7 @@ Everything you type is saved in your browser's localStorage. Nothing is sent any
 - **Several resumes**, with undo after a delete, and a cover letter for each.
 - **Review an agent's changes:** when an agent edits a resume and opens it in the editor, each change since the previous version is listed and highlighted, with Keep or Undo for each change, or for all.
 - **A4 or US Letter**, per resume: the preview, page count and PDF all follow it.
-- **Page language** for the printed headings: English, German, French, Spanish, Portuguese, Dutch, Italian, and right to left in Arabic, Hebrew and Persian (the page mirrors; Noto Sans Arabic and Noto Sans Hebrew are bundled, SIL OFL 1.1).
+- **Page language** for the printed headings: English, German, French, Spanish, Portuguese, Dutch, Italian, and right to left in Arabic, Hebrew and Persian (the page mirrors; Tajawal, Beiruti and Noto Sans Hebrew are bundled, SIL OFL 1.1).
 - **Look:** font, size, spacing, margins and colours, with a warning when a custom colour is weak on white.
 - **Applications tracker**, with interviews, contacts, a follow-up date that flags when it is due, a job-ad keyword match, a JSON file and a spreadsheet (CSV) export.
 - **No lock-in:** save a backup file, import and export [JSON Resume](https://jsonresume.org), or open a backup from the command line.

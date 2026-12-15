@@ -114,6 +114,8 @@ describe("ATS analysis (on given text)", () => {
 
   it("compares text the way a parser does", () => {
     expect(flat("Cut **31%**  of\nfailed – payments’")).toBe("cut 31% of failed - payments'");
+    // Zero-width joiners are invisible: a PDF's text often has none.
+    expect(flat("مهارت\u200cها")).toBe(flat("مهارتها"));
   });
 });
 

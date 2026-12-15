@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
 import { hasRtl, looksRtl, reorder, unshape } from "../lib/bidi.js";
-import { extractText } from "../lib/text.js";
+import { extractText, readLine } from "../lib/text.js";
 
 describe("reading right-to-left text back in order", () => {
   it("turns a word drawn in visual order, in presentation forms, into the word", () => {
@@ -43,5 +43,31 @@ describe("text of a printed Arabic page", () => {
       "التعليم",
       "التعليم الخبرة المهنية المهارات باستخدام مهندسة برمجيات قادت فريقًا من 5 مهندسين خفّضت زمن الاستجابة بنسبة 40% درجة خارج",
     ]);
+  });
+});
+
+// Items as pdf.js gives them for Chrome's PDFs (taken from a printed page):
+// one per joined letter, left to right, with the spaces pdf.js guesses itself.
+const item = (str, x, width, dir = "rtl") => ({ str, dir, width, transform: [9.7, 0, 0, 9.7, x, 500], hasEOL: false });
+describe("a printed line of text items", () => {
+  it("keeps a vowel mark on its letter, without the zero-width space pdf.js adds after it", () => {
+    // "خفّضت", visual order: ت ض (shadda) ف خ
+    const items = [item("ﺖ", 515.06, 8.72), item("ﻀ", 523.77, 9.9), item("ّ", 535.51, 0, "ltr"), item(" ", 533.67, 0, "ltr"), item("ﻔ", 533.67, 5.42), item("ﺧ", 539.09, 5.4)];
+    expect(readLine(items)).toBe("خفّضت");
+  });
+
+  it("drops a guessed space in the gap after a letter that doesn't join the next, and keeps real spaces", () => {
+    // "من فريقًا": the gap after ر inside the word is narrower than a space.
+    const items = [
+      item("ﺎ", 388.46, 2.05), item("ً", 392.11, 0, "ltr"), item(" ", 390.51, 0, "ltr"), item("ﻘ", 390.51, 4.67), item("ﻳ", 395.18, 2.17),
+      item(" ", 397.34, 1.49, "ltr"), item("ﺮ", 398.46, 2.15), item("ﻓ", 400.61, 4.31), item(" ", 404.92, 2.5, "ltr"), item("ﻦ", 407.42, 4.3), item("ﻣ", 411.72, 4.31),
+    ];
+    expect(readLine(items)).toBe("من فريقًا");
+  });
+
+  it("keeps separate pieces of a line in the order they were drawn", () => {
+    // A title on the right of a right-to-left page, then a word on the left.
+    const items = [item("Workshop Assistant", 399.1, 90, "ltr"), item("ﻦ", 45, 5), item("ﻵ", 50, 6), item("ا", 56, 2.5)];
+    expect(readLine(items)).toBe("Workshop Assistantالآن");
   });
 });

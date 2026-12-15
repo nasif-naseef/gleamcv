@@ -39,9 +39,10 @@ describe("page direction", () => {
     r.experience = [{ ...r.experience[0], postname: "Engineer (part-time)", company: "Acme", expdesc: "Built the billing service.\nقادت فريقًا." }];
     r.projects = [{ name: "tracelite", link: "", tech: "Go", desc: "A tracer." }];
     r.achievements = ["Won the hackathon."];
+    r.skills = ["C++"];
     const { container } = render(<ResumePreview resume={r} />);
     const texts = [...container.querySelectorAll(".r-text")].map((el) => el.textContent);
-    for (const text of ["Mechanical engineer.", "Engineer (part-time)", "Acme", "Built the billing service.", "قادت فريقًا.", "A tracer.", "Won the hackathon."]) {
+    for (const text of ["Mechanical engineer.", "Engineer (part-time)", "Acme", "Built the billing service.", "قادت فريقًا.", "A tracer.", "Won the hackathon.", "C++"]) {
       expect(texts).toContain(text);
     }
     const letter = render(<CoverLetter resume={r} />).container;

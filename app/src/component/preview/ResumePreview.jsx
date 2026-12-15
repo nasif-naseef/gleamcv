@@ -102,7 +102,7 @@ function Section({ id, resume, t, newPage }) {
         <ul className="r-skills">
           {items.map((skill, i) => (
             <li key={i} className="r-skill">
-              {skill}
+              <Typed>{skill}</Typed>
             </li>
           ))}
         </ul>
