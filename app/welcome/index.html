@@ -27,6 +27,8 @@
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="assets/system.css">
 <link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/ui/chat/fragment.css">
 <link rel="stylesheet" href="assets/motion/motion.css">
 <link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
 <link rel="stylesheet" href="assets/layout/layout.css">
@@ -57,7 +59,7 @@
   /* the template gallery: one shot at every width, cut by the frame's foot */
   .app-shot .shot--all { display: block; }
   /* the cover letter: the editor window rising out of the lit ground */
-  #apply-visual { background: var(--ground-bg); }
+  #apply-visual, #agents-visual { background: var(--ground-bg); }
   #apply-visual .shot { width: 100%; }
   /* the three modes: one A4 sheet per card, cropped to its top */
   #modes .panel { --p-h: 400px; }
@@ -93,11 +95,11 @@
 <body>
 <!-- type: software (site-kind software; an open-source web app)
      deal: hero split (deal.mjs --type software --has ui), nav nav-mega, close close-type, footer footer-dark,
-           rhythm surface-pairs (#modes on .ground-surface), buttons pill, mark: the Shortlist S icon (docs/brand/icon.svg), lit ground sage,
+           rhythm surface-pairs (#modes and #agents on .ground-surface), buttons pill, mark: the Shortlist S icon (docs/brand/icon.svg), lit ground sage,
            palette cool-white-slate, type manrope (self-hosted), radius soft
      effect: fluted-glass, held still, in the one [data-visual] frame (#print); no card grounds; no CSS grounds dealt
      moments: iris-opens on #modes (the page turns to the surface ground as the three modes open)
-     screens at 1440x900: hero 1, editor 1, modes 1, templates 1, local 1, apply 1, details 2, print 1, faq 1, footer 1 = 11 -->
+     screens at 1440x900: hero 1, editor 1, modes 1, templates 1, local 1, apply 1, agents 1, details 2, print 1, faq 1, footer 1 = 12 -->
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
@@ -216,7 +218,7 @@
       <div class="grid grid--top">
         <h2 id="templates-h" class="span-5">Twelve templates, a few picked for each mode</h2>
         <div class="span-6 start-7 stack-4">
-          <p>The template gallery draws every template with your own resume, and the ones that suit your mode come first. A template changes the look, never what you wrote.</p>
+          <p>The template gallery draws every template with your own resume, and the ones that suit your mode come first. Style ideas deals three more looks from a seed, each with its own colours, font and spacing.</p>
           <p>Label rail, Classic, Accent, Wall label, Ledger, Timetable, Steno pad, Soft card, Boxed, Banner, Two columns and Sidebar.</p>
         </div>
       </div>
@@ -266,6 +268,44 @@
         <div class="frame frame--split frame--lit frame--fill span-6 start-7" id="apply-visual">
           <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--w:78%;--ay:48px">
             <img class="shot" src="shots/letter.webp" srcset="shots/letter-800.webp 800w, shots/letter.webp 1390w" sizes="(max-width: 639px) 320px, 520px" alt="A cover letter on its A4 page, with the same name, contacts and colours as the resume" width="1390" height="1450" loading="lazy" decoding="async">
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="agents" aria-labelledby="agents-h">
+    <div class="wrap">
+      <div class="grid grid--top fill">
+        <div class="span-5 stack-5">
+          <h2 id="agents-h">Work on your resume with Claude</h2>
+          <p>Ask Claude to tailor a copy for a job, track where you applied, or deal new styles from a seed. Every save keeps the version before it.</p>
+        <ul class="rows rows--spec">
+          <li><span class="rows__name">Claude Code</span><span class="rows__value">Shortlist plugin</span></li>
+          <li><span class="rows__name">Claude Desktop</span><span class="rows__value">MCP server</span></li>
+          <li><span class="rows__name">Versions</span><span class="rows__value">Every save kept</span></li>
+        </ul>
+          <a class="link" href="https://github.com/nasif-naseef/shortlist-resume/tree/main/engine#readme">Set it up on GitHub</a>
+        </div>
+        <div class="frame frame--split frame--lit frame--fill span-6 start-7" id="agents-visual">
+          <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:48px;--ay-sm:24px">
+            <div class="ui ui-panel ui-chat" data-ui="chat">
+              <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Claude</div><span class="ui-chat__online">Shortlist tools</span><span class="ui-spacer"></span></div>
+              <div class="ui-chat__body">
+                <div class="ui-chat__day">Today, 9:41</div>
+                <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">Make a copy of my resume for the Acme analyst ad, and track it.</span></div>
+                <div class="ui-msg ui-msg--bot" data-chat-a>
+                  <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
+                  <span class="ui-msg__col">
+                    <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span class="ui-chat__answer">Done. The copy leads with <b>SQL and dashboards</b>, and Acme is on your list as Applied.</span>
+                    <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>resume.acme.json</span><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M5.5 4.5h7M5.5 8h7M5.5 11.5h7M3 4.5h.5M3 8h.5M3 11.5h.5"/></svg>applications.json</span></span>
+                  </span>
+                </div>
+                <div class="ui-msg ui-msg--me"><span class="ui-msg__text">Thanks!</span></div>
+              </div>
+              <div class="ui-chat__input"><span class="ui-chat__ph">Write a message</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
+            </div>
           </div></div>
         </div>
       </div>
@@ -366,7 +406,7 @@
         <div class="span-2 footer__col"><h3>Editor</h3><ul><li><a href="#editor">Form and page</a></li><li><a href="#templates">Templates</a></li><li><a href="#print">Print and PDF</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Modes</h3><ul><li><a href="#modes">Student</a></li><li><a href="#modes">Professional</a></li><li><a href="#modes">Developer</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Details</h3><ul><li><a href="#details">Theme and fonts</a></li><li><a href="#apply">Cover letters</a></li><li><a href="#local">Storage</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="#faq">Questions</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="#faq">Questions</a></li><li><a href="#agents">Claude tools</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 Shortlist</span>
