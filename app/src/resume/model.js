@@ -80,6 +80,13 @@ export function normalizeUrl(value) {
 
 const fromKeys = (keys) => Object.fromEntries(keys.map((k) => [k, ""]));
 
+// An experience entry can hold earlier roles at the same company (a
+// promotion): `roles`, most recent first, each with these fields. The entry's
+// own fields are the latest role. The key exists only when there is a role,
+// so single-role entries keep exactly their old shape.
+export const ROLE_FIELDS = ["postname", "from", "to", "expdesc"];
+export const blankRole = () => fromKeys(ROLE_FIELDS);
+
 export const blankEntry = (section) => fromKeys(isCustom(section) ? CUSTOM_FIELDS : ENTRY_FIELDS[section]);
 
 export const newCustomSection = (id = `${CUSTOM_PREFIX}${Math.random().toString(36).slice(2, 8)}`) => ({
@@ -130,7 +137,8 @@ export function emptyResume() {
   return resume;
 }
 
-const hasText = (obj) => Object.values(obj).some((v) => typeof v === "string" && v.trim() !== "");
+const hasText = (obj) =>
+  Object.values(obj).some((v) => (typeof v === "string" ? v.trim() !== "" : Array.isArray(v) && v.some((x) => isObject(x) && hasText(x))));
 
 export const isLetterEmpty = (resume) => !hasText(resume.letter);
 
@@ -169,6 +177,10 @@ function normalizeEntries(section, raw, { dropBlank = false } = {}) {
   let entries = list.map((item) => {
     const base = blankEntry(section);
     if (isObject(item)) for (const k of Object.keys(base)) base[k] = str(item[k]);
+    if (section === "experience" && isObject(item) && Array.isArray(item.roles)) {
+      const roles = item.roles.filter(isObject).map((role) => Object.fromEntries(ROLE_FIELDS.map((k) => [k, str(role[k])])));
+      if (roles.length) base.roles = roles;
+    }
     return base;
   });
   // The old format always stored a fixed number of slots, mostly empty.

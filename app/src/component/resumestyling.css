@@ -127,6 +127,17 @@
   color: var(--r-ink-2);
   white-space: pre-line;
 }
+/* An earlier role at the same company (a promotion): its own item, company
+   included, so the PDF text ties it to the employer; a rule on the left and a
+   smaller gap tuck it under the latest role. Same in all three modes. */
+.r-items > .r-earlier {
+  margin-top: -4px;
+  padding-left: 10px;
+  border-left: 2px solid var(--r-line);
+}
+.r-earlier .r-org {
+  color: var(--r-ink-3);
+}
 .r-skills,
 .r-bullets,
 .r-achievements {

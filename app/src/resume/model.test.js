@@ -305,3 +305,40 @@ describe("cover letter", () => {
     expect(letter.extra).toBeUndefined();
   });
 });
+
+describe("several roles at one company", () => {
+  const saved = {
+    experience: [
+      {
+        postname: "Senior Engineer", company: "Acme", from: "2023", to: "Present", expdesc: "Led",
+        roles: [{ postname: "Engineer", from: "2021", to: "2023", expdesc: "Built", extra: 1 }, "junk", null],
+      },
+      { postname: "Intern", company: "Beta", from: "2020", to: "2020", expdesc: "" },
+    ],
+  };
+
+  it("keeps earlier roles, cleaned, and drops what isn't a role", () => {
+    saveResume(saved);
+    const [acme, beta] = loadResume().experience;
+    expect(acme.roles).toEqual([{ postname: "Engineer", from: "2021", to: "2023", expdesc: "Built" }]);
+    // A single-role entry keeps exactly its old shape: no roles key at all.
+    expect(beta).toEqual({ postname: "Intern", company: "Beta", from: "2020", to: "2020", expdesc: "" });
+    expect("roles" in blankEntry("experience")).toBe(false);
+  });
+
+  it("drops an empty or invalid roles value instead of storing it", () => {
+    saveResume({ experience: [{ postname: "A", roles: [] }, { postname: "B", roles: "x" }] });
+    expect(loadResume().experience.every((e) => !("roles" in e))).toBe(true);
+  });
+
+  it("is only for experience", () => {
+    saveResume({ education: [{ school: "U", roles: [{ postname: "x" }] }] });
+    expect("roles" in loadResume().education[0]).toBe(false);
+  });
+
+  it("counts a role's text as content", () => {
+    const r = emptyResume();
+    r.experience = [{ ...blankEntry("experience"), roles: [{ postname: "Engineer", from: "", to: "", expdesc: "" }] }];
+    expect(isResumeEmpty(r)).toBe(false);
+  });
+});

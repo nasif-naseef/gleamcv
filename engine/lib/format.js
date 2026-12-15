@@ -78,6 +78,13 @@ export function describeFormat() {
       { title: ENTRY_EDITORS[id].title, hint: ENTRY_EDITORS[id].hint, optional: OPTIONAL_SECTIONS.includes(id), fields: describeFields(ENTRY_EDITORS[id].fields) },
     ])
   );
+  // Earlier roles at the same company (a promotion), under an experience entry.
+  sections.experience.roles = {
+    field: "roles",
+    description:
+      "Optional, experience only: earlier roles at the same company (a promotion), most recent first. The entry's own fields are the latest role. Each role prints as its own item with the company repeated, so parsers tie it to the employer. Leave it out for one role.",
+    fields: describeFields(ENTRY_EDITORS.experience.roleFields),
+  };
   return {
     file: `A JSON object: either { "format": "${BACKUP_FORMAT}", "version": 1, "name": "<label for this resume>", "resume": { ... } } or the resume object on its own.`,
     rules: [
@@ -155,6 +162,7 @@ export function formatGuide() {
   ];
   for (const [id, s] of Object.entries(f.sections)) {
     out.push(`- \`${id}\`${s.optional ? " (optional)" : ""}: ${s.hint}`, list(s.fields));
+    if (s.roles) out.push(`  - \`${s.roles.field}\`: ${s.roles.description} An array of objects with:`, list(s.roles.fields).replace(/^/gm, "  "));
   }
   out.push("", "## Tag sections (arrays of strings)", "");
   for (const [id, t] of Object.entries(f.tags)) out.push(`- \`${id}\`${t.optional ? " (optional)" : ""}: ${t.description}`);

@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { cpSync } from "node:fs";
+import { cpSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { killSwitchSource, precacheManifest, workerSource } from "./app/src/offline/precache.js";
 import { fileURLToPath } from "node:url";
 
 // The web app lives in app/; the rest of the repo is the Claude plugin.
@@ -20,9 +21,32 @@ const copyLandingRuntime = () => ({
   },
 });
 
+// The offline service worker: build/sw.js, with every file of this build in a
+// versioned precache. Runs after copyLandingRuntime, so the kit is included.
+// SHORTLIST_SW=off writes the kill-switch worker instead (see the plan in
+// docs/plans/2026-12-07-competitor-scan.md).
+const serviceWorker = () => ({
+  name: "service-worker",
+  apply: "build",
+  closeBundle() {
+    const out = here("build");
+    if (process.env.SHORTLIST_SW === "off") {
+      writeFileSync(`${out}/sw.js`, killSwitchSource());
+      return;
+    }
+    const files = readdirSync(out, { recursive: true, withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => {
+        const full = `${entry.parentPath}/${entry.name}`;
+        return { path: full.slice(out.length + 1).split("\\").join("/"), content: readFileSync(full) };
+      });
+    writeFileSync(`${out}/sw.js`, workerSource(precacheManifest(files)));
+  },
+});
+
 export default defineConfig({
   root: here("app"),
-  plugins: [react(), copyLandingRuntime()],
+  plugins: [react(), copyLandingRuntime(), serviceWorker()],
   // Relative asset paths so the build works under the GitHub Pages sub-path.
   base: "./",
   build: {

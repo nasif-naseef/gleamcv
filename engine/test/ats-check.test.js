@@ -125,3 +125,21 @@ describe.each(EXAMPLE_MODES)("ATS check of the %s example (printed)", (mode) => 
     expect(result.pages).toBe(1);
   });
 });
+
+describe("earlier roles at one company", () => {
+  it("expects each role on the page with the company, as its own entry", () => {
+    const r = parseResumeText(
+      JSON.stringify({
+        experience: [
+          { postname: "Lead", company: "Acme", from: "2023", to: "Present", expdesc: "Led",
+            roles: [{ postname: "Engineer", from: "2021", to: "2023", expdesc: "Built" }, { postname: "" }] },
+        ],
+      })
+    ).resume;
+    const exp = expectedContent(r).find((s) => s.id === "experience");
+    expect(exp.entries).toEqual([
+      { title: "Lead", org: "Acme", dates: ["2023", "Present"], bullets: ["Led"] },
+      { title: "Engineer", org: "Acme", dates: ["2021", "2023"], bullets: ["Built"] },
+    ]);
+  });
+});

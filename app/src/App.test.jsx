@@ -725,3 +725,27 @@ test("links with unsafe schemes in a loaded resume never become hrefs", () => {
   expect(hrefs.filter((h) => /script|data:/i.test(h))).toEqual([]);
   expect(hrefs).toContain("https://example.com/q");
 });
+
+test("an experience can list an earlier role at the same company", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(tab("Experience"));
+  await user.type(screen.getByLabelText("Job title"), "Senior Engineer");
+  await user.type(screen.getByLabelText("Company"), "Acme");
+  await user.click(screen.getByRole("button", { name: "Add an earlier role at this company" }));
+  const role = screen.getByRole("group", { name: "Earlier role 1 at this company" });
+  // Focus goes to the new role's first field.
+  expect(within(role).getByLabelText("Job title")).toHaveFocus();
+  await user.keyboard("Engineer");
+  await user.type(within(role).getByLabelText("What you did"), "Built it");
+  // Each role prints with the company, so a parser ties it to the employer.
+  const articles = preview().querySelectorAll(".r-items > article");
+  expect([...articles].map((a) => a.querySelector(".r-item-title").textContent)).toEqual(["Senior Engineer", "Engineer"]);
+  expect(articles[1]).toHaveClass("r-earlier");
+  expect(articles[1].querySelector(".r-org").textContent).toBe("Acme");
+  expect(within(articles[1]).getByText("Built it")).toBeInTheDocument();
+  await user.click(within(role).getByRole("button", { name: "Remove earlier role 1" }));
+  expect(screen.queryByRole("group", { name: /Earlier role/ })).not.toBeInTheDocument();
+  expect(preview().querySelectorAll(".r-items > article")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Add an earlier role at this company" })).toHaveFocus();
+});

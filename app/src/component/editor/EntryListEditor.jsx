@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import Field from "./Field";
 import SectionHead from "./SectionHead";
 import { Icon } from "../icons";
+import { blankRole } from "../../resume/model";
 import { EASE_OUT, canAnimate, flip, fromKeyboard, reducedMotion } from "../../motion/motion";
 
 function renderField(field, entry, onChange) {
@@ -37,6 +38,58 @@ function EndDateField({ value, onChange, ...props }) {
         </label>
       }
     />
+  );
+}
+
+// Earlier roles at the same company, under an experience entry. Each is a
+// labelled group; adding one focuses its title, removing one returns focus to
+// the add button, so keyboard users never lose their place.
+function RolesEditor({ fields, roles, onChange }) {
+  const box = useRef(null);
+  const focus = useRef(null);
+  useLayoutEffect(() => {
+    const f = focus.current;
+    focus.current = null;
+    if (f === "add") box.current?.querySelector(".btn-role-add")?.focus();
+    else if (f !== null) box.current?.querySelectorAll(".role")[f]?.querySelector("input")?.focus();
+  });
+  const set = (list) => onChange(list);
+  return (
+    <div className="roles" ref={box}>
+      {roles.map((role, r) => (
+        <fieldset className="role" key={r} aria-label={`Earlier role ${r + 1} at this company`}>
+          <div className="entry-head">
+            <span className="entry-title role-title">Earlier role {r + 1}</span>
+            <button
+              type="button"
+              className="icon-btn icon-btn-danger"
+              aria-label={`Remove earlier role ${r + 1}`}
+              data-tip="Remove role"
+              onClick={() => {
+                focus.current = "add";
+                set(roles.filter((_, k) => k !== r));
+              }}
+            >
+              <Icon name="trash" />
+            </button>
+          </div>
+          <div className="cells">
+            {fields.map((field) => renderField(field, role, (key, value) => set(roles.map((x, k) => (k === r ? { ...x, [key]: value } : x)))))}
+          </div>
+        </fieldset>
+      ))}
+      <button
+        type="button"
+        className="btn btn-ghost btn-role-add"
+        onClick={() => {
+          focus.current = roles.length;
+          set([...roles, blankRole()]);
+        }}
+      >
+        <Icon name="plus" />
+        Add an earlier role at this company
+      </button>
+    </div>
   );
 }
 
@@ -189,6 +242,9 @@ function EntryListEditor({ config, entries, onChange, onAdd, onRemove, onMove, n
               <div className="cells">
                 {config.fields.map((field) => renderField(field, entry, (key, value) => onChange(index, key, value)))}
               </div>
+              {config.roleFields && (
+                <RolesEditor fields={config.roleFields} roles={entry.roles ?? []} onChange={(roles) => onChange(index, "roles", roles.length ? roles : undefined)} />
+              )}
             </section>
           );
         })}

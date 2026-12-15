@@ -3,11 +3,11 @@ import { renderInline, safeHref } from "../../resume/inline";
 
 // One resume entry: title (+ optional link), dates, organisation, meta line, description.
 // With `bullets`, each line of the description becomes a bullet point.
-function EntryItem({ title, link, from, to, org, metaLabel, meta, desc, bullets = false }) {
+function EntryItem({ className, title, link, from, to, org, metaLabel, meta, desc, bullets = false }) {
   const dates = [from, to].filter(Boolean).join(" – ");
   const lines = bullets ? desc.split("\n").map((l) => l.replace(/^\s*(?:[-•]\s*|\*\s+)/, "").trim()).filter(Boolean) : [];
   return (
-    <article>
+    <article className={className}>
       <div className="r-item-head">
         <h3 className="r-item-title">
           {title}

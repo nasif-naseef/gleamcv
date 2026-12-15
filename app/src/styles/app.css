@@ -1591,6 +1591,24 @@ textarea.input {
     transform: translateY(6px) scale(0.99);
   }
 }
+/* Earlier roles at the same company, inside an experience card. */
+.roles {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--rule-strong);
+}
+.role {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.btn-role-add {
+  justify-self: start;
+}
 .entry .cells {
   margin: -1px;
   border-radius: 0;
@@ -2945,4 +2963,24 @@ textarea.input {
   font-size: 12px;
   line-height: 20px;
   color: var(--ink-2);
+}
+
+/* "A new version is ready" (app/src/offline/UpdatePrompt.jsx): the toast's
+   look, at the top so it never covers the undo toast. */
+.update-region {
+  top: 20px;
+  bottom: auto;
+}
+.update-toast {
+  gap: 4px;
+  cursor: default;
+  @starting-style {
+    transform: translateY(-100%);
+  }
+}
+.update-toast .toast-text {
+  margin-right: 16px;
+}
+.update-toast .toast-action:last-child {
+  background: transparent;
 }

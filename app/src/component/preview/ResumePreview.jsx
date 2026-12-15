@@ -16,7 +16,15 @@ const filled = (list, key) => list.filter((item) => item[key]);
 const SECTIONS = {
   experience: {
     items: (r) => filled(r.experience, "postname"),
-    render: (e, i, t) => <EntryItem key={i} title={e.postname} org={e.company} from={e.from} to={t.end(e.to)} desc={e.expdesc} bullets />,
+    // Earlier roles at the same company print as their own items, each with
+    // the company, so a parser ties every role to its employer; .r-earlier only
+    // tucks them under the latest one visually.
+    render: (e, i, t) => [
+      <EntryItem key={i} title={e.postname} org={e.company} from={e.from} to={t.end(e.to)} desc={e.expdesc} bullets />,
+      ...filled(e.roles ?? [], "postname").map((r, k) => (
+        <EntryItem key={`${i}-${k}`} className="r-earlier" title={r.postname} org={e.company} from={r.from} to={t.end(r.to)} desc={r.expdesc} bullets />
+      )),
+    ],
   },
   education: {
     items: (r) => filled(r.education, "school"),
@@ -147,7 +155,7 @@ function ResumePreview({ resume, ref }) {
             <div className="r-header">
               <div className="r-ident">
                 {info.name && <h1 className="r-name">{info.name}</h1>}
-                {info.subtitle && <p className="r-role">{info.subtitle}</p>}
+                {info.subtitle && <p className="r-earlier">{info.subtitle}</p>}
               </div>
               {photo && <img className="r-photo" src={info.photourl} alt="" />}
             </div>

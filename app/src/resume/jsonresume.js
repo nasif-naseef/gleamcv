@@ -47,6 +47,21 @@ const profileUrl = (profiles, network, base) => {
   return str(p.url) || (str(p.username) ? `${base}${str(p.username)}` : "");
 };
 
+// JSON Resume has no roles: a promotion is back-to-back work items with the
+// same company (and location). Those become one entry with earlier roles.
+// A blank company never groups, since it says nothing about the employer.
+function groupRoles(jobs) {
+  const out = [];
+  for (const job of jobs) {
+    const last = out[out.length - 1];
+    if (last && job.company && job.company === last.company) {
+      const { company, ...role } = job;
+      (last.roles ??= []).push(role);
+    } else out.push(job);
+  }
+  return out;
+}
+
 // Returns { resume, name }: the resume as a raw object for normalizeResume.
 export function fromJsonResume(data) {
   const b = isObject(data.basics) ? data.basics : {};
@@ -74,12 +89,14 @@ export function fromJsonResume(data) {
       // Only an embedded image: the app never loads pictures from other sites.
       photourl: image.startsWith("data:image/") ? image : "",
     },
-    experience: objects(data.work).map((w) => ({
-      postname: str(w.position),
-      company: join([w.name ?? w.company, w.location]),
-      ...dates(w),
-      expdesc: lines(w.summary, list(w.highlights), w.url),
-    })),
+    experience: groupRoles(
+      objects(data.work).map((w) => ({
+        postname: str(w.position),
+        company: join([w.name ?? w.company, w.location]),
+        ...dates(w),
+        expdesc: lines(w.summary, list(w.highlights), w.url),
+      }))
+    ),
     volunteering: objects(data.volunteer).map((v) => ({
       role: str(v.position),
       org: str(v.organization),
@@ -178,8 +195,11 @@ export function toJsonResume(resume) {
       location: clean({ address: i.address }),
       profiles,
     }),
-    work: named(resume.experience, "postname").map((e) =>
-      clean({ name: e.company, position: e.postname, startDate: isoDate(e.from), endDate: end(e.to), highlights: split(e.expdesc) })
+    // Each role is its own work item, with the company repeated.
+    work: named(resume.experience, "postname").flatMap((e) =>
+      [e, ...named(e.roles ?? [], "postname")].map((r) =>
+        clean({ name: e.company, position: r.postname, startDate: isoDate(r.from), endDate: end(r.to), highlights: split(r.expdesc) })
+      )
     ),
     volunteer: named(resume.volunteering, "role").map((e) =>
       clean({ organization: e.org, position: e.role, startDate: isoDate(e.from), endDate: end(e.to), highlights: split(e.desc) })
