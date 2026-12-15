@@ -1,20 +1,5 @@
 [
  {
-  "name": "gallery",
-  "url": "http://localhost:4173/",
-  "w": 1200,
-  "h": 820,
-  "dpr": 2,
-  "resume": "engine/examples/professional.json",
-  "actions": [
-   {
-    "click": "Change template",
-    "wait": 1200
-   }
-  ],
-  "type": "jpeg"
- },
- {
   "name": "land-1440",
   "url": "http://localhost:4173/welcome/",
   "w": 1440,
