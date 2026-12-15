@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import ResumePreview from "./preview/ResumePreview";
 import { Icon } from "./icons";
 import { MODES } from "../resume/modes";
@@ -31,7 +31,7 @@ export function galleryResume(resume) {
 // app.css) from the real A4 layout, so it is the page that prints. It is a picture to the
 // screen reader (the card's name and summary say what it is) and inert, so
 // nothing inside it takes focus.
-function Thumb({ resume, template }) {
+const Thumb = memo(function Thumb({ resume, template }) {
   const shown = useMemo(() => ({ ...resume, theme: { ...resume.theme, template } }), [resume, template]);
   return (
     <span className="tpl-thumb" aria-hidden="true" inert>
@@ -40,7 +40,7 @@ function Thumb({ resume, template }) {
       </span>
     </span>
   );
-}
+});
 
 function Card({ id, name, checked, onPick, resume }) {
   const t = TEMPLATES[id];
@@ -84,9 +84,18 @@ function TemplateGallery({ open, onClose, resume, onPick }) {
   const current = chosen === "auto" || !TEMPLATES[chosen] ? recommended[0] : chosen;
   const rest = TEMPLATE_IDS.filter((t) => !recommended.includes(t));
   const fits = (t) => layout === "all" || TEMPLATES[t].layout === layout;
-  const shown = useMemo(() => (open ? galleryResume(resume) : null), [open, resume]);
+  // The thumbnails ignore the chosen template, so a pick doesn't re-render all
+  // of them: only a change to the content, colours or font does.
+  const { template: _picked, ...look } = resume.theme;
+  const lookKey = JSON.stringify(look);
+  const base = useMemo(
+    () => (open ? galleryResume({ ...resume, theme: { ...look, template: "auto" } }) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open, resume.info, resume.mode, resume.sections, resume.custom, resume.experience, resume.education, resume.projects, resume.certificates, resume.volunteering, resume.languages, resume.references, resume.skills, resume.achievements, resume.interests, lookKey]
+  );
+  const shown = base;
   const name = `${id}-template`;
-  const example = shown !== null && shown !== resume;
+  const example = open && isResumeEmpty(resume);
 
   const group = (title, ids) =>
     ids.length > 0 && (

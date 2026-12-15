@@ -1350,10 +1350,7 @@
   font-weight: 650;
 }
 .resume--banner .r-dates {
-  padding: 1px 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--r-primary) 8%, var(--r-page));
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
   color: var(--r-primary);
 }
@@ -1635,7 +1632,7 @@
 .resume--boxed .r-skill {
   padding: 2px 10px;
   border: 1px solid var(--r-box);
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: 12px;
 }
 
@@ -1670,10 +1667,9 @@
 }
 .resume--accent .r-role {
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 13.5px;
   font-weight: 600;
-  letter-spacing: 0.08em; /* the ATS limit: see .resume--rail .r-role */
-  text-transform: uppercase;
+  /* Never uppercased: a transform changes the printed text ("iOS" would read "IOS"). */
   color: var(--r-secondary);
   color: color-mix(in srgb, var(--r-secondary) 80%, var(--r-ink));
 }
@@ -1735,10 +1731,7 @@
   color: color-mix(in srgb, var(--r-secondary) 80%, var(--r-ink));
 }
 .resume--accent .r-org {
-  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--r-ink-3);
 }
 .resume--accent .r-meta {
@@ -1838,9 +1831,7 @@
   border-bottom: 2px solid color-mix(in srgb, var(--r-primary) 22%, var(--r-page));
 }
 .resume--sidebar .r-side .r-heading {
-  font-size: 10.5px;
-  letter-spacing: 0.08em; /* the ATS limit: see .resume--rail .r-role */
-  text-transform: uppercase;
+  font-size: 13px;
 }
 .resume--sidebar .r-items {
   gap: 12px;
