@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^5.7.284",
     "playwright-core": "^1.63.0",
     "zod": "^3.25.76"

@@ -40,12 +40,20 @@ function ResumeSwitcher({ library, currentName }) {
     setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
+  // A PDF printed by the shortlist-resume engine carries its backup file;
+  // the reader is loaded only when someone opens a PDF.
+  const fileText = async (file) => {
+    if (file.type !== "application/pdf" && !/\.pdf$/i.test(file.name)) return file.text();
+    const { sourceFromPdf } = await import("../resume/pdfSource.js");
+    return sourceFromPdf(new Uint8Array(await file.arrayBuffer()));
+  };
+
   const onFile = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = ""; // picking the same file again still fires
     if (!file) return;
     try {
-      restore(await file.text());
+      restore(await fileText(file));
       setImportError("");
       close();
     } catch (err) {
@@ -133,7 +141,7 @@ function ResumeSwitcher({ library, currentName }) {
 
         <h2 className="group-title">Backup</h2>
         <p className="arrange-note">
-          Everything stays in this browser. Save a file to keep a copy, or to move a resume to another computer. Open file also reads JSON Resume files from other resume builders.
+          Everything stays in this browser. Save a file to keep a copy, or to move a resume to another computer. Open file also reads JSON Resume files from other resume builders, and PDFs printed by the shortlist-resume command line tool.
         </p>
         <div className="resume-actions resume-actions-2">
           <button type="button" className="btn btn-secondary" onClick={() => download()}>
@@ -147,7 +155,7 @@ function ResumeSwitcher({ library, currentName }) {
           <input
             ref={fileRef}
             type="file"
-            accept="application/json,.json"
+            accept="application/json,.json,application/pdf,.pdf"
             hidden
             aria-label="Open a resume backup file"
             onChange={onFile}

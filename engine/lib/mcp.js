@@ -30,7 +30,7 @@ import { STATUSES } from "../dist/model.js";
 import { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 
 const source = {
-  path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, or JSON Resume). Relative to the project folder."),
+  path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, JSON Resume, or a PDF that render_pdf printed). Relative to the project folder."),
   resume: z.record(z.any()).optional().describe("The resume (or backup) object itself, instead of a path."),
 };
 
@@ -181,16 +181,17 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Render the PDF",
       description:
-        "Prints the resume (or cover letter) to a PDF through the Shortlist app, so it matches the editor's preview. Returns the page count and whether the preview agrees.",
+        "Prints the resume (or cover letter) to a PDF through the Shortlist app, so it matches the editor's preview. Returns the page count and whether the preview agrees. The PDF carries the resume's backup as an attachment, so it opens again as an editable resume (the editor's Open file, or path in these tools); the page and the text an ATS reads are the same either way. include_source: false leaves it out.",
       inputSchema: {
         ...source,
         out: z.string().describe("Where to write the PDF, e.g. cv.pdf. Relative to the project folder."),
         letter: z.boolean().default(false).describe("Render the cover letter instead of the resume."),
+        include_source: z.boolean().default(true).describe("Attach the resume's data to the PDF so it can be opened and edited again. false for a PDF without it."),
       },
     },
-    tool(async ({ out, letter, ...args }) => {
-      const { resume } = await load(args, cwd);
-      const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume" });
+    tool(async ({ out, letter, include_source, ...args }) => {
+      const { resume, name } = await load(args, cwd);
+      const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume", name, source: include_source });
       return { ...result, out };
     })
   );

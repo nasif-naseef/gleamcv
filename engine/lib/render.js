@@ -7,6 +7,7 @@ import { checkOut } from "./out.js";
 import { launchBrowser } from "./browser.js";
 import { serveApp } from "./server.js";
 import { countPdfPages } from "./text.js";
+import { attachSource } from "./source.js";
 import { isLetterEmpty } from "../dist/model.js";
 
 // Thrown for problems the user can act on (no letter, a broken app build).
@@ -73,7 +74,10 @@ export async function pages(resume, options = {}) {
 
 // Prints the PDF. Returns the preview's count and the PDF's real count, which
 // must agree; `match: false` means the preview and the printout disagree.
-export async function render(resume, { out, doc = "resume" } = {}) {
+// The resume's backup file rides along as a PDF attachment (`source: false`
+// leaves it out), so the PDF opens again as an editable resume; `name` is the
+// name it gets when opened.
+export async function render(resume, { out, doc = "resume", source = true, name = "" } = {}) {
   if (out) checkOut(out, ".pdf", "The PDF");
   return withLoadedApp(resume, { doc }, async (page) => {
     const preview = await previewPages(page);
@@ -82,10 +86,11 @@ export async function render(resume, { out, doc = "resume" } = {}) {
     // prints ("Jane Doe", "Jane Doe – cover letter"), not "Shortlist".
     const name = resume.info.name.trim();
     await page.evaluate((t) => (document.title = t), doc === "letter" ? `${name || "Cover"} – cover letter` : name || "Resume");
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const printedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const pdf = source ? await attachSource(printedPdf, resume, { name }) : printedPdf;
     if (out) await writeFile(out, pdf);
     const printed = await countPdfPages(pdf);
-    const result = { out, pages: printed, previewPages: preview, match: preview === printed, bytes: pdf.length };
+    const result = { out, pages: printed, previewPages: preview, match: preview === printed, bytes: pdf.length, source: Boolean(source) };
     // The PDF itself, for callers that check it further (ats-check); not for printing as JSON.
     Object.defineProperty(result, "pdf", { value: pdf, enumerable: false });
     return result;

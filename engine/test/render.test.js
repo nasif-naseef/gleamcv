@@ -111,6 +111,23 @@ describe("pages", () => {
   });
 });
 
+describe("the resume inside the PDF", () => {
+  it("opens again as the same resume, and --no-source leaves it out", async () => {
+    const out = join(dir, "source.pdf");
+    const result = await render(seed, { out, name: "Main" });
+    expect(result.source).toBe(true);
+    const back = await readResumeFile(out);
+    expect(back).toMatchObject({ format: "pdf", name: "Main" });
+    expect(back.resume).toEqual((await readResumeFile(seedPath)).resume);
+
+    const bare = join(dir, "bare.pdf");
+    await render(seed, { out: bare, source: false });
+    await expect(readResumeFile(bare)).rejects.toThrow(/no Shortlist resume data/);
+    // The text an ATS reads is the same with or without it.
+    expect((await extractText(out)).pages).toEqual((await extractText(bare)).pages);
+  });
+});
+
 describe("text", () => {
   it("gets the words back out of the PDF", async () => {
     const out = join(dir, "text.pdf");

@@ -19,6 +19,8 @@ describe("shortlist-resume CLI", () => {
     expect(run("validate").stderr).toMatch(/needs a file/);
     expect(run("validate", seed, "extra").status).toBe(2);
     expect(run("validate", seed, "--nope").status).toBe(2);
+    expect(run("validate", seed, "--no-source").stderr).toMatch(/--no-source is for render only/);
+    expect(run("--help").stdout).toMatch(/--no-source/);
   });
 
   it("validates a file, for people and for agents (--json)", () => {

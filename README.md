@@ -34,6 +34,7 @@ Everything you type is saved in your browser's localStorage. Nothing is sent any
 - **Look:** font, size, spacing, margins and colours, with a warning when a custom colour is weak on white.
 - **Applications tracker**, with a job-ad keyword match, a JSON file and a spreadsheet (CSV) export.
 - **No lock-in:** save a backup file, import and export [JSON Resume](https://jsonresume.org), or open a backup from the command line.
+- **A PDF that opens again:** PDFs printed by the `shortlist-resume` engine carry the resume itself as an attachment, so Open file turns one back into the editable resume (`--no-source` leaves it out). Browser prints can't carry it: keep your backup file for those.
 - **ATS-safe by construction:** real text, real bullet characters and a sensible reading order. The preview is the PDF.
 
 ## Setup

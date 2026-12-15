@@ -35,6 +35,8 @@ Commands:
 
 Options:
   --out <file>    render: where to write the PDF (default: <resume>.pdf)
+  --no-source     render: leave the resume's data out of the PDF (by default it is attached, so
+                  the PDF opens again in the editor or here; the page and ATS text are the same)
   --letter        pages, render: the cover letter instead of the resume
   --port <n>      open: port for the local editor (default: any free port)
   --keywords <k>  ats-check: comma-separated keywords from the job ad to look for
@@ -45,7 +47,8 @@ Options:
   -v, --version   Show the version
 
 A resume file is a Shortlist backup ("Save file" in the editor), a bare resume object,
-or a JSON Resume file (jsonresume.org), which is converted as it is read.
+a JSON Resume file (jsonresume.org), which is converted as it is read, or a PDF that
+render printed (it carries the resume's backup; browser prints don't).
 render and pages need Chrome, Edge, or Chromium (npx playwright install chromium),
 or SHORTLIST_CHROME set to a browser executable.`;
 
@@ -60,6 +63,7 @@ try {
     allowPositionals: true,
     options: {
       out: { type: "string" },
+      "no-source": { type: "boolean" },
       letter: { type: "boolean" },
       port: { type: "string" },
       keywords: { type: "string" },
@@ -94,6 +98,7 @@ if (command === "match" && !target) usage("match needs two files: the resume, th
 if (command === "compare" && !target) usage("compare needs two files: the source, then the target.");
 if (rest.length) usage(`Unexpected argument "${rest[0]}".`);
 if (opts.dir !== undefined && command !== "mcp") usage("--dir is for mcp only.");
+if (opts["no-source"] && command !== "render") usage("--no-source is for render only.");
 
 const print = (human, data) => console.log(opts.json ? JSON.stringify(data, null, 2) : human);
 const show = (value) => (typeof value === "string" ? JSON.stringify(value) : JSON.stringify(value)?.slice(0, 60));
@@ -105,7 +110,7 @@ try {
 
   if (command === "validate") {
     const result = await lib.validateFile(file);
-    const lines = [`✔ ${file} is a valid resume (${{ backup: "Shortlist backup", jsonresume: "JSON Resume, converted" }[result.format] ?? "bare resume"}, ${result.mode} mode${result.person ? `, ${result.person}` : ""}).`];
+    const lines = [`✔ ${file} is a valid resume (${{ backup: "Shortlist backup", pdf: "Shortlist PDF", jsonresume: "JSON Resume, converted" }[result.format] ?? "bare resume"}, ${result.mode} mode${result.person ? `, ${result.person}` : ""}).`];
     if (result.changes.length) {
       lines.push(`  The app would change ${plural(result.changes.length, "value")}:`);
       for (const c of result.changes) {
@@ -138,9 +143,9 @@ try {
   }
 
   if (command === "render") {
-    const { resume } = await lib.readResumeFile(file);
+    const { resume, name } = await lib.readResumeFile(file);
     const out = opts.out || `${basename(file, extname(file))}${opts.letter ? "-letter" : ""}.pdf`;
-    const result = await lib.render(resume, { out, doc });
+    const result = await lib.render(resume, { out, doc, name, source: !opts["no-source"] });
     const warn = result.match ? "" : `\n⚠ The editor's preview shows ${plural(result.previewPages, "page")}; please report this mismatch.`;
     print(`✔ Wrote ${out} (${plural(result.pages, "page")}).${warn}`, { file, doc, ...result });
     if (!result.match) process.exitCode = 1;
