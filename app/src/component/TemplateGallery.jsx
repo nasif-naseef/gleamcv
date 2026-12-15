@@ -9,6 +9,7 @@ import { SERIF_FONTS, isResumeEmpty, normalizeResume } from "../resume/model";
 import student from "../../../engine/examples/student.json";
 import professional from "../../../engine/examples/professional.json";
 import developer from "../../../engine/examples/developer.json";
+import { paperFor } from "../resume/paper";
 
 const EXAMPLES = { student, professional, developer };
 
@@ -56,7 +57,7 @@ export function galleryResume(resume) {
 // Clicks on the backdrop land on the dialog itself; .tpl-inner fills the box.
 
 // One live miniature of the first printed page, shrunk in CSS (--thumb in
-// app.css) from the real A4 layout, so it is the page that prints. It is a picture to the
+// app.css) from the real layout on the resume's paper (A4 or Letter), so it is the page that prints. It is a picture to the
 // screen reader (the card's name and summary say what it is) and inert, so
 // nothing inside it takes focus.
 const Thumb = memo(function Thumb({ resume, template }) {
@@ -64,8 +65,9 @@ const Thumb = memo(function Thumb({ resume, template }) {
   const near = useNearScreen(ref);
   // Each in its own look, with any changes the person made to it.
   const shown = useMemo(() => near && restyle({ ...resume, theme: { ...resume.theme, template } }), [near, resume, template]);
+  const paper = paperFor(resume);
   return (
-    <span className="tpl-thumb" aria-hidden="true" inert ref={ref}>
+    <span className="tpl-thumb" aria-hidden="true" inert ref={ref} style={{ "--page-w": paper.width, "--page-h": paper.height }}>
       <span className="tpl-thumb-sheet">{shown && <ResumePreview resume={shown} />}</span>
     </span>
   );

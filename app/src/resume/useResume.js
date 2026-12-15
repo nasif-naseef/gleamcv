@@ -246,24 +246,27 @@ export function useResume(key = STORAGE_KEY) {
     []
   );
 
-  // Clearing content keeps the chosen audience mode. The cleared resume is
+  // Clearing content keeps the chosen audience mode and paper. The cleared resume is
   // held for the undo toast: the one destructive action is never final at once.
   const reset = useCallback(() => {
     clearResume(window.localStorage, key);
     setResume((r) => {
       setRemoved({ section: "all", resume: r });
-      return { ...emptyResume(), mode: r.mode };
+      return { ...emptyResume(r.theme.paper), mode: r.mode };
     });
   }, [key]);
 
+  // Puts a whole resume in place (reviewing an agent's changes: Undo).
+  const replaceResume = useCallback((next) => setResume(next), []);
+
   return useMemo(
     () => ({
-      resume, saved, removed,
+      resume, saved, removed, replaceResume,
       setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
       addTag, removeTag, setTheme, resetLook, applyStyle, choosePalette, savePalette, removePalette, setMode, reset,
       moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter,
     }),
-    [resume, saved, removed, setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
+    [resume, saved, removed, replaceResume, setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
       addTag, removeTag, setTheme, resetLook, applyStyle, choosePalette, savePalette, removePalette, setMode, reset,
       moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter]
   );

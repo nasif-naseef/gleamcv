@@ -3,8 +3,8 @@
 // JSON Resume file (jsonresume.org), which is converted on reading.
 // The web app's own normaliser decides what is valid (dist/model.js is built
 // from app/src/resume/model.js), so the CLI and the editor never disagree.
-import { readFile } from "node:fs/promises";
-import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS, fromJsonResume, isJsonResume, isResumeEmpty, normalizeResume, toJsonResume } from "../dist/model.js";
+import { readFile, stat } from "node:fs/promises";
+import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS, MAX_PDF_BYTES, isPdf, sourceFromPdf, fromJsonResume, isJsonResume, isResumeEmpty, normalizeResume, toJsonResume } from "../dist/model.js";
 
 export class ResumeFileError extends Error {}
 
@@ -39,14 +39,31 @@ export function parseResumeText(text) {
   return { resume, name, raw, format: wrapped ? "backup" : "bare" };
 }
 
-export async function readResumeFile(path) {
-  let text;
+// A resume file's text. A PDF the engine printed carries its backup file (see
+// source.js), which is read from there; other PDFs are refused. Returns
+// { text, pdf }.
+export async function readResumeSource(path) {
+  let bytes;
   try {
-    text = await readFile(path, "utf8");
+    const { size } = await stat(path);
+    if (size > MAX_PDF_BYTES) throw new ResumeFileError(`${path} is too large to be a resume file.`);
+    bytes = await readFile(path);
   } catch (error) {
+    if (error instanceof ResumeFileError) throw error;
     throw new ResumeFileError(error.code === "ENOENT" ? `No such file: ${path}` : `Can't read ${path}: ${error.message}`);
   }
-  return parseResumeText(text);
+  if (!isPdf(bytes)) return { text: bytes.toString("utf8"), pdf: false };
+  try {
+    return { text: await sourceFromPdf(new Uint8Array(bytes)), pdf: true };
+  } catch (error) {
+    throw new ResumeFileError(error.message);
+  }
+}
+
+export async function readResumeFile(path) {
+  const { text, pdf } = await readResumeSource(path);
+  const parsed = parseResumeText(text);
+  return pdf ? { ...parsed, format: "pdf" } : parsed;
 }
 
 // What normalising did to the file: every value that was dropped or changed.

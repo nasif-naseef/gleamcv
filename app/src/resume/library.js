@@ -6,6 +6,8 @@
 import { STORAGE_KEY, loadResume, saveResume, clearResume, emptyResume, isResumeEmpty, normalizeResume } from "./model";
 import { getMode } from "./modes";
 import { fromJsonResume, isJsonResume, toJsonResume } from "./jsonresume";
+import { toPlainText } from "./plaintext";
+import { browserPaper } from "./paper";
 
 export const INDEX_KEY = "resumes:index";
 export const MAIN_ID = "main";
@@ -50,7 +52,7 @@ export function describe(item, storage = window.localStorage) {
 // The operations return the next index; they also write the resume data.
 export function createResume(index, { from, name = "" } = {}, storage = window.localStorage) {
   const id = newId();
-  const resume = from ? loadResume(storage, keyFor(from)) : emptyResume();
+  const resume = from ? loadResume(storage, keyFor(from)) : emptyResume(browserPaper());
   if (!saveResume(resume, storage, keyFor(id))) return index;
   return { active: id, items: [...index.items, { id, name }] };
 }
@@ -61,6 +63,7 @@ export function renameResume(index, id, name) {
 
 export function deleteResume(index, id, storage = window.localStorage) {
   clearResume(storage, keyFor(id));
+  storage.removeItem(reviewKey(id));
   const items = index.items.filter((i) => i.id !== id);
   if (!items.length) return { active: MAIN_ID, items: [{ id: MAIN_ID, name: "" }] };
   const at = index.items.findIndex((i) => i.id === id);
@@ -72,7 +75,7 @@ export function deleteResume(index, id, storage = window.localStorage) {
 // (the stored text, the name and the place in the list) to put it back.
 export function deleteResumeWithUndo(index, id, storage = window.localStorage) {
   const at = index.items.findIndex((i) => i.id === id);
-  const deleted = { section: "resume", label: "Resume deleted", item: index.items[at], at, text: storage.getItem(keyFor(id)), last: index.items.length === 1 };
+  const deleted = { section: "resume", label: "Resume deleted", item: index.items[at], at, text: storage.getItem(keyFor(id)), review: storage.getItem(reviewKey(id)), last: index.items.length === 1 };
   return { index: deleteResume(index, id, storage), deleted };
 }
 
@@ -81,6 +84,7 @@ export function undeleteResume(index, deleted, storage = window.localStorage) {
   if (!item) return index;
   try {
     if (text !== null) storage.setItem(keyFor(item.id), text);
+    if (deleted.review) storage.setItem(reviewKey(item.id), deleted.review);
   } catch {
     return index; // storage full: leave things as they are rather than restore half
   }
@@ -118,6 +122,19 @@ export function jsonResumeFile(id, name, storage = window.localStorage) {
   const { filename } = backupFile(id, name, storage);
   const resume = loadResume(storage, keyFor(id));
   return { filename: filename.replace(/\.json$/, ".jsonresume.json"), text: JSON.stringify(toJsonResume(resume), null, 2) };
+}
+
+// The same resume as plain text (headings, entries, bullets), for pasting into
+// an application form or an ATS.
+export function plainTextFile(id, name, storage = window.localStorage) {
+  const { filename } = backupFile(id, name, storage);
+  return { filename: filename.replace(/\.json$/, ".txt"), text: toPlainText(loadResume(storage, keyFor(id))) };
+}
+
+// The resume for a Word file, and its file name; docx.js builds the file.
+export function wordSource(id, name, storage = window.localStorage) {
+  const { filename } = backupFile(id, name, storage);
+  return { filename: filename.replace(/\.json$/, ".docx"), resume: loadResume(storage, keyFor(id)) };
 }
 
 // Reads a backup (or a bare resume object). Throws an Error whose message is
@@ -159,11 +176,49 @@ export function importResume(index, { resume, name: given }, storage = window.lo
 // or null when there's nothing new to import. Throws parseBackup's errors.
 export const HANDOFF_KEY = "shortlist:handoff";
 
+//
+// When an agent changed the file, the hand-off also carries `before`: the
+// file's previous version. It is kept beside the new resume (reviewKey) so the
+// editor can show what changed, with Keep or Undo for each change. A `before`
+// that can't be read is ignored: the resume opens as it always did.
 export function consumeHandoff(handoff, storage = window.localStorage) {
   if (!isObject(handoff) || typeof handoff.id !== "string" || typeof handoff.text !== "string") return null;
   if (storage.getItem(HANDOFF_KEY) === handoff.id) return null;
   const index = importResume(loadIndex(storage), parseBackup(handoff.text), storage);
   saveIndex(index, storage);
   storage.setItem(HANDOFF_KEY, handoff.id);
+  if (typeof handoff.before === "string") {
+    try {
+      saveReview(index.active, { before: parseBackup(handoff.before).resume, kept: [] }, storage);
+    } catch {
+      // No review, just the resume.
+    }
+  }
   return index;
+}
+
+// ---- reviewing an agent's changes (see review.js) ----
+
+export const reviewKey = (id) => `shortlist:review:${id}`;
+
+// { before, kept }: the resume before the agent's edit, and the keys of the
+// changes already kept. null when there is nothing to review.
+export function loadReview(id, storage = window.localStorage) {
+  try {
+    const raw = JSON.parse(storage.getItem(reviewKey(id)));
+    if (!isObject(raw) || !isObject(raw.before)) return null;
+    return { before: normalizeResume(raw.before), kept: Array.isArray(raw.kept) ? raw.kept.filter((k) => typeof k === "string") : [] };
+  } catch {
+    return null;
+  }
+}
+
+export function saveReview(id, review, storage = window.localStorage) {
+  try {
+    if (review) storage.setItem(reviewKey(id), JSON.stringify(review));
+    else storage.removeItem(reviewKey(id));
+    return true;
+  } catch {
+    return false;
+  }
 }

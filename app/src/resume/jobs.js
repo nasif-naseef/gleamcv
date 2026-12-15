@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export const JOBS_KEY = "jobs:v1";
-import { blankJob, mergeJobs, normalizeJobs } from "./applications.js";
+import { blankContact, blankInterview, blankJob, mergeJobs, normalizeJobs } from "./applications.js";
 
 export {
   STATUSES,
@@ -14,6 +14,13 @@ export {
   applicationsCsv,
   parseApplications,
   mergeJobs,
+  INTERVIEW_KINDS,
+  INTERVIEW_KIND_LABELS,
+  blankInterview,
+  blankContact,
+  followUpDue,
+  sortByFollowUp,
+  today,
 } from "./applications.js";
 
 export function loadJobs(storage = window.localStorage) {
@@ -34,7 +41,21 @@ export function saveJobs(jobs, storage = window.localStorage) {
 }
 
 // An application with nothing typed in: removed without an undo.
-export const isBlankJob = (job) => !job.company.trim() && !job.role.trim() && !job.notes.trim() && !job.link.trim() && !job.ad.trim();
+export const isBlankJob = (job) =>
+  !job.company.trim() &&
+  !job.role.trim() &&
+  !job.notes.trim() &&
+  !job.link.trim() &&
+  !job.ad.trim() &&
+  !job.followUp &&
+  !job.interviews.length &&
+  !job.contacts.length;
+
+// An interview or contact on an application: `list` is "interviews" or "contacts".
+const ITEM_BLANKS = { interviews: blankInterview, contacts: blankContact };
+const ITEM_LABELS = { interviews: "Interview removed", contacts: "Contact removed" };
+const isBlankItem = (item) => Object.entries(item).every(([k, v]) => k === "id" || k === "kind" || !String(v).trim());
+const mapItems = (jobId, list, fn) => (jobs) => jobs.map((j) => (j.id === jobId ? { ...j, [list]: fn(j[list]) } : j));
 
 export function useJobs() {
   const [jobs, setJobs] = useState(() => loadJobs());
@@ -65,11 +86,38 @@ export function useJobs() {
   );
   const undoRemove = useCallback(() => {
     if (!removed) return;
-    const { job, at } = removed;
     setRemoved(null);
+    if (removed.item) {
+      const { jobId, list, item, at } = removed;
+      setJobs(mapItems(jobId, list, (items) => (items.some((i) => i.id === item.id) ? items : [...items.slice(0, at), item, ...items.slice(at)])));
+      return;
+    }
+    const { job, at } = removed;
     setJobs((list) => (list.some((j) => j.id === job.id) ? list : [...list.slice(0, at), job, ...list.slice(at)]));
   }, [removed]);
   const dismissUndo = useCallback(() => setRemoved(null), []);
+
+  const addItem = useCallback((jobId, list) => {
+    const item = ITEM_BLANKS[list]();
+    setJobs(mapItems(jobId, list, (items) => [...items, item]));
+    return item.id;
+  }, []);
+  const updateItem = useCallback(
+    (jobId, list, itemId, field, value) =>
+      setJobs(mapItems(jobId, list, (items) => items.map((i) => (i.id === itemId ? { ...i, [field]: value } : i)))),
+    []
+  );
+  // Same undo as a whole application: one toast, the last removal only.
+  const removeItem = useCallback(
+    (jobId, list, itemId) => {
+      const items = jobs.find((j) => j.id === jobId)?.[list] ?? [];
+      const at = items.findIndex((i) => i.id === itemId);
+      if (at === -1) return;
+      setRemoved(isBlankItem(items[at]) ? null : { section: "application", label: ITEM_LABELS[list], jobId, list, item: items[at], at });
+      setJobs(mapItems(jobId, list, (items) => items.filter((i) => i.id !== itemId)));
+    },
+    [jobs]
+  );
   // Merges outside the updater so the counts can be returned (StrictMode runs updaters twice).
   const importJobs = useCallback(
     (incoming) => {
@@ -81,7 +129,7 @@ export function useJobs() {
   );
 
   return useMemo(
-    () => ({ jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs }),
-    [jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs]
+    () => ({ jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem }),
+    [jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem]
   );
 }

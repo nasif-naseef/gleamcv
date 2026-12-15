@@ -8,7 +8,7 @@ description: Tailors a Shortlist resume to one job ad. Writes a copy (resume.<co
 ## Rules
 
 1. **Never invent facts.** Tailoring changes emphasis and wording, never the truth. Don't add a skill, tool, title, number or responsibility the user didn't give you. If the ad wants something they might have, ask. Don't narrow or stretch a claim toward the ad either: if the master says "failed payments", don't write "failed card payments" because the ad is about cards.
-2. **Work on a copy.** Write `resume.<company>.json` (lowercase, hyphens: `resume.acme-corp.json`). Never change the master `resume.json` unless asked. With the MCP tools, make the copy with `tailor_resume` (it records the master and the job) and edit it with `patch_resume`.
+2. **Work on a copy.** Write `resume.<company>.json` (lowercase, hyphens: `resume.acme-corp.json`). Never change the master `resume.json` unless asked. With the MCP tools, make the copy with `tailor_resume` (it records the master and the job) and edit it with `patch_resume`. Afterwards, tell the user they can review your changes in the editor (`open_editor`): it lists each change against the previous version, with Keep or Undo.
 3. **Check the result.** Validate, count pages, and run the ATS check with the ad's keywords before calling it done.
 4. **Fetch only what the user gave you.** If they give a URL, fetch that page only.
 

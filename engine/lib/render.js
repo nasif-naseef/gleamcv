@@ -6,14 +6,23 @@ import { writeFile } from "node:fs/promises";
 import { checkOut } from "./out.js";
 import { launchBrowser } from "./browser.js";
 import { serveApp } from "./server.js";
-import { countPdfPages } from "./text.js";
-import { isLetterEmpty } from "../dist/model.js";
+import { countPdfPages, pdfPageSize } from "./text.js";
+import { attachSource } from "./source.js";
+import { PAGE_OPTIONS, isLetterEmpty } from "../dist/model.js";
 
 // Thrown for problems the user can act on (no letter, a broken app build).
 export class RenderError extends Error {}
 
 const STORAGE_KEY = "resume:v2"; // the app's first resume (app/src/resume/model.js)
 const VIEWPORT = { width: 1440, height: 900 }; // desktop layout: editor and preview side by side
+
+// The resume on `paper` ("a4" or "letter") when one is given, else on its own.
+export function onPaper(resume, paper) {
+  if (paper === undefined) return resume;
+  if (!PAGE_OPTIONS.paper.includes(paper)) throw new RenderError(`Unknown paper "${paper}": use ${PAGE_OPTIONS.paper.join(" or ")}.`);
+  return { ...resume, theme: { ...resume.theme, paper } };
+}
+const paperOf = (resume) => (PAGE_OPTIONS.paper.includes(resume.theme?.paper) ? resume.theme.paper : PAGE_OPTIONS.paper[0]);
 
 // Opens the app with `resume` loaded and waits until the preview has settled.
 async function withLoadedApp(resume, { doc = "resume" } = {}, fn) {
@@ -67,25 +76,34 @@ async function settle(page) {
 const previewPages = async (page) => Number.parseInt(await page.locator(".page-count").first().textContent(), 10);
 
 // Page count as the editor's preview shows it, without writing a PDF.
-export async function pages(resume, options = {}) {
-  return withLoadedApp(resume, options, async (page) => ({ pages: await previewPages(page) }));
+// `paper` ("a4" or "letter") overrides the resume's own.
+export async function pages(resume, { paper, ...options } = {}) {
+  resume = onPaper(resume, paper);
+  return withLoadedApp(resume, options, async (page) => ({ pages: await previewPages(page), paper: paperOf(resume) }));
 }
 
 // Prints the PDF. Returns the preview's count and the PDF's real count, which
 // must agree; `match: false` means the preview and the printout disagree.
-export async function render(resume, { out, doc = "resume" } = {}) {
+// The resume's backup file rides along as a PDF attachment (`source: false`
+// leaves it out), so the PDF opens again as an editable resume; `name` is the
+// name it gets when opened.
+// `paper` ("a4" or "letter") overrides the resume's own; pageSize is the PDF's, in points.
+export async function render(resume, { out, doc = "resume", paper, source = true, name = "" } = {}) {
   if (out) checkOut(out, ".pdf", "The PDF");
+  resume = onPaper(resume, paper);
   return withLoadedApp(resume, { doc }, async (page) => {
     const preview = await previewPages(page);
     await page.emulateMedia({ media: "print" });
     // The PDF's title is the page's title: the same one the editor gives its own
     // prints ("Jane Doe", "Jane Doe – cover letter"), not "Shortlist".
-    const name = resume.info.name.trim();
-    await page.evaluate((t) => (document.title = t), doc === "letter" ? `${name || "Cover"} – cover letter` : name || "Resume");
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const person = resume.info.name.trim();
+    await page.evaluate((t) => (document.title = t), doc === "letter" ? `${person || "Cover"} – cover letter` : person || "Resume");
+    const printedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    const pdf = source ? await attachSource(printedPdf, resume, { name }) : printedPdf;
     if (out) await writeFile(out, pdf);
     const printed = await countPdfPages(pdf);
-    const result = { out, pages: printed, previewPages: preview, match: preview === printed, bytes: pdf.length };
+    const pageSize = await pdfPageSize(pdf);
+    const result = { out, pages: printed, previewPages: preview, match: preview === printed, paper: paperOf(resume), pageSize, bytes: pdf.length, source: Boolean(source) };
     // The PDF itself, for callers that check it further (ats-check); not for printing as JSON.
     Object.defineProperty(result, "pdf", { value: pdf, enumerable: false });
     return result;
