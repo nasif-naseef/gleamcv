@@ -59,7 +59,9 @@
   /* the template gallery: one shot at every width, cut by the frame's foot */
   .app-shot .shot--all { display: block; }
   /* the cover letter: the editor window rising out of the lit ground */
-  #apply-visual, #agents-visual { background: var(--ground-bg); }
+  #apply-visual { background: var(--ground-bg); }
+  /* Claude's tools: one chat on the lit ground, across the .wrap under the heading, cut by the frame's foot */
+  #agents-visual { position: relative; margin-top: var(--s-7); min-height: 340px; background: var(--ground-bg); }
   #apply-visual .shot { width: 100%; }
   /* the three modes: one A4 sheet per card, cropped to its top */
   #modes .panel { --p-h: 400px; }
@@ -81,7 +83,7 @@
   #faq-visual { flex: 1 1 auto; min-height: 320px; margin-top: var(--s-5); }
   #faq-visual .shot { width: 100%; }
   /* the tablet stacks the questions under their heading: a shorter frame keeps them on one screen */
-  @media (min-width: 640px) and (max-width: 1023px) { #faq-visual { flex: none; min-height: 0; height: clamp(200px, calc(100svh - 820px), 280px); } #faq-visual .stage > .at-rise { --ay: 24px !important; --w: 360px !important; bottom: 0; } #faq-visual .shot { height: 100%; object-fit: cover; object-position: 50% 0; } }
+  @media (min-width: 640px) and (max-width: 1023px) { #faq-visual { flex: none; min-height: 0; height: clamp(160px, calc(100svh - 860px), 280px); } #faq-visual .stage > .at-rise { --ay: 24px !important; --w: 360px !important; bottom: 0; } #faq-visual .shot { height: 100%; object-fit: cover; object-position: 50% 0; } }
   @media (max-width: 639px) { #faq-visual { min-height: clamp(300px, calc(173.5svh - 710px), 760px); } #faq-visual .stage > .at-rise { --w: 320px !important; } }
   /* the tablet stacks the storage section: the phone grows to fill its frame */
   @media (min-width: 640px) and (max-width: 1023px) { #local-visual .stage > .at-rise { --w: min(680px, calc((200svh - 760px) / 2.2)) !important; } }
@@ -195,17 +197,17 @@
       </div>
       <div class="grid">
         <article class="card card--row card--open m-nolift span-4">
-          <h3>Student</h3>
+          <h3>Student mode</h3>
           <p>Education and projects come first, in a soft, friendly look.</p>
           <div class="panel"><img class="frame__img" src="shots/sheet-student.webp" srcset="shots/sheet-student-640.webp 640w, shots/sheet-student.webp 1200w" sizes="(max-width: 639px) 342px, (max-width: 1279px) 880px, 410px" alt="A student resume: education and projects at the top of the A4 sheet" width="1200" height="1176" loading="lazy" decoding="async" style="object-position: 50% 0"></div>
         </article>
         <article class="card card--row card--open m-nolift span-4">
-          <h3>Professional</h3>
+          <h3>Professional mode</h3>
           <p>Experience first, in one column that applicant-tracking systems read cleanly.</p>
           <div class="panel"><img class="frame__img" src="shots/sheet-professional.webp" srcset="shots/sheet-professional-640.webp 640w, shots/sheet-professional.webp 1200w" sizes="(max-width: 639px) 342px, (max-width: 1279px) 880px, 410px" alt="A professional resume: experience first in a single column" width="1200" height="1176" loading="lazy" decoding="async" style="object-position: 50% 0"></div>
         </article>
         <article class="card card--row card--open m-nolift span-4">
-          <h3>Developer</h3>
+          <h3>Developer mode</h3>
           <p>Projects and skills first, in two columns with GitHub near the top.</p>
           <div class="panel"><img class="frame__img" src="shots/sheet-developer.webp" srcset="shots/sheet-developer-640.webp 640w, shots/sheet-developer.webp 1200w" sizes="(max-width: 639px) 342px, (max-width: 1279px) 880px, 410px" alt="A developer resume: projects and skills in two columns, GitHub link at the top" width="1200" height="1176" loading="lazy" decoding="async" style="object-position: 50% 0"></div>
         </article>
@@ -222,7 +224,7 @@
           <p>Label rail, Classic, Accent, Wall label, Ledger, Timetable, Steno pad, Soft card, Boxed, Banner, Two columns and Sidebar.</p>
         </div>
       </div>
-      <div class="app-shot fill frame" role="img" aria-label="The template gallery: a sample resume drawn in Label rail, Classic, Accent, Wall label, Ledger and more, with the ones for Professional first">
+      <div class="app-shot fill frame" role="img" aria-label="The template gallery: three style ideas dealt from a seed, each a template with its own colours and font, above the templates picked for Professional">
         <div class="stage stage--fade-b">
           <img class="shot shot--all" src="shots/gallery.webp" srcset="shots/gallery-1280.webp 1280w, shots/gallery.webp 2400w" sizes="(max-width: 639px) 640px, 1280px" alt="" width="2400" height="1640" loading="lazy" decoding="async">
         </div>
@@ -276,19 +278,15 @@
 
   <section class="section ground-surface" id="agents" aria-labelledby="agents-h">
     <div class="wrap">
-      <div class="grid grid--top fill">
-        <div class="span-5 stack-5">
-          <h2 id="agents-h">Work on your resume with Claude</h2>
-          <p>Ask Claude to tailor a copy for a job, track where you applied, or deal new styles from a seed. Every save keeps the version before it.</p>
-        <ul class="rows rows--spec">
-          <li><span class="rows__name">Claude Code</span><span class="rows__value">Shortlist plugin</span></li>
-          <li><span class="rows__name">Claude Desktop</span><span class="rows__value">MCP server</span></li>
-          <li><span class="rows__name">Versions</span><span class="rows__value">Every save kept</span></li>
-        </ul>
+      <div class="grid grid--top">
+        <h2 id="agents-h" class="span-5">Work on your resume with Claude</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>Ask Claude to tailor a copy for a job, track where you applied, or deal new styles from a seed. Every save keeps the version before it, in Claude Code or Claude Desktop.</p>
           <a class="link" href="https://github.com/nasif-naseef/shortlist-resume/tree/main/engine#readme">Set it up on GitHub</a>
         </div>
-        <div class="frame frame--split frame--lit frame--fill span-6 start-7" id="agents-visual">
-          <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:48px;--ay-sm:24px">
+      </div>
+      <div class="frame frame--lit fill" id="agents-visual">
+        <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:40px;--ay-sm:24px">
             <div class="ui ui-panel ui-chat" data-ui="chat">
               <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Claude</div><span class="ui-chat__online">Shortlist tools</span><span class="ui-spacer"></span></div>
               <div class="ui-chat__body">
@@ -306,8 +304,7 @@
               </div>
               <div class="ui-chat__input"><span class="ui-chat__ph">Write a message</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
             </div>
-          </div></div>
-        </div>
+        </div></div>
       </div>
     </div>
   </section>
