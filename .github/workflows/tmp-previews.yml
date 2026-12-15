@@ -1,0 +1,40 @@
+name: Temporary template previews
+on:
+  push:
+    branches: [claude/tmp-template-previews]
+permissions:
+  contents: write
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:engine
+      - run: sudo apt-get install -y poppler-utils >/dev/null
+      - name: Render each template
+        run: |
+          mkdir -p out
+          for t in banner ledger boxed accent sidebar classic; do
+            node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync("engine/examples/professional.json"));const res=r.resume??r;res.theme={...(res.theme||{}),template:process.argv[1]};fs.writeFileSync("out/"+process.argv[1]+".json",JSON.stringify(r.resume?{...r,resume:res}:res))' "$t"
+            node engine/cli.js render "out/$t.json" --out "out/$t.pdf"
+            pdftoppm -r 90 -png "out/$t.pdf" "out/$t"
+          done
+          rm out/*.json
+      - name: Screenshot the gallery
+        run: |
+          npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
+          sleep 4
+          node .github/shots/shots.mjs http://localhost:4173/ || true
+          ls -la out
+      - name: Push the previews to a temporary branch
+        run: |
+          cd out
+          git init -q -b main
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -q -m previews
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:refs/heads/claude/tmp-template-previews-out
