@@ -31,4 +31,6 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - The PDF's title is the person's name.
 
 ### Plugin
+- Claude Desktop: a one-click bundle (`shortlist-resume.mcpb`, built with `npm run build:mcpb`) that asks for the resume folder; releases attach it.
+- MCP Registry: `engine/server.json` and `mcpName` in the package, ready to publish as `io.github.nasif-naseef/shortlist-resume`. The package description is shorter, to fit the registry.
 - `resume-pdf` fits the page before cutting words; `tailor-resume` checks the job ad's terms with `match_job_ad`; `import-resume` reads JSON Resume directly and explains the no-text-layer warning; `track-applications` knows the `ad` field; `translate-resume` includes Italian.

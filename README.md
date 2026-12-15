@@ -12,6 +12,10 @@ In Claude Code (2.1.275 or later):
 
 Or in two steps: `/plugin marketplace add nasif-naseef/shortlist-resume`, then `/plugin install shortlist@shortlist`. The plugin is at an early stage (see `docs/plans/2026-12-07-plugin-brainstorm.md`).
 
+## Claude Desktop
+
+Download `shortlist-resume.mcpb` from the [latest release](https://github.com/nasif-naseef/shortlist-resume/releases/latest) and open it (or drag it into Settings > Extensions). Pick the folder for your resumes when it asks. Printing PDFs needs Google Chrome or Chromium on the computer.
+
 ## Other agents
 
 The same skills and tools work in other agent CLIs, with whatever model you run there.

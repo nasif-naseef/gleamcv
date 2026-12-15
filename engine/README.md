@@ -34,6 +34,7 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 `shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style` and `open_editor`. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
 
+- **Claude Desktop (one click):** download `shortlist-resume.mcpb` from the [latest release](https://github.com/nasif-naseef/shortlist-resume/releases/latest) and open it. Claude Desktop asks for your resume folder and runs the server with Node it ships. Build it yourself with `npm run build:mcpb` at the repo root.
 - **Claude Code:** `claude mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin, which includes it).
 - **Claude Desktop, Cursor, and other clients with an `mcpServers` JSON config:** these don't start the server in your resume folder, so name it with `--dir` (or the `SHORTLIST_DIR` environment variable). The folder must exist; `~` means your home folder.
   ```json
@@ -71,7 +72,15 @@ const { pages, match } = await render(resume, { out: "cv.pdf" });
 
 ## Releasing
 
-Bump `version` in `engine/package.json` (and the `^x.y.z` range in `plugin/.mcp.json` and `gemini-extension.json` on a major change), commit, then push a tag `shortlist-resume-v<version>`. The release workflow tests, builds and publishes with provenance. It needs the repository's `NPM_TOKEN` secret.
+Bump `version` in `engine/package.json` (and the `^x.y.z` range in `plugin/.mcp.json` and `gemini-extension.json` on a major change), commit, then push a tag `shortlist-resume-v<version>`. The release workflow tests, builds and publishes with provenance. It needs the repository's `NPM_TOKEN` secret. Bump `version` in `engine/manifest.json` and `engine/server.json` (both places) too; a test fails when they drift from `package.json`.
+
+Publishing a GitHub release for the tag makes the workflow attach `shortlist-resume.mcpb`, the Claude Desktop bundle, to it.
+
+To list the new version in the [MCP Registry](https://registry.modelcontextprotocol.io) (after npm has it; `mcpName` in `package.json` is how the registry checks the npm package is ours), run once from `engine/`, with [`mcp-publisher`](https://modelcontextprotocol.io/registry/quickstart) installed:
+
+```
+mcp-publisher login github && mcp-publisher publish
+```
 
 ## Developing
 
