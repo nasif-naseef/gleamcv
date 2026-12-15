@@ -16,6 +16,8 @@ npx shortlist-resume compare old-cv.pdf resume.json   # what an import lost, and
 npx shortlist-resume compare resume.json resume.acme.json   # the same for a tailored copy
 npx shortlist-resume fit resume.json --pages 1 --out resume.json   # tighten spacing, margins, size; never the words
 npx shortlist-resume export resume.json --out resume.jsonresume.json   # JSON Resume, for other tools
+npx shortlist-resume export resume.json --format text   # plain text for application forms (--out cv.txt to save)
+npx shortlist-resume export resume.json --out cv.docx   # Word, one column (the format follows --out, or give --format docx)
 npx shortlist-resume open resume.json         # edit it in the web editor (imported as a new resume)
 npx shortlist-resume format                   # the file format: every field and allowed value
 npx shortlist-resume example developer        # a complete example file (student, professional, developer)
@@ -31,7 +33,7 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 ## As an MCP server
 
-`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style` and `open_editor`. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
+`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `export_resume`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style` and `open_editor`. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
 
 - **Claude Code:** `claude mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin, which includes it).
 - **Claude Desktop, Cursor, and other clients with an `mcpServers` JSON config:** these don't start the server in your resume folder, so name it with `--dir` (or the `SHORTLIST_DIR` environment variable). The folder must exist; `~` means your home folder.

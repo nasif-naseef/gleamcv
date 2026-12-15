@@ -34,6 +34,7 @@ Everything you type is saved in your browser's localStorage. Nothing is sent any
 - **Look:** font, size, spacing, margins and colours, with a warning when a custom colour is weak on white.
 - **Applications tracker**, with a job-ad keyword match, a JSON file and a spreadsheet (CSV) export.
 - **No lock-in:** save a backup file, import and export [JSON Resume](https://jsonresume.org), or open a backup from the command line.
+- **Word and plain text:** "Save as Word" (one column, real headings and bullet lists) and "Copy as plain text" / "Save as text" for application forms that won't take a PDF. Both follow the page language, the section order and hidden sections.
 - **ATS-safe by construction:** real text, real bullet characters and a sensible reading order. The preview is the PDF.
 
 ## Setup
