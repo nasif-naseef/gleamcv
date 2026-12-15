@@ -5,7 +5,7 @@
 // critique skill.
 import { render } from "./render.js";
 import { extractText, listFonts } from "./text.js";
-import { CUSTOM_EDITOR, ENTRY_EDITORS, FONT_OPTIONS, getMode, strings, stripInline, visibleSections, weakColors } from "../dist/model.js";
+import { CUSTOM_EDITOR, ENTRY_EDITORS, FONT_OPTIONS, getMode, getTemplate, strings, stripInline, visibleSections, weakColors } from "../dist/model.js";
 
 const ENTRY_DATES = new Set(["experience", "education", "volunteering"]);
 // The line under an entry's title, and its bullets or description, per section.
@@ -276,8 +276,8 @@ export function analyze(resume, { pages, fonts, pageCount }, { keywords = [] } =
   );
 
   // 8. Layout and photo: not errors, but worth knowing.
-  if (mode.layout === "two-column") {
-    checks.push(check("layout", "info", "Two-column layout", "This one reads in order, but some older ATS still struggle with columns.", "For large companies' portals, the Professional mode is the safest."));
+  if (getTemplate(resume).layout === "two-column") {
+    checks.push(check("layout", "info", "Two-column layout", "This one reads in order, but some older ATS still struggle with columns.", "For large companies' portals, a one-column template such as Label rail is the safest."));
   }
   if (info.photourl) {
     checks.push(check("photo", "info", "Has a photo", "Common in some countries, discouraged in others (US, UK).", "Remove it for applications where photos aren't expected."));

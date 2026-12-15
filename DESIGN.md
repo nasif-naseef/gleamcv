@@ -181,7 +181,7 @@ Motion is Emil's everywhere, whatever the mode: a clip-path highlight that trave
 - The form metaphor in every hand: ruled cells, labels inside, print-order numbers on tabs.
 - One emphasis colour per mode: orange (Developer), black (Professional), green (Student).
 - Motion explains state and never decorates; keyboard is always instant.
-- The printed resume has its own template per mode and always wears the user's own colours and font.
+- The printed resume has templates separate from the mode (each mode defaults to its own) and always wears the user's own colours and font.
 
 ## Colors
 

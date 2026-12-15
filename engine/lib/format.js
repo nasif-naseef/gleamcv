@@ -13,11 +13,13 @@ import {
   LANGUAGES,
   LETTER_FIELDS,
   MODES,
+  MODE_TEMPLATES,
   OPTIONAL_SECTIONS,
   PAGE_OPTIONS,
   PALETTE_NAMES,
   DEFAULT_PALETTE,
   TAG_SECTIONS,
+  TEMPLATES,
   emptyResume,
 } from "../dist/model.js";
 
@@ -114,7 +116,7 @@ export function describeFormat() {
       fields: {
         order: "null to follow the mode's order, or an array of section ids (custom ids included) in print order",
         hidden: "section ids that keep their content but don't print",
-        newPage: "section ids that start on a new printed page; ignored for a side-column section in the developer (two-column) layout",
+        newPage: "section ids that start on a new printed page; ignored for a side-column section in a two-column template (theme.template)",
         added: `optional sections switched on (${OPTIONAL_SECTIONS.join(", ")}); one with content is added automatically`,
       },
     },
@@ -128,6 +130,7 @@ export function describeFormat() {
       },
       defaults: { ...emptyResume().theme, palette: undefined },
       notes: [
+        `template: the printed look, separate from the mode. "auto" prints the mode's default. ${Object.values(TEMPLATES).map((t) => `${t.id} (${t.label}): ${t.summary}`).join(" ")} Recommended per mode, default first: ${Object.entries(MODE_TEMPLATES).map(([m, ids]) => `${m}: ${ids.join(", ")}`).join("; ")}.`,
         "size: text size (small, medium, large). spacing: space between sections. margins: page side margins.",
         "language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it); the content stays as written.",
         `primary and secondary: CSS colours for headings and accents. Palettes: ${PALETTE_NAMES.map((n, i) => `${n} (${DEFAULT_PALETTE[i].join(", ")})`).join("; ")}.`,

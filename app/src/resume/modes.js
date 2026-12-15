@@ -1,5 +1,6 @@
 // Audience modes. Switching mode never touches the user's content: it only
-// changes the order of sections, the resume layout, and the editor's guidance.
+// changes the order of sections and the editor's guidance. The printed look and
+// layout belong to templates (templates.js); each mode recommends a few.
 
 export const MODES = {
   student: {
@@ -8,7 +9,6 @@ export const MODES = {
     summary: "Education and projects first, for a first job or internship.",
     // Editor tab order after Profile, and the order sections print in.
     order: ["education", "projects", "skills", "experience", "achievements", "certificates"],
-    layout: "single",
     hints: {
       education: "Lead with this. Add your course, expected graduation and grades if they help.",
       projects: "Coursework, hackathons and side projects all count. Link to them.",
@@ -22,7 +22,6 @@ export const MODES = {
     label: "Professional",
     summary: "Experience first in a single column that applicant-tracking systems read cleanly.",
     order: ["experience", "skills", "education", "certificates", "achievements", "projects"],
-    layout: "single",
     hints: {
       experience: "Most recent first. Start each line with what changed because of you.",
       skills: "The ones the job ad asks for, in its own words.",
@@ -34,9 +33,6 @@ export const MODES = {
     label: "Developer",
     summary: "Projects and skills up front in two columns, with your GitHub prominent.",
     order: ["projects", "skills", "experience", "education", "certificates", "achievements"],
-    layout: "two-column",
-    // In two-column layout, these sections go in the narrow side column.
-    side: ["skills", "education", "certificates", "achievements", "languages", "interests", "references"],
     hints: {
       projects: "Your best work first. Link the repo or the live site, and name the stack.",
       skills: "Languages, frameworks and tools you'd be happy to be quizzed on.",

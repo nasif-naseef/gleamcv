@@ -1,6 +1,7 @@
 import "../resumestyling.css";
 import ContactList from "./ContactList";
 import { getMode } from "../../resume/modes";
+import { getTemplate } from "../../resume/templates";
 import { renderInline } from "../../resume/inline";
 import { TEXT_SIZE } from "./ResumePreview";
 import { strings } from "../../resume/i18n";
@@ -8,12 +9,13 @@ import { strings } from "../../resume/i18n";
 export const todayLong = (lang) =>
   new Date().toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
 
-// The printable cover letter, in the resume's mode, colours and font. Empty
+// The printable cover letter, in the resume's template, colours and font. Empty
 // greeting and sign-off fall back to the usual ones once there's a body, so a
 // letter is never printed without them.
 function CoverLetter({ resume, ref }) {
   const { info, theme, letter } = resume;
   const mode = getMode(resume.mode);
+  const template = getTemplate(resume);
   const t = strings(theme.language);
   const paragraphs = letter.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const hasBody = paragraphs.length > 0;
@@ -21,7 +23,7 @@ function CoverLetter({ resume, ref }) {
 
   return (
     <div
-      className={`resume resume--${mode.id} letter`}
+      className={`resume resume--${template.id} letter`}
       lang={theme.language}
       data-align={theme.align}
       data-margins={theme.margins}
