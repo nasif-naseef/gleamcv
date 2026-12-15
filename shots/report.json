@@ -1,0 +1,62 @@
+[
+  {
+    "id": "rail",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "card",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "columns",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "timetable",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "label",
+    "pages": 2,
+    "match": true
+  },
+  {
+    "id": "steno",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "classic",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "banner",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "ledger",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "boxed",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "accent",
+    "pages": 1,
+    "match": true
+  },
+  {
+    "id": "sidebar",
+    "pages": 1,
+    "match": true
+  }
+]
