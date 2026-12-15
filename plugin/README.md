@@ -1,6 +1,6 @@
 # Shortlist for Claude: the plugin
 
-Install it with `/plugin install shortlist --marketplace nasif-naseef/Custom-Resume-Generator`.
+Install it with `/plugin install shortlist --marketplace nasif-naseef/shortlist-resume`.
 
 This folder is what Claude Code installs. Keep it lean: only what the plugin needs at run time goes here.
 

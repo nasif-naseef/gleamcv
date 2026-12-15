@@ -3,7 +3,7 @@ import { Icon } from "./icons";
 import ThemePicker from "./ThemePicker";
 import ResumeSwitcher from "./ResumeSwitcher";
 
-const REPO_URL = "https://github.com/nasif-naseef/Custom-Resume-Generator";
+const REPO_URL = "https://github.com/nasif-naseef/shortlist-resume";
 const HOLD_MS = 2000; // matches the 2s linear fill in .hold.is-holding .hold-fill
 
 // Autosave fires on every keystroke, so this never animates. Only the rare

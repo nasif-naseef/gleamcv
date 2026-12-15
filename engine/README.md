@@ -1,6 +1,6 @@
 # shortlist-resume
 
-The engine behind [Shortlist](https://github.com/nasif-naseef/Custom-Resume-Generator): validate, render and check resumes from a JSON file. It prints the PDF **through the Shortlist web app itself**, so the PDF is exactly what the editor previews, page breaks included.
+The engine behind [Shortlist](https://github.com/nasif-naseef/shortlist-resume): validate, render and check resumes from a JSON file. It prints the PDF **through the Shortlist web app itself**, so the PDF is exactly what the editor previews, page breaks included.
 
 It works on its own, and it's what the Shortlist skills call from any agent (Claude Code, Codex, Gemini CLI, …). There's no AI in it and no network calls: everything runs on your machine.
 
