@@ -1,5 +1,15 @@
 [
  {
+  "name": "share",
+  "url": "http://localhost:8000/docs/brand/share.html",
+  "w": 1200,
+  "h": 630,
+  "dpr": 1,
+  "full": false,
+  "wait": 2500,
+  "type": "jpeg"
+ },
+ {
   "name": "land-1440",
   "url": "http://localhost:4173/welcome/",
   "w": 1440,
@@ -16,17 +26,6 @@
   "w": 390,
   "h": 844,
   "dpr": 2,
-  "full": true,
-  "wait": 2500,
-  "type": "jpeg",
-  "scrollthrough": true
- },
- {
-  "name": "land-820",
-  "url": "http://localhost:4173/welcome/",
-  "w": 820,
-  "h": 1180,
-  "dpr": 1,
   "full": true,
   "wait": 2500,
   "type": "jpeg",
