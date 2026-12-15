@@ -17,7 +17,7 @@ import Paper from "./preview/Paper";
 import { useResume } from "../resume/useResume";
 import { useJobs } from "../resume/jobs";
 import {
-  backupFile, jsonResumeFile, createResume, deleteResumeWithUndo, describe, importResume, keyFor, loadIndex, parseBackup, renameResume, saveIndex,
+  backupFile, jsonResumeFile, plainTextFile, wordSource, createResume, deleteResumeWithUndo, describe, importResume, keyFor, loadIndex, parseBackup, renameResume, saveIndex,
   undeleteResume,
 } from "../resume/library";
 import {
@@ -475,6 +475,13 @@ function Homepage() {
       dismissDeleted,
       backup: (id) => backupFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
       jsonResume: (id) => jsonResumeFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
+      plainText: (id) => plainTextFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
+      // The Word writer loads only when it's used, so it stays out of the main bundle.
+      word: async (id) => {
+        const { filename, resume } = wordSource(id, index.items.find((i) => i.id === id)?.name ?? "");
+        const [docx, { docxBlob }] = await Promise.all([import("docx"), import("../resume/docx")]);
+        return { filename, blob: await docxBlob(resume, docx) };
+      },
       // Throws with a message for the user if the file isn't usable.
       restore: (text) => setIndex(importResume(index, parseBackup(text))),
     }),
