@@ -2942,3 +2942,23 @@ textarea.input {
   line-height: 20px;
   color: var(--ink-2);
 }
+
+/* "A new version is ready" (app/src/offline/UpdatePrompt.jsx): the toast's
+   look, at the top so it never covers the undo toast. */
+.update-region {
+  top: 20px;
+  bottom: auto;
+}
+.update-toast {
+  gap: 4px;
+  cursor: default;
+  @starting-style {
+    transform: translateY(-100%);
+  }
+}
+.update-toast .toast-text {
+  margin-right: 16px;
+}
+.update-toast .toast-action:last-child {
+  background: transparent;
+}

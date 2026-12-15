@@ -12,6 +12,8 @@ import "@fontsource/ibm-plex-sans/700.css";
 import "./styles/app.css";
 import App from "./App";
 import { consumeHandoff } from "./resume/library";
+import UpdatePrompt from "./offline/UpdatePrompt";
+import { registerWorker, shouldRegister } from "./offline/register";
 
 // A resume handed over by `shortlist-resume open` (see library.js). Runs before
 // the first render, outside StrictMode, so it imports exactly once.
@@ -28,3 +30,32 @@ createRoot(document.getElementById("root")).render(
     <App />
   </React.StrictMode>
 );
+
+// Offline support: the public build only (see app/src/offline/register.js).
+if (
+  shouldRegister({
+    prod: import.meta.env.PROD,
+    location: window.location,
+    handoff: Boolean(window.__SHORTLIST_IMPORT__),
+    hasWorker: "serviceWorker" in navigator,
+  })
+) {
+  const listeners = new Set();
+  let waiting = null;
+  const subscribe = (callback) => {
+    listeners.add(callback);
+    if (waiting) callback(waiting);
+    return () => listeners.delete(callback);
+  };
+  const holder = document.createElement("div");
+  document.body.append(holder);
+  createRoot(holder).render(<UpdatePrompt subscribe={subscribe} />);
+  window.addEventListener("load", () => {
+    registerWorker({
+      onUpdate: (apply) => {
+        waiting = apply;
+        listeners.forEach((callback) => callback(apply));
+      },
+    }).catch(() => {});
+  });
+}
