@@ -31,7 +31,7 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 ## As an MCP server
 
-`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes` and `open_editor`. Paths are relative to the folder the client starts it in.
+`shortlist-resume mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style` and `open_editor`. Paths are relative to the folder the client starts it in.
 
 - **Claude Code:** `claude mcp add shortlist -- npx -y shortlist-resume mcp` (or install the Shortlist plugin, which includes it).
 - **Claude Desktop, Cursor, and other clients with an `mcpServers` JSON config:**
@@ -42,6 +42,10 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 - **Gemini CLI:** `gemini mcp add --scope user shortlist npx -y shortlist-resume mcp` (or install the Shortlist extension).
 
 (Tested with Codex CLI 0.174 and Gemini CLI 0.72.)
+
+### Style ideas
+
+`deal_styles` deals looks from a seed, the same hand the editor's Style ideas deal: each card is a template with its own colours, font, text size and spacing, and every colour passes contrast on the white page. The same seed, round and nudges always deal the same cards, so a seed can be shared. Re-roll with `round` + 1 and the codes already shown in `exclude`; steer with nudges (`quieter`, `bolder`, `denser`, `airier`, `warmer`, `cooler`, `serif`, `sans`, `one-column`, `two-column`). `apply_style` puts the picked card on a resume file: its template, with the card's colours, font and spacing kept as changes to that template, which the editor can reset.
 
 ## As a library
 

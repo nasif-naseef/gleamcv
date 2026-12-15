@@ -31,3 +31,5 @@ export { TEMPLATES, MODE_TEMPLATES, getTemplate, inSideColumn } from "../../app/
 export { fromJsonResume, isJsonResume, toJsonResume } from "../../app/src/resume/jsonresume.js";
 export { weakColors } from "../../app/src/resume/contrast.js";
 export { adTerms, matchTerms } from "../../app/src/resume/keywords.js";
+// Style ideas dealt from a seed, the same hand the editor deals.
+export { NUDGES, applyCard, dealStyles, newSeed } from "../../app/src/resume/seed.js";

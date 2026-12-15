@@ -766,8 +766,8 @@ test("a template is chosen separately from the mode and stays when the mode chan
   expect(preview()).toHaveClass("resume--rail");
   await user.click(screen.getByRole("button", { name: /Label rail.*Change template/ }));
   const gallery = screen.getByRole("dialog", { name: "Choose a template" });
-  // The mode's recommended templates come first, each previewed with this resume.
-  const groups = within(gallery).getAllByRole("region");
+  // After the style ideas, the mode's recommended templates come first, each previewed with this resume.
+  const groups = within(within(gallery).getByRole("radiogroup", { name: "Template" })).getAllByRole("region");
   expect(within(groups[0]).getByRole("heading")).toHaveTextContent("Recommended for Professional");
   expect(within(groups[0]).getByRole("radio", { name: /^Label rail/ })).toBeChecked();
   expect(gallery.querySelectorAll(".tpl-thumb .resume")[0]).toHaveTextContent("Jane");
@@ -811,6 +811,32 @@ test("each template wears its own look, and your changes stay with the template 
   expect(preview().style.fontFamily).toMatch(/Georgia/);
   fireEvent.click(screen.getByRole("button", { name: /Reset to Classic/, hidden: true }));
   expect(preview().style.fontFamily).toMatch(/Source Serif/);
+});
+
+test("style ideas deal three looks from a seed, deal again, and apply one", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(screen.getByLabelText("Name"), "Jane");
+  await user.click(screen.getByRole("button", { name: /Change template/ }));
+  const gallery = screen.getByRole("dialog", { name: "Choose a template" });
+  const ideas = within(gallery).getByRole("region", { name: "Style ideas" });
+  const seed = within(ideas).getByLabelText("Seed");
+  await user.clear(seed);
+  await user.type(seed, "calm-harbour-12");
+  const names = () => within(ideas).getAllByRole("button", { name: "Use this style" }).map((b) => b.closest(".tpl-idea").querySelector(".tpl-card-name").textContent);
+  const first = names();
+  expect(first).toHaveLength(3);
+  await user.click(within(ideas).getByRole("button", { name: "Deal again" }));
+  expect(names()).not.toEqual(first);
+  await user.click(within(ideas).getByRole("button", { name: "Serif" }));
+  expect(within(ideas).getByRole("button", { name: "Serif" })).toHaveAttribute("aria-pressed", "true");
+  for (const thumb of ideas.querySelectorAll(".tpl-thumb .resume")) expect(thumb.style.fontFamily).toMatch(/Source Serif|Georgia/);
+  const card = within(ideas).getAllByRole("button", { name: "Use this style" })[0].closest(".tpl-idea");
+  const font = card.querySelector(".tpl-thumb .resume").style.fontFamily;
+  await user.click(within(card).getByRole("button", { name: "Use this style" }));
+  expect(preview().style.fontFamily).toBe(font);
+  await user.click(within(gallery).getByRole("button", { name: "Done" }));
+  expect(screen.getByText(/You changed the/, { hidden: true })).toBeInTheDocument();
 });
 
 test("an empty resume previews each template with the mode's example", async () => {
