@@ -8,8 +8,15 @@ for (const j of jobs) {
   if (j.resume) {
     const r = JSON.parse(readFileSync(j.resume, "utf8")).resume;
     if (j.template) r.theme = { ...r.theme, template: j.template };
+    if (j.letter) r.letter = { date: "2 December 2026", recipient: "Priya Raman", company: "Harbourline", address: "London, UK", greeting: "Dear Priya,", body: "I'm applying for the Senior Product Manager role on the Payments team. At Ledgerline I own invoicing for 4,000 business customers, and last year our smart-retries launch cut failed payments by 31%.\n\nHarbourline's move into recurring billing is the problem I most want to work on next. I'd bring the habit of small, measured bets, and the customer interviews that decide which bets to make.\n\nI'd be glad to talk about the role.", closing: "Kind regards," };
     await context.addInitScript((s) => localStorage.setItem("resume:v2", s), JSON.stringify(r));
   }
+  if (j.jobs) await context.addInitScript((s) => localStorage.setItem("jobs:v1", s), JSON.stringify([
+    { id: "a1", status: "interview", company: "Harbourline", role: "Senior Product Manager", date: "2026-12-02", link: "", notes: "Second interview on Friday", resume: "", ad: "" },
+    { id: "a2", status: "applied", company: "Northwind Pay", role: "Product Manager, Billing", date: "2026-11-28", link: "", notes: "", resume: "", ad: "" },
+    { id: "a3", status: "wishlist", company: "Tessera", role: "Group Product Manager", date: "", link: "", notes: "Applications open in January", resume: "", ad: "" },
+    { id: "a4", status: "offer", company: "Fenwick & Co", role: "Product Lead", date: "2026-11-10", link: "", notes: "", resume: "", ad: "" },
+    { id: "a5", status: "rejected", company: "Quayside", role: "Senior PM, Growth", date: "2026-10-30", link: "", notes: "", resume: "", ad: "" }]));
   const page = await context.newPage();
   page.on("pageerror", (e) => console.log("pageerror", j.name, e.message));
   page.on("console", (m) => m.type() === "error" && console.log("console", j.name, m.text()));
@@ -34,7 +41,9 @@ for (const j of jobs) {
         }
       }
     } else {
-      await page.screenshot({ path: `../out/${j.name}.${j.type || "png"}`, fullPage: !!j.full, ...(j.type === "jpeg" ? { quality: 80 } : {}) });
+      const opts = { path: `../out/${j.name}.${j.type === "jpeg" ? "jpg" : "png"}`, ...(j.type === "jpeg" ? { quality: 90, type: "jpeg" } : {}) };
+      if (j.selector) await page.locator(j.selector).first().screenshot(opts);
+      else await page.screenshot({ ...opts, fullPage: !!j.full });
     }
   } catch (e) { console.log("ERR", j.name, e.message); }
   await context.close();

@@ -1,3 +1,131 @@
 [
- {"name":"icons-preview","url":"http://localhost:8000/preview.html","w":900,"h":1000,"dpr":1,"full":true}
+ {
+  "name": "icons-iter",
+  "url": "http://localhost:8000/preview.html?extra=iterations/iteration-1-slate,iterations/iteration-2-teal,iterations/iteration-3-teal-white,iterations/iteration-4-slate-ring",
+  "w": 900,
+  "h": 1000,
+  "full": true
+ },
+ {
+  "name": "hero",
+  "url": "http://localhost:4173/",
+  "w": 1000,
+  "h": 760,
+  "dpr": 2,
+  "resume": "../site/engine/examples/professional.json",
+  "type": "jpeg"
+ },
+ {
+  "name": "gallery",
+  "url": "http://localhost:4173/",
+  "w": 1200,
+  "h": 820,
+  "dpr": 2,
+  "resume": "../site/engine/examples/professional.json",
+  "actions": [
+   {
+    "click": "Change template",
+    "wait": 900
+   }
+  ],
+  "type": "jpeg"
+ },
+ {
+  "name": "letter",
+  "url": "http://localhost:4173/",
+  "w": 1200,
+  "h": 820,
+  "dpr": 2,
+  "resume": "../site/engine/examples/professional.json",
+  "letter": true,
+  "actions": [
+   {
+    "click": "^Cover letter$",
+    "wait": 800
+   }
+  ],
+  "type": "jpeg"
+ },
+ {
+  "name": "jobs",
+  "url": "http://localhost:4173/",
+  "w": 1200,
+  "h": 820,
+  "dpr": 2,
+  "resume": "../site/engine/examples/professional.json",
+  "jobs": true,
+  "actions": [
+   {
+    "click": "^Applications$",
+    "wait": 800
+   }
+  ],
+  "type": "jpeg"
+ },
+ {
+  "name": "sheet-timetable",
+  "url": "http://localhost:4173/",
+  "w": 1400,
+  "h": 1100,
+  "dpr": 2,
+  "resume": "../site/engine/examples/professional.json",
+  "template": "timetable",
+  "selector": ".resume",
+  "type": "jpeg"
+ },
+ {
+  "name": "sheet-ledger",
+  "url": "http://localhost:4173/",
+  "w": 1400,
+  "h": 1100,
+  "dpr": 2,
+  "resume": "../site/engine/examples/professional.json",
+  "template": "ledger",
+  "selector": ".resume",
+  "type": "jpeg"
+ },
+ {
+  "name": "sheet-sidebar",
+  "url": "http://localhost:4173/",
+  "w": 1400,
+  "h": 1100,
+  "dpr": 2,
+  "resume": "../site/engine/examples/developer.json",
+  "template": "sidebar",
+  "selector": ".resume",
+  "type": "jpeg"
+ },
+ {
+  "name": "sheet-banner",
+  "url": "http://localhost:4173/",
+  "w": 1400,
+  "h": 1100,
+  "dpr": 2,
+  "resume": "../site/engine/examples/student.json",
+  "template": "banner",
+  "selector": ".resume",
+  "type": "jpeg"
+ },
+ {
+  "name": "sheet-accent",
+  "url": "http://localhost:4173/",
+  "w": 1400,
+  "h": 1100,
+  "dpr": 2,
+  "resume": "../site/engine/examples/professional.json",
+  "template": "accent",
+  "selector": ".resume",
+  "type": "jpeg"
+ },
+ {
+  "name": "sheet-steno",
+  "url": "http://localhost:4173/",
+  "w": 1400,
+  "h": 1100,
+  "dpr": 2,
+  "resume": "../site/engine/examples/developer.json",
+  "template": "steno",
+  "selector": ".resume",
+  "type": "jpeg"
+ }
 ]
