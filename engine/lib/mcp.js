@@ -31,7 +31,7 @@ import {
   workspaceStatus,
 } from "./workspace.js";
 import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
-import { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
+import { REGISTER_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 import { shareLinkFor } from "./share.js";
 
 const source = {
@@ -190,17 +190,16 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Deal style ideas",
       description:
-        "Deals style ideas from a seed, as the editor's Style ideas do: each card is a template with its own colours, font, text size and spacing, all printable (colours pass contrast on the white page). The same seed, round and nudges deal the same cards, so a seed can be shared. To re-roll, deal again with round + 1 and the codes already shown in exclude. Nudges steer the hand: " +
-        NUDGE_IDS.join(", ") +
-        " (a later nudge wins over its opposite). Show the person the cards' labels and theses, then put the one they pick on with apply_style.",
+        "Deals a hand of five whole looks from a seed, as the editor's Style ideas do: the look the seed rolls (role dealt), Shortlist's own pick for this resume (pick), two challengers that argue with the dealt look (challenger, each with a verdict) and the plain resume most people send (usual). Every card has a label, a one-sentence thesis and an honest risk; show all three. Every look prints well and its colours pass contrast for colour-blind readers too. The same seed, round, register and steer deal the same hand, so a seed can be shared. To re-roll, deal again with round + 1, the codes already shown in exclude (the usual can stay out of it), and register plain, safer or bolder. Put what the person says they want in steer as plain words, e.g. 'warmer, serif, fits on one page', 'navy, two columns' or 'like a ferry timetable'; words the dealer couldn't use come back in unknown. From round 2 the result has ask: put that question to the person. exhausted means every look for that steer has been shown. Put the card they pick on with apply_style, with change if they want it altered.",
       inputSchema: {
         seed: z.string().optional().describe("Any words. Leave out for a new seed, which is returned."),
         round: z.number().int().min(0).default(0).describe("The re-roll count: 0, then 1, 2..."),
-        nudges: z.array(z.string()).default([]).describe("Steer the hand: " + NUDGE_IDS.join(", ") + "."),
+        register: z.enum(REGISTER_IDS).default("plain").describe("How the re-roll leans: plain, safer (quieter, more familiar) or bolder."),
+        steer: z.string().default("").describe("What the person wants, in plain words: colours (warmer, cooler, navy, green), type (serif, sans), columns, fits on one page, quieter, bolder, or a thing to look like."),
         exclude: z.array(z.string()).default([]).describe("Codes of cards already shown, so a re-roll repeats none."),
-        mode: z.enum(["student", "professional", "developer"]).default("professional").describe("The resume's mode: its recommended templates come up more often."),
-        count: z.number().int().min(1).max(6).default(3),
-      },      annotations: { readOnlyHint: true },
+        mode: z.enum(["student", "professional", "developer"]).default("professional").describe("The resume's mode: Shortlist's pick fits it."),
+      },
+      annotations: { readOnlyHint: true },
     },
     tool(async (args) => deal(args))
   );
@@ -212,13 +211,13 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
       _meta: ui,
       title: "Apply a style idea",
       description:
-        "Puts a card from deal_styles on a resume: its template, with the card's colours, font and spacing as the person's changes to that template (they stay with it, and the editor can reset to the template's own look). With a path, writes the new theme into that file and keeps everything else; with a resume object, returns the restyled resume. Run count_pages after, since a new template or size can change the length.",
-      inputSchema: { ...source, card },
+        "Puts a card from deal_styles on a resume: its template, with the card's colours, font and spacing as the person's changes to that template (they stay with it, and the editor can reset to the template's own look). change alters the card first, in plain words: darker, lighter, warmer, cooler, quieter, bolder, in a serif, in a sans, tighter or fits on one page, roomier, bigger or smaller text, centred, or a colour such as green or navy; colours stay legible. Words it couldn't use come back in unusedChangeWords. With a path, writes the new theme into that file and keeps everything else; with a resume object, returns the restyled resume. Run count_pages after, since a new template or size can change the length.",
+      inputSchema: { ...source, card, change: z.string().optional().describe("Alter the card first, e.g. 'darker, in a serif'.") },
     },
-    uiTool(async ({ card: chosen, ...args }) => {
-      if (args.path && !args.resume) return { file: args.path, ...(await applyStyleFile(resolve(cwd, args.path), chosen)) };
+    uiTool(async ({ card: chosen, change, ...args }) => {
+      if (args.path && !args.resume) return { file: args.path, ...(await applyStyleFile(resolve(cwd, args.path), chosen, { change })) };
       const { resume } = await load(args, cwd);
-      return applyStyle(resume, chosen);
+      return applyStyle(resume, chosen, { change });
     })
   );
 

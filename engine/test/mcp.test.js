@@ -163,14 +163,17 @@ describe("the MCP server", () => {
 });
 
 describe("style ideas", () => {
-  it("deals the same cards from the same seed, and puts one on a resume file", async () => {
+  it("deals the same hand from the same seed, re-rolls it, and puts a card on a resume file", async () => {
     const first = await call("deal_styles", { seed: "calm-harbour-12", mode: "developer" });
     expect(first.isError).toBe(false);
-    expect(first.data.cards).toHaveLength(3);
+    expect(first.data.cards.map((c) => c.role)).toEqual(["dealt", "pick", "challenger", "challenger", "usual"]);
     expect((await call("deal_styles", { seed: "calm-harbour-12", mode: "developer" })).data).toEqual(first.data);
-    const again = await call("deal_styles", { seed: "calm-harbour-12", mode: "developer", round: 1, exclude: first.data.cards.map((c) => c.code) });
-    expect(again.data.cards.map((c) => c.code)).not.toContain(first.data.cards[0].code);
-    expect((await call("deal_styles", { nudges: ["louder"] })).isError).toBe(true);
+    const shown = first.data.cards.filter((c) => c.role !== "usual").map((c) => c.code);
+    const again = await call("deal_styles", { seed: "calm-harbour-12", mode: "developer", round: 1, register: "bolder", steer: "warmer, zebra", exclude: shown });
+    for (const c of again.data.cards.filter((c) => c.role !== "usual")) expect(shown).not.toContain(c.code);
+    expect(again.data.unknown).toEqual(["zebra"]);
+    expect((await call("deal_styles", { seed: "a", round: 2 })).data.ask).toMatch(/missing/);
+    expect((await call("deal_styles", { register: "louder" })).isError).toBe(true);
     expect((await call("deal_styles")).data.seed).toMatch(/^[a-z]+-[a-z]+-\d+$/);
 
     const card = first.data.cards[0];
@@ -182,6 +185,12 @@ describe("style ideas", () => {
     expect(theme).toMatchObject({ template: card.template, styledFor: card.template, primary: card.primary, fontFamily: card.fontFamily });
     expect(JSON.parse(readFileSync(out, "utf8")).info.name).toBe("Jane Doe");
     expect((await call("apply_style", { path: out, card: { ...card, template: "nope" } })).isError).toBe(true);
+
+    const darker = await call("apply_style", { path: out, card, change: "darker, in a serif" });
+    expect(darker.isError).toBe(false);
+    const changed = JSON.parse(readFileSync(out, "utf8")).theme;
+    expect(changed.primary).not.toBe(card.primary);
+    expect(["Source Serif 4 Variable", "Georgia", "IBM Plex Serif", "Literata Variable", "EB Garamond Variable"]).toContain(changed.fontFamily);
   });
 });
 

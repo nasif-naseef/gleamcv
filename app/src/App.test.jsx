@@ -953,7 +953,7 @@ test("each template wears its own look, and your changes stay with the template 
   expect(preview().style.fontFamily).toMatch(/Source Serif/);
 });
 
-test("style ideas deal three looks from a seed, deal again, and apply one", async () => {
+test("style ideas deal a hand from a seed, re-roll it, steer it, and apply a card with a change", async () => {
   const user = userEvent.setup();
   render(<App />);
   await user.type(screen.getByLabelText("Name"), "Jane");
@@ -963,17 +963,37 @@ test("style ideas deal three looks from a seed, deal again, and apply one", asyn
   const seed = within(ideas).getByLabelText("Seed");
   await user.clear(seed);
   await user.type(seed, "calm-harbour-12");
-  const names = () => within(ideas).getAllByRole("button", { name: "Use this style" }).map((b) => b.closest(".tpl-idea").querySelector(".tpl-card-name").textContent);
+  const cards = () => within(ideas).getAllByRole("article");
+  const names = () => cards().map((c) => c.querySelector(".tpl-card-name").textContent);
   const first = names();
-  expect(first).toHaveLength(3);
-  await user.click(within(ideas).getByRole("button", { name: "Deal again" }));
-  expect(names()).not.toEqual(first);
-  await user.click(within(ideas).getByRole("button", { name: "Serif" }));
-  expect(within(ideas).getByRole("button", { name: "Serif" })).toHaveAttribute("aria-pressed", "true");
-  for (const thumb of ideas.querySelectorAll(".tpl-thumb .resume")) expect(thumb.style.fontFamily).toMatch(/Source Serif|Georgia|Plex Serif|Literata|Garamond/);
-  const card = within(ideas).getAllByRole("button", { name: "Use this style" })[0].closest(".tpl-idea");
+  expect(first).toHaveLength(5);
+  expect(first.at(-1)).toBe("The usual");
+  expect(cards()[1]).toHaveTextContent("Shortlist's pick");
+  for (const c of cards()) expect(c.querySelector(".tpl-idea-risk").textContent).toMatch(/\.$/);
+
+  // A re-roll repeats nothing shown but the usual.
+  await user.click(within(ideas).getByRole("button", { name: "Same again" }));
+  const second = names();
+  for (const n of second.slice(0, 4)) expect(first.slice(0, 4)).not.toContain(n);
+
+  // A steer keeps the next hand to serif type.
+  await user.type(within(ideas).getByLabelText("Steer the next hand"), "serif");
+  await user.click(within(ideas).getByRole("button", { name: "Safer" }));
+  for (const c of cards().slice(0, 4)) expect(c.querySelector(".tpl-thumb .resume").textContent).toBeTruthy();
+  const serifs = /Source Serif|Georgia|Plex Serif|Literata|Garamond/;
+  for (const c of cards().slice(0, 4)) {
+    const r = c.querySelector(".tpl-thumb .resume");
+    expect(`${r.style.fontFamily} ${r.style.getPropertyValue("--r-head")}`).toMatch(serifs);
+  }
+  // After two re-rolls the hand asks what's missing.
+  expect(within(ideas).getByRole("status")).toHaveTextContent(/missing/);
+
+  // Take the first card with a change.
+  const card = cards()[0];
+  await user.click(within(card).getByRole("button", { name: "Change it first" }));
+  await user.type(within(card).getByLabelText("Change it"), "darker");
   const font = card.querySelector(".tpl-thumb .resume").style.fontFamily;
-  await user.click(within(card).getByRole("button", { name: "Use this style" }));
+  await user.click(within(card).getByRole("button", { name: "Use with this change" }));
   expect(preview().style.fontFamily).toBe(font);
   await user.click(within(gallery).getByRole("button", { name: "Done" }));
   expect(screen.getByText(/You changed the/, { hidden: true })).toBeInTheDocument();

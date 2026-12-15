@@ -3240,7 +3240,22 @@ textarea.input {
   pointer-events: none;
 }
 .tpl-search .input {
-  width: 17em;
+  width: 19em;
+  max-width: 100%;
+}
+/* The gallery's own fields stand alone, outside a field cell, so each one draws
+   its own edge: otherwise the seed reads as plain text, not a box to type in. */
+.tpl-search .input,
+.tpl-ideas-seed .input,
+.tpl-ideas-steer .input,
+.tpl-idea-change .input {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--cell-rule);
+  border-radius: var(--radius-cell);
+  background: var(--cell);
+}
+.tpl-search .input {
   padding-left: 32px;
 }
 .tpl-found {
@@ -3286,7 +3301,7 @@ textarea.input {
   font-weight: var(--label-weight);
   color: var(--ink-2);
 }
-/* Style ideas: a seed, deal-again, nudges, then three dealt looks. */
+/* Style ideas: a seed, then the hand (see the end of this file). */
 .tpl-ideas-note {
   margin: -6px 0 12px;
   font-size: 13px;
@@ -3327,16 +3342,8 @@ textarea.input {
   font-weight: 550;
   cursor: pointer;
 }
-.tpl-nudges button[aria-pressed="true"] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--cell);
-}
 .tpl-idea {
   cursor: default;
-}
-.tpl-idea-use {
-  justify-self: start;
 }
 .tpl-grid {
   display: grid;
@@ -3459,6 +3466,70 @@ textarea.input {
   }
 }
 
+/* Style ideas as a hand of five: role, name, thesis, verdict, risk, then the
+   way to take it (as it is, or with a change). The re-roll sits under the hand. */
+.tpl-idea-role {
+  font-size: 12px;
+  font-weight: var(--label-weight);
+  color: var(--ink-3);
+}
+.tpl-idea--pick .tpl-idea-role {
+  color: var(--ink);
+}
+.tpl-idea-verdict {
+  color: var(--ink-2);
+}
+.tpl-idea-risk {
+  color: var(--ink-3);
+}
+.tpl-idea-change {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.tpl-idea-unknown {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.tpl-idea-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tpl-ideas-ask {
+  margin-bottom: 14px;
+}
+.tpl-ideas-ask p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.tpl-ideas-reroll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin-top: 20px;
+}
+.tpl-ideas-steer {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.tpl-ideas-steer .input {
+  width: 19em;
+  max-width: 100%;
+}
+.tpl-ideas-registers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tpl-ideas-reroll .tpl-idea-unknown {
+  flex-basis: 100%;
+}
 /* ---- Reviewing an agent's changes (component/review) ---------------- */
 .review {
   margin: 0 0 12px;

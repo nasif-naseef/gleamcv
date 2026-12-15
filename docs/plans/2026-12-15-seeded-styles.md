@@ -1,5 +1,9 @@
 # Style ideas from a seed
 
+> Replaced the same day by a hand of five whole looks (dealt, pick, two challengers, the usual) with
+> plain, safer and bolder re-rolls, a plain-words steer and take-with-a-change: see `app/src/resume/deal.js`.
+
+
 Date: 2026-12-15. Asked by Nasif: "making custom template palette etc from seeds and reroll".
 
 ## What it is

@@ -43,7 +43,7 @@ export {
   sortByFollowUp,
 } from "../../app/src/resume/applications.js";
 // Style ideas dealt from a seed, the same hand the editor deals.
-export { NUDGES, applyCard, dealStyles, newSeed } from "../../app/src/resume/seed.js";
+export { ASK_AFTER, REGISTERS, applyCard, changeCard, dealStyles, newSeed } from "../../app/src/resume/deal.js";
 export { STYLE_KEYS } from "../../app/src/resume/styles.js";
 // Reading the backup file back out of a PDF the engine printed (the app's Open file uses it too).
 export { SOURCE_NAME, MAX_PDF_BYTES, sourceFromPdf, isPdf } from "../../app/src/resume/pdfSource.js";
