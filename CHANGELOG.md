@@ -14,6 +14,9 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 ### Web chats
 - A Shortlist skill for claude.ai, uploaded as a zip (`npm run build:web-skill` writes `build/shortlist-resume-skill.zip`). It builds, reviews, tailors or translates a resume in the chat without inventing facts, writes it in Shortlist's file format, and ends with a share link that opens it on the Shortlist site, made by a standard-library Python script with the app's exact encoding. Without code execution it gives the JSON and the site's Open file steps. Instructions for a Gemini Gem or a custom GPT (`web/gem-instructions.md`) use the same Open file route. See `web/README.md`.
 
+### Hosted MCP server
+- `hosted/`: a remote MCP server on Cloudflare Workers (free plan) for web chats: add its `/mcp` URL as a custom connector in claude.ai or ChatGPT developer mode. Stateless, no sign-in, stores and logs nothing. Tools that work on the resume JSON the chat sends (format, examples, validate, job-ad match, templates, style ideas, plain-text and JSON Resume export) and share_link, which opens the resume on the website to edit and print. No PDF rendering. Deployed by `.github/workflows/deploy-hosted.yml` once the Cloudflare secrets are set.
+
 ## 0.1.1 (2026-12-15)
 
 ### Web app

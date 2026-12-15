@@ -34,6 +34,7 @@ Other agents use the same plugin:
   - `modes.js`: the three audience modes, `student`, `professional` and `developer`. Each sets the layout and the default section order.
   - `jobs.js`: the applications tracker. `i18n.js`: headings for the page languages. `inline.jsx`: `**bold**`, `*italic*` and link formatting, with safe hrefs.
 - `engine/`: the npm package `shortlist-resume` (CLI, MCP server and library): `validate`, `pages`, `render`, `text`, `open`, `format`, `example`, `ats-check`, `compare`, `mcp`, `doctor`. `lib/format.js` builds the file-format guide from the app's model and the editor's labels (`sections.js`); `examples/` holds one example file per mode. It renders by loading the built app in headless Chromium and printing it, so it never reimplements layout. `dist/` (gitignored) holds the app's model bundled for Node and the editor build: run `npm run build:engine` after changing the app.
+- `hosted/`: the remote MCP server for web chats (Cloudflare Worker, stateless, stores nothing). It bundles the engine's pure modules; its own `package.json`. `npm run test:hosted`. See `hosted/README.md`.
 - `app/src/component/`: the UI.
   - `editor/`: forms. Section configs live in `sections.js`.
   - `preview/`: the printed page (`ResumePreview`, `CoverLetter`, `Paper`).

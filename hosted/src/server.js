@@ -1,0 +1,220 @@
+// The hosted MCP server: the engine's pure tools, for web chats (claude.ai
+// custom connectors, ChatGPT developer mode). Every tool works on the JSON the
+// chat passes in; there is no file system, no browser and nothing is stored.
+// The engine modules imported here are the same ones the npm package uses;
+// their `../dist/model.js` import is aliased to the app's own model sources
+// (wrangler.jsonc, vitest.config.js), so the app stays the single source of
+// truth for what a valid resume is.
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+import { formatGuide } from "../../engine/lib/format.js";
+import { EXAMPLE_MODES } from "../../engine/lib/examples.js";
+import { changes, parseResumeText } from "../../engine/lib/resume-file.js";
+import { matchAd } from "../../engine/lib/match.js";
+import { REGISTER_IDS, applyStyle, deal } from "../../engine/lib/styles.js";
+import { SHARE_BASE, shareLinkFor } from "../../engine/lib/share.js";
+import { templateList } from "../../engine/lib/workspace.js";
+import { toJsonResume, toPlainText } from "../../engine/scripts/model-entry.js";
+import student from "../../engine/examples/student.json";
+import professional from "../../engine/examples/professional.json";
+import developer from "../../engine/examples/developer.json";
+import pkg from "../package.json";
+
+export const SITE_URL = SHARE_BASE;
+export const VERSION = pkg.version;
+
+const EXAMPLES = { student, professional, developer };
+
+// Largest request body /mcp takes. A resume with a photo is well under this.
+export const MAX_BODY = 2_000_000;
+
+const PRINT_HINT =
+  "This server can't print or make a PDF: to print, give the user the link from share_link; it opens the resume on the Shortlist website, where Print saves the PDF and 'Make a copy to edit' opens it in the editor.";
+
+export const INSTRUCTIONS = `Shortlist builds and checks resumes as JSON. Read resume_format (or example_resume) before writing a resume, pass the whole resume object to each tool, and run validate_resume after every edit. Nothing is stored here: keep the resume in the conversation. ${PRINT_HINT} Never invent a fact, number, title or date; ask the user.`;
+
+const resumeArg = z
+  .record(z.string(), z.any())
+  .describe("The resume object (or a Shortlist backup, or a JSON Resume object), as JSON. Read resume_format first.");
+
+// The resume as the app reads it: { resume, raw, name, format }.
+const load = (resume) => {
+  if (!resume || typeof resume !== "object") throw new Error("Give the resume object.");
+  return parseResumeText(JSON.stringify(resume));
+};
+
+const ok = (data) => ({ content: [{ type: "text", text: typeof data === "string" ? data : JSON.stringify(data, null, 2) }] });
+const fail = (error) => ({ content: [{ type: "text", text: error.message }], isError: true });
+const tool = (fn) => async (args) => {
+  try {
+    return ok(await fn(args));
+  } catch (error) {
+    return fail(error);
+  }
+};
+const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+
+export function createServer() {
+  const server = new McpServer(
+    { name: "shortlist", title: "Shortlist", version: VERSION, websiteUrl: SITE_URL },
+    { instructions: INSTRUCTIONS }
+  );
+
+  server.registerTool(
+    "resume_format",
+    {
+      title: "Resume file format",
+      description: "The Shortlist resume format: every field, what it means, and the allowed values. Read it before writing or editing a resume.",
+      annotations: readOnly,
+    },
+    tool(async () => formatGuide())
+  );
+
+  server.registerTool(
+    "example_resume",
+    {
+      title: "Example resume",
+      description: "A complete example resume for an audience mode (a fictional person), to copy the structure from.",
+      inputSchema: { mode: z.enum(EXAMPLE_MODES).default("professional") },
+      annotations: readOnly,
+    },
+    tool(async ({ mode }) => JSON.stringify(EXAMPLES[mode], null, 2))
+  );
+
+  server.registerTool(
+    "validate_resume",
+    {
+      title: "Validate a resume",
+      description:
+        "Checks a resume and lists every value the Shortlist app would drop or change (unknown fields, wrong types, unknown options). Run it after every edit; fix what it lists.",
+      inputSchema: { resume: resumeArg },
+      annotations: readOnly,
+    },
+    tool(async ({ resume: given }) => {
+      const { resume, raw, name, format } = load(given);
+      return { ok: true, format, name, person: resume.info.name, mode: resume.mode, changes: changes(raw, resume) };
+    })
+  );
+
+  server.registerTool(
+    "match_job_ad",
+    {
+      title: "Match a job ad",
+      description:
+        "Lists the names (tools, technologies, acronyms) and repeated words in a job ad, and whether the resume has each one. Use it to see what a tailored resume still lacks. A missing term is advice, not an error: add it only where it is true of the person's work.",
+      inputSchema: { resume: resumeArg, ad: z.string().describe("The job ad's text.") },
+      annotations: readOnly,
+    },
+    tool(async ({ resume, ad }) => matchAd(load(resume).resume, ad))
+  );
+
+  server.registerTool(
+    "list_templates",
+    {
+      title: "Templates",
+      description:
+        'The printed templates: twelve layouts, and the worlds drawn on them (layout_of names a world\'s layout), each with its own colours and fonts. Set one in the resume as theme.template = "<id>"; "auto" follows the audience mode.',
+      annotations: readOnly,
+    },
+    tool(async () => templateList())
+  );
+
+  const card = z
+    .object({
+      template: z.string(),
+      primary: z.string(),
+      secondary: z.string(),
+      fontFamily: z.string(),
+      size: z.string().optional(),
+      spacing: z.string().optional(),
+      margins: z.string().optional(),
+      align: z.string().optional(),
+    })
+    .passthrough()
+    .describe("A card from deal_styles, as it came.");
+
+  server.registerTool(
+    "deal_styles",
+    {
+      title: "Deal style ideas",
+      description:
+        "Deals a hand of five whole looks from a seed, as the editor's Style ideas do: the look the seed rolls (role dealt), Shortlist's own pick for this resume (pick), two challengers that argue with the dealt look (challenger, each with a verdict) and the plain resume most people send (usual). Every card has a label, a one-sentence thesis and an honest risk; show all three. The same seed, round, register and steer deal the same hand. To re-roll, deal again with round + 1, the codes already shown in exclude, and register plain, safer or bolder. Put what the person wants in steer as plain words, e.g. 'warmer, serif, fits on one page'; words the dealer couldn't use come back in unknown. From round 2 the result has ask: put that question to the person. Put the card they pick on with apply_style.",
+      inputSchema: {
+        seed: z.string().optional().describe("Any words. Leave out for a new seed, which is returned."),
+        round: z.number().int().min(0).default(0).describe("The re-roll count: 0, then 1, 2..."),
+        register: z.enum(REGISTER_IDS).default("plain").describe("How the re-roll leans: plain, safer (quieter, more familiar) or bolder."),
+        steer: z.string().default("").describe("What the person wants, in plain words: colours, type (serif, sans), columns, fits on one page, quieter, bolder."),
+        exclude: z.array(z.string()).default([]).describe("Codes of cards already shown, so a re-roll repeats none."),
+        mode: z.enum(["student", "professional", "developer"]).default("professional").describe("The resume's mode: Shortlist's pick fits it."),
+      },
+      annotations: readOnly,
+    },
+    tool(async (args) => deal(args))
+  );
+
+  server.registerTool(
+    "apply_style",
+    {
+      title: "Apply a style idea",
+      description:
+        "Puts a card from deal_styles on a resume and returns the restyled resume: the card's template, with its colours, font and spacing as the person's changes to that template. change alters the card first, in plain words (darker, lighter, warmer, cooler, quieter, bolder, in a serif, in a sans, tighter, roomier, bigger or smaller text, centred, or a colour); words it couldn't use come back in unusedChangeWords. A new template can change the page count; check it on the site through share_link.",
+      inputSchema: { resume: resumeArg, card, change: z.string().optional().describe("Alter the card first, e.g. 'darker, in a serif'.") },
+      annotations: readOnly,
+    },
+    tool(async ({ resume, card: chosen, change }) => applyStyle(load(resume).resume, chosen, { change }))
+  );
+
+  server.registerTool(
+    "export_resume",
+    {
+      title: "Export the resume",
+      description:
+        "The resume in another format. text: plain text for pasting into an application form or an ATS box (headings, entries, • bullets, links as addresses, in the page language and section order). jsonresume: the JSON Resume format, for other resume tools. For a PDF, use share_link.",
+      inputSchema: { resume: resumeArg, format: z.enum(["text", "jsonresume"]).default("text") },
+      annotations: readOnly,
+    },
+    tool(async ({ resume, format }) => {
+      const { resume: normalized } = load(resume);
+      return format === "text" ? toPlainText(normalized) : toJsonResume(normalized);
+    })
+  );
+
+  server.registerTool(
+    "share_link",
+    {
+      title: "Share link (open, edit and print)",
+      description:
+        "A link that opens the resume on the Shortlist website, read-only, with Print (saves the PDF) and 'Make a copy to edit' (opens it in the editor in the user's browser). Give the user this link whenever they want to see, print, save as PDF or edit the resume. The resume is packed into the link's # fragment, so it is not uploaded to Shortlist, but ANYONE WITH THE LINK CAN READ THE WHOLE RESUME: tell the user that, and don't post it publicly for them. The photo is left out unless photo is true. Check safe: links over 8000 characters may be cut by chat apps and mail.",
+      inputSchema: { resume: resumeArg, photo: z.boolean().default(false).describe("Include the photo (makes the link much longer).") },
+      annotations: readOnly,
+    },
+    tool(async ({ resume: given, photo }) => {
+      const { resume, name } = load(given);
+      return shareLinkFor({ format: "shortlist", version: 1, name, resume }, { photo });
+    })
+  );
+
+  // Prompts and the format resource, as the local server offers them, worded for
+  // a chat that has no files: the resume lives in the conversation.
+  const RULES =
+    "Rules: never invent a fact, number, title or date; ask me instead. Fetch only URLs I give you. Before you give me a share link, remind me that anyone with the link can read the resume.";
+  const prompts = {
+    build_resume: ["Build a resume", "Build a new resume, asking for the facts.", {}, () =>
+      "Help me build my resume with Shortlist. Read resume_format (or example_resume) first, then ask me for my details one section at a time. Check the result with validate_resume, and when it is ready give me a share_link so I can open, print and edit it on the Shortlist website."],
+    review_resume: ["Review a resume", "Critique a resume and suggest fixes.", {}, () =>
+      "Review my resume (I'll paste or attach it; if it isn't Shortlist JSON yet, convert it using resume_format, keeping every fact) as a recruiter would. Use validate_resume, then list the most important fixes first. Don't change it until I say which fixes to make."],
+    tailor_resume: ["Tailor a resume to a job", "Tailor a resume to a job ad, keeping the facts.", { job_ad: z.string().describe("The job ad text.") }, ({ job_ad }) =>
+      `Tailor my resume to this job ad. Run match_job_ad first, then reorder and reword what is already true to fit it; never add a skill I haven't shown. Keep my original as it is and make a tailored copy; check it with validate_resume and match_job_ad, and give me a share_link to the copy.\n\nJob ad:\n${job_ad}`],
+    cover_letter: ["Write a cover letter", "Draft a cover letter from the resume and a job ad.", { job_ad: z.string().optional().describe("The job ad text. Optional.") }, ({ job_ad }) =>
+      `Draft a cover letter from my resume${job_ad ? ` for this job ad:\n${job_ad}\n\n` : ". "}Use only what the resume and I say; ask me why I want the job rather than guessing a motive. Show me the draft first; when I approve it, put it in the resume's letter fields (see resume_format), check it with validate_resume and give me a share_link.`],
+  };
+  for (const [name, [title, description, argsSchema, text]] of Object.entries(prompts))
+    server.registerPrompt(name, { title, description, argsSchema }, (args) => ({
+      messages: [{ role: "user", content: { type: "text", text: `${text(args ?? {})}\n\n${RULES}` } }],
+    }));
+  server.registerResource("format", "shortlist://format", { title: "Resume file format", mimeType: "text/markdown" }, async (uri) => ({
+    contents: [{ uri: uri.href, mimeType: "text/markdown", text: formatGuide() }],
+  }));
+
+  return server;
+}
