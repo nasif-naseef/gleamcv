@@ -42,6 +42,11 @@ jobs:
       - run: node engine/cli.js doctor
       - name: Eval mocks match the engine
         run: node scripts/eval-mocks.js --check
+      - name: Web skill zip for claude.ai (layout, frontmatter, CRCs)
+        run: |
+          node scripts/build-web-skill.js
+          node scripts/build-web-skill.js --check
+          python3 -m zipfile -t build/shortlist-resume-skill.zip
       - run: npm test --workspace engine
 
   hosted:

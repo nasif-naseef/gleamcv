@@ -21,6 +21,7 @@ Other agents use the same plugin:
 - Codex: `plugin/.codex-plugin/plugin.json` and the marketplace `.agents/plugins/marketplace.json`.
 - Gemini CLI: the extension is the repo root (`gemini-extension.json`; its context file is `SHORTLIST.md`).
 - Gemini and `npx skills` read `skills/` at the root. That folder is generated: edit `plugin/skills/`, never `skills/`.
+- Web chats with no MCP (claude.ai skill upload, Gemini Gems, custom GPTs): `web/`, a separate hand-written skill that ends with a share link made by a Python port of `share.js`; `npm run build:web-skill` writes `build/shortlist-resume-skill.zip`. See `web/README.md`.
 - This file is the guide for every agent; `CLAUDE.md` and `GEMINI.md` import it.
 
 - `app/src/resume/`: the data layer, plain JS, unit-tested next to each file.

@@ -20,6 +20,8 @@
     "test:engine": "npm run build:engine && npm test --workspace engine",
     "test:hosted": "npm test --prefix hosted",
     "build:mcpb": "npm run build:engine && node engine/scripts/build-mcpb.js",
+    "build:web-skill": "npm run build:engine && node scripts/build-web-skill.js",
+    "check:web-skill": "node scripts/build-web-skill.js --check",
     "sync:skills": "node scripts/sync-skills.js",
     "check:skills": "node scripts/sync-skills.js --check",
     "sync:mocks": "node scripts/eval-mocks.js",
