@@ -431,6 +431,7 @@ function Workspace({ storageKey, library }) {
           onClose={() => setGallery(false)}
           resume={resume}
           onPick={(t) => store.setTheme({ template: t })}
+          onApplyStyle={store.applyStyle}
         />
       </main>
       )}

@@ -11,3 +11,4 @@ export { createMcpServer } from "./mcp.js";
 export { atsCheck, analyze, expectedContent } from "./ats.js";
 export { doctor } from "./doctor.js";
 export { compareContent, compareFiles, contentOf, readContent, resumeLines, CompareError } from "./compare.js";
+export { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";

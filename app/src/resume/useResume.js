@@ -5,6 +5,7 @@ import {
 } from "./model";
 import { getMode } from "./modes";
 import { resetStyle, restyle } from "./styles";
+import { applyCard } from "./seed";
 
 const isBlank = (entry) => Object.values(entry).every((v) => !v.trim());
 
@@ -120,6 +121,8 @@ export function useResume(key = STORAGE_KEY) {
   );
 
   const resetLook = useCallback(() => setResume((r) => resetStyle(r)), []);
+  // A dealt style idea (seed.js): its template, with its colours and font as your changes.
+  const applyStyle = useCallback((card) => setResume((r) => applyCard(r, card)), []);
 
   const choosePalette = useCallback(
     (index) =>
@@ -257,11 +260,11 @@ export function useResume(key = STORAGE_KEY) {
     () => ({
       resume, saved, removed,
       setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
-      addTag, removeTag, setTheme, resetLook, choosePalette, savePalette, removePalette, setMode, reset,
+      addTag, removeTag, setTheme, resetLook, applyStyle, choosePalette, savePalette, removePalette, setMode, reset,
       moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter,
     }),
     [resume, saved, removed, setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
-      addTag, removeTag, setTheme, resetLook, choosePalette, savePalette, removePalette, setMode, reset,
+      addTag, removeTag, setTheme, resetLook, applyStyle, choosePalette, savePalette, removePalette, setMode, reset,
       moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter]
   );
 }
