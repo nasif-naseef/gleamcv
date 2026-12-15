@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  BACKUP_FORMAT, INDEX_KEY, MAIN_ID, backupFile, consumeHandoff, createResume, deleteResume, deleteResumeWithUndo, undeleteResume, importResume, keyFor, loadIndex, parseBackup, renameResume,
+  BACKUP_FORMAT, INDEX_KEY, MAIN_ID, backupFile, consumeHandoff, loadReview, reviewKey, createResume, deleteResume, deleteResumeWithUndo, undeleteResume, importResume, keyFor, loadIndex, parseBackup, renameResume,
 } from "./library";
 import { STORAGE_KEY, saveResume, emptyResume, loadResume } from "./model";
 
@@ -139,6 +139,31 @@ describe("consumeHandoff (shortlist-resume open)", () => {
     expect(consumeHandoff(undefined, localStorage)).toBeNull();
     expect(consumeHandoff({ id: 1, text: backup }, localStorage)).toBeNull();
     expect(() => consumeHandoff({ id: "x", text: "{" }, localStorage)).toThrow(/valid JSON/);
+  });
+
+  it("keeps the previous version beside the new resume for review", () => {
+    const before = JSON.stringify({ format: "shortlist", version: 1, name: "", resume: { info: { name: "Ad" } } });
+    const index = consumeHandoff({ id: "run-r", text: backup, before }, localStorage);
+    const review = loadReview(index.active, localStorage);
+    expect(review.before.info.name).toBe("Ad");
+    expect(review.kept).toEqual([]);
+  });
+
+  it("opens as before with no review when there is no before, or it can't be read", () => {
+    const a = consumeHandoff({ id: "run-a", text: backup }, localStorage);
+    expect(loadReview(a.active, localStorage)).toBeNull();
+    const b = consumeHandoff({ id: "run-b", text: backup, before: "{" }, localStorage);
+    expect(loadReview(b.active, localStorage)).toBeNull();
+    expect(loadResume(localStorage, keyFor(b.active)).info.name).toBe("Ada");
+  });
+
+  it("drops the review with its resume, and brings it back on undo", () => {
+    const before = JSON.stringify({ info: { name: "Ad" } });
+    const index = consumeHandoff({ id: "run-d", text: backup, before }, localStorage);
+    const { index: next, deleted } = deleteResumeWithUndo(index, index.active, localStorage);
+    expect(localStorage.getItem(reviewKey(index.active))).toBeNull();
+    undeleteResume(next, deleted, localStorage);
+    expect(loadReview(index.active, localStorage).before.info.name).toBe("Ad");
   });
 });
 

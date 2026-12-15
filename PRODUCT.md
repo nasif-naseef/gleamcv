@@ -26,7 +26,7 @@ Situation for all three: one person, at a laptop (sometimes a phone), filling in
 
 ## Product Purpose
 
-Write a resume in a structured editor, see it live on a true A4 sheet, and print it or save it as a PDF. Success is a correct, good-looking one- or two-page PDF without an account, a server, or a template marketplace. Around that core, in the same local-first way: a matching cover letter, several resumes (one per kind of role), backup files, and a simple tracker of where each was sent. These features follow FlowCV, adapted to the no-server promise (see `docs/plans/2026-12-07-flowcv-features.md`).
+Write a resume in a structured editor, see it live on a true A4 or US Letter sheet, and print it or save it as a PDF. Success is a correct, good-looking one- or two-page PDF without an account, a server, or a template marketplace. Around that core, in the same local-first way: a matching cover letter, several resumes (one per kind of role), backup files, and a simple tracker of where each was sent. These features follow FlowCV, adapted to the no-server promise (see `docs/plans/2026-12-07-flowcv-features.md`).
 
 ## Positioning
 
@@ -43,8 +43,8 @@ The structure is the same in all three, so switching mode never moves the layout
 ## Operating Context
 
 - Single-page React 19 + Vite 8 app, no backend. Each resume autosaves to its own `localStorage` key: the first keeps `resume:v2`, later ones `resume:v2:<id>`, listed in `resumes:index`. Job applications live in `jobs:v1`. Backups are JSON files the user saves and opens; every stored or imported blob goes through the same normaliser.
-- The preview is laid out at 794px (A4 at 96dpi) and scaled to fit; page count and page-break markers mirror the printed pages (12mm top/bottom print margin), measured by laying a hidden copy out in page-tall columns so the browser fragments it exactly as print does. The count is flagged only past the norm: 1 page for Student, 2 otherwise.
-- Printing goes through react-to-print; Ctrl/Cmd+P prints only the resume. "Save as PDF" in the browser's print dialog is the PDF path.
+- The preview is laid out at the paper's real width (A4 794px, US Letter 816px, at 96dpi; `theme.paper`, chosen under Theme > Page) and scaled to fit; page count and page-break markers mirror the printed pages (12mm top/bottom print margin), measured by laying a hidden copy out in page-tall columns so the browser fragments it exactly as print does. The count is flagged only past the norm: 1 page for Student, 2 otherwise.
+- Printing goes through react-to-print; Ctrl/Cmd+P prints only the resume. "Save as PDF" in the browser's print dialog is the PDF path. PDFs printed by the engine also carry the resume's backup as an attachment, so Open file reads them back as an editable resume; browser prints can't attach files, so for those the backup file stays the way back. No text is ever read out of a PDF in the app (that would be import, which needs AI).
 - On small screens the editor and preview are two views behind an Edit/Preview switch.
 
 ## Capabilities and Constraints
@@ -55,16 +55,19 @@ The structure is the same in all three, so switching mode never moves the layout
 - Entry cards (experience, education, projects, certificates): add, remove with a 6-second Undo toast (pauses on hover and focus, swipe to dismiss), move up/down with animated reordering. Each description line becomes a bullet where the section uses bullets.
 - Tag lists: skills (chips) and achievements (list).
 - Photo upload, centre-cropped and re-encoded to a small JPEG before storage.
+- Paper size: A4 (default, and for every resume saved before it) or US Letter, per resume (`theme.paper`), under Theme > Page. Not part of a template's look, so it survives template changes; new resumes start on Letter in Letter countries (browser locale). JSON Resume has no field for it, so a JSON Resume import starts on A4 like any old save.
 - Theme popover: nine named palettes, custom primary/accent colours (saveable, removable), five bundled or universal fonts (Instrument Sans, IBM Plex Sans, Source Serif 4, Georgia, Arial).
 - Saved status ("Saved in this browser" / storage full error with the recovery step). Clear all asks for confirmation on click or Enter; holding it for two seconds clears at once. Either way the same Undo toast can bring the whole resume back.
 - Sections per resume (Add & arrange): hide/show and reorder sections (a custom order is dropped when the mode changes, hidden ones stay hidden), add optional sections (Languages, Volunteering, Interests, References), and custom sections with their own title.
 - "Present" checkbox on end dates; `**bold**`, `*italic*` and `[link](url)` in descriptions (rendered as React nodes, safe links only; Ctrl/Cmd+B/I/K).
 - Page options in the theme popover: text size, line spacing, side margins, header alignment, photo shape or hidden, and the page language (EN/DE/FR/ES/PT/NL) for headings and fixed words.
 - Several resumes from the switcher in the top bar: new, duplicate, rename, delete, and save or open a backup file (an import always becomes a new resume).
+- Reviewing an agent's changes: a resume opened from a workspace (`open_editor`, `shortlist-resume open`) carries its previous version. The editor lists each change ("Experience › Ledgerline › bullet 2 changed") above the form and marks the changed fields and entries. Keep or Undo each change, or all; Undo puts back the earlier value for that change only and can itself be undone from the toast. Nothing is discarded unless asked: the list stays across reloads until every change is kept or undone.
+- Share by link with no server: the resume (photo off by default) is deflate-compressed and base64url-encoded into the URL fragment (`#r=`), which browsers never send to a server; a QR code of the link (PNG/SVG); links over 8,000 characters are refused. Opening one shows a read-only page with Print and "Make a copy to edit" (a new resume, never an overwrite). The engine's `share` / `share_link` makes the same links (`app/src/resume/share.js`).
 - Cover letter per resume (Resume | Cover letter | Applications tabs at the top of the editor), in the resume's look; Print prints whichever document is showing.
-- Applications: company, role, status, date, job-ad link, resume sent, notes; filter by status.
+- Applications: company, role, status, date, job-ad link, resume sent, notes, follow-up date, interviews (date and time, phone/video/onsite/other, notes) and contacts (name, role, email or link); filter by status or by "Follow up due" (a follow-up date on or before today, on an open application), sort by newest or by follow-up date.
 - Spellcheck on prose fields only, auto-growing text areas, word counts for the summary (30–80) and letter body (200–400).
-- Out of scope by principle: anything needing a server or an AI model (AI writing, PDF/DOCX import, hosted sites).
+- Out of scope by principle: anything needing a server or an AI model (AI writing, PDF/DOCX import, hosted sites). DOCX and plain-text *export* are in: they are built in the browser, with no server.
 - Tests (`vitest`) cover the behaviours above and must keep passing.
 - The printed templates are in scope for redesign; new ones join templates.js and each mode's recommended list.
 

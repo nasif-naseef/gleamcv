@@ -39,5 +39,5 @@ Write dates as the user says them (e.g. "Mar 2021"); use "Present" for a current
 
 1. Validate. If anything would be dropped or changed, fix it.
 2. Count the pages (`count_pages`, or `npx -y shortlist-resume pages resume.json`). Students: one page. Others: one or two. If it's over, say which lines are weakest and ask what to cut.
-3. Offer the next steps: the PDF (resume-pdf skill), a critique, or opening it in the visual editor to adjust the look (`open_editor`, or `npx -y shortlist-resume open resume.json`).
+3. Offer the next steps: the PDF (resume-pdf skill), a critique, or opening it in the visual editor to adjust the look (`open_editor`, or `npx -y shortlist-resume open resume.json`). When you changed an existing workspace file, say that the editor lists your changes with Keep or Undo for each.
 4. Offer to remember the facts they gave for next time (career-memory skill). Don't save anything without asking.

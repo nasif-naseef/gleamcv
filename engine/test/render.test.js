@@ -106,8 +106,25 @@ describe.each(["student", "professional", "developer"])("%s mode", (mode) => {
 
 describe("pages", () => {
   it("agrees with the printed PDF without writing one", async () => {
-    expect(await pages(seed)).toEqual({ pages: 1 });
+    expect(await pages(seed)).toEqual({ pages: 1, paper: "a4" });
     expect((await pages(long)).pages).toBe((await render(long)).pages);
+  });
+});
+
+describe("the resume inside the PDF", () => {
+  it("opens again as the same resume, and --no-source leaves it out", async () => {
+    const out = join(dir, "source.pdf");
+    const result = await render(seed, { out, name: "Main" });
+    expect(result.source).toBe(true);
+    const back = await readResumeFile(out);
+    expect(back).toMatchObject({ format: "pdf", name: "Main" });
+    expect(back.resume).toEqual((await readResumeFile(seedPath)).resume);
+
+    const bare = join(dir, "bare.pdf");
+    await render(seed, { out: bare, source: false });
+    await expect(readResumeFile(bare)).rejects.toThrow(/no Shortlist resume data/);
+    // The text an ATS reads is the same with or without it.
+    expect((await extractText(out)).pages).toEqual((await extractText(bare)).pages);
   });
 });
 
@@ -244,6 +261,24 @@ describe("open", () => {
     }
   });
 
+  it("shows what changed against the previous version, with Keep and Undo", async () => {
+    const before = readFileSync(seedPath, "utf8");
+    const server = await openInEditor(seedPath, { launch: false, before: before.replace("Jane Doe", "Jane Roe") });
+    expect(server.review).toBe(true);
+    const browser = await launchBrowser();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+      await page.goto(server.url);
+      const panel = page.getByRole("region", { name: /to review/i });
+      await expect.poll(() => panel.getByText("Profile › name changed").count()).toBe(1);
+      await panel.getByRole("button", { name: /undo: profile › name/i }).click();
+      await expect.poll(() => page.locator('input[autocomplete="name"]').first().inputValue()).toBe("Jane Roe");
+    } finally {
+      await browser.close();
+      await server.close();
+    }
+  });
+
   it("won't serve files outside the app", async () => {
     const server = await openInEditor(seedPath, { launch: false });
     try {
@@ -277,5 +312,39 @@ describe("open", () => {
     } finally {
       await server.close();
     }
+  });
+});
+
+// Letter is 612 x 792 pt, A4 595.3 x 841.9 pt. Each mode, both papers, with a
+// long resume so the page breaks (and their count) are checked too.
+describe.each(["student", "professional", "developer"])("paper size, %s mode", (mode) => {
+  it.each([
+    ["a4", 595.28, 841.89],
+    ["letter", 612, 792],
+  ])("prints on %s with the preview's page count", async (paper, width, height) => {
+    const out = join(dir, `${mode}-${paper}.pdf`);
+    const result = await render({ ...long, mode, theme: { ...long.theme, paper } }, { out });
+    expect(result).toMatchObject({ paper, match: true });
+    expect(result.pageSize.width).toBeCloseTo(width, 0);
+    expect(result.pageSize.height).toBeCloseTo(height, 0);
+    expect(result.pages).toBeGreaterThan(1);
+  });
+});
+
+describe("paper option", () => {
+  it("overrides the file's paper for pages and render", async () => {
+    const out = join(dir, "override.pdf");
+    const result = await render({ ...seed, theme: { ...seed.theme, paper: "a4" } }, { out, paper: "letter" });
+    expect(result.paper).toBe("letter");
+    expect(result.pageSize.width).toBeCloseTo(612, 0);
+    const counted = await pages(long, { paper: "letter" });
+    expect(counted.paper).toBe("letter");
+  });
+
+  it("prints the cover letter on the same paper", async () => {
+    const letter = { ...seed, letter: { ...seed.letter, body: "Dear team,\n\nI would like to apply." } };
+    const result = await render({ ...letter, theme: { ...letter.theme, paper: "letter" } }, { out: join(dir, "cl.pdf"), doc: "letter" });
+    expect(result.pageSize.width).toBeCloseTo(612, 0);
+    expect(result.match).toBe(true);
   });
 });

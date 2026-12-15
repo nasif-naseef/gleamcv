@@ -17,7 +17,7 @@ import Paper from "./preview/Paper";
 import { useResume } from "../resume/useResume";
 import { useJobs } from "../resume/jobs";
 import {
-  backupFile, jsonResumeFile, createResume, deleteResumeWithUndo, describe, importResume, keyFor, loadIndex, parseBackup, renameResume, saveIndex,
+  backupFile, jsonResumeFile, plainTextFile, wordSource, createResume, loadReview, saveReview, deleteResumeWithUndo, describe, importResume, keyFor, loadIndex, parseBackup, renameResume, saveIndex,
   undeleteResume,
 } from "../resume/library";
 import {
@@ -25,8 +25,12 @@ import {
 } from "../resume/model";
 import { Icon } from "./icons";
 import { getMode } from "../resume/modes";
+import { paperFor, pageStyle } from "../resume/paper";
 import { getTemplate, inSideColumn } from "../resume/templates";
 import UndoToast from "./UndoToast";
+import ReviewChanges from "./review/ReviewChanges";
+import { ReviewContext } from "./review/ReviewContext";
+import { changedPlaces, diffResumes, revertAll, revertChange } from "../resume/review";
 import Tooltips from "./Tooltips";
 import ViewSwitch from "./ViewSwitch";
 import SectionArranger from "./SectionArranger";
@@ -59,12 +63,6 @@ const TAG_EDITORS = {
   },
 };
 
-// 12mm top and bottom so every page, not just the first, gets a margin.
-// Paper.jsx uses the same numbers to draw the page breaks.
-const PAGE_STYLE = `
-  @page { size: A4; margin: 12mm 0; }
-  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-`;
 
 // Top-bar colour per mode, for <meta name="theme-color">. Mirrors --bar-bg in app.css.
 const THEME_COLOR = { student: "#f8f8f8", professional: "#ffffff", developer: "#0b0b0b" };
@@ -108,6 +106,7 @@ function Editor({ section, store, mode }) {
           config={{ ...CUSTOM_EDITOR, title: custom.title.trim() || CUSTOM_EDITOR.title }}
           entries={custom.entries}
           number={number}
+          place={`custom.${section}.entries`}
           {...entryProps(store, section)}
         >
           <div className="cells custom-title">
@@ -133,6 +132,7 @@ function Editor({ section, store, mode }) {
         config={hint ? { ...ENTRY_EDITORS[section], hint } : ENTRY_EDITORS[section]}
         entries={resume[section]}
         number={number}
+        place={section}
         {...entryProps(store, section)}
       />
     );
@@ -170,35 +170,48 @@ function DocSwitch({ doc, onChange }) {
 
 // One resume's editor and preview. Remounted (by key) when the user switches
 // resume, so every piece of state starts fresh from that resume's storage.
-function Workspace({ storageKey, library }) {
+function Workspace({ storageKey, resumeId, library }) {
   const store = useResume(storageKey);
   const jobs = useJobs();
   const { resume } = store;
   const [chosen, setSection] = useState("info");
+  const review = useReview(resumeId, store, setSection);
   const [view, setView] = useState("edit"); // small screens show one pane at a time
   const [doc, setDoc] = useState("resume");
   const isLetter = doc === "letter";
   const previewRef = useRef(null);
   const name = resume.info.name.trim();
   const documentTitle = isLetter ? `${name || "Cover"} – cover letter` : name || "Resume";
-  const print = useReactToPrint({ contentRef: previewRef, documentTitle, pageStyle: PAGE_STYLE });
+  // The resume's paper (A4 or Letter): the preview's sheet, its page breaks and the print.
+  const paper = paperFor(resume);
+  const print = useReactToPrint({ contentRef: previewRef, documentTitle, pageStyle: pageStyle(paper.id) });
 
   // One undo toast for three kinds of removal: an entry or section, an
   // application, a whole resume. A new removal replaces the older undo.
   const { removed: entryRemoved, dismissUndo: dismissEntry } = store;
   const { removed: jobRemoved, dismissUndo: dismissJob } = jobs;
   const { dismissDeleted } = library;
+  const { undone: reviewUndone, dismissUndone } = review;
   useEffect(() => {
     if (!entryRemoved) return;
     dismissJob();
     dismissDeleted();
-  }, [entryRemoved, dismissJob, dismissDeleted]);
+    dismissUndone();
+  }, [entryRemoved, dismissJob, dismissDeleted, dismissUndone]);
+  useEffect(() => {
+    if (!reviewUndone) return;
+    dismissEntry();
+    dismissJob();
+    dismissDeleted();
+  }, [reviewUndone, dismissEntry, dismissJob, dismissDeleted]);
   useEffect(() => {
     if (!jobRemoved) return;
     dismissEntry();
     dismissDeleted();
   }, [jobRemoved, dismissEntry, dismissDeleted]);
-  const undo = entryRemoved
+  const undo = reviewUndone
+    ? { removed: reviewUndone, onUndo: review.redo, onDismiss: dismissUndone }
+    : entryRemoved
     ? { removed: entryRemoved, onUndo: store.undoRemove, onDismiss: dismissEntry }
     : jobRemoved
       ? { removed: jobRemoved, onUndo: jobs.undoRemove, onDismiss: dismissJob }
@@ -328,6 +341,7 @@ function Workspace({ storageKey, library }) {
         <h1 className="visually-hidden">Resume editor</h1>
         <div className="editor">
           <DocSwitch doc={doc} onChange={setDoc} />
+          <ReviewChanges {...review.panel} />
           {/* On the letter, the mode only sets the look (the letter matches the resume). */}
           <ModeSwitch mode={mode.id} template={resume.theme.template} onChange={changeMode} legend={isLetter ? "Look, matching the resume" : "Resume for"} />
           {isLetter ? (
@@ -376,7 +390,9 @@ function Workspace({ storageKey, library }) {
                 </button>
               </p>
             )}
-            <Editor section={section} store={store} mode={mode} />
+            <ReviewContext.Provider value={review.places}>
+              <Editor section={section} store={store} mode={mode} />
+            </ReviewContext.Provider>
           </div>
           </>
           )}
@@ -386,7 +402,9 @@ function Workspace({ storageKey, library }) {
             <dl className="preview-facts">
               <div>
                 <dt>Sheet</dt>
-                <dd>A4, 210 × 297 mm</dd>
+                <dd>
+                  {paper.label}, {paper.size}
+                </dd>
               </div>
               <div className="preview-template">
                 <dt>Template</dt>
@@ -411,7 +429,9 @@ function Workspace({ storageKey, library }) {
             </span>
           </div>
           {/* Keyed by document, so Paper re-measures the one now showing. */}
-          <Paper onPages={setPages} key={doc}>
+          {/* The browser's own Print, and the engine's PDF, take the size from here; app.css has A4. */}
+          <style>{`@media print { @page { size: ${paper.css}; } }`}</style>
+          <Paper onPages={setPages} key={doc} paper={paper}>
             {isLetter ? <CoverLetter resume={resume} ref={previewRef} /> : <ResumePreview resume={resume} ref={previewRef} />}
             {empty && (
               <div className="sheet-empty">
@@ -475,6 +495,13 @@ function Homepage() {
       dismissDeleted,
       backup: (id) => backupFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
       jsonResume: (id) => jsonResumeFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
+      plainText: (id) => plainTextFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
+      // The Word writer loads only when it's used, so it stays out of the main bundle.
+      word: async (id) => {
+        const { filename, resume } = wordSource(id, index.items.find((i) => i.id === id)?.name ?? "");
+        const [docx, { docxBlob }] = await Promise.all([import("docx"), import("../resume/docx")]);
+        return { filename, blob: await docxBlob(resume, docx) };
+      },
       // Throws with a message for the user if the file isn't usable.
       restore: (text) => setIndex(importResume(index, parseBackup(text))),
     }),
@@ -483,7 +510,59 @@ function Homepage() {
 
   // The editor remounts on every switch, delete and undo, so it always reads
   // what's in storage (deleting the only resume keeps the same id).
-  return <Workspace key={`${index.active}:${generation}`} storageKey={keyFor(index.active)} library={library} />;
+  return <Workspace key={`${index.active}:${generation}`} storageKey={keyFor(index.active)} resumeId={index.active} library={library} />;
+}
+
+// Reviewing an agent's changes (resume/review.js): the resume before the
+// agent's edit is kept in storage until every change is kept or undone.
+// Undoing a change can itself be undone from the toast, like a removal.
+function useReview(id, store, setSection) {
+  const [state, setState] = useState(() => loadReview(id));
+  const [undone, setUndone] = useState(null); // { label, resume } for the toast
+  const { resume, replaceResume } = store;
+  const changes = useMemo(() => {
+    if (!state) return [];
+    const kept = new Set(state.kept);
+    return diffResumes(state.before, resume).filter((c) => !kept.has(c.key));
+  }, [state, resume]);
+  // Every change kept or undone: the review is over.
+  useEffect(() => {
+    if (state && !changes.length) {
+      saveReview(id, null);
+      setState(null);
+    } else if (state) saveReview(id, state);
+  }, [state, changes.length, id]);
+
+  const keep = useCallback((keys) => setState((s) => s && { ...s, kept: [...s.kept, ...keys] }), []);
+  const revert = useCallback(
+    (next, label) => {
+      setUndone({ label, resume });
+      replaceResume(next);
+    },
+    [resume, replaceResume]
+  );
+  const dismissUndone = useCallback(() => setUndone(null), []);
+  return {
+    places: useMemo(() => changedPlaces(changes), [changes]),
+    undone,
+    dismissUndone,
+    redo: () => {
+      if (undone) replaceResume(undone.resume);
+      setUndone(null);
+    },
+    panel: {
+      changes,
+      onKeep: (c) => keep([c.key]),
+      onKeepAll: () => keep(changes.map((c) => c.key)),
+      onUndo: (c) => revert(revertChange(resume, c), "Change undone"),
+      onUndoAll: () => revert(revertAll(resume, changes), "Changes undone"),
+      onShow: (c) => {
+        const [first, second] = c.path;
+        if (first === "custom") setSection(c.id ?? second);
+        else if (first === "info" || ENTRY_EDITORS[first] || TAG_EDITORS[first]) setSection(first);
+      },
+    },
+  };
 }
 
 // "Jane Doe (copy)": a duplicate is named after what it was copied from.
