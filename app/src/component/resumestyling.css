@@ -664,7 +664,7 @@
    ===================================================================== */
 .resume--timetable {
   --r-route: color-mix(in srgb, var(--r-primary) 38%, var(--r-page));
-  --r-date-col: 92px;
+  --r-date-col: 76px; /* "Jun 2019 –" over "Mar 2022": a date range breaks after its dash */
   --r-stop-col: 22px;
   --r-indent: calc(var(--r-date-col) + var(--r-stop-col) + 6px);
 }
@@ -805,7 +805,7 @@
   border-radius: 50%;
   background: var(--r-page);
 }
-.resume--timetable .r-items > article:first-child::after {
+.resume--timetable .r-items > article:first-child:not(:last-child)::after {
   border-color: var(--r-secondary);
   background: var(--r-secondary);
   box-shadow: 0 0 0 2px var(--r-page), 0 0 0 3px color-mix(in srgb, var(--r-secondary) 45%, var(--r-page));
@@ -890,8 +890,8 @@
 }
 .resume--label .r-summary {
   max-width: 60ch;
-  margin-top: 18px;
-  font-size: 13.5px;
+  margin-top: 16px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--r-ink);
 }
@@ -904,11 +904,11 @@
   display: none;
 }
 .resume--label .r-body {
-  margin-top: 34px;
+  margin-top: 28px;
   padding-left: var(--r-hang);
 }
 .resume--label .r-col {
-  gap: 28px;
+  gap: 24px;
 }
 .resume--label .r-heading {
   margin: 0 0 12px calc(-1 * var(--r-hang));
@@ -919,7 +919,7 @@
   background: linear-gradient(var(--r-secondary), var(--r-secondary)) left top / 28px 2px no-repeat;
 }
 .resume--label .r-items {
-  gap: 18px;
+  gap: 15px;
 }
 .resume--label .r-items > article {
   max-width: 64ch;
@@ -980,9 +980,9 @@
 .resume--label .r-bullets li::before,
 .resume--label .r-achievements li::before {
   margin-left: -18px;
-  margin-top: 0.8em;
+  margin-top: 0.78em;
   width: 9px;
-  height: 1.5px;
+  height: 2px;
 }
 .resume--label .r-skills {
   max-width: 64ch;
