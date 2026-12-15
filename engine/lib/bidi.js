@@ -3,11 +3,12 @@
 // first. Parsers put it back in reading (logical) order with the Unicode
 // bidirectional algorithm (UAX #9), as PDFBox, poppler and Acrobat do; pdf.js
 // only does it inside one text item, and Chrome's PDFs split Arabic into an
-// item per joined letter. This is the algorithm's implicit part (no embedding
-// controls: a PDF has none), enough to read a line back.
+// item per joined letter. reorder() is the algorithm's implicit part (no
+// embedding controls: a PDF has none), used to undo what pdf.js did to one
+// item; toLogical() reads a whole drawn line back.
 
-const RTL_RANGES = /[֐-ࣿיִ-﷿ﹰ-ﻼ\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
-const ARABIC = /[؀-޿ࡠ-ࣿﭐ-﷿ﹰ-ﻼ]/u;
+const RTL_RANGES = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc\u{10800}-\u{10fff}\u{1e800}-\u{1efff}]/u;
+const ARABIC = /[\u0600-\u07bf\u0860-\u08ff\ufb50-\ufdff\ufe70-\ufefc]/u;
 
 // The bidi class of one character, close enough for printed text.
 function bidiClass(ch) {
@@ -19,10 +20,10 @@ function bidiClass(ch) {
   if (c >= 0x06f0 && c <= 0x06f9) return "EN"; // Persian digits
   if (c === 0x060c) return "CS"; // Arabic comma
   if (RTL_RANGES.test(ch)) return ARABIC.test(ch) ? (/\p{L}/u.test(ch) ? "AL" : "ON") : /\p{L}/u.test(ch) ? "R" : "ON";
-  if (/[0-9²³¹⁰-⁹₀-₉]/.test(ch)) return "EN";
-  if (ch === "+" || ch === "-" || ch === "−") return "ES";
-  if (/[#$%¢-¥°±‰-‴₠-⃏]/.test(ch)) return "ET";
-  if (/[,.:/ ]/.test(ch)) return "CS";
+  if (/[0-9\u00b2\u00b3\u00b9\u2070-\u2079\u2080-\u2089]/.test(ch)) return "EN";
+  if (ch === "+" || ch === "-" || ch === "\u2212") return "ES";
+  if (/[#$%\u00a2-\u00a5\u00b0\u00b1\u2030-\u2034\u20a0-\u20cf]/.test(ch)) return "ET";
+  if (/[,.:/\u00a0]/.test(ch)) return "CS";
   if (/\s/.test(ch)) return "WS";
   if (/[\p{L}\p{Nd}]/u.test(ch)) return "L";
   return "ON";
@@ -175,5 +176,5 @@ export function looksRtl(text) {
 
 // Arabic and Hebrew presentation forms (the shaped letter a PDF font maps its
 // glyph to) back to the letters themselves, as parsers do (PDFBox, poppler).
-const PRESENTATION_FORMS = /[יִ-ﭏﭐ-﷿ﹰ-ﻼ]+/gu;
+const PRESENTATION_FORMS = /[\ufb1d-\ufb4f\ufb50-\ufdff\ufe70-\ufefc]+/gu;
 export const unshape = (text) => text.replace(PRESENTATION_FORMS, (run) => run.normalize("NFKC"));
