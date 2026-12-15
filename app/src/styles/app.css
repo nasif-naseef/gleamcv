@@ -3052,6 +3052,28 @@ textarea.input {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.tpl-look {
+  margin: 8px 2px 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-3);
+  text-wrap: pretty;
+}
+.tpl-look-reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--label-weight);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tpl-look-reset:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
 .tpl-current:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
