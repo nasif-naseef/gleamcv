@@ -1,7 +1,18 @@
 import { useId, useMemo, useRef, useState } from "react";
 import Field from "./editor/Field";
 import { Icon } from "./icons";
-import { STATUSES, STATUS_LABELS, applicationsCsv, applicationsFile, parseApplications } from "../resume/jobs";
+import {
+  INTERVIEW_KINDS,
+  INTERVIEW_KIND_LABELS,
+  STATUSES,
+  STATUS_LABELS,
+  applicationsCsv,
+  applicationsFile,
+  followUpDue,
+  parseApplications,
+  sortByFollowUp,
+  today,
+} from "../resume/jobs";
 import { safeHref } from "../resume/inline";
 import { describe, keyFor } from "../resume/library";
 import { loadResume } from "../resume/model";
@@ -65,18 +76,59 @@ function SelectField({ label, value, onChange, children }) {
   );
 }
 
+// Interviews or contacts on one application: a small list of rows, each a
+// labelled group with its own remove button.
+function ItemList({ job, list, store, title, addLabel, renderFields, removeLabel }) {
+  const { addItem, updateItem, removeItem } = store;
+  const items = job[list];
+  const listId = `job-${job.id}-${list}`;
+  const focusFirst = (el) => el?.querySelector("input, select")?.focus();
+  const onAdd = () => {
+    const id = addItem(job.id, list);
+    requestAnimationFrame(() => focusFirst(document.getElementById(`${listId}-${id}`)));
+  };
+  const onRemove = (item, at) => {
+    const next = items[at + 1] ?? items[at - 1];
+    removeItem(job.id, list, item.id);
+    requestAnimationFrame(() =>
+      (next ? document.getElementById(`${listId}-${next.id}`)?.querySelector(".icon-btn-danger") : document.getElementById(`${listId}-add`))?.focus()
+    );
+  };
+  return (
+    <div className="job-items">
+      <h3 className="ad-heading">{title}</h3>
+      {items.map((item, at) => (
+        <div key={item.id} id={`${listId}-${item.id}`} className="job-item" role="group" aria-label={`${title} ${at + 1}`}>
+          <div className="cells cells-3">{renderFields(item, (field, value) => updateItem(job.id, list, item.id, field, value))}</div>
+          <button type="button" className="icon-btn icon-btn-danger" aria-label={removeLabel(item)} onClick={() => onRemove(item, at)}>
+            <Icon name="trash" />
+          </button>
+        </div>
+      ))}
+      <button type="button" id={`${listId}-add`} className="btn btn-secondary job-item-add" onClick={onAdd}>
+        <Icon name="plus" />
+        {addLabel}
+      </button>
+    </div>
+  );
+}
+
 // Applications you're tracking, across all your resumes. Filter by status;
 // each one is a card like a resume entry. Stays in this browser. The list
 // (useJobs) lives in the workspace, so a removal's undo outlasts this view.
 function JobTracker({ library, store }) {
   const { jobs, saved, add, update, remove, importJobs } = store;
   const [filter, setFilter] = useState("all");
+  const [sort, setSort] = useState("newest");
+  const day = today();
   const [fileMessage, setFileMessage] = useState({ text: "", error: false });
   const fileRef = useRef(null);
   const resumes = library.index.items.map((item) => describe(item));
   const resumeIds = new Set(resumes.map((r) => r.id));
   const counts = Object.fromEntries(STATUSES.map((s) => [s, jobs.filter((j) => j.status === s).length]));
-  const shown = filter === "all" ? jobs : jobs.filter((j) => j.status === filter);
+  const dueCount = jobs.filter((j) => followUpDue(j, day)).length;
+  const filtered = filter === "all" ? jobs : filter === "due" ? jobs.filter((j) => followUpDue(j, day)) : jobs.filter((j) => j.status === filter);
+  const shown = sort === "followUp" ? sortByFollowUp(filtered) : filtered;
 
   const onAdd = () => {
     setFilter("all");
@@ -145,13 +197,24 @@ function JobTracker({ library, store }) {
             {STATUS_LABELS[s]} <span>{counts[s]}</span>
           </button>
         ))}
+        <button type="button" aria-pressed={filter === "due"} onClick={() => setFilter("due")} data-status="due">
+          Follow up due <span>{dueCount}</span>
+        </button>
+      </div>
+      <div className="job-sort">
+        <SelectField label="Sort" value={sort} onChange={setSort}>
+          <option value="newest">Newest first</option>
+          <option value="followUp">Follow-up date</option>
+        </SelectField>
       </div>
 
       {shown.length === 0 ? (
         <p className="jobs-empty">
           {jobs.length === 0
             ? "No applications yet. Add one when you find a role worth applying for."
-            : `Nothing marked ${STATUS_LABELS[filter]}.`}
+            : filter === "due"
+              ? "No follow-ups due."
+              : `Nothing marked ${STATUS_LABELS[filter]}.`}
         </p>
       ) : (
         <ul className="job-list">
@@ -165,6 +228,7 @@ function JobTracker({ library, store }) {
                     {STATUS_LABELS[job.status]}
                   </span>
                   <span className={job.company || job.role ? "entry-title" : "entry-title is-empty"}>{title}</span>
+                  {followUpDue(job, day) && <span className="job-due">Follow up due</span>}
                   {href && (
                     <a className="icon-btn" href={href} target="_blank" rel="noreferrer" aria-label="Open the job ad">
                       <Icon name="link" />
@@ -206,7 +270,49 @@ function JobTracker({ library, store }) {
                       </option>
                     ))}
                   </SelectField>
+                  <Field label="Follow up on" type="date" value={job.followUp} onChange={(v) => update(job.id, "followUp", v)} />
                 </div>
+                <ItemList
+                  job={job}
+                  list="interviews"
+                  store={store}
+                  title="Interviews"
+                  addLabel="Add interview"
+                  removeLabel={() => "Remove interview"}
+                  renderFields={(item, set) => (
+                    <>
+                      <Field label="Interview date and time" type="datetime-local" value={item.when} onChange={(v) => set("when", v)} />
+                      <SelectField label="Interview type" value={item.kind} onChange={(v) => set("kind", v)}>
+                        {INTERVIEW_KINDS.map((k) => (
+                          <option key={k} value={k}>
+                            {INTERVIEW_KIND_LABELS[k]}
+                          </option>
+                        ))}
+                      </SelectField>
+                      <Field label="Interview notes" placeholder="Who, what to prepare" value={item.notes} onChange={(v) => set("notes", v)} />
+                    </>
+                  )}
+                />
+                <ItemList
+                  job={job}
+                  list="contacts"
+                  store={store}
+                  title="Contacts"
+                  addLabel="Add contact"
+                  removeLabel={(c) => (c.name.trim() ? `Remove contact ${c.name}` : "Remove contact")}
+                  renderFields={(item, set) => (
+                    <>
+                      <Field label="Contact name" placeholder="Sam Lee" value={item.name} onChange={(v) => set("name", v)} />
+                      <Field label="Contact role" placeholder="Recruiter" value={item.role} onChange={(v) => set("role", v)} />
+                      <Field
+                        label="Email or link"
+                        placeholder="sam@example.com"
+                        value={item.contact}
+                        onChange={(v) => set("contact", v)}
+                      />
+                    </>
+                  )}
+                />
                 <details className="job-ad">
                   <summary>Ad text{job.ad.trim() ? " and keyword match" : ""}</summary>
                   <Field

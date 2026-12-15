@@ -3,7 +3,7 @@ import { useReactToPrint } from "react-to-print";
 import ResumePreview from "./preview/ResumePreview";
 import Paper from "./preview/Paper";
 import { Icon } from "./icons";
-import { PAGE_STYLE } from "./Homepage";
+import { paperFor, pageStyle } from "../resume/paper";
 import { decodeShare } from "../resume/share";
 import { importResume, loadIndex, saveIndex } from "../resume/library";
 
@@ -27,7 +27,7 @@ function SharedView({ payload, onDone }) {
   }, [payload]);
   const shared = state.shared;
   const person = shared?.resume.info.name.trim();
-  const print = useReactToPrint({ contentRef: previewRef, documentTitle: person || "Resume", pageStyle: PAGE_STYLE });
+  const print = useReactToPrint({ contentRef: previewRef, documentTitle: person || "Resume", pageStyle: pageStyle(paperFor(shared?.resume).id) });
 
   const makeCopy = () => {
     try {
@@ -68,7 +68,7 @@ function SharedView({ payload, onDone }) {
       </header>
       {state.status === "ready" && (
         <main className="shared-page" aria-label="Shared resume">
-          <Paper onPages={() => {}}>
+          <Paper onPages={() => {}} paper={paperFor(shared.resume)}>
             <ResumePreview resume={shared.resume} ref={previewRef} />
           </Paper>
         </main>

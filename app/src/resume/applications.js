@@ -12,15 +12,48 @@ export const STATUS_LABELS = {
 // `ad` is the job ad's text, kept on the application for the keyword match.
 const FIELDS = ["company", "role", "date", "link", "notes", "resume", "ad"];
 
+// Interviews and contacts are small lists on each application.
+export const INTERVIEW_KINDS = ["phone", "video", "onsite", "other"];
+export const INTERVIEW_KIND_LABELS = { phone: "Phone", video: "Video", onsite: "Onsite", other: "Other" };
+const CONTACT_FIELDS = ["name", "role", "contact"];
+// Statuses that still need you to chase them: a follow-up on these is "due".
+const OPEN_STATUSES = ["wishlist", "applied", "interview"];
+
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const str = (v) => (typeof v === "string" ? v : "");
+const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 export const blankJob = (resume = "") => ({
-  id: Math.random().toString(36).slice(2, 10),
+  id: newId(),
   status: "wishlist",
   ...Object.fromEntries(FIELDS.map((k) => [k, ""])),
   resume,
+  followUp: "",
+  interviews: [],
+  contacts: [],
 });
+export const blankInterview = () => ({ id: newId(), when: "", kind: "phone", notes: "" });
+export const blankContact = () => ({ id: newId(), name: "", role: "", contact: "" });
+
+// Keeps objects only, gives each a unique id, and keeps known string fields.
+function normalizeList(raw, build) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  return raw.filter(isObject).map((item) => {
+    let id = str(item.id);
+    while (!id || seen.has(id)) id = newId();
+    seen.add(id);
+    return { id, ...build(item) };
+  });
+}
+const normalizeInterviews = (raw) =>
+  normalizeList(raw, (i) => ({
+    when: /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(str(i.when)) ? i.when : "",
+    kind: INTERVIEW_KINDS.includes(i.kind) ? i.kind : "other",
+    notes: str(i.notes),
+  }));
+const normalizeContacts = (raw) => normalizeList(raw, (c) => Object.fromEntries(CONTACT_FIELDS.map((k) => [k, str(c[k])])));
 
 export function normalizeJobs(raw) {
   if (!Array.isArray(raw)) return [];
@@ -31,9 +64,28 @@ export function normalizeJobs(raw) {
     seen.add(id);
     const job = { id, status: STATUSES.includes(item.status) ? item.status : "wishlist" };
     for (const k of FIELDS) job[k] = str(item[k]);
+    job.followUp = isDay(str(item.followUp)) ? item.followUp : "";
+    job.interviews = normalizeInterviews(item.interviews);
+    job.contacts = normalizeContacts(item.contacts);
     return [job];
   });
 }
+
+// A follow-up date on or before today, on an application that's still open.
+export const followUpDue = (job, today) => Boolean(job.followUp) && OPEN_STATUSES.includes(job.status) && job.followUp <= today;
+export const today = (now = new Date()) =>
+  `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+// Soonest follow-up first; ones without a date keep their order at the end.
+export const sortByFollowUp = (jobs) =>
+  jobs
+    .map((job, at) => ({ job, at }))
+    .sort((a, b) => {
+      const x = a.job.followUp || "~";
+      const y = b.job.followUp || "~";
+      return x < y ? -1 : x > y ? 1 : a.at - b.at;
+    })
+    .map(({ job }) => job);
 
 // ---- the applications file ----
 // The same items in a versioned wrapper. The Shortlist plugin's
@@ -55,8 +107,23 @@ const cell = (value) => {
 };
 export function applicationsCsv(jobs) {
   const rows = [
-    ["Company", "Role", "Status", "Date", "Link", "Resume", "Notes"],
-    ...jobs.map((j) => [j.company, j.role, STATUS_LABELS[j.status] ?? j.status, j.date, j.link, j.resume, j.notes]),
+    ["Company", "Role", "Status", "Date", "Link", "Resume", "Notes", "Follow up", "Interviews", "Contacts"],
+    ...jobs.map((j) => [
+      j.company,
+      j.role,
+      STATUS_LABELS[j.status] ?? j.status,
+      j.date,
+      j.link,
+      j.resume,
+      j.notes,
+      j.followUp ?? "",
+      (j.interviews ?? [])
+        .map((i) => [`${i.when.replace("T", " ")} ${INTERVIEW_KIND_LABELS[i.kind] ?? i.kind}`.trim(), i.notes].filter(Boolean).join(": "))
+        .join("; "),
+      (j.contacts ?? [])
+        .map((c) => [c.name, c.role && `(${c.role})`, c.contact].filter(Boolean).join(" "))
+        .join("; "),
+    ]),
   ];
   return { filename: "applications.csv", text: rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n" };
 }

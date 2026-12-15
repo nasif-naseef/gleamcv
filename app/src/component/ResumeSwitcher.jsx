@@ -7,13 +7,14 @@ import ShareDialog from "./ShareDialog";
 // rename, delete. A native popover hanging from the brand, top left.
 // Resume details are read from storage only while the panel is open.
 function ResumeSwitcher({ library, currentName }) {
-  const { index, open, create, rename, remove, backup, jsonResume, restore } = library;
+  const { index, open, create, rename, remove, backup, jsonResume, plainText, word, restore } = library;
   const id = useId();
   const panelId = `resumes-${id}`;
   const panelRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
   const [importError, setImportError] = useState("");
   const [sharing, setSharing] = useState(null); // { resume, name } while the share dialog is open
+  const [exportNote, setExportNote] = useState("");
   const fileRef = useRef(null);
 
   useEffect(() => {
@@ -21,7 +22,10 @@ function ResumeSwitcher({ library, currentName }) {
     if (!panel) return;
     const onToggle = (e) => {
       setIsOpen(e.newState === "open");
-      if (e.newState !== "open") setImportError("");
+      if (e.newState !== "open") {
+        setImportError("");
+        setExportNote("");
+      }
     };
     panel.addEventListener("toggle", onToggle);
     return () => panel.removeEventListener("toggle", onToggle);
@@ -32,14 +36,35 @@ function ResumeSwitcher({ library, currentName }) {
   const title = current?.name.trim() || currentName.trim() || "Untitled resume";
   const close = () => panelRef.current?.hidePopover?.();
 
-  const download = (make = backup) => {
-    const { filename, text } = make(index.active);
-    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  const saveBlob = (filename, blob) => {
+    const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement("a"), { href: url, download: filename });
     document.body.append(a);
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+  const download = (make = backup, type = "application/json") => {
+    const { filename, text } = make(index.active);
+    saveBlob(filename, new Blob([text], { type }));
+  };
+  const saveWord = async () => {
+    setExportNote("Preparing the Word file…");
+    try {
+      const { filename, blob } = await word(index.active);
+      saveBlob(filename, blob);
+      setExportNote("");
+    } catch {
+      setExportNote("Couldn't make the Word file. Check your connection and try again.");
+    }
+  };
+  const copyText = async () => {
+    try {
+      await navigator.clipboard.writeText(plainText(index.active).text);
+      setExportNote("Copied. Paste it into the application form.");
+    } catch {
+      setExportNote("Couldn't copy. Use Save as text instead.");
+    }
   };
 
   const onFile = async (e) => {
@@ -172,6 +197,24 @@ function ResumeSwitcher({ library, currentName }) {
           Save as JSON Resume
         </button>
         <p className="arrange-note">For other resume tools. Custom sections and the look aren't part of that format.</p>
+        <h2 className="group-title">Other formats</h2>
+        <div className="resume-actions resume-actions-2">
+          <button type="button" className="btn btn-secondary" onClick={saveWord}>
+            <Icon name="download" />
+            Save as Word
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => download(plainText, "text/plain;charset=utf-8")}>
+            <Icon name="download" />
+            Save as text
+          </button>
+        </div>
+        <button type="button" className="btn btn-secondary resume-json" onClick={copyText}>
+          <Icon name="copy" />
+          Copy as plain text
+        </button>
+        <p className="arrange-note" role="status">
+          {exportNote || "One column, in the page language and section order. For forms that want Word or pasted text."}
+        </p>
         {importError && (
           <p className="field-error" role="alert">
             {importError}

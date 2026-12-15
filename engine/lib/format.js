@@ -132,6 +132,7 @@ export function describeFormat() {
       notes: [
         `template: the printed look, separate from the mode. "auto" prints the mode's default. ${Object.values(TEMPLATES).map((t) => `${t.id} (${t.label}): ${t.summary}`).join(" ")} Recommended per mode, default first: ${Object.entries(MODE_TEMPLATES).map(([m, ids]) => `${m}: ${ids.join(", ")}`).join("; ")}.`,
         "size: text size (small, medium, large). spacing: space between sections. margins: page side margins.",
+        "paper: the sheet, a4 (210 × 297 mm, the default) or letter (US Letter, 8.5 × 11 in). It is the resume's own, not part of a template's look, so it stays when the template changes. A resume made in the editor starts on Letter where Letter is the usual paper (the US, Canada, Mexico and parts of Latin America and the Philippines) and on A4 elsewhere.",
         "language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it); the content stays as written.",
         `primary and secondary: CSS colours for headings and accents. Palettes: ${PALETTE_NAMES.map((n, i) => `${n} (${DEFAULT_PALETTE[i].join(", ")})`).join("; ")}.`,
         `fontFamily default: ${DEFAULT_FONT}.`,

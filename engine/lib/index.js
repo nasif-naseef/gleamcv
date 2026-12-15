@@ -3,6 +3,7 @@ export { parseResumeText, readResumeFile, validateFile, changes, exportJsonResum
 export { pages, render, RenderError } from "./render.js";
 export { fit, fitFile, normPages } from "./fit.js";
 export { extractText, countPdfPages, listFonts } from "./text.js";
+export { exportAs, exportTo, EXPORT_FORMATS } from "./export.js";
 export { openInEditor } from "./open.js";
 export { launchBrowser, NoBrowserError } from "./browser.js";
 export { formatGuide, describeFormat } from "./format.js";

@@ -2,7 +2,7 @@
 // shortlist-resume: validate, render and check resumes from the command line.
 // Agents (Claude Code, Codex, Gemini CLI, ...) call these through their shell;
 // --json gives them output they can parse. Exit codes: 0 ok, 1 failed, 2 usage.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { basename, extname } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -29,6 +29,9 @@ Commands:
   export <resume.json>     The resume as a JSON Resume file, for other tools (--out file.json, else printed)
   share <resume.json>      A link that opens it read-only in the Shortlist web app; the resume is in
                            the link's # part, never uploaded, and anyone with the link can read it (--photo)
+  export <resume.json>     The resume in another format: --format jsonresume (default; for other
+                           tools), text (plain text for application forms) or docx (Word).
+                           --out file.json|.txt|.docx, else printed; docx needs --out
   open <resume.json>       Open the web editor with this file loaded (as a new resume)
   format                   The resume file format: every field and allowed value
   example [mode]           An example resume file (student, professional, developer)
@@ -38,7 +41,10 @@ Commands:
 Options:
   --out <file>    render: where to write the PDF (default: <resume>.pdf)
   --photo         share: include the photo (left out by default; it makes the link much longer)
+  --format <f>    export: jsonresume, text or docx (default: from --out's extension, else jsonresume)
   --letter        pages, render: the cover letter instead of the resume
+  --paper <size>  pages, fit, render: a4 or letter, instead of the file's own paper
+                  (fit --out then writes it into the file)
   --port <n>      open: port for the local editor (default: any free port)
   --keywords <k>  ats-check: comma-separated keywords from the job ad to look for
   --dir <folder>  mcp: the folder for resume files and the workspace (default: SHORTLIST_DIR,
@@ -63,12 +69,14 @@ try {
     allowPositionals: true,
     options: {
       out: { type: "string" },
+      format: { type: "string" },
       letter: { type: "boolean" },
       photo: { type: "boolean" },
       port: { type: "string" },
       keywords: { type: "string" },
       dir: { type: "string" },
       pages: { type: "string" },
+      paper: { type: "string" },
       json: { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
@@ -98,6 +106,13 @@ if (command === "match" && !target) usage("match needs two files: the resume, th
 if (command === "compare" && !target) usage("compare needs two files: the source, then the target.");
 if (rest.length) usage(`Unexpected argument "${rest[0]}".`);
 if (opts.dir !== undefined && command !== "mcp") usage("--dir is for mcp only.");
+if (opts.format !== undefined && command !== "export") usage("--format is for export only.");
+if (opts.format !== undefined && !["jsonresume", "json", "text", "txt", "docx"].includes(opts.format))
+  usage(`Unknown export format "${opts.format}". Use jsonresume, text or docx.`);
+if (command === "export" && opts.format === "docx" && !opts.out) usage("export --format docx needs --out <file.docx>.");
+if (opts.paper !== undefined && !["pages", "fit", "render"].includes(command)) usage("--paper is for pages, fit and render.");
+if (opts.paper !== undefined && !["a4", "letter"].includes(opts.paper)) usage("--paper must be a4 or letter.");
+const paper = opts.paper;
 
 const print = (human, data) => console.log(opts.json ? JSON.stringify(data, null, 2) : human);
 const show = (value) => (typeof value === "string" ? JSON.stringify(value) : JSON.stringify(value)?.slice(0, 60));
@@ -122,17 +137,17 @@ try {
 
   if (command === "pages") {
     const { resume } = await lib.readResumeFile(file);
-    const result = await lib.pages(resume, { doc });
-    print(plural(result.pages, "page"), { file, doc, ...result });
+    const result = await lib.pages(resume, { doc, paper });
+    print(`${plural(result.pages, "page")} (${result.paper === "letter" ? "US Letter" : "A4"})`, { file, doc, ...result });
   }
 
   if (command === "fit") {
     const target = opts.pages === undefined ? undefined : Number(opts.pages);
     if (target !== undefined && !(Number.isInteger(target) && target >= 1)) usage("--pages must be a whole number, 1 or more.");
-    const r = await lib.fitFile(file, { pages: target, out: opts.out });
-    const names = { spacing: "line spacing", margins: "side margins", size: "text size" };
+    const r = await lib.fitFile(file, { pages: target, out: opts.out, paper });
+    const names = { paper: "paper", spacing: "line spacing", margins: "side margins", size: "text size" };
     const changes = Object.entries(r.theme).map(([o, v]) => `${names[o]} ${v}`).join(", ");
-    const human = r.fits && !r.steps.length
+    const human = r.fits && !Object.keys(r.theme).length
       ? `✔ Already ${plural(r.before, "page")} (target ${r.target}). Nothing to change.`
       : r.fits
         ? `✔ ${plural(r.before, "page")} → ${plural(r.pages, "page")} (target ${r.target}) with ${changes}.${r.out ? ` Wrote ${r.out}.` : " Add --out to write it."}`
@@ -144,20 +159,26 @@ try {
   if (command === "render") {
     const { resume } = await lib.readResumeFile(file);
     const out = opts.out || `${basename(file, extname(file))}${opts.letter ? "-letter" : ""}.pdf`;
-    const result = await lib.render(resume, { out, doc });
+    const result = await lib.render(resume, { out, doc, paper });
     const warn = result.match ? "" : `\n⚠ The editor's preview shows ${plural(result.previewPages, "page")}; please report this mismatch.`;
-    print(`✔ Wrote ${out} (${plural(result.pages, "page")}).${warn}`, { file, doc, ...result });
+    print(`✔ Wrote ${out} (${plural(result.pages, "page")}, ${result.paper === "letter" ? "US Letter" : "A4"}).${warn}`, { file, doc, ...result });
     if (!result.match) process.exitCode = 1;
   }
 
   if (command === "export") {
-    const text = await lib.exportJsonResume(file);
+    const { exportAs, exportTo, formatFor } = await import("./lib/export.js");
+    const format = { json: "jsonresume", txt: "text" }[opts.format] ?? opts.format ?? formatFor(opts.out);
+    const { resume } = await lib.readResumeFile(file);
     if (opts.out) {
-      const { checkOut } = await import("./lib/out.js");
-      writeFileSync(checkOut(opts.out, ".json", "The JSON Resume file"), text);
-      print(`✔ Wrote ${opts.out} (JSON Resume). Custom sections, the look and the cover letter aren't part of that format.`, { file, out: opts.out });
+      await exportTo(resume, format, opts.out);
+      const note = {
+        jsonresume: "JSON Resume. Custom sections, the look and the cover letter aren't part of that format.",
+        text: "plain text",
+        docx: "Word, one column",
+      }[format];
+      print(`✔ Wrote ${opts.out} (${note}).`, { file, out: opts.out, format });
     } else {
-      process.stdout.write(text);
+      process.stdout.write(await exportAs(resume, format));
     }
   }
 
