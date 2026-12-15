@@ -1,7 +1,9 @@
-// Temporary: prints the professional example in every template's own look.
+// Temporary: prints the professional example in every template's own look,
+// and shows which text crosses the right margin in the long-word check.
 import { readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-const { TEMPLATE_IDS } = await import("../../engine/dist/model.js");
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+const TEMPLATE_IDS = ["rail", "card", "columns", "timetable", "label", "steno", "classic", "banner", "ledger", "boxed", "accent", "sidebar"];
 const base = JSON.parse(readFileSync("engine/examples/professional.json", "utf8"));
 const r = base.resume ?? base;
 const report = [];
@@ -9,8 +11,23 @@ for (const id of TEMPLATE_IDS) {
   const file = `out/${id}.json`;
   writeFileSync(file, JSON.stringify({ ...r, theme: { template: id, language: r.theme?.language ?? "en" } }));
   const res = JSON.parse(execFileSync("node", ["engine/cli.js", "render", file, "--out", `out/${id}.pdf`, "--json"]).toString());
-  const v = JSON.parse(execFileSync("node", ["engine/cli.js", "validate", file, "--json"]).toString());
   report.push({ id, pages: res.pages, match: res.match });
   console.log(id, res.pages, res.match);
 }
 writeFileSync("out/report.json", JSON.stringify(report, null, 2));
+
+const seed = JSON.parse(readFileSync("engine/test/fixtures/seed.json", "utf8"));
+const word = "Internationalisierungsverantwortlicherhackathongewinner";
+for (const [mode, template] of [["student", "auto"], ["professional", "auto"], ["professional", "steno"]]) {
+  const file = `out/long-${mode}-${template}.json`;
+  writeFileSync(file, JSON.stringify({ ...seed, mode, theme: { template, size: "large", margins: "wide", language: "de" }, achievements: [`Winner, ${word}`], skills: [...seed.skills, word] }));
+  execFileSync("node", ["engine/cli.js", "render", file, "--out", file.replace(".json", ".pdf"), "--json"]);
+  const doc = await getDocument({ data: new Uint8Array(readFileSync(file.replace(".json", ".pdf"))), disableFontFace: true, verbosity: 0 }).promise;
+  const page = await doc.getPage(1);
+  const { items, styles } = await page.getTextContent();
+  const width = page.view[2];
+  const over = items.filter((i) => i.str?.trim() && i.transform[4] + i.width > width - 57).map((i) => ({ str: i.str, x: i.transform[4], w: i.width, font: styles[i.fontName]?.fontFamily, size: i.transform[0] }));
+  console.log("LONG", mode, template, width, JSON.stringify(over));
+  const fonts = new Set(items.map((i) => styles[i.fontName]?.fontFamily));
+  console.log("FONTS", [...fonts]);
+}

@@ -12,7 +12,7 @@ jobs:
           node-version: 22
       - run: npm ci && npm run build:engine
       - run: sudo apt-get install -y -q poppler-utils >/dev/null
-      - run: mkdir -p out && node .github/tmp/render.mjs
+      - run: mkdir -p out && cp .github/tmp/render.mjs engine/tmp-render.mjs && node engine/tmp-render.mjs
       - run: for f in out/*.pdf; do pdftoppm -png -r 60 -f 1 -l 1 "$f" "${f%.pdf}"; done; ls out
       - uses: actions/upload-artifact@v4
         with:
