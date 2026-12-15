@@ -49,6 +49,7 @@
     { "name": "ats_check", "description": "Checks a PDF for problems applicant tracking systems have." },
     { "name": "match_job_ad", "description": "Which terms in a job ad the resume has or lacks." },
     { "name": "compare_resumes", "description": "Compares two versions of a resume." },
+    { "name": "preview_resume", "description": "Shows the printed pages of a resume in the chat, with its page count." },
     { "name": "open_editor", "description": "Opens a resume in the Shortlist editor in the browser." },
     { "name": "workspace_status", "description": "The resume files and applications in the folder." },
     { "name": "save_resume", "description": "Saves a resume file, keeping the earlier version." },
