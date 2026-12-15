@@ -5,8 +5,8 @@
 // that repeats no card already shown; nudges steer it (quieter, denser,
 // cooler, serif...). Everything dealt prints well: a known template and font,
 // and colours that pass contrast on the white page.
-import { FONT_OPTIONS } from "./model";
-import { MODE_TEMPLATES, TEMPLATES, TEMPLATE_IDS } from "./templates";
+import { FONT_OPTIONS, SERIF_FONTS } from "./model";
+import { LAYOUT_IDS, MODE_TEMPLATES, TEMPLATES } from "./templates";
 import { MINIMUM, legible } from "./contrast";
 import { restyle, templateStyle } from "./styles";
 
@@ -115,7 +115,7 @@ function colours(rand, nudges) {
 
 // ---- the rest of the look ----
 
-const SERIFS = ["Source Serif 4 Variable", "Georgia"];
+const SERIFS = SERIF_FONTS;
 function font(rand, nudges) {
   const fonts = FONT_OPTIONS.map((f) => f.value).filter((f) =>
     nudges.includes("serif") ? SERIFS.includes(f) : nudges.includes("sans") ? !SERIFS.includes(f) : true
@@ -127,7 +127,7 @@ const BOLD = ["banner", "accent", "sidebar", "boxed", "ledger"];
 const QUIET = ["classic", "label", "rail", "timetable", "steno"];
 function templatePool(nudges, mode) {
   const recommended = MODE_TEMPLATES[mode] ?? MODE_TEMPLATES.professional;
-  return TEMPLATE_IDS.filter((id) => {
+  return LAYOUT_IDS.filter((id) => {
     const layout = TEMPLATES[id].layout;
     if (nudges.includes("two-column")) return layout === "two-column";
     if (nudges.includes("one-column")) return layout === "single";

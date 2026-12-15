@@ -25,13 +25,19 @@ function CoverLetter({ resume, ref }) {
 
   return (
     <div
-      className={`resume resume--${template.id} letter`}
+      className={`resume resume--${template.base} letter`}
       lang={theme.language}
       data-align={theme.align}
       data-margins={theme.margins}
       data-spacing={theme.spacing}
+      data-head={template.head ? "" : undefined}
       ref={ref}
-      style={{ "--r-primary": theme.primary, "--r-secondary": theme.secondary, fontFamily: fontStack(theme.fontFamily) }}
+      style={{
+        "--r-primary": theme.primary,
+        "--r-secondary": theme.secondary,
+        fontFamily: fontStack(theme.fontFamily),
+        "--r-head": template.head ? fontStack(template.head) : undefined,
+      }}
     >
       <div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
         {(info.name || info.subtitle) && (

@@ -902,6 +902,33 @@ test("a template is chosen separately from the mode and stays when the mode chan
   expect(within(screen.getByRole("dialog")).getByRole("radio", { name: /^Soft card/ })).toBeChecked();
 });
 
+test("the gallery's many looks can be searched and filtered, and a world prints on its layout", async () => {
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(screen.getByLabelText("Name"), "Jane");
+  await user.click(screen.getByRole("button", { name: /Label rail.*Change template/ }));
+  const gallery = screen.getByRole("dialog", { name: "Choose a template" });
+  // Every layout has its own group of worlds.
+  const headings = within(within(gallery).getByRole("radiogroup", { name: "Template" })).getAllByRole("heading").map((h) => h.textContent);
+  expect(headings).toEqual(expect.arrayContaining(["Recommended for Professional", "Timetable", "Wall label", "Sidebar"]));
+  await user.type(within(gallery).getByRole("searchbox", { name: "Search looks" }), "ferry");
+  const found = within(gallery).getAllByRole("radio", { name: /Ferry/ }).map((r) => r.closest(".tpl-card").querySelector(".tpl-card-name").textContent);
+  expect(found).toEqual(["Ferry timetable", "Ferry ticket"]);
+  expect(within(gallery).getByRole("status")).toHaveTextContent("2 looks");
+  await user.click(within(gallery).getByRole("radio", { name: /^Ferry timetable/ }));
+  expect(preview()).toHaveClass("resume--timetable");
+  expect(preview().style.getPropertyValue("--r-primary")).toBe("#0b3d5c");
+  // A search that matches nothing says so and can show everything again.
+  await user.type(within(gallery).getByRole("searchbox", { name: "Search looks" }), "zzz");
+  expect(within(gallery).getByRole("status")).toHaveTextContent("No looks match");
+  await user.click(within(gallery).getByRole("button", { name: "Show all looks" }));
+  expect(within(gallery).getByRole("searchbox", { name: "Search looks" })).toHaveValue("");
+  // The font filter keeps serif looks only.
+  await user.click(within(gallery).getByRole("radio", { name: "Serif" }));
+  expect(within(gallery).getByRole("radio", { name: /^Wine label/ })).toBeInTheDocument();
+  expect(within(gallery).queryByRole("radio", { name: /^Ferry timetable/ })).not.toBeInTheDocument();
+});
+
 test("each template wears its own look, and your changes stay with the template you made them in", async () => {
   const user = userEvent.setup();
   render(<App />);
@@ -943,7 +970,7 @@ test("style ideas deal three looks from a seed, deal again, and apply one", asyn
   expect(names()).not.toEqual(first);
   await user.click(within(ideas).getByRole("button", { name: "Serif" }));
   expect(within(ideas).getByRole("button", { name: "Serif" })).toHaveAttribute("aria-pressed", "true");
-  for (const thumb of ideas.querySelectorAll(".tpl-thumb .resume")) expect(thumb.style.fontFamily).toMatch(/Source Serif|Georgia/);
+  for (const thumb of ideas.querySelectorAll(".tpl-thumb .resume")) expect(thumb.style.fontFamily).toMatch(/Source Serif|Georgia|Plex Serif|Literata|Garamond/);
   const card = within(ideas).getAllByRole("button", { name: "Use this style" })[0].closest(".tpl-idea");
   const font = card.querySelector(".tpl-thumb .resume").style.fontFamily;
   await user.click(within(card).getByRole("button", { name: "Use this style" }));

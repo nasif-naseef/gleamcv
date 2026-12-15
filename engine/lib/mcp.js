@@ -522,7 +522,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     "list_templates",
     {
       title: "Templates",
-      description: 'The printed templates. Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.',
+      description: 'The printed templates: twelve layouts, and the worlds drawn on them (layout_of names a world\'s layout), each with its own colours and fonts. Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.',
       annotations: { readOnlyHint: true },
     },
     tool(async () => templateList())
