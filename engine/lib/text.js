@@ -17,6 +17,17 @@ export async function countPdfPages(source) {
   }
 }
 
+// The first page's size in PDF points: { width, height } (A4 595 x 842, Letter 612 x 792).
+export async function pdfPageSize(source) {
+  const doc = await open(source);
+  try {
+    const [, , width, height] = (await doc.getPage(1)).view;
+    return { width: Math.round(width * 100) / 100, height: Math.round(height * 100) / 100 };
+  } finally {
+    await doc.destroy();
+  }
+}
+
 // Returns { pages: [text of page 1, ...] }. Lines are joined with "\n".
 export const NO_TEXT = "This PDF has no text layer (it looks like a scan or an image). Ask for a Word or plain-text version, or paste the text.";
 

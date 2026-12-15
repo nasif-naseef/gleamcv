@@ -26,6 +26,7 @@ function toHex(color) {
 
 // Labels for the page options in model.js PAGE_OPTIONS, in the same order.
 const PAGE_CONTROLS = [
+  { key: "paper", label: "Paper", options: [["a4", "A4"], ["letter", "Letter"]], names: ["A4", "US Letter"] },
   { key: "size", label: "Text size", options: [["small", "S"], ["medium", "M"], ["large", "L"]], names: ["Small", "Medium", "Large"] },
   { key: "spacing", label: "Line spacing", options: [["compact", "Tight"], ["normal", "Normal"], ["relaxed", "Airy"]] },
   { key: "margins", label: "Side margins", options: [["narrow", "Narrow"], ["normal", "Normal"], ["wide", "Wide"]] },

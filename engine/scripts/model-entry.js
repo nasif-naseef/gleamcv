@@ -31,7 +31,24 @@ export { TEMPLATES, LAYOUT_IDS, MODE_TEMPLATES, getTemplate, inSideColumn } from
 export { fromJsonResume, isJsonResume, toJsonResume } from "../../app/src/resume/jsonresume.js";
 export { weakColors } from "../../app/src/resume/contrast.js";
 export { adTerms, matchTerms } from "../../app/src/resume/keywords.js";
-export { STATUSES, normalizeJobs, APPLICATIONS_FORMAT, parseApplications, blankJob } from "../../app/src/resume/applications.js";
+export {
+  STATUSES,
+  normalizeJobs,
+  APPLICATIONS_FORMAT,
+  applicationsFile,
+  parseApplications,
+  blankJob,
+  INTERVIEW_KINDS,
+  followUpDue,
+  sortByFollowUp,
+} from "../../app/src/resume/applications.js";
 // Style ideas dealt from a seed, the same hand the editor deals.
 export { NUDGES, applyCard, dealStyles, newSeed } from "../../app/src/resume/seed.js";
 export { STYLE_KEYS } from "../../app/src/resume/styles.js";
+// Reading the backup file back out of a PDF the engine printed (the app's Open file uses it too).
+export { SOURCE_NAME, MAX_PDF_BYTES, sourceFromPdf, isPdf } from "../../app/src/resume/pdfSource.js";
+// Share links (#r=...): the same pure encoder the editor uses.
+export { encodeShare, decodeShare, readShareHash, shareLink, ShareError, SHARE_SAFE_LENGTH, SHARE_MAX_PAYLOAD } from "../../app/src/resume/share.js";
+// The resume as plain text and as a Word document (the engine passes in its own docx).
+export { toPlainText, resumeDocument } from "../../app/src/resume/plaintext.js";
+export { buildDocx, docxBuffer } from "../../app/src/resume/docx.js";

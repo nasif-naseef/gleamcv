@@ -19,6 +19,7 @@ An import is a copy, not a rewrite. The user's words go into `resume.json` as th
 ## Steps
 
 1. **Read the source.**
+   - **A PDF Shortlist printed:** try `validate_resume` with its path first (or `npx -y shortlist-resume validate cv.pdf`). If it says the format is `pdf`, the PDF carries the resume itself: no import needed. Save it as a resume file with `save_resume`, or use the PDF's path directly. If it says the PDF has no Shortlist resume data, read it as any other PDF.
    - **PDF:** `pdf_text`, or `npx -y shortlist-resume text old-cv.pdf`. A scanned PDF has no text layer: the tool then reports a warning (the command exits 1, and `compare` refuses the file), and you should ask for a Word or text version instead of guessing from nothing.
    - **Word, Pages or similar:** read it with your own tools, or ask the user to save it as PDF or plain text. Keep the text you read: it's the source for step 5.
    - **LinkedIn data export** (a folder or zip of CSV files): `Profile.csv` (name, headline, summary), `Positions.csv` (roles), `Education.csv`, `Skills.csv`, plus `Certifications.csv`, `Languages.csv`, `Projects.csv`, `Honors.csv` and `Volunteering.csv` when present.

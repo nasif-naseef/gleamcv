@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shortlist: a free resume builder for students, professionals and developers</title>
-<meta name="description" content="Write your resume in the browser, see it on a real A4 page as you type, pick one of twelve templates, then print it or save a PDF. No account, no server.">
+<meta name="description" content="Write your resume in the browser, see it on a real A4 page as you type, pick a template, then print it or save a PDF. No account, no server.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Shortlist: a free resume builder for students, professionals and developers">
 <meta property="og:description" content="Write your resume in the browser and see it on a real A4 page as you type. No account, no server.">
@@ -60,7 +60,7 @@
   .app-shot .shot--all { display: block; }
   /* the cover letter: the editor window rising out of the lit ground */
   #apply-visual { background: var(--ground-bg); }
-  /* Claude's tools: one chat on the lit ground, across the .wrap under the heading, cut by the frame's foot */
+  /* AI assistant tools: one chat on the lit ground, across the .wrap under the heading, cut by the frame's foot */
   #agents-visual { position: relative; margin-top: var(--s-7); min-height: 340px; background: var(--ground-bg); }
   #apply-visual .shot { width: 100%; }
   /* the three modes: one A4 sheet per card, cropped to its top */
@@ -120,7 +120,7 @@
             </div>
             <div class="menu-col span-3">
               <p class="t-label">On the page</p>
-              <a href="#templates">Templates<span>Twelve looks, a few per mode</span></a>
+              <a href="#templates">Templates<span>Many looks, a few picked per mode</span></a>
               <a href="#details">Theme<span>Colours and fonts</span></a>
               <a href="#details">Pages<span>Count and page breaks</span></a>
               <a href="#print">Print<span>On paper or as a PDF</span></a>
@@ -153,7 +153,7 @@
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
         <h1 id="hero-h">Resume builder for grads, pros and developers</h1>
-        <p class="hero__lead">Type in the editor and watch it set on a real A4 page. Pick a mode and one of twelve templates, add a matching cover letter, then print or save a PDF. Free, with no account.</p>
+        <p class="hero__lead">Type in the editor and watch it set on a real A4 page. Pick a mode and a template, add a matching cover letter, then print or save a PDF. Free, with no account.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="../">Open the editor<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="https://github.com/nasif-naseef/shortlist-resume"><img class="ic ic-ink ic-inline" src="assets/icons/github.svg" alt="" width="20" height="20">See the code on GitHub</a>
@@ -218,10 +218,10 @@
   <section class="section" id="templates" aria-labelledby="templates-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <h2 id="templates-h" class="span-5">Twelve templates, a few picked for each mode</h2>
+        <h2 id="templates-h" class="span-5">Templates for every kind of resume</h2>
         <div class="span-6 start-7 stack-4">
-          <p>The template gallery draws every template with your own resume, and the ones that suit your mode come first. Style ideas deals three more looks from a seed, each with its own colours, font and spacing.</p>
-          <p>Label rail, Classic, Accent, Wall label, Ledger, Timetable, Steno pad, Soft card, Boxed, Banner, Two columns and Sidebar.</p>
+          <p>The template gallery draws every template with your own resume, and a few picked for your mode come first. Type any word as a seed and Style ideas shows three looks to try, each with its own colours, font and spacing. The same word always brings back the same three.</p>
+          <p>Quiet one-column pages, a classic ruled resume, bold banners and two-column layouts with a side panel. Search the gallery, or filter it by layout and by serif or sans type.</p>
         </div>
       </div>
       <div class="app-shot fill frame" role="img" aria-label="The template gallery: three style ideas dealt from a seed, each a template with its own colours and font, above the templates picked for Professional">
@@ -279,16 +279,16 @@
   <section class="section ground-surface" id="agents" aria-labelledby="agents-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <h2 id="agents-h" class="span-5">Work on your resume with Claude</h2>
+        <h2 id="agents-h" class="span-5">Work on your resume with your AI assistant</h2>
         <div class="span-6 start-7 stack-4">
-          <p>Ask Claude to tailor a copy for a job, track where you applied, or deal new styles from a seed. Every save keeps the version before it, in Claude Code or Claude Desktop.</p>
+          <p>Ask your assistant to tailor a copy for a job, track where you applied, or try new looks from a seed. It works in Claude Code, Claude Desktop, Cursor, Codex and Gemini CLI.</p>
           <a class="link" href="https://github.com/nasif-naseef/shortlist-resume/tree/main/engine#readme">Set it up on GitHub</a>
         </div>
       </div>
       <div class="frame frame--lit fill" id="agents-visual">
         <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:40px;--ay-sm:24px">
             <div class="ui ui-panel ui-chat" data-ui="chat">
-              <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">Claude</div><span class="ui-chat__online">Shortlist tools</span><span class="ui-spacer"></span></div>
+              <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">AI assistant</div><span class="ui-chat__online">Shortlist tools</span><span class="ui-spacer"></span></div>
               <div class="ui-chat__body">
                 <div class="ui-chat__day">Today, 9:41</div>
                 <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">Make a copy of my resume for the Ferrow Labs analyst ad, and track it.</span></div>
@@ -300,7 +300,7 @@
                     <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>resume.ferrow.json</span><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M5.5 4.5h7M5.5 8h7M5.5 11.5h7M3 4.5h.5M3 8h.5M3 11.5h.5"/></svg>applications.json</span></span>
                   </span>
                 </div>
-                <div class="ui-msg ui-msg--me"><span class="ui-msg__text">Now deal me three styles from the seed early-summit-84.</span></div>
+                <div class="ui-msg ui-msg--me"><span class="ui-msg__text">Now show me three looks from the seed early-summit-84.</span></div>
                 <div class="ui-msg ui-msg--bot">
                   <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
                   <span class="ui-msg__col"><span class="ui-chat__answer">Iris Ledger, Olive Wall label and <b>Ochre Timetable</b>. Which one should I use?</span></span>
@@ -407,7 +407,7 @@
         <div class="span-2 footer__col"><h3>Editor</h3><ul><li><a href="#editor">Form and page</a></li><li><a href="#templates">Templates</a></li><li><a href="#print">Print and PDF</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Modes</h3><ul><li><a href="#modes">Student</a></li><li><a href="#modes">Professional</a></li><li><a href="#modes">Developer</a></li></ul></div>
         <div class="span-2 footer__col"><h3>Details</h3><ul><li><a href="#details">Theme and fonts</a></li><li><a href="#apply">Cover letters</a></li><li><a href="#local">Storage</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="#faq">Questions</a></li><li><a href="#agents">Claude tools</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="#faq">Questions</a></li><li><a href="#agents">AI assistants</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li></ul></div>
       </div>
       <div class="footer__legal">
         <span>&copy; 2026 Shortlist</span>
