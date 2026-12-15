@@ -388,4 +388,4 @@ export async function workspaceStatus(dir, { now = new Date() } = {}) {
 }
 
 // The printed templates an agent can pick from (theme.template).
-export const templateList = () => Object.values(TEMPLATES).map(({ id, label, summary, layout }) => ({ id, label, summary, layout }));
+export const templateList = () => Object.values(TEMPLATES).map(({ id, label, summary, layout, base }) => ({ id, label, summary, layout, ...(base !== id ? { layout_of: base } : {}) }));

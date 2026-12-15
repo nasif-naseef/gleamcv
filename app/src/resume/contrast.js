@@ -54,3 +54,33 @@ export function weakColors(theme) {
     return ratio !== null && ratio < min ? [{ which, ratio: Math.round(ratio * 10) / 10, min, fix: legible(theme[which], min) }] : [];
   });
 }
+
+// How a colour looks to a reader with protanopia, deuteranopia or tritanopia
+// (Machado, Oliveira and Fernandes 2009, full severity), in linear RGB.
+const CVD = {
+  protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+  tritanopia: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+};
+const toSrgb = (c) => {
+  const v = Math.min(1, Math.max(0, c));
+  return Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255);
+};
+
+// The colour as each kind of colour blindness sees it: { protanopia: [r,g,b], ... }.
+export function colorBlindViews(value) {
+  const rgb = parseColor(value);
+  if (!rgb) return null;
+  const lin = rgb.map(channel);
+  return Object.fromEntries(
+    Object.entries(CVD).map(([kind, m]) => [kind, m.map((row) => toSrgb(row[0] * lin[0] + row[1] * lin[1] + row[2] * lin[2]))])
+  );
+}
+
+// The lowest contrast on the white page that the colour has for any reader,
+// with or without colour blindness.
+export function worstContrastOnWhite(value) {
+  const views = colorBlindViews(value);
+  if (!views) return null;
+  return Math.min(contrastOnWhite(value), ...Object.values(views).map((rgb) => 1.05 / (luminance(rgb) + 0.05)));
+}

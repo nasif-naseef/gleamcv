@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrastOnWhite } from "./contrast";
-import { normalizeResume } from "./model";
+import { SERIF_FONTS, normalizeResume } from "./model";
 import { NUDGES, applyCard, dealStyles, newSeed } from "./seed";
 import { TEMPLATES } from "./templates";
 import { editedStyle } from "./styles";
@@ -45,8 +45,8 @@ describe("dealing styles from a seed", () => {
   it("steers the hand with nudges", () => {
     const seeds = Array.from({ length: 15 }, (_, i) => `n${i}`);
     const cards = (nudges) => seeds.flatMap((seed) => dealStyles({ seed, nudges }).cards);
-    expect(cards(["serif"]).every((c) => ["Source Serif 4 Variable", "Georgia"].includes(c.fontFamily))).toBe(true);
-    expect(cards(["sans"]).every((c) => !["Source Serif 4 Variable", "Georgia"].includes(c.fontFamily))).toBe(true);
+    expect(cards(["serif"]).every((c) => SERIF_FONTS.includes(c.fontFamily))).toBe(true);
+    expect(cards(["sans"]).every((c) => !SERIF_FONTS.includes(c.fontFamily))).toBe(true);
     expect(cards(["two-column"]).every((c) => TEMPLATES[c.template].layout === "two-column")).toBe(true);
     expect(cards(["denser"]).every((c) => c.spacing === "compact")).toBe(true);
     expect(cards(["airier"]).every((c) => c.spacing === "relaxed")).toBe(true);
