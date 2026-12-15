@@ -1830,7 +1830,7 @@ textarea.input {
 
 .paper-frame {
   width: 100%;
-  max-width: 794px;
+  max-width: var(--page-w, 794px);
   flex: none;
 }
 /* Off-screen clone Paper uses to paginate: one column is one printed page.
@@ -1847,7 +1847,7 @@ textarea.input {
   position: absolute;
   top: 0;
   left: 0;
-  width: 794px;
+  width: var(--page-w, 794px);
   column-gap: 0;
   column-fill: auto;
   visibility: hidden;
@@ -1856,8 +1856,10 @@ textarea.input {
 }
 .sheet {
   position: relative;
-  width: 794px; /* A4 at 96dpi; scaled down by <Paper> when the pane is narrower */
-  min-height: 1123px;
+  /* The paper at 96dpi (A4 794 x 1123, Letter 816 x 1056; Paper sets them);
+     scaled down by <Paper> when the pane is narrower */
+  width: var(--page-w, 794px);
+  min-height: var(--page-h, 1123px);
   background: #fff;
   outline: 1px solid var(--sheet-outline);
   box-shadow: var(--shadow-sheet);
@@ -2838,6 +2840,7 @@ textarea.input {
 /* The browser's own Print (menu, or a shortcut we couldn't catch) prints the
    resume alone at full size, not the editor around it. */
 @media print {
+  /* A4 unless the resume is on Letter: Homepage adds a later @page rule. */
   @page {
     size: A4;
     margin: 12mm 0;
@@ -3278,12 +3281,13 @@ textarea.input {
   opacity: 0;
   pointer-events: none;
 }
-/* The A4 sheet (794 x 1123 px) shrunk to --thumb px wide. */
+/* The sheet (A4 794 x 1123 px, or Letter 816 x 1056; unitless --page-w and
+   --page-h from TemplateGallery) shrunk to --thumb px wide. */
 .tpl-thumb {
   position: relative;
   display: block;
   width: calc(var(--thumb) * 1px);
-  height: calc(var(--thumb) * 1123px / 794);
+  height: calc(var(--thumb) * 1px * var(--page-h, 1123) / var(--page-w, 794));
   overflow: hidden;
   border-radius: var(--radius);
   background: #ffffff;
@@ -3295,8 +3299,8 @@ textarea.input {
   position: absolute;
   top: 0;
   left: 0;
-  width: 794px;
-  transform: scale(calc(var(--thumb) / 794));
+  width: calc(var(--page-w, 794) * 1px);
+  transform: scale(calc(var(--thumb) / var(--page-w, 794)));
   transform-origin: 0 0;
   pointer-events: none;
 }

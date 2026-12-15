@@ -106,7 +106,7 @@ describe.each(["student", "professional", "developer"])("%s mode", (mode) => {
 
 describe("pages", () => {
   it("agrees with the printed PDF without writing one", async () => {
-    expect(await pages(seed)).toEqual({ pages: 1 });
+    expect(await pages(seed)).toEqual({ pages: 1, paper: "a4" });
     expect((await pages(long)).pages).toBe((await render(long)).pages);
   });
 });
@@ -277,5 +277,39 @@ describe("open", () => {
     } finally {
       await server.close();
     }
+  });
+});
+
+// Letter is 612 x 792 pt, A4 595.3 x 841.9 pt. Each mode, both papers, with a
+// long resume so the page breaks (and their count) are checked too.
+describe.each(["student", "professional", "developer"])("paper size, %s mode", (mode) => {
+  it.each([
+    ["a4", 595.28, 841.89],
+    ["letter", 612, 792],
+  ])("prints on %s with the preview's page count", async (paper, width, height) => {
+    const out = join(dir, `${mode}-${paper}.pdf`);
+    const result = await render({ ...long, mode, theme: { ...long.theme, paper } }, { out });
+    expect(result).toMatchObject({ paper, match: true });
+    expect(result.pageSize.width).toBeCloseTo(width, 0);
+    expect(result.pageSize.height).toBeCloseTo(height, 0);
+    expect(result.pages).toBeGreaterThan(1);
+  });
+});
+
+describe("paper option", () => {
+  it("overrides the file's paper for pages and render", async () => {
+    const out = join(dir, "override.pdf");
+    const result = await render({ ...seed, theme: { ...seed.theme, paper: "a4" } }, { out, paper: "letter" });
+    expect(result.paper).toBe("letter");
+    expect(result.pageSize.width).toBeCloseTo(612, 0);
+    const counted = await pages(long, { paper: "letter" });
+    expect(counted.paper).toBe("letter");
+  });
+
+  it("prints the cover letter on the same paper", async () => {
+    const letter = { ...seed, letter: { ...seed.letter, body: "Dear team,\n\nI would like to apply." } };
+    const result = await render({ ...letter, theme: { ...letter.theme, paper: "letter" } }, { out: join(dir, "cl.pdf"), doc: "letter" });
+    expect(result.pageSize.width).toBeCloseTo(612, 0);
+    expect(result.match).toBe(true);
   });
 });

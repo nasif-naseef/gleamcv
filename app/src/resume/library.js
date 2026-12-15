@@ -6,6 +6,7 @@
 import { STORAGE_KEY, loadResume, saveResume, clearResume, emptyResume, isResumeEmpty, normalizeResume } from "./model";
 import { getMode } from "./modes";
 import { fromJsonResume, isJsonResume, toJsonResume } from "./jsonresume";
+import { browserPaper } from "./paper";
 
 export const INDEX_KEY = "resumes:index";
 export const MAIN_ID = "main";
@@ -50,7 +51,7 @@ export function describe(item, storage = window.localStorage) {
 // The operations return the next index; they also write the resume data.
 export function createResume(index, { from, name = "" } = {}, storage = window.localStorage) {
   const id = newId();
-  const resume = from ? loadResume(storage, keyFor(from)) : emptyResume();
+  const resume = from ? loadResume(storage, keyFor(from)) : emptyResume(browserPaper());
   if (!saveResume(resume, storage, keyFor(id))) return index;
   return { active: id, items: [...index.items, { id, name }] };
 }

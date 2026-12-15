@@ -7,7 +7,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { checkOut } from "./out.js";
 import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS, getMode } from "../dist/model.js";
-import { pages } from "./render.js";
+import { onPaper, pages } from "./render.js";
 import { ResumeFileError, parseResumeText } from "./resume-file.js";
 
 // Loosest to tightest, in the order they're tightened. Each ends at a floor
@@ -21,9 +21,14 @@ export const LADDER = [
 // What the resume's mode usually allows: students one page, others two.
 export const normPages = (resume) => (getMode(resume.mode).id === "student" ? 1 : 2);
 
-export async function fit(resume, { pages: target = normPages(resume), count = pages } = {}) {
+// `paper` ("a4" or "letter") fits it to that paper instead of its own; the
+// result's theme then includes it, so writing it keeps the two together.
+export async function fit(resume, { pages: target = normPages(resume), count = pages, paper } = {}) {
+  const own = resume.theme?.paper;
+  resume = onPaper(resume, paper);
+  const moved = paper !== undefined && paper !== own ? { paper } : {};
   const before = (await count(resume)).pages;
-  const base = { target, before, pages: before, fits: before <= target, steps: [], theme: {} };
+  const base = { target, before, pages: before, fits: before <= target, steps: [], theme: moved };
   if (base.fits) return base;
 
   let theme = { ...resume.theme };
@@ -36,7 +41,7 @@ export async function fit(resume, { pages: target = normPages(resume), count = p
       steps.push({ option, to: order[at], pages: current });
       if (current <= target) {
         const changed = Object.fromEntries(LADDER.map(([o]) => [o, theme[o]]).filter(([o, v]) => v !== resume.theme[o]));
-        return { ...base, pages: current, fits: true, steps, theme: changed };
+        return { ...base, pages: current, fits: true, steps, theme: { ...moved, ...changed } };
       }
     }
   }
@@ -46,11 +51,11 @@ export async function fit(resume, { pages: target = normPages(resume), count = p
 
 // Fits a resume file; with `out`, writes the new page options into the file's
 // own JSON (everything else in it stays as written). Nothing is written unless it fits.
-export async function fitFile(path, { pages: target, out } = {}) {
+export async function fitFile(path, { pages: target, out, paper } = {}) {
   if (out) checkOut(out, ".json", "The resume file");
   const text = await readFile(path, "utf8");
   const { resume, format } = parseResumeText(text);
-  const result = await fit(resume, { pages: target });
+  const result = await fit(resume, { pages: target, paper });
   if (out && result.fits && Object.keys(result.theme).length) {
     if (format === "jsonresume") throw new ResumeFileError("Can't write page options into a JSON Resume file: it has no place for them. Import it into Shortlist first.");
     const data = JSON.parse(text);
