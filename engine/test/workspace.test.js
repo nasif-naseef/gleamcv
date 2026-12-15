@@ -1,0 +1,143 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  listApplications,
+  listVersions,
+  patchResume,
+  restoreVersion,
+  saveResume,
+  tailorResume,
+  trackApplication,
+  workspaceStatus,
+  WorkspaceError,
+} from "../lib/workspace.js";
+
+const fixtures = new URL("./fixtures/", import.meta.url).pathname;
+const seed = () => JSON.parse(readFileSync(join(fixtures, "seed.json"), "utf8"));
+const read = (dir, file) => JSON.parse(readFileSync(join(dir, file), "utf8"));
+const NOW = new Date("2026-12-15T10:00:00Z");
+let dir;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "shortlist-ws-"));
+});
+
+describe("saving resumes", () => {
+  it("writes a Shortlist backup file and reports what the app dropped", async () => {
+    const result = await saveResume(dir, "resume.json", { ...seed(), hobbies: ["chess"] }, { now: NOW });
+    expect(result).toMatchObject({ file: "resume.json", person: "Jane Doe", version: null });
+    expect(result.changes).toContainEqual({ path: "hobbies", kind: "dropped", from: ["chess"] });
+    expect(read(dir, "resume.json")).toMatchObject({ format: "shortlist", version: 1, resume: { info: { name: "Jane Doe" } } });
+  });
+
+  it("keeps the earlier version before overwriting, and can restore it", async () => {
+    await saveResume(dir, "resume.json", seed(), { now: NOW });
+    const changed = seed();
+    changed.info.name = "Jane Q. Doe";
+    const second = await saveResume(dir, "resume.json", changed, { now: new Date("2026-12-15T11:00:00Z"), note: "middle initial" });
+    expect(second.version).toBe("2026-12-15T11-00-00-000Z");
+    const versions = await listVersions(dir, "resume.json");
+    expect(versions).toEqual([{ version: "2026-12-15T11-00-00-000Z", person: "Jane Doe", note: "middle initial" }]);
+    await restoreVersion(dir, "resume.json", versions[0].version, { now: new Date("2026-12-15T12:00:00Z") });
+    expect(read(dir, "resume.json").resume.info.name).toBe("Jane Doe");
+    expect(await listVersions(dir, "resume.json")).toHaveLength(2);
+  });
+
+  it("refuses paths outside the workspace and files that aren't resumes", async () => {
+    await expect(saveResume(dir, "../escape.json", seed())).rejects.toThrow(WorkspaceError);
+    await expect(saveResume(dir, "/tmp/abs.json", seed())).rejects.toThrow(/inside the workspace/);
+    await expect(saveResume(dir, "notes.md", seed())).rejects.toThrow(/\.json/);
+    await expect(saveResume(dir, "applications.json", seed())).rejects.toThrow(/applications/);
+    await expect(saveResume(dir, ".shortlist/x.json", seed())).rejects.toThrow(/\.shortlist/);
+    await expect(saveResume(dir, "empty.json", { info: {} })).rejects.toThrow(/no resume content/);
+  });
+});
+
+describe("patching", () => {
+  beforeEach(() => saveResume(dir, "resume.json", seed(), { now: NOW }));
+
+  it("sets, inserts and removes by path, then saves with a version kept", async () => {
+    const result = await patchResume(
+      dir,
+      "resume.json",
+      [
+        { op: "set", path: "info.name", value: "J. Doe" },
+        { op: "insert", path: "skills", index: 0, value: "Rust" },
+        { op: "set", path: "theme.template", value: "classic" },
+      ],
+      { now: new Date("2026-12-15T11:00:00Z") }
+    );
+    expect(result.version).toBeTruthy();
+    const { resume } = read(dir, "resume.json");
+    expect(resume.info.name).toBe("J. Doe");
+    expect(resume.skills[0]).toBe("Rust");
+    expect(resume.theme.template).toBe("classic");
+    const removed = await patchResume(dir, "resume.json", [{ op: "remove", path: "skills[0]" }], { now: new Date("2026-12-15T12:00:00Z") });
+    expect(read(dir, "resume.json").resume.skills[0]).not.toBe("Rust");
+    expect(removed.changes).toEqual([]);
+  });
+
+  it("reports values the app wouldn't keep, and refuses bad paths without writing", async () => {
+    const result = await patchResume(dir, "resume.json", [{ op: "set", path: "theme.template", value: "neon" }], { now: NOW });
+    expect(result.changes).toContainEqual({ path: "theme.template", kind: "changed", from: "neon", to: "auto" });
+    const before = readFileSync(join(dir, "resume.json"), "utf8");
+    await expect(patchResume(dir, "resume.json", [{ op: "remove", path: "skills[99]" }])).rejects.toThrow(/skills\[99\]/);
+    await expect(patchResume(dir, "resume.json", [{ op: "set", path: "__proto__.x", value: 1 }])).rejects.toThrow(WorkspaceError);
+    expect(readFileSync(join(dir, "resume.json"), "utf8")).toBe(before);
+  });
+});
+
+describe("tailored copies", () => {
+  beforeEach(() => saveResume(dir, "resume.json", seed(), { now: NOW }));
+
+  it("copies the master for a job and remembers where it came from", async () => {
+    const copy = await tailorResume(dir, { from: "resume.json", company: "Acme Corp", role: "Senior PM", link: "https://jobs.example.com/1" }, { now: NOW });
+    expect(copy.file).toBe("resume.acme-corp-senior-pm.json");
+    expect(read(dir, copy.file).resume.info.name).toBe("Jane Doe");
+    await expect(tailorResume(dir, { from: "resume.json", company: "Acme Corp", role: "Senior PM" })).rejects.toThrow(/already exists/);
+    const status = await workspaceStatus(dir, { now: NOW });
+    expect(status.resumes.find((r) => r.file === copy.file)).toMatchObject({
+      basedOn: "resume.json",
+      job: { company: "Acme Corp", role: "Senior PM", link: "https://jobs.example.com/1" },
+    });
+    expect(status.resumes.find((r) => r.file === "resume.json")).toMatchObject({ basedOn: null, copies: [copy.file] });
+  });
+});
+
+describe("applications", () => {
+  it("adds, updates without duplicates, and lists by status", async () => {
+    const added = await trackApplication(dir, { company: "Acme Corp", role: "Senior PM", status: "applied", resume: "resume.acme.json" }, { now: NOW });
+    expect(added).toMatchObject({ action: "added", application: { company: "Acme Corp", status: "applied", date: "2026-12-15" } });
+    const updated = await trackApplication(
+      dir,
+      { company: "acme corp", role: "senior pm", status: "interview", notes: "Call with Sam" },
+      { now: new Date("2026-12-20T10:00:00Z") }
+    );
+    expect(updated.action).toBe("updated");
+    expect(updated.application).toMatchObject({ id: added.application.id, status: "interview", date: "2026-12-20", resume: "resume.acme.json" });
+    expect(updated.application.notes).toBe("2026-12-20: Call with Sam");
+    const file = read(dir, "applications.json");
+    expect(file).toMatchObject({ format: "shortlist-applications", version: 1 });
+    expect(file.applications).toHaveLength(1);
+    expect(await listApplications(dir, { status: "interview" })).toHaveLength(1);
+    expect(await listApplications(dir, { status: "offer" })).toHaveLength(0);
+    await expect(trackApplication(dir, { company: "X", role: "Y", status: "ghosted" })).rejects.toThrow(/status/);
+  });
+
+  it("flags applications that could use a follow-up, and resumes that don't exist", async () => {
+    await trackApplication(dir, { company: "Old Co", role: "Dev", status: "applied", resume: "resume.gone.json" }, { now: new Date("2026-12-01T10:00:00Z") });
+    const status = await workspaceStatus(dir, { now: NOW });
+    expect(status.applications.byStatus.applied).toBe(1);
+    expect(status.followUps).toEqual([expect.objectContaining({ company: "Old Co", days: 14 })]);
+    expect(status.missingResumes).toEqual(["resume.gone.json"]);
+  });
+
+  it("leaves a hand-written applications file it can't read alone", async () => {
+    writeFileSync(join(dir, "applications.json"), "{ not json");
+    await expect(trackApplication(dir, { company: "A", role: "B" })).rejects.toThrow(/applications.json/);
+    expect(readFileSync(join(dir, "applications.json"), "utf8")).toBe("{ not json");
+    expect(existsSync(join(dir, ".shortlist"))).toBe(false);
+  });
+});

@@ -31,3 +31,4 @@ export { TEMPLATES, MODE_TEMPLATES, getTemplate, inSideColumn } from "../../app/
 export { fromJsonResume, isJsonResume, toJsonResume } from "../../app/src/resume/jsonresume.js";
 export { weakColors } from "../../app/src/resume/contrast.js";
 export { adTerms, matchTerms } from "../../app/src/resume/keywords.js";
+export { STATUSES, normalizeJobs, APPLICATIONS_FORMAT, parseApplications, blankJob } from "../../app/src/resume/applications.js";

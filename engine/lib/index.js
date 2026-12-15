@@ -11,3 +11,4 @@ export { createMcpServer } from "./mcp.js";
 export { atsCheck, analyze, expectedContent } from "./ats.js";
 export { doctor } from "./doctor.js";
 export { compareContent, compareFiles, contentOf, readContent, resumeLines, CompareError } from "./compare.js";
+export { saveResume, patchResume, tailorResume, listVersions, restoreVersion, trackApplication, listApplications, workspaceStatus, templateList, WorkspaceError } from "./workspace.js";

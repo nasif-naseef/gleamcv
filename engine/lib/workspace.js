@@ -1,0 +1,350 @@
+// A workspace: the folder where an agent keeps one person's resumes and job
+// applications, so it can make, curate and track them across sessions.
+//
+//   resume.json                    the master resume (any name ending .json)
+//   resume.<company>-<role>.json   tailored copies, made with tailorResume
+//   applications.json              the tracker, in the editor's file format
+//   .shortlist/workspace.json      where each copy came from, and version notes
+//   .shortlist/history/<file>/     every earlier version of each resume file
+//
+// Every write goes through the web app's normaliser (the editor would read the
+// file the same way) and keeps the version it replaces, so an agent's edit can
+// always be undone. Paths come from agents, which may be reading text other
+// people wrote, so a write never leaves the workspace or touches anything but
+// resume files, applications.json and .shortlist/.
+import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { APPLICATIONS_FORMAT, BACKUP_FORMAT, STATUSES, TEMPLATES, normalizeJobs } from "../dist/model.js";
+import { changes, parseResumeText } from "./resume-file.js";
+
+export class WorkspaceError extends Error {}
+
+const META_DIR = ".shortlist";
+const APPLICATIONS = "applications.json";
+const FOLLOW_UP_DAYS = 10;
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const day = (now) => now.toISOString().slice(0, 10);
+const stamp = (now) => now.toISOString().replace(/[:.]/g, "-");
+
+// A resume file's path inside the workspace, checked.
+function resumePath(dir, file) {
+  const name = String(file ?? "");
+  if (!name || isAbsolute(name)) throw new WorkspaceError(`"${name}": give a file name inside the workspace, like resume.json.`);
+  const full = resolve(dir, name);
+  const rel = relative(resolve(dir), full);
+  if (!rel || rel.startsWith("..") || isAbsolute(rel)) throw new WorkspaceError(`"${name}" isn't inside the workspace.`);
+  if (rel.split(sep)[0] === META_DIR) throw new WorkspaceError(`"${name}": the .shortlist folder is Shortlist's own; save resumes next to it.`);
+  if (!rel.toLowerCase().endsWith(".json")) throw new WorkspaceError(`"${name}": resume files end in .json.`);
+  if (rel.toLowerCase() === APPLICATIONS) throw new WorkspaceError(`"${name}" is the applications tracker; use track_application for it.`);
+  return { full, rel: rel.split(sep).join("/") };
+}
+
+async function readText(path) {
+  try {
+    return await readFile(path, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+async function writeAtomic(path, text) {
+  const tmp = `${path}.${process.pid}.tmp`;
+  await writeFile(tmp, text);
+  await rename(tmp, path);
+}
+
+// ---- the index: lineage and version notes ----
+
+async function loadIndex(dir) {
+  const text = await readText(join(dir, META_DIR, "workspace.json"));
+  let data = null;
+  try {
+    data = text && JSON.parse(text);
+  } catch {
+    // A broken index loses only notes and lineage, never a resume: start over.
+  }
+  return {
+    format: "shortlist-workspace",
+    version: 1,
+    resumes: isObject(data?.resumes) ? data.resumes : {},
+    versions: isObject(data?.versions) ? data.versions : {},
+  };
+}
+
+async function saveIndex(dir, index) {
+  await mkdir(join(dir, META_DIR), { recursive: true });
+  await writeAtomic(join(dir, META_DIR, "workspace.json"), JSON.stringify(index, null, 2) + "\n");
+}
+
+// ---- resumes ----
+
+const backupText = (name, resume, now) =>
+  JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: now.toISOString(), name, resume }, null, 2) + "\n";
+
+function parse(text, label) {
+  try {
+    return parseResumeText(text);
+  } catch (error) {
+    throw new WorkspaceError(`${label}: ${error.message}`);
+  }
+}
+
+// Saves a resume (or a backup object) to `file`. The version it replaces is
+// kept in .shortlist/history with `note`, which says what this save changed.
+// Returns what the app's normaliser dropped or changed, which an agent should
+// read: a value in that list did not stick.
+export async function saveResume(dir, file, resume, { name, note = "", now = new Date() } = {}) {
+  const { full, rel } = resumePath(dir, file);
+  const parsed = parse(JSON.stringify(resume ?? null), rel);
+  const index = await loadIndex(dir);
+  const previous = await readText(full);
+  let version = null;
+  if (previous !== null) {
+    version = stamp(now);
+    const history = join(dir, META_DIR, "history", rel);
+    await mkdir(history, { recursive: true });
+    await writeFile(join(history, `${version}.json`), previous);
+    index.versions[rel] = [{ version, note: String(note) }, ...(index.versions[rel] ?? [])];
+  }
+  const keepName = name ?? (parsed.name || (previous !== null ? safeName(previous) : ""));
+  await writeAtomic(full, backupText(keepName, parsed.resume, now));
+  if (version) await saveIndex(dir, index);
+  return { file: rel, person: parsed.resume.info.name, mode: parsed.resume.mode, version, changes: changes(parsed.raw, parsed.resume) };
+}
+
+function safeName(text) {
+  try {
+    return parseResumeText(text).name;
+  } catch {
+    return "";
+  }
+}
+
+async function load(dir, file) {
+  const { full, rel } = resumePath(dir, file);
+  const text = await readText(full);
+  if (text === null) throw new WorkspaceError(`No resume file "${rel}" in the workspace.`);
+  return { rel, ...parse(text, rel) };
+}
+
+// ---- patches ----
+
+const FORBIDDEN = new Set(["__proto__", "constructor", "prototype"]);
+
+function tokens(path) {
+  const parts = [];
+  for (const piece of String(path).split(".")) {
+    const m = piece.match(/^([^[\]]*)((?:\[\d+\])*)$/);
+    if (!m) throw new WorkspaceError(`Bad path "${path}".`);
+    if (m[1]) parts.push(m[1]);
+    for (const [, n] of m[2].matchAll(/\[(\d+)\]/g)) parts.push(Number(n));
+  }
+  if (!parts.length || parts.some((p) => FORBIDDEN.has(p))) throw new WorkspaceError(`Bad path "${path}".`);
+  return parts;
+}
+
+function walk(root, parts, path) {
+  let node = root;
+  for (const key of parts) {
+    const ok = typeof key === "number" ? Array.isArray(node) && key < node.length : isObject(node) && Object.hasOwn(node, key);
+    if (!ok) throw new WorkspaceError(`"${path}" doesn't exist in the resume.`);
+    node = node[key];
+  }
+  return node;
+}
+
+function applyOp(resume, op) {
+  if (!isObject(op)) throw new WorkspaceError("Each operation is an object: {op, path, value}.");
+  const parts = tokens(op.path);
+  const last = parts.at(-1);
+  if (op.op === "set") {
+    const parent = walk(resume, parts.slice(0, -1), op.path);
+    if (typeof last === "number" ? !(Array.isArray(parent) && last < parent.length) : !isObject(parent)) {
+      throw new WorkspaceError(`"${op.path}" doesn't exist in the resume.`);
+    }
+    parent[last] = structuredClone(op.value);
+  } else if (op.op === "insert") {
+    const list = walk(resume, parts, op.path);
+    if (!Array.isArray(list)) throw new WorkspaceError(`"${op.path}" isn't a list.`);
+    const at = op.index ?? list.length;
+    if (!Number.isInteger(at) || at < 0 || at > list.length) throw new WorkspaceError(`index ${op.index} is outside "${op.path}".`);
+    list.splice(at, 0, structuredClone(op.value));
+  } else if (op.op === "remove") {
+    const parent = walk(resume, parts.slice(0, -1), op.path);
+    walk(parent, [last], op.path);
+    if (Array.isArray(parent)) parent.splice(last, 1);
+    else delete parent[last];
+  } else {
+    throw new WorkspaceError(`Unknown op "${op.op}": use set, insert or remove.`);
+  }
+}
+
+// Applies operations ({op: "set"|"insert"|"remove", path: "experience[0].postname", value, index})
+// to a resume file, all or none, then saves it with the old version kept.
+export async function patchResume(dir, file, ops, { note = "", now = new Date() } = {}) {
+  if (!Array.isArray(ops) || !ops.length) throw new WorkspaceError("Give a list of operations.");
+  const { rel, resume, name } = await load(dir, file);
+  const draft = structuredClone(resume);
+  for (const op of ops) applyOp(draft, op);
+  return saveResume(dir, rel, draft, { name, note: note || describeOps(ops), now });
+}
+
+const describeOps = (ops) => ops.map((o) => `${o.op} ${o.path}`).join(", ");
+
+// ---- versions ----
+
+export async function listVersions(dir, file) {
+  const { rel } = resumePath(dir, file);
+  const index = await loadIndex(dir);
+  const found = [];
+  for (const { version, note } of index.versions[rel] ?? []) {
+    const text = await readText(join(dir, META_DIR, "history", rel, `${version}.json`));
+    if (text === null) continue;
+    let person = "";
+    try {
+      person = parseResumeText(text).resume.info.name;
+    } catch {
+      // An unreadable old version is still listed, without a name.
+    }
+    found.push({ version, person, note });
+  }
+  return found;
+}
+
+// Puts an earlier version back. The current one is kept as a version too.
+export async function restoreVersion(dir, file, version, { now = new Date() } = {}) {
+  const { rel } = resumePath(dir, file);
+  if (!/^[\dT-]+Z$/.test(String(version))) throw new WorkspaceError(`Unknown version "${version}".`);
+  const text = await readText(join(dir, META_DIR, "history", rel, `${version}.json`));
+  if (text === null) throw new WorkspaceError(`No version "${version}" of ${rel}.`);
+  const old = parse(text, `${rel} (${version})`);
+  return saveResume(dir, rel, old.resume, { name: old.name, note: `restored ${version}`, now });
+}
+
+// ---- tailored copies ----
+
+const slug = (s) =>
+  String(s ?? "")
+    .normalize("NFKD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40);
+
+// Copies a resume for one job, as resume.<company>-<role>.json (or `file`),
+// and records which resume it came from and the job it is for. The master is
+// never changed: tailor the copy.
+export async function tailorResume(dir, { from, company, role, link = "", file } = {}, { now = new Date() } = {}) {
+  if (!slug(company)) throw new WorkspaceError("Give the company the copy is for.");
+  const source = await load(dir, from);
+  const target = file ?? `resume.${[slug(company), slug(role)].filter(Boolean).join("-")}.json`;
+  const { full, rel } = resumePath(dir, target);
+  if ((await readText(full)) !== null) throw new WorkspaceError(`${rel} already exists; patch it, or give another file name.`);
+  const name = [company, role].filter(Boolean).join(", ");
+  await writeAtomic(full, backupText(name, source.resume, now));
+  const index = await loadIndex(dir);
+  index.resumes[rel] = { basedOn: source.rel, job: { company: String(company), role: String(role ?? ""), link: String(link) }, created: day(now) };
+  await saveIndex(dir, index);
+  return { file: rel, basedOn: source.rel, name };
+}
+
+// ---- applications ----
+
+async function loadApplications(dir) {
+  const text = await readText(join(dir, APPLICATIONS));
+  if (text === null) return [];
+  let data;
+  try {
+    data = JSON.parse(text.replace(/^﻿/, ""));
+  } catch {
+    throw new WorkspaceError(`${APPLICATIONS} isn't valid JSON; fix or move it before tracking more.`);
+  }
+  const list = isObject(data) && data.format === APPLICATIONS_FORMAT ? data.applications : data;
+  if (!Array.isArray(list)) throw new WorkspaceError(`${APPLICATIONS} isn't an applications file.`);
+  return normalizeJobs(list);
+}
+
+const saveApplications = (dir, jobs) =>
+  writeAtomic(join(dir, APPLICATIONS), JSON.stringify({ format: APPLICATIONS_FORMAT, version: 1, applications: jobs }, null, 2) + "\n");
+
+const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const newId = () => Math.random().toString(36).slice(2, 10).padEnd(8, "0");
+
+// Adds an application, or updates the one with this id (or the same company
+// and role). A status change sets the date; notes are added, newest first,
+// dated, and never replace earlier ones.
+export async function trackApplication(dir, input = {}, { now = new Date() } = {}) {
+  const { id, company = "", role = "", status, link, resume, ad, notes = "" } = input;
+  if (status !== undefined && !STATUSES.includes(status)) throw new WorkspaceError(`Unknown status "${status}": use ${STATUSES.join(", ")}.`);
+  const jobs = await loadApplications(dir);
+  const found = id ? jobs.find((j) => j.id === id) : jobs.find((j) => same(j.company, company) && same(j.role, role));
+  if (id && !found) throw new WorkspaceError(`No application with id "${id}".`);
+  const note = String(notes).trim() ? `${day(now)}: ${String(notes).trim()}` : "";
+  let job;
+  if (found) {
+    job = found;
+    if (status && status !== job.status) Object.assign(job, { status, date: day(now) });
+    for (const [k, v] of Object.entries({ company, role, link, resume, ad })) if (typeof v === "string" && v.trim()) job[k] = v;
+    if (note) job.notes = job.notes ? `${note}\n${job.notes}` : note;
+  } else {
+    if (!String(company).trim()) throw new WorkspaceError("Give the company.");
+    [job] = normalizeJobs([{ id: newId(), status: status ?? "wishlist", company, role, date: day(now), link, resume, ad, notes: note }]);
+    jobs.unshift(job);
+  }
+  await saveApplications(dir, jobs);
+  return { action: found ? "updated" : "added", application: job };
+}
+
+export async function listApplications(dir, { status } = {}) {
+  const jobs = await loadApplications(dir);
+  return status ? jobs.filter((j) => j.status === status) : jobs;
+}
+
+// ---- the overview ----
+
+const daysBetween = (from, now) => Math.floor((now - new Date(`${from}T00:00:00Z`)) / 86_400_000);
+
+// Every resume in the workspace with its lineage and versions, the
+// applications by status, and what needs attention.
+export async function workspaceStatus(dir, { now = new Date() } = {}) {
+  const index = await loadIndex(dir);
+  const resumes = [];
+  for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a, b) => a.name.localeCompare(b.name))) {
+    if (!entry.isFile() || !entry.name.toLowerCase().endsWith(".json") || entry.name.toLowerCase() === APPLICATIONS) continue;
+    let parsed;
+    try {
+      parsed = parseResumeText(await readFile(join(dir, entry.name), "utf8"));
+    } catch {
+      continue; // not a resume
+    }
+    const meta = index.resumes[entry.name] ?? {};
+    resumes.push({
+      file: entry.name,
+      name: parsed.name,
+      person: parsed.resume.info.name,
+      mode: parsed.resume.mode,
+      template: parsed.resume.theme.template,
+      basedOn: meta.basedOn ?? null,
+      job: meta.job ?? null,
+      copies: [],
+      versions: (index.versions[entry.name] ?? []).length,
+      updated: (await stat(join(dir, entry.name))).mtime.toISOString(),
+    });
+  }
+  for (const r of resumes) if (r.basedOn) resumes.find((m) => m.file === r.basedOn)?.copies.push(r.file);
+
+  const jobs = await loadApplications(dir);
+  const byStatus = Object.fromEntries(STATUSES.map((s) => [s, jobs.filter((j) => j.status === s).length]));
+  const followUps = jobs
+    .filter((j) => ["applied", "interview"].includes(j.status) && /^\d{4}-\d{2}-\d{2}$/.test(j.date))
+    .map((j) => ({ id: j.id, company: j.company, role: j.role, status: j.status, days: daysBetween(j.date, now) }))
+    .filter((j) => j.days >= FOLLOW_UP_DAYS);
+  const files = new Set(resumes.map((r) => r.file));
+  const missingResumes = [...new Set(jobs.map((j) => j.resume).filter((f) => f && !files.has(f)))];
+  return { resumes, applications: { total: jobs.length, byStatus }, followUps, missingResumes };
+}
+
+// The printed templates an agent can pick from (theme.template).
+export const templateList = () => Object.values(TEMPLATES).map(({ id, label, summary, layout }) => ({ id, label, summary, layout }));

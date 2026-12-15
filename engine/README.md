@@ -43,6 +43,19 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 (Tested with Codex CLI 0.174 and Gemini CLI 0.72.)
 
+### The workspace tools
+
+The server also keeps one person's resumes and applications in the folder it starts in, so an agent can make, curate and track them across sessions:
+
+- `workspace_status`: every resume file, the master each tailored copy came from and the job it is for, how many earlier versions are kept, applications by status, follow-ups due (10+ days without a change) and resume files that applications name but that are missing.
+- `save_resume`, `patch_resume` (set, insert and remove by path, all or none): write through the app's normaliser and report what didn't stick. Each keeps the version it replaces in `.shortlist/history/`.
+- `list_versions`, `restore_version`: go back to any earlier version; restoring keeps the current one too.
+- `tailor_resume`: copies a master to `resume.<company>-<role>.json` and records the job, in `.shortlist/workspace.json`.
+- `track_application`, `list_applications`: `applications.json`, the editor's Applications file. Same company and role updates instead of duplicating; notes are dated and kept.
+- `list_templates`: the printed templates, to set with `patch_resume`.
+
+Writes stay inside the folder and touch only `.json` resume files, `applications.json` and `.shortlist/`.
+
 ## As a library
 
 ```js

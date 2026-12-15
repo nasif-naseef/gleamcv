@@ -38,6 +38,10 @@ description: Keeps a simple job-application tracker in applications.json (compan
 - Every other value is a string; use `""` when unknown. Newest first.
 - The Shortlist editor opens this file (Applications, then "Open file") and adds the applications it doesn't have yet; its "Save file" writes the same format. If the user tracks in the editor too, ask for the saved file and merge by `id` before changing anything.
 
+## With the MCP tools
+
+When the Shortlist MCP tools are available, use them instead of editing the file: `track_application` adds or updates (it finds the same company and role, dates status changes and keeps earlier notes), `list_applications` lists, and `workspace_status` shows counts, follow-ups due and resume files that don't exist. They write the same file.
+
 ## Steps
 
 - **Add:** after tailoring or when the user says they applied, add an entry, asking only for what you don't know. Don't add duplicates: if the same company and role exist, update that one.
