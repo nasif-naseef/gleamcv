@@ -865,7 +865,7 @@
 .resume--label {
   --r-hang: 30px;
   font-size: 12.5px;
-  line-height: 1.6;
+  line-height: 1.55;
 }
 .resume--label .r-zoom > header,
 .resume--label .r-contacts {
@@ -890,9 +890,9 @@
 }
 .resume--label .r-summary {
   max-width: 60ch;
-  margin-top: 16px;
+  margin-top: 14px;
   font-size: 13px;
-  line-height: 1.6;
+  line-height: 1.55;
   color: var(--r-ink);
 }
 .resume--label .r-contacts {
@@ -904,14 +904,14 @@
   display: none;
 }
 .resume--label .r-body {
-  margin-top: 28px;
+  margin-top: 24px;
   padding-left: var(--r-hang);
 }
 .resume--label .r-col {
-  gap: 24px;
+  gap: 22px;
 }
 .resume--label .r-heading {
-  margin: 0 0 12px calc(-1 * var(--r-hang));
+  margin: 0 0 10px calc(-1 * var(--r-hang));
   padding-top: 8px;
   font-size: 13.5px;
   font-weight: 650;
@@ -919,7 +919,7 @@
   background: linear-gradient(var(--r-secondary), var(--r-secondary)) left top / 28px 2px no-repeat;
 }
 .resume--label .r-items {
-  gap: 15px;
+  gap: 14px;
 }
 .resume--label .r-items > article {
   max-width: 64ch;
@@ -966,8 +966,8 @@
   margin-top: 6px;
 }
 .resume--label .r-bullets {
-  gap: 4px;
-  margin-top: 7px;
+  gap: 3px;
+  margin-top: 6px;
 }
 .resume--label .r-achievements {
   gap: 6px;
