@@ -31,7 +31,7 @@ jobs:
           ls -la ../out
           mkdir -p ../.github/assets && cp -r app/welcome/assets/moments ../.github/assets/
           echo skip || CHROME_PATH=$(command -v google-chrome) node ../.github/shots/consistency.mjs http://localhost:8000/app/welcome/ --page software --primary "Open the editor" --category "free resume builder and editor" --profile /tmp/cprof --out ../out/consistency > ../out/consistency.txt 2>&1 || true
-          tail -60 ../out/consistency.txt
+          tail -60 ../out/consistency.txt || true
       - name: Push the previews to a temporary branch
         run: |
           cd out

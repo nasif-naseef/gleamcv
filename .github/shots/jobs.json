@@ -144,19 +144,5 @@
     "wait": 1200
    }
   ]
- },
- {
-  "name": "gallery-390",
-  "url": "http://localhost:4173/",
-  "w": 390,
-  "h": 844,
-  "dpr": 2,
-  "resume": "engine/examples/professional.json",
-  "actions": [
-   {
-    "click": "Change template",
-    "wait": 1500
-   }
-  ]
  }
 ]
