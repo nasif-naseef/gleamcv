@@ -1,0 +1,32 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.nasif-naseef/shortlist-resume",
+  "title": "Shortlist",
+  "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind Shortlist.",
+  "repository": {
+    "url": "https://github.com/nasif-naseef/shortlist-resume",
+    "source": "github",
+    "subfolder": "engine"
+  },
+  "websiteUrl": "https://nasif-naseef.github.io/shortlist-resume/",
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "shortlist-resume",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        { "type": "positional", "value": "mcp" }
+      ],
+      "environmentVariables": [
+        {
+          "name": "SHORTLIST_DIR",
+          "description": "The folder for resume files and the workspace (default: the folder the server starts in).",
+          "isRequired": false,
+          "format": "filepath"
+        }
+      ]
+    }
+  ]
+}
