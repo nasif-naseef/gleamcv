@@ -29,7 +29,7 @@ import {
   trackApplication,
   workspaceStatus,
 } from "./workspace.js";
-import { STATUSES } from "../dist/model.js";
+import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
 import { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 
 const source = {
@@ -434,7 +434,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Track an application",
       description:
-        "Adds a job application to applications.json (the editor's Applications file), or updates the one with this id or the same company and role. A new status sets the date; notes are added, dated, and never replace earlier ones. Record the resume file that was sent.",
+        "Adds a job application to applications.json (the editor's Applications file), or updates the one with this id or the same company and role. A new status sets the date; notes are added, dated, and never replace earlier ones. `interview` and `contact` each add one to the application's list. Record the resume file that was sent.",
       inputSchema: {
         id: z.string().optional(),
         company: z.string().optional(),
@@ -444,6 +444,23 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
         resume: z.string().optional().describe("The resume file sent, like resume.acme-pm.json."),
         ad: z.string().optional().describe("The job ad's text, for the editor's keyword match."),
         notes: z.string().optional(),
+        followUp: z.string().optional().describe('The date to follow up, YYYY-MM-DD; "" clears it.'),
+        interview: z
+          .object({
+            when: z.string().optional().describe("YYYY-MM-DDTHH:MM local time, or YYYY-MM-DD."),
+            kind: z.enum(INTERVIEW_KINDS).optional(),
+            notes: z.string().optional(),
+          })
+          .optional()
+          .describe("Adds one interview."),
+        contact: z
+          .object({
+            name: z.string().optional(),
+            role: z.string().optional(),
+            contact: z.string().optional().describe("Email or link."),
+          })
+          .optional()
+          .describe("Adds one contact."),
       },
     },
     tool(async (args) => trackApplication(cwd, args))
@@ -453,11 +470,12 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     "list_applications",
     {
       title: "List applications",
-      description: "The applications in applications.json, newest first, optionally only one status.",
-      inputSchema: { status: z.enum(STATUSES).optional() },
+      description:
+        "The applications in applications.json, newest first, optionally only one status, or (due: true) only open ones whose follow-up date has come.",
+      inputSchema: { status: z.enum(STATUSES).optional(), due: z.boolean().optional() },
       annotations: { readOnlyHint: true },
     },
-    tool(async ({ status }) => listApplications(cwd, { status }))
+    tool(async ({ status, due }) => listApplications(cwd, { status, due }))
   );
 
   server.registerTool(

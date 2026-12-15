@@ -611,6 +611,62 @@ test("applications are tracked with status, filtered, saved and linked to a resu
   expect(JSON.parse(localStorage.getItem("jobs:v1")).map((j) => j.company)).toEqual(["Globex", "Acme"]);
 });
 
+test("applications keep interviews, contacts and a follow-up date, and show what's due", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 15, 12));
+  localStorage.setItem(
+    "jobs:v1",
+    JSON.stringify([
+      { id: "a", status: "applied", company: "Later", followUp: "2026-12-30" },
+      { id: "b", status: "applied", company: "Old", role: "Dev" },
+      { id: "c", status: "interview", company: "Due", followUp: "2026-12-14" },
+    ])
+  );
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(screen.getByRole("button", { name: "Applications" }));
+  // Old jobs:v1 data loads as it was.
+  expect(screen.getByRole("listitem", { name: "Dev at Old" })).toBeInTheDocument();
+  const due = screen.getByRole("listitem", { name: "Due" });
+  expect(within(due).getByText("Follow up due")).toBeInTheDocument();
+  expect(within(screen.getByRole("listitem", { name: "Later" })).queryByText("Follow up due")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: /^follow up due/i }));
+  expect(screen.getAllByRole("listitem", { name: /./ }).map((li) => li.getAttribute("aria-label"))).toEqual(["Due"]);
+  await user.click(screen.getByRole("button", { name: /^all/i }));
+  await user.selectOptions(screen.getByLabelText("Sort"), "followUp");
+  expect(screen.getAllByRole("listitem", { name: /./ }).map((li) => li.getAttribute("aria-label"))).toEqual(["Due", "Later", "Dev at Old"]);
+
+  const old = screen.getByRole("listitem", { name: "Dev at Old" });
+  fireEvent.change(within(old).getByLabelText("Follow up on"), { target: { value: "2026-12-10" } });
+  expect(within(old).getByText("Follow up due")).toBeInTheDocument();
+
+  await user.click(within(old).getByRole("button", { name: "Add interview" }));
+  fireEvent.change(within(old).getByLabelText("Interview date and time"), { target: { value: "2026-12-18T14:30" } });
+  await user.selectOptions(within(old).getByLabelText("Interview type"), "video");
+  await user.type(within(old).getByLabelText("Interview notes"), "With Sam");
+  await user.click(within(old).getByRole("button", { name: "Add contact" }));
+  await user.type(within(old).getByLabelText("Contact name"), "Sam Lee");
+  await user.type(within(old).getByLabelText("Contact role"), "Recruiter");
+  await user.type(within(old).getByLabelText("Email or link"), "sam@example.com");
+
+  let saved = JSON.parse(localStorage.getItem("jobs:v1")).find((j) => j.id === "b");
+  expect(saved.followUp).toBe("2026-12-10");
+  expect(saved.interviews).toEqual([expect.objectContaining({ when: "2026-12-18T14:30", kind: "video", notes: "With Sam" })]);
+  expect(saved.contacts).toEqual([expect.objectContaining({ name: "Sam Lee", role: "Recruiter", contact: "sam@example.com" })]);
+
+  // Removing an interview asks nothing; Undo brings it back.
+  await user.click(within(old).getByRole("button", { name: "Remove interview" }));
+  expect(screen.getByText("Interview removed")).toBeInTheDocument();
+  expect(JSON.parse(localStorage.getItem("jobs:v1")).find((j) => j.id === "b").interviews).toEqual([]);
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+  saved = JSON.parse(localStorage.getItem("jobs:v1")).find((j) => j.id === "b");
+  expect(saved.interviews).toHaveLength(1);
+  await user.click(within(old).getByRole("button", { name: "Remove contact Sam Lee" }));
+  expect(screen.getByText("Contact removed")).toBeInTheDocument();
+  vi.useRealTimers();
+});
+
 test("a deleted resume comes back with Undo, and deleting the only one really starts blank", async () => {
   const user = userEvent.setup();
   render(<App />);
