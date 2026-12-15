@@ -1,28 +1,42 @@
-// Temporary: screenshots of the template gallery in a real Chrome.
+// Temporary: screenshots for the icon and landing work, in a real Chrome.
 import { chromium } from "playwright-core";
-import { readFileSync } from "node:fs";
-const url = process.argv[2];
-const example = JSON.parse(readFileSync("engine/examples/professional.json", "utf8")).resume;
+import { readFileSync, existsSync } from "node:fs";
+const jobs = JSON.parse(readFileSync("../.github/shots/jobs.json", "utf8"));
 const browser = await chromium.launch({ channel: "chrome" });
-async function shot(name, { width, height, resume, action }) {
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1 });
-  if (resume) await context.addInitScript((r) => localStorage.setItem("resume:v2", r), JSON.stringify(resume));
+for (const j of jobs) {
+  const context = await browser.newContext({ viewport: { width: j.w, height: j.h }, deviceScaleFactor: j.dpr || 1, colorScheme: j.scheme || "light" });
+  if (j.resume) {
+    const r = JSON.parse(readFileSync(j.resume, "utf8")).resume;
+    if (j.template) r.theme = { ...r.theme, template: j.template };
+    await context.addInitScript((s) => localStorage.setItem("resume:v2", s), JSON.stringify(r));
+  }
   const page = await context.newPage();
-  page.on("pageerror", (e) => console.log("pageerror", name, e.message));
-  page.on("console", (m) => m.type() === "error" && console.log("console", name, m.text()));
-  await page.goto(url);
-  await page.waitForTimeout(800);
-  await action(page);
-  await page.waitForTimeout(600);
-  await page.screenshot({ path: `out/ui-${name}.png` });
+  page.on("pageerror", (e) => console.log("pageerror", j.name, e.message));
+  page.on("console", (m) => m.type() === "error" && console.log("console", j.name, m.text()));
+  try {
+    await page.goto(j.url, { waitUntil: "networkidle" });
+    await page.waitForTimeout(j.wait || 800);
+    for (const a of j.actions || []) {
+      if (a.click) await page.getByRole(a.role || "button", { name: new RegExp(a.click) }).first().click();
+      if (a.eval) console.log("EVAL", j.name, JSON.stringify(await page.evaluate(a.eval)));
+      if (a.scroll !== undefined) await page.evaluate((y) => window.scrollTo(0, y), a.scroll);
+      await page.waitForTimeout(a.wait || 500);
+    }
+    if (j.icons) {
+      for (const f of j.icons) {
+        const svg = readFileSync(f.src, "utf8");
+        for (const s of f.sizes) {
+          const p2 = await context.newPage();
+          await p2.setViewportSize({ width: s, height: s });
+          await p2.setContent(`<style>html,body{margin:0;background:${f.bg || "transparent"}}svg{display:block;width:${f.inset ? s * 0.8 : s}px;height:${f.inset ? s * 0.8 : s}px;margin:${f.inset ? s * 0.1 : 0}px}</style>${svg}`);
+          await p2.screenshot({ path: `../out/${f.out}-${s}.png`, omitBackground: !f.bg });
+          await p2.close();
+        }
+      }
+    } else {
+      await page.screenshot({ path: `../out/${j.name}.${j.type || "png"}`, fullPage: !!j.full, ...(j.type === "jpeg" ? { quality: 80 } : {}) });
+    }
+  } catch (e) { console.log("ERR", j.name, e.message); }
   await context.close();
 }
-const openGallery = (p) => p.getByRole("button", { name: /Change template/ }).click();
-await shot("gallery-own", { width: 1366, height: 900, resume: example, action: openGallery });
-await shot("probe", { width: 1366, height: 900, resume: example, action: async (p) => { await openGallery(p); await p.waitForTimeout(500); console.log("PROBE", JSON.stringify(await p.evaluate(() => { const d = document.querySelector(".tpl-dialog"); const b = getComputedStyle(d, "::backdrop"); return { modal: d.matches(":modal"), open: d.open, bg: b.backgroundColor, op: b.opacity, disp: b.display, dop: getComputedStyle(d).opacity }; }))); } });
-await shot("gallery-empty", { width: 1366, height: 900, action: openGallery });
-await shot("gallery-scrolled", { width: 1366, height: 900, resume: example, action: async (p) => { await openGallery(p); await p.locator(".tpl-body").evaluate((e) => e.scrollTo(0, 620)); } });
-await shot("gallery-phone", { width: 390, height: 844, resume: example, action: async (p) => { const b = p.getByRole("button", { name: "Preview" }); if (await b.count()) await b.first().click(); await openGallery(p); } });
-await shot("theme-panel", { width: 1366, height: 900, resume: example, action: (p) => p.getByRole("button", { name: "Theme" }).click() });
-await shot("app", { width: 1366, height: 900, resume: { ...example, theme: { ...example.theme, template: "ledger" } }, action: async () => {} });
 await browser.close();
