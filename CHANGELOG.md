@@ -16,6 +16,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - A warning when a custom colour is hard to read on white, with a button that darkens it. The theme panel stays on screen on phones.
 - Very long words (a long URL, a pasted token) wrap inside their column instead of overflowing.
 - The preview pane can be reached and scrolled with the keyboard.
+- Open file reads PDFs printed by the `shortlist-resume` engine: they carry the resume itself, so the PDF opens again as an editable resume. Other PDFs (browser prints included) get a clear message.
 - Each bullet carries an invisible real "•" in the PDF's text layer, so parsers can tell where one bullet ends. The printed page is pixel-identical.
 
 ### Security
@@ -36,6 +37,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - `open` no longer crashes on a malformed URL, and answers only requests addressed to `127.0.0.1` or `localhost` (DNS rebinding).
 - `render --out`, `fit --out` and `export --out` write only `.pdf` or `.json` files.
 - The PDF's title is the person's name.
+- `render` / `render_pdf` attach the resume's backup file to the PDF (`shortlist-resume.json`, a standard PDF attachment marked as its source), so the PDF opens again losslessly in the editor and in every command that takes a resume file. The page and the text an ATS reads are unchanged. Opt out with `--no-source` or `include_source: false`.
 - `track_application` takes `followUp`, `interview` and `contact` (each adds one); `list_applications` takes `due: true`; `workspace_status` counts a set follow-up date as due on its day. `applications.json` is written by the editor's own writer, so the two stay in lockstep.
 
 ### Plugin

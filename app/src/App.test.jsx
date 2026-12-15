@@ -528,6 +528,27 @@ test("a backup file opens as a new resume; a bad file explains itself", async ()
   expect(JSON.parse(localStorage.getItem("resumes:index")).items).toHaveLength(3);
 });
 
+test("a PDF printed by the engine opens as its resume; other PDFs explain themselves", async () => {
+  const { PDFDocument } = await import("pdf-lib");
+  const make = async (attach) => {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    if (attach) await doc.attach(btoa(attach), "shortlist-resume.json", { mimeType: "application/json", afRelationship: "Source" });
+    return doc.save();
+  };
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(switcher());
+  const input = screen.getByLabelText("Open a resume backup file");
+  await user.upload(input, new File([await make()], "browser.pdf", { type: "application/pdf" }));
+  expect(await screen.findByRole("alert", { hidden: true })).toHaveTextContent(/no Shortlist resume data/);
+
+  const backup = { format: "shortlist", version: 1, name: "From PDF", resume: { info: { name: "Rae Park" } } };
+  await user.upload(input, new File([await make(JSON.stringify(backup))], "cv.pdf", { type: "application/pdf" }));
+  expect(await screen.findByDisplayValue("Rae Park")).toBeInTheDocument();
+  expect(switcher()).toHaveAccessibleName(/from pdf/i);
+});
+
 test("a resume can be saved as a JSON Resume file", async () => {
   const user = userEvent.setup();
   render(<App />);

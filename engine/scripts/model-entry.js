@@ -45,6 +45,8 @@ export {
 // Style ideas dealt from a seed, the same hand the editor deals.
 export { NUDGES, applyCard, dealStyles, newSeed } from "../../app/src/resume/seed.js";
 export { STYLE_KEYS } from "../../app/src/resume/styles.js";
+// Reading the backup file back out of a PDF the engine printed (the app's Open file uses it too).
+export { SOURCE_NAME, MAX_PDF_BYTES, sourceFromPdf, isPdf } from "../../app/src/resume/pdfSource.js";
 // Share links (#r=...): the same pure encoder the editor uses.
 export { encodeShare, decodeShare, readShareHash, shareLink, ShareError, SHARE_SAFE_LENGTH, SHARE_MAX_PAYLOAD } from "../../app/src/resume/share.js";
 // The resume as plain text and as a Word document (the engine passes in its own docx).

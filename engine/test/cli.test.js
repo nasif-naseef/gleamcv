@@ -19,6 +19,8 @@ describe("shortlist-resume CLI", () => {
     expect(run("validate").stderr).toMatch(/needs a file/);
     expect(run("validate", seed, "extra").status).toBe(2);
     expect(run("validate", seed, "--nope").status).toBe(2);
+    expect(run("validate", seed, "--no-source").stderr).toMatch(/--no-source is for render only/);
+    expect(run("--help").stdout).toMatch(/--no-source/);
     expect(run("render", seed, "--paper", "legal").stderr).toMatch(/--paper must be a4 or letter/);
     expect(run("validate", seed, "--paper", "letter").stderr).toMatch(/--paper is for pages, fit and render/);
   });

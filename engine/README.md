@@ -9,6 +9,7 @@ npx shortlist-resume validate resume.json     # is the file valid? what would th
 npx shortlist-resume pages resume.json        # page count, as the editor's preview shows it
 npx shortlist-resume render resume.json --out cv.pdf
 npx shortlist-resume render resume.json --letter   # the cover letter instead
+npx shortlist-resume render resume.json --no-source   # without the resume data attached (see below)
 npx shortlist-resume render resume.json --paper letter   # on US Letter instead of the file's paper (A4 by default)
 npx shortlist-resume text cv.pdf              # the text an ATS parser would read
 npx shortlist-resume ats-check resume.json --keywords "SQL, Kafka"   # what an ATS would read, checked
@@ -29,7 +30,9 @@ npx shortlist-resume doctor                   # can this machine print? Node, br
 
 Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1` failed, `2` usage mistake.
 
-**Resume files:** a Shortlist backup ("Save file" in the editor: `{ "format": "shortlist", "version": 1, "name", "resume" }`), a bare resume object, or a [JSON Resume](https://jsonresume.org) file from another builder, converted as it is read (`validate` says so).
+**Resume files:** a Shortlist backup ("Save file" in the editor: `{ "format": "shortlist", "version": 1, "name", "resume" }`), a bare resume object, or a [JSON Resume](https://jsonresume.org) file from another builder, converted as it is read (`validate` says so), or a PDF that `render` printed.
+
+**The resume inside the PDF:** `render` attaches the resume's backup file to the PDF it prints (an embedded file named `shortlist-resume.json`, marked as the PDF's source). Drop that PDF on the editor's Open file, or pass it to any command here, and you get the editable resume back, exactly. The printed page and the text an ATS reads are the same with or without it; most PDF readers list it under attachments. If you'd rather not send your data along inside the file, use `--no-source` (MCP: `include_source: false`). PDFs printed from the browser (the editor's own Download PDF) can't carry it; for those, keep the backup file. Incoming PDFs are size-capped and the data goes through the same checks as a backup file.
 
 **A browser for printing:** `render` and `pages` use Chrome, Edge or Chromium. If none is installed, run `npx playwright install chromium`, or set `SHORTLIST_CHROME` to a browser executable. No browser is bundled.
 

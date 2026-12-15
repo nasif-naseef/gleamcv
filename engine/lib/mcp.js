@@ -35,7 +35,7 @@ import { NUDGE_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 import { shareLinkFor } from "./share.js";
 
 const source = {
-  path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, or JSON Resume). Relative to the project folder."),
+  path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, JSON Resume, or a PDF that render_pdf printed). Relative to the project folder."),
   resume: z.record(z.any()).optional().describe("The resume (or backup) object itself, instead of a path."),
 };
 
@@ -227,17 +227,18 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Render the PDF",
       description:
-        "Prints the resume (or cover letter) to a PDF through the Shortlist app, so it matches the editor's preview, on its paper (A4 or US Letter: theme.paper). Returns the page count, whether the preview agrees, the paper and the PDF's page size in points.",
+        "Prints the resume (or cover letter) to a PDF through the Shortlist app, so it matches the editor's preview, on its paper (A4 or US Letter: theme.paper). Returns the page count, whether the preview agrees, the paper and the PDF's page size in points. The PDF carries the resume's backup as an attachment, so it opens again as an editable resume in the editor and in every tool that takes a resume file.",
       inputSchema: {
         ...source,
         out: z.string().describe("Where to write the PDF, e.g. cv.pdf. Relative to the project folder."),
         letter: z.boolean().default(false).describe("Render the cover letter instead of the resume."),
         paper,
+        include_source: z.boolean().default(true).describe("Attach the resume's data to the PDF so it can be opened and edited again. false for a PDF without it."),
       },
     },
-    tool(async ({ out, letter, paper: size, ...args }) => {
-      const { resume } = await load(args, cwd);
-      const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume", paper: size });
+    tool(async ({ out, letter, paper: size, include_source, ...args }) => {
+      const { resume, name } = await load(args, cwd);
+      const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume", paper: size, name, source: include_source });
       return { ...result, out };
     })
   );

@@ -76,6 +76,7 @@ describe("the MCP server", () => {
     ]);
     expect(tools.find((t) => t.name === "validate_resume").annotations.readOnlyHint).toBe(true);
     expect(tools.find((t) => t.name === "render_pdf").annotations?.readOnlyHint).not.toBe(true);
+    expect(tools.find((t) => t.name === "render_pdf").inputSchema.properties.include_source).toMatchObject({ type: "boolean", default: true });
   });
 
   it("explains the format and gives examples", async () => {

@@ -44,7 +44,7 @@ The structure is the same in all three, so switching mode never moves the layout
 
 - Single-page React 19 + Vite 8 app, no backend. Each resume autosaves to its own `localStorage` key: the first keeps `resume:v2`, later ones `resume:v2:<id>`, listed in `resumes:index`. Job applications live in `jobs:v1`. Backups are JSON files the user saves and opens; every stored or imported blob goes through the same normaliser.
 - The preview is laid out at the paper's real width (A4 794px, US Letter 816px, at 96dpi; `theme.paper`, chosen under Theme > Page) and scaled to fit; page count and page-break markers mirror the printed pages (12mm top/bottom print margin), measured by laying a hidden copy out in page-tall columns so the browser fragments it exactly as print does. The count is flagged only past the norm: 1 page for Student, 2 otherwise.
-- Printing goes through react-to-print; Ctrl/Cmd+P prints only the resume. "Save as PDF" in the browser's print dialog is the PDF path.
+- Printing goes through react-to-print; Ctrl/Cmd+P prints only the resume. "Save as PDF" in the browser's print dialog is the PDF path. PDFs printed by the engine also carry the resume's backup as an attachment, so Open file reads them back as an editable resume; browser prints can't attach files, so for those the backup file stays the way back. No text is ever read out of a PDF in the app (that would be import, which needs AI).
 - On small screens the editor and preview are two views behind an Edit/Preview switch.
 
 ## Capabilities and Constraints
