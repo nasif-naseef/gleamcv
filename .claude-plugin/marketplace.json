@@ -6,7 +6,7 @@
     {
       "name": "shortlist",
       "source": "./plugin",
-      "description": "Write, tailor and check your resume with Claude, then print it on a real A4 or Letter page.",
+      "description": "Write, tailor and check your resume with Claude, then print it as a real, ATS-readable PDF.",
       "category": "productivity"
     }
   ]

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "shortlist-resume",
   "display_name": "Shortlist",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind Shortlist.",
   "long_description": "Shortlist keeps your resumes as JSON files in a folder you choose, and lets Claude write, edit, fit, tailor and check them. PDFs are printed through the Shortlist web app in a headless browser, so they match the editor's preview. Printing needs Google Chrome or Chromium on this computer (run `npx shortlist-resume doctor` to check). Nothing leaves your computer.",
   "author": {

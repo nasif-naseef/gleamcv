@@ -527,6 +527,26 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     tool(async () => templateList())
   );
 
+  // Prompts and the format resource, for apps without the plugin's skills (Claude Desktop).
+  const RULES = "Rules: never invent a fact, number, title or date; ask the user instead. Ask before saving or overwriting any file. Fetch only URLs the user gives you.";
+  const prompts = {
+    build_resume: ["Build a resume", "Build a new resume, asking for the facts.", {}, () =>
+      "Help me build my resume with Shortlist. Read resume_format (or example_resume) first, then ask me for my details one section at a time. Check the result with validate_resume and count_pages, and offer render_pdf when it is ready."],
+    review_resume: ["Review a resume", "Critique a resume file and suggest fixes.", { path: z.string().optional().describe("The resume file. Optional.") }, ({ path }) =>
+      `Review my resume${path ? ` at ${path}` : ""} as a recruiter would. Use validate_resume, count_pages and ats_check, then list the most important fixes first. Don't change the file until I say which fixes to make.`],
+    tailor_resume: ["Tailor a resume to a job", "Tailor a resume to a job ad, keeping the facts.", { job_ad: z.string().describe("The job ad text."), path: z.string().optional().describe("The master resume file. Optional.") }, ({ job_ad, path }) =>
+      `Tailor my resume${path ? ` (${path})` : ""} to this job ad. Run match_job_ad first, then reorder and reword what is already true to fit it; never add a skill I haven't shown. Save the copy with tailor_resume, and check it with ats_check and count_pages.\n\nJob ad:\n${job_ad}`],
+    cover_letter: ["Write a cover letter", "Draft a cover letter from the resume and a job ad.", { job_ad: z.string().optional().describe("The job ad text. Optional."), path: z.string().optional().describe("The resume file. Optional.") }, ({ job_ad, path }) =>
+      `Draft a cover letter from my resume${path ? ` (${path})` : ""}${job_ad ? ` for this job ad:\n${job_ad}\n\n` : ". "}Use only what the resume and I say; ask me why I want the job rather than guessing a motive. Show me the draft before saving it into the resume file.`],
+  };
+  for (const [name, [title, description, argsSchema, text]] of Object.entries(prompts))
+    server.registerPrompt(name, { title, description, argsSchema }, (args) => ({
+      messages: [{ role: "user", content: { type: "text", text: `${text(args ?? {})}\n\n${RULES}` } }],
+    }));
+  server.registerResource("format", "shortlist://format", { title: "Resume file format", mimeType: "text/markdown" }, async (uri) => ({
+    contents: [{ uri: uri.href, mimeType: "text/markdown", text: formatGuide() }],
+  }));
+
   const close = server.close.bind(server);
   server.close = async () => {
     await Promise.all(editors.map((e) => e.close()));
