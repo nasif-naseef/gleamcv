@@ -20,7 +20,7 @@ describe("page direction", () => {
       const sheet = container.querySelector(".resume");
       expect(sheet).toHaveAttribute("dir", "rtl");
       expect(sheet).toHaveAttribute("lang", "ar");
-      expect(sheet.style.fontFamily).toContain("Noto Sans Arabic Variable");
+      expect(sheet.style.fontFamily).toContain("Tajawal");
       unmount();
     }
   });
@@ -28,6 +28,24 @@ describe("page direction", () => {
   it("keeps left-to-right languages left to right", () => {
     const { container } = render(<ResumePreview resume={resume("de")} />);
     expect(container.querySelector(".resume")).toHaveAttribute("dir", "ltr");
+  });
+
+  // An English line on an Arabic page must keep its full stop at its end, on
+  // the page and in the PDF's text: each piece of typed text takes its own
+  // direction (.r-text, unicode-bidi: plaintext on right-to-left pages).
+  it("lets each piece of typed text take its own direction", () => {
+    const r = resume("ar");
+    r.info.userdesc = "Mechanical engineer.";
+    r.experience = [{ ...r.experience[0], postname: "Engineer (part-time)", company: "Acme", expdesc: "Built the billing service.\nقادت فريقًا." }];
+    r.projects = [{ name: "tracelite", link: "", tech: "Go", desc: "A tracer." }];
+    r.achievements = ["Won the hackathon."];
+    const { container } = render(<ResumePreview resume={r} />);
+    const texts = [...container.querySelectorAll(".r-text")].map((el) => el.textContent);
+    for (const text of ["Mechanical engineer.", "Engineer (part-time)", "Acme", "Built the billing service.", "قادت فريقًا.", "A tracer.", "Won the hackathon."]) {
+      expect(texts).toContain(text);
+    }
+    const letter = render(<CoverLetter resume={r} />).container;
+    expect([...letter.querySelectorAll(".l-para .r-text")].map((el) => el.textContent)).toEqual(["نص الرسالة"]);
   });
 
   it("isolates emails, phone numbers and links so they read left to right", () => {

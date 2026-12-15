@@ -2,6 +2,7 @@
 // it: reading order, one string per page. Uses pdf.js, no native tools.
 import { readFile } from "node:fs/promises";
 import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { hasRtl, looksRtl, reorder, unshape } from "./bidi.js";
 
 async function open(source) {
   const data = typeof source === "string" ? await readFile(source) : source;
@@ -28,6 +29,37 @@ export async function pdfPageSize(source) {
   }
 }
 
+// One line of text items in reading order. Items come in the order the page
+// drew them, which is reading order between separate pieces of text (a title,
+// then its dates). Within one piece, right-to-left text is drawn in visual
+// order, and Chrome gives pdf.js an item per joined Arabic letter (each one
+// carries its own /ActualText, which pdf.js doesn't read), so pdf.js can't put
+// the word back in order itself. A piece is a run of items that continue each
+// other on the line, left to right; each piece with Arabic or Hebrew in it is
+// reordered as a whole (bidi.js) and its presentation forms read as letters.
+function readLine(items) {
+  const pieces = [];
+  let last = null;
+  for (const item of items) {
+    const x = item.transform[4];
+    const size = Math.abs(item.transform[3]) || Math.abs(item.transform[0]) || 10;
+    // A mark sits over the letter before it, a little to the left of where
+    // that letter ends; anything further back, or far ahead, starts a new piece.
+    const continues = last && x >= last.x - 0.6 * size && x <= last.end + 1.5 * size;
+    if (!continues) pieces.push([]);
+    pieces.at(-1).push(item);
+    last = { x, end: Math.max(continues ? last.end : -Infinity, x + item.width) };
+  }
+  return pieces
+    .map((piece) => {
+      // pdf.js has already reordered an item with right-to-left text in it;
+      // reordering it again gives the item back as drawn.
+      const drawn = piece.map((item) => (hasRtl(item.str) ? reorder(item.str, item.dir === "rtl") : item.str)).join("");
+      return hasRtl(drawn) ? unshape(reorder(drawn, looksRtl(drawn))) : drawn;
+    })
+    .join("");
+}
+
 // Returns { pages: [text of page 1, ...] }. Lines are joined with "\n".
 export const NO_TEXT = "This PDF has no text layer (it looks like a scan or an image). Ask for a Word or plain-text version, or paste the text.";
 
@@ -38,16 +70,15 @@ export async function extractText(source) {
     for (let n = 1; n <= doc.numPages; n++) {
       const page = await doc.getPage(n);
       const { items } = await page.getTextContent();
-      let text = "";
+      const lines = [[]];
       for (const item of items) {
         if (!("str" in item)) continue;
-        text += item.str;
-        if (item.hasEOL) text += "\n";
+        lines.at(-1).push(item);
+        if (item.hasEOL) lines.push([]);
       }
       pages.push(
-        text
-          .split("\n")
-          .map((line) => line.replace(/\s+/g, " ").trim())
+        lines
+          .map((line) => readLine(line).replace(/\s+/g, " ").trim())
           .filter(Boolean)
           .join("\n")
       );

@@ -1,8 +1,11 @@
 import { Icon } from "../icons";
 import { renderInline, safeHref } from "../../resume/inline";
+import Typed from "./Typed";
 
 // One resume entry: title (+ optional link), dates, organisation, meta line, description.
 // With `bullets`, each line of the description becomes a bullet point.
+// Typed text goes through <Typed>, so on a right-to-left page each piece takes
+// its own direction (an English line keeps its full stop at its end).
 function EntryItem({ className, title, link, from, to, org, metaLabel, meta, desc, bullets = false }) {
   const dates = [from, to].filter(Boolean).join(" – ");
   const lines = bullets ? desc.split("\n").map((l) => l.replace(/^\s*(?:[-•]\s*|\*\s+)/, "").trim()).filter(Boolean) : [];
@@ -10,7 +13,7 @@ function EntryItem({ className, title, link, from, to, org, metaLabel, meta, des
     <article className={className}>
       <div className="r-item-head">
         <h3 className="r-item-title">
-          {title}
+          <Typed>{title}</Typed>
           {link && safeHref(link) && (
             <a className="r-link" href={safeHref(link)} target="_blank" rel="noreferrer" aria-label={`${title} link`}>
               <Icon name="link" />
@@ -19,10 +22,17 @@ function EntryItem({ className, title, link, from, to, org, metaLabel, meta, des
         </h3>
         {dates && <span className="r-dates">{dates}</span>}
       </div>
-      {org && <p className="r-org">{org}</p>}
+      {org && (
+        <p className="r-org">
+          <Typed>{org}</Typed>
+        </p>
+      )}
       {meta && (
         <p className="r-meta">
-          {metaLabel} <span>{meta}</span>
+          {metaLabel}{" "}
+          <span>
+            <Typed>{meta}</Typed>
+          </span>
         </p>
       )}
       {bullets
@@ -31,12 +41,16 @@ function EntryItem({ className, title, link, from, to, org, metaLabel, meta, des
               {lines.map((line, i) => (
                 <li key={i}>
                   <span className="r-bm" aria-hidden="true">•</span>
-                  {renderInline(line)}
+                  <Typed>{renderInline(line)}</Typed>
                 </li>
               ))}
             </ul>
           )
-        : desc && <p className="r-desc">{renderInline(desc)}</p>}
+        : desc && (
+            <p className="r-desc">
+              <Typed>{renderInline(desc)}</Typed>
+            </p>
+          )}
     </article>
   );
 }

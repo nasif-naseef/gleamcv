@@ -81,8 +81,8 @@ describe("fontStack", () => {
 
   it("falls back to a bundled face with the script's glyphs on right-to-left pages", async () => {
     const { fontStack } = await import("./model");
-    expect(fontStack("Georgia", "ar")).toBe('"Georgia", "Noto Sans Arabic Variable", serif');
-    expect(fontStack("Arial", "fa")).toBe('"Arial", "Noto Sans Arabic Variable", sans-serif');
+    expect(fontStack("Georgia", "ar")).toBe('"Georgia", "Tajawal", serif');
+    expect(fontStack("Arial", "fa")).toBe('"Arial", "Beiruti", sans-serif');
     expect(fontStack("Arial", "he")).toBe('"Arial", "Noto Sans Hebrew Variable", sans-serif');
     expect(fontStack("Arial", "de")).toBe('"Arial", sans-serif');
   });

@@ -8,6 +8,7 @@ import { getMode } from "../../resume/modes";
 import { getTemplate, inSideColumn } from "../../resume/templates";
 import { fontStack, isCustom, startsNewPage, visibleSections } from "../../resume/model";
 import { renderInline } from "../../resume/inline";
+import Typed, { RtlPage } from "./Typed";
 import { direction, strings } from "../../resume/i18n";
 
 export const TEXT_SIZE = { small: 0.93, medium: 1, large: 1.07 };
@@ -110,7 +111,7 @@ function Section({ id, resume, t, newPage }) {
           {items.map((a, i) => (
             <li key={i}>
               <span className="r-bm" aria-hidden="true">•</span>
-              {renderInline(a)}
+              <Typed>{renderInline(a)}</Typed>
             </li>
           ))}
         </ul>
@@ -156,7 +157,7 @@ function ResumePreview({ resume, ref }) {
       }}
     >
       {/* Text size scales everything inside the page margins, so each template keeps its proportions. */}
-      <div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
+      <RtlPage value={direction(theme.language) === "rtl"}><div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
         {hasHeader && (
           <header>
             <div className="r-header">
@@ -166,11 +167,19 @@ function ResumePreview({ resume, ref }) {
                     <NameText name={info.name} />
                   </h1>
                 )}
-                {info.subtitle && <p className="r-role">{info.subtitle}</p>}
+                {info.subtitle && (
+                  <p className="r-role">
+                    <Typed>{info.subtitle}</Typed>
+                  </p>
+                )}
               </div>
               {photo && <img className="r-photo" src={info.photourl} alt="" />}
             </div>
-            {info.userdesc && <p className="r-summary">{renderInline(info.userdesc)}</p>}
+            {info.userdesc && (
+              <p className="r-summary">
+                <Typed>{renderInline(info.userdesc)}</Typed>
+              </p>
+            )}
           </header>
         )}
         <ContactList info={info} lead={mode.id === "developer" ? "github" : null} />
@@ -189,7 +198,7 @@ function ResumePreview({ resume, ref }) {
             </div>
           )}
         </div>
-      </div>
+      </div></RtlPage>
     </div>
   );
 }

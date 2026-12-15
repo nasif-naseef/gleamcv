@@ -2043,6 +2043,13 @@
 .resume[dir="rtl"] .r-contacts bdi[dir="ltr"] {
   unicode-bidi: isolate;
 }
+/* Typed text takes its own direction from its first letter, so an English
+   line on an Arabic page reads left to right with its full stop at its end,
+   on the page and in the PDF's text, instead of the stop jumping to the
+   start. Alignment and bullets still follow the page. */
+.resume[dir="rtl"] .r-text {
+  unicode-bidi: plaintext;
+}
 /* A background position has no logical form: the label template's rule over
    each heading starts at the right edge on a right-to-left page. */
 .resume--label[dir="rtl"] .r-heading {

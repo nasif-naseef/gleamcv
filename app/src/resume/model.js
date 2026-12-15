@@ -88,7 +88,7 @@ export const FONT_OPTIONS = [
 // (fonts/rtl.css), so Latin text keeps the chosen font and the rest falls back.
 export const SERIF_FONTS = ["Source Serif 4 Variable", "Georgia", "IBM Plex Serif", "Literata Variable", "EB Garamond Variable"];
 const SERIF = SERIF_FONTS;
-const SCRIPT_FONT = { ar: "Noto Sans Arabic Variable", fa: "Noto Sans Arabic Variable", he: "Noto Sans Hebrew Variable" };
+const SCRIPT_FONT = { ar: "Tajawal", fa: "Beiruti", he: "Noto Sans Hebrew Variable" };
 export function fontStack(value, lang) {
   const name = String(value ?? "").replace(/["\\\n]/g, "").trim() || DEFAULT_FONT;
   const script = Object.hasOwn(SCRIPT_FONT, lang ?? "") ? `"${SCRIPT_FONT[lang]}", ` : "";
