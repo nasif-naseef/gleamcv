@@ -36,6 +36,8 @@ Commands:
 Options:
   --out <file>    render: where to write the PDF (default: <resume>.pdf)
   --letter        pages, render: the cover letter instead of the resume
+  --paper <size>  pages, fit, render: a4 or letter, instead of the file's own paper
+                  (fit --out then writes it into the file)
   --port <n>      open: port for the local editor (default: any free port)
   --keywords <k>  ats-check: comma-separated keywords from the job ad to look for
   --dir <folder>  mcp: the folder for resume files and the workspace (default: SHORTLIST_DIR,
@@ -65,6 +67,7 @@ try {
       keywords: { type: "string" },
       dir: { type: "string" },
       pages: { type: "string" },
+      paper: { type: "string" },
       json: { type: "boolean" },
       help: { type: "boolean", short: "h" },
       version: { type: "boolean", short: "v" },
@@ -94,6 +97,9 @@ if (command === "match" && !target) usage("match needs two files: the resume, th
 if (command === "compare" && !target) usage("compare needs two files: the source, then the target.");
 if (rest.length) usage(`Unexpected argument "${rest[0]}".`);
 if (opts.dir !== undefined && command !== "mcp") usage("--dir is for mcp only.");
+if (opts.paper !== undefined && !["pages", "fit", "render"].includes(command)) usage("--paper is for pages, fit and render.");
+if (opts.paper !== undefined && !["a4", "letter"].includes(opts.paper)) usage("--paper must be a4 or letter.");
+const paper = opts.paper;
 
 const print = (human, data) => console.log(opts.json ? JSON.stringify(data, null, 2) : human);
 const show = (value) => (typeof value === "string" ? JSON.stringify(value) : JSON.stringify(value)?.slice(0, 60));
@@ -118,17 +124,17 @@ try {
 
   if (command === "pages") {
     const { resume } = await lib.readResumeFile(file);
-    const result = await lib.pages(resume, { doc });
-    print(plural(result.pages, "page"), { file, doc, ...result });
+    const result = await lib.pages(resume, { doc, paper });
+    print(`${plural(result.pages, "page")} (${result.paper === "letter" ? "US Letter" : "A4"})`, { file, doc, ...result });
   }
 
   if (command === "fit") {
     const target = opts.pages === undefined ? undefined : Number(opts.pages);
     if (target !== undefined && !(Number.isInteger(target) && target >= 1)) usage("--pages must be a whole number, 1 or more.");
-    const r = await lib.fitFile(file, { pages: target, out: opts.out });
-    const names = { spacing: "line spacing", margins: "side margins", size: "text size" };
+    const r = await lib.fitFile(file, { pages: target, out: opts.out, paper });
+    const names = { paper: "paper", spacing: "line spacing", margins: "side margins", size: "text size" };
     const changes = Object.entries(r.theme).map(([o, v]) => `${names[o]} ${v}`).join(", ");
-    const human = r.fits && !r.steps.length
+    const human = r.fits && !Object.keys(r.theme).length
       ? `✔ Already ${plural(r.before, "page")} (target ${r.target}). Nothing to change.`
       : r.fits
         ? `✔ ${plural(r.before, "page")} → ${plural(r.pages, "page")} (target ${r.target}) with ${changes}.${r.out ? ` Wrote ${r.out}.` : " Add --out to write it."}`
@@ -140,9 +146,9 @@ try {
   if (command === "render") {
     const { resume } = await lib.readResumeFile(file);
     const out = opts.out || `${basename(file, extname(file))}${opts.letter ? "-letter" : ""}.pdf`;
-    const result = await lib.render(resume, { out, doc });
+    const result = await lib.render(resume, { out, doc, paper });
     const warn = result.match ? "" : `\n⚠ The editor's preview shows ${plural(result.previewPages, "page")}; please report this mismatch.`;
-    print(`✔ Wrote ${out} (${plural(result.pages, "page")}).${warn}`, { file, doc, ...result });
+    print(`✔ Wrote ${out} (${plural(result.pages, "page")}, ${result.paper === "letter" ? "US Letter" : "A4"}).${warn}`, { file, doc, ...result });
     if (!result.match) process.exitCode = 1;
   }
 

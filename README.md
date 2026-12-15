@@ -30,6 +30,7 @@ Everything you type is saved in your browser's localStorage. Nothing is sent any
 
 - **Three audience modes** (student, professional, developer), each with its own layout and section order; switching never deletes anything.
 - **Several resumes**, with undo after a delete, and a cover letter for each.
+- **A4 or US Letter**, per resume: the preview, page count and PDF all follow it.
 - **Page language** for the printed headings: English, German, French, Spanish, Portuguese, Dutch and Italian.
 - **Look:** font, size, spacing, margins and colours, with a warning when a custom colour is weak on white.
 - **Applications tracker**, with a job-ad keyword match, a JSON file and a spreadsheet (CSV) export.

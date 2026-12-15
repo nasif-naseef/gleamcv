@@ -58,6 +58,9 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
   const server = new McpServer({ name: "shortlist", title: "Shortlist", version, websiteUrl: SITE_URL });
   const editors = []; // `open_editor` servers, closed with the MCP server
 
+  // A4 or US Letter, instead of the resume's own theme.paper.
+  const paper = z.enum(["a4", "letter"]).optional().describe("a4 or letter: print on this paper instead of the resume's own (theme.paper).");
+
   server.registerTool(
     "resume_format",
     {
@@ -97,13 +100,13 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     "count_pages",
     {
       title: "Count pages",
-      description: "How many A4 pages the resume (or its cover letter) prints on, exactly as the Shortlist editor's preview shows it. Use it to check length before rendering.",
-      inputSchema: { ...source, letter: z.boolean().default(false).describe("Count the cover letter instead of the resume.") },
+      description: "How many pages the resume (or its cover letter) prints on, on its paper (A4 or US Letter: theme.paper), exactly as the Shortlist editor's preview shows it. Use it to check length before rendering.",
+      inputSchema: { ...source, letter: z.boolean().default(false).describe("Count the cover letter instead of the resume."), paper },
       annotations: { readOnlyHint: true },
     },
-    tool(async ({ letter, ...args }) => {
+    tool(async ({ letter, paper: size, ...args }) => {
       const { resume } = await load(args, cwd);
-      return pages(resume, { doc: letter ? "letter" : "resume" });
+      return pages(resume, { doc: letter ? "letter" : "resume", paper: size });
     })
   );
 
@@ -117,13 +120,14 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
         ...source,
         pages: z.number().int().min(1).optional().describe("Target page count. Default: the mode's norm."),
         apply: z.boolean().default(false).describe("Write the new page options into the file at path. Needs path."),
+        paper,
       },
     },
-    tool(async ({ pages: target, apply, ...args }) => {
+    tool(async ({ pages: target, apply, paper: size, ...args }) => {
       if (apply && !args.path) throw new Error("apply needs a path to write to.");
-      if (apply) return fitFile(resolve(cwd, args.path), { pages: target, out: resolve(cwd, args.path) });
+      if (apply) return fitFile(resolve(cwd, args.path), { pages: target, out: resolve(cwd, args.path), paper: size });
       const { resume } = await load(args, cwd);
-      return fit(resume, { pages: target });
+      return fit(resume, { pages: target, paper: size });
     })
   );
 
@@ -181,16 +185,17 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     {
       title: "Render the PDF",
       description:
-        "Prints the resume (or cover letter) to a PDF through the Shortlist app, so it matches the editor's preview. Returns the page count and whether the preview agrees.",
+        "Prints the resume (or cover letter) to a PDF through the Shortlist app, so it matches the editor's preview, on its paper (A4 or US Letter: theme.paper). Returns the page count, whether the preview agrees, the paper and the PDF's page size in points.",
       inputSchema: {
         ...source,
         out: z.string().describe("Where to write the PDF, e.g. cv.pdf. Relative to the project folder."),
         letter: z.boolean().default(false).describe("Render the cover letter instead of the resume."),
+        paper,
       },
     },
-    tool(async ({ out, letter, ...args }) => {
+    tool(async ({ out, letter, paper: size, ...args }) => {
       const { resume } = await load(args, cwd);
-      const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume" });
+      const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume", paper: size });
       return { ...result, out };
     })
   );

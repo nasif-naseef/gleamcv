@@ -2,6 +2,7 @@ import { renderHook, act } from "@testing-library/react";
 import { beforeEach, test, expect } from "vitest";
 import { useResume } from "./useResume";
 import { STORAGE_KEY, emptyResume, saveResume } from "./model";
+import { browserPaper } from "./paper";
 
 beforeEach(() => localStorage.clear());
 
@@ -83,7 +84,7 @@ test("reset clears everything", () => {
   act(() => result.current.setInfo("name", "Jane"));
   localStorage.setItem("name", "legacy");
   act(() => result.current.reset());
-  expect(result.current.resume).toEqual(emptyResume());
+  expect(result.current.resume).toEqual(emptyResume(browserPaper()));
   expect(localStorage.getItem("name")).toBeNull();
 });
 

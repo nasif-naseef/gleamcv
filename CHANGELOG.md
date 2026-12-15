@@ -5,6 +5,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 ## Unreleased
 
 ### Web app
+- Paper size: A4 or US Letter (Theme > Page > Paper). The preview, its page breaks and count, printing, the cover letter and the template miniatures all follow it. A new resume starts on Letter where Letter is the usual paper (US, Canada, Mexico and a few more), A4 elsewhere; saved resumes stay A4. Backups keep it.
 - Page language: Italian, with the translated levels for the languages section.
 - JSON Resume: import (through the normal file picker) and "Save as JSON Resume".
 - Undo for deleting an entry, an application or a whole resume.
@@ -19,6 +20,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 - Files that start with a byte-order mark (Notepad, PowerShell) import.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- Paper size: `theme.paper` (`a4` or `letter`) is printed as set; `pages`, `fit` and `render` take `--paper`, and `count_pages`, `fit_to_pages` and `render_pdf` take `paper`, to try the other one. `render` reports the paper and the PDF's page size.
 - `fit` / `fit_to_pages`: tightens spacing, margins and text size, never the words, to reach a page target.
 - `match` / `match_job_ad`: which names and repeated words in a job ad the resume has or lacks.
 - `export`: the resume as a JSON Resume file. Backups and JSON Resume files are both accepted everywhere a resume file is.

@@ -9,6 +9,7 @@ npx shortlist-resume validate resume.json     # is the file valid? what would th
 npx shortlist-resume pages resume.json        # page count, as the editor's preview shows it
 npx shortlist-resume render resume.json --out cv.pdf
 npx shortlist-resume render resume.json --letter   # the cover letter instead
+npx shortlist-resume render resume.json --paper letter   # on US Letter instead of the file's paper (A4 by default)
 npx shortlist-resume text cv.pdf              # the text an ATS parser would read
 npx shortlist-resume ats-check resume.json --keywords "SQL, Kafka"   # what an ATS would read, checked
 npx shortlist-resume match resume.json ad.txt   # which names and repeated words in a job ad the resume has or lacks
