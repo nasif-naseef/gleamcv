@@ -8,7 +8,7 @@
 import { FONT_OPTIONS } from "./model";
 import { MODE_TEMPLATES, TEMPLATES, TEMPLATE_IDS } from "./templates";
 import { MINIMUM, legible } from "./contrast";
-import { restyle } from "./styles";
+import { restyle, templateStyle } from "./styles";
 
 export const NUDGES = [
   { id: "quieter", label: "Quieter", opposite: "bolder" },
@@ -140,12 +140,16 @@ function templatePool(nudges, mode) {
   });
 }
 
-function page(rand, nudges) {
+// Text size, spacing and margins. With no density nudge, a template whose own
+// look sets its spacing (label, ledger) keeps it, so its pages still fit.
+function page(rand, nudges, template) {
   if (nudges.includes("denser")) return { size: pick(rand, ["small", "medium"]), spacing: "compact", margins: "narrow" };
   if (nudges.includes("airier")) return { size: pick(rand, ["medium", "large"]), spacing: "relaxed", margins: pick(rand, ["normal", "wide"]) };
+  const own = templateStyle(template).spacing;
+  const spacing = weighted(rand, [["normal", 3], ["compact", 1], ["relaxed", 1]]);
   return {
     size: weighted(rand, [["medium", 3], ["small", 1], ["large", 1]]),
-    spacing: weighted(rand, [["normal", 3], ["compact", 1], ["relaxed", 1]]),
+    spacing: own === "normal" ? spacing : own,
     margins: weighted(rand, [["normal", 3], ["narrow", 1], ["wide", 1]]),
   };
 }
@@ -172,7 +176,7 @@ export function dealStyles({ seed = "", round = 0, nudges = [], exclude = [], mo
     if (used.has(code)) continue;
     used.add(code);
     const fontFamily = font(rand, steer);
-    const look = page(rand, steer);
+    const look = page(rand, steer, template);
     const align = template === "classic" || rand() < 0.2 ? "center" : "left";
     cards.push({
       code,

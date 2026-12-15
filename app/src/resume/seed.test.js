@@ -86,4 +86,11 @@ describe("applying a card", () => {
     expect(editedStyle(applied)).toMatchObject({ primary: card.primary });
     expect(applied.info.name).toBe("Ada");
   });
+  it("keeps a template's own spacing unless a nudge asks for denser or airier", () => {
+    for (let round = 0; round < 30; round++) {
+      for (const card of dealStyles({ seed: "fit", round }).cards) {
+        if (card.template === "label" || card.template === "ledger") expect(card.spacing).toBe("compact");
+      }
+    }
+  });
 });
