@@ -155,7 +155,7 @@ function ResumePreview({ resume, ref }) {
             <div className="r-header">
               <div className="r-ident">
                 {info.name && <h1 className="r-name">{info.name}</h1>}
-                {info.subtitle && <p className="r-earlier">{info.subtitle}</p>}
+                {info.subtitle && <p className="r-role">{info.subtitle}</p>}
               </div>
               {photo && <img className="r-photo" src={info.photourl} alt="" />}
             </div>

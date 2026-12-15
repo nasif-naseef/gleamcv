@@ -749,3 +749,11 @@ test("an experience can list an earlier role at the same company", async () => {
   expect(preview().querySelectorAll(".r-items > article")).toHaveLength(1);
   expect(screen.getByRole("button", { name: "Add an earlier role at this company" })).toHaveFocus();
 });
+
+test("the headline under the name keeps its own style, not an earlier role's", () => {
+  localStorage.setItem("resume:v2", JSON.stringify({ info: { name: "Ana", subtitle: "Data Engineer" } }));
+  render(<App />);
+  const headline = within(preview().querySelector("header")).getByText("Data Engineer");
+  expect(headline).toHaveClass("r-role");
+  expect(headline).not.toHaveClass("r-earlier");
+});
