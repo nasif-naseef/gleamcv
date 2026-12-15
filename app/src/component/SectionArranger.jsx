@@ -8,7 +8,8 @@ import { CORE_SECTIONS } from "../resume/model";
 // Moves are instant: they're repeated, and the tab numbers already show them.
 function SectionArranger({
   order, hidden, labels = {}, addable = [], custom, modeLabel,
-  onMove, onToggle, onReset, onAdd, onRemove,
+  newPage = [], canStartPage = () => true,
+  onMove, onToggle, onReset, onAdd, onRemove, onNewPage,
 }) {
   const id = useId();
   const panelId = `arrange-${id}`;
@@ -55,7 +56,10 @@ function SectionArranger({
       </button>
       <div ref={panelRef} id={panelId} popover="auto" className="arrange-panel" aria-label="Arrange sections">
         <h2 className="group-title">Sections on the page</h2>
-        <p className="arrange-note">Profile always comes first. Hidden sections keep what you wrote.</p>
+        <p className="arrange-note">
+          Profile always comes first. Hidden sections keep what you wrote. The page button starts a section on a new page
+          {order.some((sid) => !canStartPage(sid)) ? " (main column only)" : ""}.
+        </p>
         <ol className="arrange-list">
           {order.map((sid, i) => {
             const off = hidden.includes(sid);
@@ -70,6 +74,20 @@ function SectionArranger({
                   <input type="checkbox" checked={!off} onChange={() => onToggle(sid)} aria-label={`Show ${label}`} />
                   <span>{label}</span>
                 </label>
+                {onNewPage && canStartPage(sid) ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-icon arrange-page"
+                    aria-label={`Start ${label} on a new page`}
+                    aria-pressed={newPage.includes(sid)}
+                    data-tip="Start on a new page"
+                    onClick={() => onNewPage(sid)}
+                  >
+                    <Icon name="newPage" />
+                  </button>
+                ) : (
+                  <span aria-hidden="true" />
+                )}
                 <button
                   type="button"
                   className="btn btn-ghost btn-icon"

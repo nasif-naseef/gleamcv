@@ -127,7 +127,8 @@ export function emptyResume() {
     // Per-resume arrangement. `order: null` follows the audience mode's order;
     // hidden sections keep their content but leave the printed page.
     // `added`: optional sections switched on for this resume.
-    sections: { order: null, hidden: [], added: [] },
+    // `newPage`: sections that start on a new printed page (see startsNewPage).
+    sections: { order: null, hidden: [], added: [], newPage: [] },
     custom: [],
     letter: fromKeys(LETTER_FIELDS),
   };
@@ -214,7 +215,7 @@ function normalizeCustom(raw) {
 
 // Needs the resume's custom sections, since their ids are valid too.
 function normalizeSections(raw, custom) {
-  const sections = { order: null, hidden: [], added: [] };
+  const sections = { order: null, hidden: [], added: [], newPage: [] };
   if (!isObject(raw)) return sections;
   const known = [...SECTION_IDS, ...custom.map((c) => c.id)];
   const valid = (list) => [...new Set(Array.isArray(list) ? list : [])].filter((id) => known.includes(id));
@@ -222,6 +223,7 @@ function normalizeSections(raw, custom) {
   if (order.length) sections.order = [...order, ...known.filter((id) => !order.includes(id))];
   sections.hidden = valid(raw.hidden);
   sections.added = valid(raw.added).filter((id) => OPTIONAL_SECTIONS.includes(id));
+  sections.newPage = valid(raw.newPage);
   return sections;
 }
 
@@ -237,6 +239,14 @@ export function sectionOrder(resume, mode) {
 export function visibleSections(resume, mode) {
   const hidden = resume.sections?.hidden ?? [];
   return sectionOrder(resume, mode).filter((id) => !hidden.includes(id));
+}
+
+// Whether a section starts on a new printed page. Never in a two-column
+// layout's side column: a break there would only push the narrow column down
+// while the main column runs on, which reads as a gap, not a new page.
+export function startsNewPage(resume, mode, id) {
+  if (!(resume.sections?.newPage ?? []).includes(id)) return false;
+  return !(mode.layout === "two-column" && mode.side.includes(id));
 }
 
 function normalize(raw, { dropBlank = false } = {}) {

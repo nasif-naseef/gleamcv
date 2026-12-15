@@ -74,6 +74,26 @@ describe.each(["student", "professional", "developer"])("%s mode", (mode) => {
     expect(await listFonts(out)).toContain("InstrumentSans-Regular");
   });
 
+  // Education prints after Experience in Professional and Student-with-order;
+  // in Developer it is a side-column section, so Experience (main) is used there.
+  it("starts a section on a new page, and the preview agrees", async () => {
+    const id = mode === "developer" ? "experience" : "education";
+    const order = mode === "developer" ? null : ["experience", "education", "skills", "projects", "certificates", "achievements"];
+    const sections = { ...seed.sections, order, newPage: [id] };
+    const without = await render({ ...seed, mode, sections: { ...sections, newPage: [] } });
+    const result = await render({ ...seed, mode, sections }, { out: join(dir, `${mode}-new-page.pdf`) });
+    expect(without.pages).toBe(1);
+    expect(result).toMatchObject({ pages: 2, previewPages: 2, match: true });
+    const { pages: text } = await extractText(join(dir, `${mode}-new-page.pdf`));
+    expect(text[1]).toMatch(mode === "developer" ? /Experience/i : /Education/i);
+  });
+
+  it("ignores a new page asked for in Developer's side column", async () => {
+    if (mode !== "developer") return;
+    const result = await render({ ...seed, mode, sections: { ...seed.sections, newPage: ["skills", "education"] } });
+    expect(result).toMatchObject({ pages: 1, previewPages: 1, match: true });
+  });
+
   it("matches the preview on a multi-page resume too", async () => {
     const result = await render({ ...long, mode }, { out: join(dir, `${mode}-long.pdf`) });
     expect(result.pages).toBeGreaterThan(1);

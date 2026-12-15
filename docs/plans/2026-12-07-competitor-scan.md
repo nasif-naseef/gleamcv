@@ -354,6 +354,22 @@ Axe on `/welcome/` at 1440 and 390: no violations, no horizontal overflow. Layou
 
 **Filter note:** axe can't see overlap. After any copy change on a fixed-height page, measure the content's bottom against its section.
 
+## 2026-12-15: start a section on a new page
+
+**Idea:** the parked "start a section on a new page" (Reactive Resume `startOnNewPage`; RenderCV #190 asks for a manual break). Built as a per-section toggle; a free-floating manual break stays parked.
+
+**Built:**
+- **Model:** `sections.newPage`, a list of section ids, beside `order`, `hidden` and `added`. Default `[]`; `normalizeSections` keeps only known ids, deduplicated, so an old resume or backup without the field loads with everything off, and a backup keeps it (test in `library.test.js`). The engine reads it through the same normaliser, and `format` describes it.
+- **Where it applies:** `startsNewPage(resume, mode, id)`. Single-column modes (Student, Professional): any section. Developer: main-column sections only. A side-column section isn't offered the toggle and a stored choice for it is ignored, because a break there would push only the narrow column down while the main column runs on: a gap, not a new page. The choice is kept, so it comes back on switching to a single-column mode.
+- **Print and preview agree by construction:** the section gets `.r-new-page`. Print sets `break-before: page`; the pagination measurer in `Paper.jsx` sets `break-before: column`, since one column there is one printed page. Paper.jsx itself is unchanged, so markers and page count come from the same fragmentation engine as before.
+- **UI:** a page button on each row of "Add & arrange", `aria-pressed`, labelled "Start <Section> on a new page"; the panel note says what it does (and "main column only" in Developer).
+
+**Edge cases:** a hidden or empty section prints nothing, so its toggle has no effect. Chromium drops a forced break at the very top of a page, so a section that already starts a page doesn't add a blank one (same in the measurer). Marking the first section pushes it under the header onto page 2, leaving the header alone; that's the user's choice and the page count shows it. "Use the X order" resets order and visibility, not new-page choices.
+
+**Not done:** "keep a section together" (already handled per entry, see above), a manual break inside a section.
+
+**Print check:** engine tests added in `render.test.js` (one-page seed becomes two pages with the option, `match: true`, page 2 starts with that section; Developer side-column choice is ignored). They could not be run in this round's sandbox (no Chromium download allowed); run `npm run test:engine` before merging.
+
 ## 2026-12-15: several roles under one employer (built)
 
 The parked item from the first table ("Kept, parked") and the proper model the 12-07 follow-up pointed to. Branch `claude/roles-at-one-company`.

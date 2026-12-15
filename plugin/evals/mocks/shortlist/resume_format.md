@@ -96,6 +96,7 @@ Entry fields:
 
 - `order`: null to follow the mode's order, or an array of section ids (custom ids included) in print order
 - `hidden`: section ids that keep their content but don't print
+- `newPage`: section ids that start on a new printed page; ignored for a side-column section in the developer (two-column) layout
 - `added`: optional sections switched on (languages, volunteering, interests, references); one with content is added automatically
 
 ## letter (the cover letter)

@@ -758,6 +758,10 @@
 .is-measuring .r-heading {
   break-after: avoid;
 }
+/* "Start on a new page": a page in print is a column in the measurer. */
+.is-measuring .r-new-page {
+  break-before: column;
+}
 
 @media print {
   .resume {
@@ -771,5 +775,8 @@
   }
   .r-heading {
     break-after: avoid;
+  }
+  .r-new-page {
+    break-before: page;
   }
 }

@@ -345,6 +345,9 @@ function Workspace({ storageKey, library }) {
               modeLabel={mode.label}
               onMove={store.moveSection}
               onToggle={store.toggleSection}
+              newPage={resume.sections.newPage}
+              canStartPage={(sid) => mode.layout !== "two-column" || !mode.side.includes(sid)}
+              onNewPage={store.toggleNewPage}
               onReset={store.resetSections}
               onAdd={(kind) => setSection(store.addSection(kind))}
               onRemove={store.removeSection}

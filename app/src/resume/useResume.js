@@ -182,6 +182,17 @@ export function useResume(key = STORAGE_KEY) {
     []
   );
 
+  // Starts a section on a new printed page, or stops doing so.
+  const toggleNewPage = useCallback(
+    (id) =>
+      setResume((r) => {
+        const { newPage } = r.sections;
+        const next = newPage.includes(id) ? newPage.filter((n) => n !== id) : [...newPage, id];
+        return { ...r, sections: { ...r.sections, newPage: next } };
+      }),
+    []
+  );
+
   // Resets order and visibility; which sections the resume has stays as it is.
   const resetSections = useCallback(
     () => setResume((r) => ({ ...r, sections: { ...r.sections, order: null, hidden: [] } })),
@@ -242,10 +253,10 @@ export function useResume(key = STORAGE_KEY) {
       resume, saved, removed,
       setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
       addTag, removeTag, setTheme, choosePalette, savePalette, removePalette, setMode, reset,
-      moveSection, toggleSection, resetSections, addSection, removeSection, renameSection, setLetter,
+      moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter,
     }),
     [resume, saved, removed, setInfo, updateEntry, addEntry, removeEntry, undoRemove, dismissUndo, moveEntry,
       addTag, removeTag, setTheme, choosePalette, savePalette, removePalette, setMode, reset,
-      moveSection, toggleSection, resetSections, addSection, removeSection, renameSection, setLetter]
+      moveSection, toggleSection, toggleNewPage, resetSections, addSection, removeSection, renameSection, setLetter]
   );
 }
