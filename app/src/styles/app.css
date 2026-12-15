@@ -3240,8 +3240,8 @@ textarea.input {
   pointer-events: none;
 }
 .tpl-search .input {
-  width: 17em;
-  padding-left: 32px;
+  width: 19em;
+  max-width: 100%;
 }
 /* The gallery's own fields stand alone, outside a field cell, so each one draws
    its own edge: otherwise the seed reads as plain text, not a box to type in. */
