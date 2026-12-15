@@ -3063,7 +3063,7 @@ textarea.input {
 }
 
 .tpl-dialog {
-  --thumb: 192; /* thumbnail width in px, unitless so the scale can be worked out */
+  --thumb: 186; /* thumbnail width in px, unitless so the scale can be worked out */
   margin: auto;
   width: min(1100px, calc(100vw - 32px));
   max-width: none;
@@ -3097,6 +3097,16 @@ textarea.input {
 }
 .tpl-dialog::backdrop {
   background: rgb(0 0 0 / 0.38);
+  opacity: 1;
+  transition:
+    opacity var(--pop-out) var(--ease-out),
+    overlay var(--pop-out) allow-discrete,
+    display var(--pop-out) allow-discrete;
+}
+@starting-style {
+  .tpl-dialog[open]::backdrop {
+    opacity: 0;
+  }
 }
 .tpl-inner {
   display: flex;
@@ -3166,6 +3176,8 @@ textarea.input {
   overscroll-behavior: contain;
   padding: 4px 24px 32px;
   background: var(--tray);
+  /* A soft fade at the bottom edge shows the list goes on below. */
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
 }
 .tpl-group-title {
   margin: 20px 0 12px;
