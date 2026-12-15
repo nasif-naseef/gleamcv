@@ -114,35 +114,5 @@
    "clinic-card",
    "record-sleeve"
   ]
- },
- {
-  "name": "gallery-1440",
-  "url": "http://localhost:4173/",
-  "w": 1440,
-  "h": 1000,
-  "resume": "engine/examples/professional.json",
-  "actions": [
-   {
-    "click": "Change template",
-    "wait": 1500
-   }
-  ]
- },
- {
-  "name": "gallery-search",
-  "url": "http://localhost:4173/",
-  "w": 1440,
-  "h": 1000,
-  "resume": "engine/examples/professional.json",
-  "actions": [
-   {
-    "click": "Change template",
-    "wait": 1200
-   },
-   {
-    "eval": "(()=>{const i=document.querySelector('input[aria-label=\"Search looks\"]');const set=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;set.call(i,'ferry');i.dispatchEvent(new Event('input',{bubbles:true}));return document.querySelector('.tpl-found')?.textContent})()",
-    "wait": 1200
-   }
-  ]
  }
 ]

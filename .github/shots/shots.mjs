@@ -8,7 +8,7 @@ for (const j of jobs.filter((x) => x.sheet)) {
   const { mkdirSync } = await import("node:fs");
   mkdirSync(`../out/${j.name}`, { recursive: true });
   const r = JSON.parse(readFileSync(j.resume, "utf8")).resume;
-  const context = await browser.newContext({ viewport: { width: 1400, height: 1000 }, deviceScaleFactor: 1 });
+  const context = await browser.newContext({ viewport: { width: 1600, height: 1600 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   page.on("pageerror", (e) => console.log("pageerror", j.name, e.message));
   await page.goto(j.url, { waitUntil: "networkidle" });
@@ -16,7 +16,8 @@ for (const j of jobs.filter((x) => x.sheet)) {
     try {
       await page.evaluate(([s, id]) => { const v = JSON.parse(s); v.theme = { ...v.theme, template: id, styledFor: id === "card" ? "rail" : "card", styles: {} }; localStorage.setItem("resume:v2", JSON.stringify(v)); }, [JSON.stringify(r), id]);
       await page.reload({ waitUntil: "networkidle" });
-      await page.waitForTimeout(400);
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(1500);
       await page.locator(".resume").first().screenshot({ path: `../out/${j.name}/${id}.jpg`, type: "jpeg", quality: 80 });
     } catch (e) { console.log("ERR", j.name, id, e.message); }
   }
