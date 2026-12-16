@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useApp } from "./context";
-import { findSections, groupAt } from "./findSection";
+import { findSections, findSectionsByIds, groupAt } from "./findSection";
 import { isWriteView } from "./registry";
 import { spring } from "./spring";
 import { SHEET_QUERY } from "./layout";
@@ -31,6 +31,26 @@ export default function Stage() {
     if (!root) return;
     root.querySelectorAll("[data-on]").forEach((el) => el.removeAttribute("data-on"));
     if (group) findSections(root, resume, group).forEach((el) => el.setAttribute("data-on", ""));
+  });
+
+  // While an AI's changes are being reviewed, the parts of the page it changed are marked.
+  const reviewing = app.view === "review";
+  const changes = app.review.panel.changes;
+  useLayoutEffect(() => {
+    const root = previewRef.current;
+    if (!root) return undefined;
+    const marked = [];
+    if (reviewing) {
+      for (const c of changes) {
+        const [first, second] = c.path;
+        const els = first === "info" ? findSections(root, resume, "about") : findSectionsByIds(root, resume, [first === "custom" ? (c.id ?? second) : first]);
+        els.forEach((el) => {
+          el.setAttribute("data-changed", "");
+          marked.push(el);
+        });
+      }
+    }
+    return () => marked.forEach((el) => el.removeAttribute("data-changed"));
   });
 
   if (!scroller.current) scroller.current = spring((y) => stage.current && (stage.current.scrollTop = y), { response: 0.6 });
@@ -88,7 +108,7 @@ export default function Stage() {
 
   const letter = app.isLetter;
   return (
-    <div className="stage" ref={stage} onWheel={interrupt} onTouchStart={interrupt} onKeyDown={interrupt} onClick={onClick} tabIndex={0} role="region" aria-label={letter ? "Your letter" : "Your page"} data-writing={writing || undefined}>
+    <div className="stage" ref={stage} onWheel={interrupt} onTouchStart={interrupt} onKeyDown={interrupt} onClick={onClick} tabIndex={0} role="region" aria-label={letter ? "Your letter" : "Your page"} data-writing={writing || undefined} data-reviewing={reviewing || undefined}>
       <div className="stage-page">
         {/* The browser's own Print takes its paper from here; paper.css has A4. */}
         <style>{`@media print { @page { size: ${app.paper.css}; } }`}</style>

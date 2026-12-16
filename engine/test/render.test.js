@@ -290,7 +290,7 @@ describe("open", () => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(server.url);
       const panel = page.getByRole("region", { name: /to review/i });
-      await expect.poll(() => panel.getByText("Profile › name changed").count()).toBe(1);
+      await expect.poll(() => panel.getByText("About you › name changed").count()).toBe(1);
       await panel.getByRole("button", { name: /undo: profile › name/i }).click();
       await expect.poll(() => openName(page)).toBe("Jane Roe");
     } finally {

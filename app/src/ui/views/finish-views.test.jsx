@@ -41,7 +41,7 @@ describe("Changes to review", () => {
     localStorage.setItem("shortlist:review:main", JSON.stringify({ before: { ...sampleResume, info: { ...sampleResume.info, name: "Maya Old" } }, kept: [] }));
     mount({ initial: { view: "review" } });
     const panel = await screen.findByRole("region", { name: /to review/i });
-    expect(within(panel).getByText("Profile › name changed")).toBeTruthy();
+    expect(within(panel).getByText("About you › name changed")).toBeTruthy();
     await user.click(within(panel).getByRole("button", { name: /undo: profile › name/i }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Maya Old"));
     expect(await screen.findByText(/Nothing to review/)).toBeTruthy();
