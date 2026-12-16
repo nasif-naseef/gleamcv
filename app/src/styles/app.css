@@ -3480,6 +3480,31 @@ textarea.input {
   }
 }
 
+/* A new hand is dealt: the five cards land one after another, quickly, the
+   pick first among equals. Each round mounts new cards (keyed by round), so
+   @starting-style plays once per deal; delays shrink as the hand goes on. */
+.tpl-idea {
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 220ms var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(8px) rotate(-0.6deg);
+  }
+}
+.tpl-idea:nth-child(2) { transition-delay: 30ms; }
+.tpl-idea:nth-child(3) { transition-delay: 55ms; }
+.tpl-idea:nth-child(4) { transition-delay: 75ms; }
+.tpl-idea:nth-child(5) { transition-delay: 90ms; }
+@media (prefers-reduced-motion: reduce) {
+  .tpl-idea {
+    transition-property: opacity;
+    @starting-style {
+      transform: none;
+    }
+  }
+}
+
 /* Style ideas as a hand of five: role, name, thesis, verdict, risk, then the
    way to take it (as it is, or with a change). The re-roll sits under the hand. */
 .tpl-idea-role {
@@ -3636,8 +3661,32 @@ textarea.input {
   color: var(--ink);
   box-shadow: var(--shadow-pop);
 }
+.share-dialog[open] {
+  /* Opens like the template gallery: a modal, so it stays centred and
+     grows from 98% with a fade (Emil: never from nothing). */
+  transition:
+    opacity var(--pop-in) var(--ease-out),
+    transform var(--pop-in) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
 .share-dialog::backdrop {
   background: rgb(0 0 0 / 0.38);
+  transition: opacity var(--pop-in) var(--ease-out);
+}
+@starting-style {
+  .share-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .share-dialog[open] {
+    @starting-style {
+      transform: none;
+    }
+  }
 }
 .share-dialog > .group-title {
   margin: 0 0 14px;
