@@ -15,6 +15,7 @@ import "./tokens.css";
 import "./glass.css";
 import "./shell.css";
 import "./toast.css";
+import "./print.css";
 
 // The frame: the room behind, the page on the right, the two bars at the top,
 // the panel on the left, the section bar at the bottom, and the messages.

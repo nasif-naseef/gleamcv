@@ -1,7 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import App from "../App";
+import Homepage from "./Homepage";
 import { resetLiveProbe } from "../resume/live";
 
 const ID = "a".repeat(43);
@@ -74,7 +74,7 @@ async function startSession(user) {
 
 test("no button where the server offers no live sessions", async () => {
   serve({ live: false });
-  render(<App />);
+  render(<Homepage />);
   await vi.waitFor(() => expect(requests.some((r) => r.url.endsWith("/api/live"))).toBe(true));
   expect(screen.queryByRole("button", { name: /connect your ai/i })).toBeNull();
 });
@@ -82,7 +82,7 @@ test("no button where the server offers no live sessions", async () => {
 test("starts a session with the open resume and shows the personal address and the privacy note", async () => {
   serve();
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(nameInput(), "Ada Lovelace");
   await startSession(user);
   const post = requests.find((r) => r.method === "POST");
@@ -97,7 +97,7 @@ test("starts a session with the open resume and shows the personal address and t
 test("an agent's edit shows up as a change to keep or undo", async () => {
   serve();
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(nameInput(), "Ada Byron");
   const ws = await startSession(user);
   await user.click(screen.getByRole("button", { name: "Close" }));
@@ -113,7 +113,7 @@ test("an agent's edit shows up as a change to keep or undo", async () => {
 test("typing on the page goes to the session, batched", async () => {
   serve();
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   const ws = await startSession(user);
   await user.click(screen.getByRole("button", { name: "Close" }));
   await user.type(nameInput(), "Grace");
@@ -125,7 +125,7 @@ test("typing on the page goes to the session, batched", async () => {
 test("End deletes the session; an ended session says so", async () => {
   serve();
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   const ws = await startSession(user);
   await user.click(screen.getByRole("button", { name: /end session/i }));
   expect(requests.some((r) => r.method === "DELETE" && r.url.endsWith(`/api/live/${ID}`))).toBe(true);

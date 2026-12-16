@@ -11,6 +11,7 @@ import { useStaleLock } from "./safety/stale";
 import { useKeepAfterFirstEdit } from "./safety/persist";
 import { downloadText, useBackupDate } from "./safety/backup";
 import { useFileSave } from "./safety/fileSave";
+import { movedNotice } from "../move";
 import { useResume } from "../resume/useResume";
 import { JOBS_KEY, loadJobs, useJobs } from "../resume/jobs";
 import { useLiveAvailable, useLiveSession } from "../resume/live";
@@ -168,6 +169,11 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   const [message, setMessage] = useState(null);
   const toast = useCallback((text, action) => setMessage({ key: ++toastKey, text, action }), []);
   const dismissMessage = useCallback(() => setMessage(null), []);
+  // The visit that brought resumes over from the old address says so, once.
+  useEffect(() => {
+    const text = movedNotice();
+    if (text) toast(text);
+  }, [toast]);
   // One undo at a time: a new removal replaces the older undo.
   const { removed: entryRemoved, dismissUndo: dismissEntry } = store;
   const { removed: jobRemoved, dismissUndo: dismissJob } = jobs;

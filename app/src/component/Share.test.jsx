@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import App from "../App";
+import Homepage from "./Homepage";
 import { emptyResume } from "../resume/model";
 import { encodeShare } from "../resume/share";
 import { loadIndex } from "../resume/library";
@@ -40,10 +41,11 @@ test("a share link opens read-only, with no editor and nothing stored", async ()
   expect(localStorage.length).toBe(0);
 });
 
-test("Make a copy to edit imports it as a new resume and clears the link", async () => {
+test("Make a copy to edit imports it as a new resume, clears the link and opens the editor", async () => {
   localStorage.setItem("resume:v2", JSON.stringify({ ...emptyResume(), info: { ...emptyResume().info, name: "Mine" } }));
   window.history.replaceState(null, "", `/#r=${await shared()}`);
-  render(<App />);
+  const reload = vi.fn();
+  render(<App reload={reload} />);
   fireEvent.click(await screen.findByRole("button", { name: /Make a copy to edit/ }));
   const index = loadIndex();
   expect(index.items).toHaveLength(2);
@@ -51,20 +53,37 @@ test("Make a copy to edit imports it as a new resume and clears the link", async
   expect(index.active).toBe(index.items[1].id);
   expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Mine"); // untouched
   expect(window.location.hash).toBe("");
-  expect(await screen.findByLabelText("Name")).toHaveValue("Grace Hopper");
+  // The shared page and the editor have their own styles, so leaving is a fresh load of the editor.
+  expect(reload).toHaveBeenCalledTimes(1);
+  document.body.replaceChildren();
+  render(<App initial={{ view: "write" }} />);
+  expect(await screen.findByRole("heading", { name: "Grace Hopper" })).toBeInTheDocument();
 });
 
 test("a damaged link says so plainly and offers the editor", async () => {
   window.history.replaceState(null, "", "/#r=1!!!");
-  render(<App />);
+  const reload = vi.fn();
+  render(<App reload={reload} />);
   expect(await screen.findByText(/damaged/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Go to the editor" }));
-  expect(await screen.findByLabelText("Name")).toBeInTheDocument();
+  expect(window.location.hash).toBe("");
+  expect(window.location.search).toBe("?start"); // nothing saved: the editor opens on its Start screen
+  expect(reload).toHaveBeenCalledTimes(1);
+});
+
+test("a share link opened while the editor is showing swaps to the shared page", async () => {
+  localStorage.setItem("resume:v2", JSON.stringify({ ...emptyResume(), info: { ...emptyResume().info, name: "Mine" } }));
+  const reload = vi.fn();
+  render(<App initial={{ view: "write" }} reload={reload} />);
+  await screen.findByRole("heading", { name: /made a difference/i });
+  window.history.replaceState(null, "", `/#r=${await shared()}`);
+  fireEvent(window, new HashChangeEvent("hashchange"));
+  expect(reload).toHaveBeenCalledTimes(1);
 });
 
 test("the share dialog warns, shows the link and its length", async () => {
   localStorage.setItem("resume:v2", JSON.stringify({ ...emptyResume(), info: { ...emptyResume().info, name: "Jo", photourl: "data:image/png;base64,AAAA" } }));
-  render(<App />);
+  render(<Homepage />);
   await act(async () => fireEvent.click(screen.getByRole("button", { name: /Share by link/, hidden: true })));
   expect(screen.getByText(/Anyone with this link can read/, { exact: false })).toBeInTheDocument();
   const box = await waitFor(() => {

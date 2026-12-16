@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test } from "vitest";
-import App from "../../App";
+import Homepage from "../Homepage";
 import { consumeHandoff } from "../../resume/library";
 
 beforeEach(() => localStorage.clear());
@@ -12,7 +12,7 @@ const file = (name, bullets) =>
 
 function openChanged() {
   consumeHandoff({ id: "h1", text: file("Ada Lovelace", "Built the ledger\nCut costs 35%"), before: file("Ada Byron", "Built the ledger\nCut costs 20%") });
-  render(<App />);
+  render(<Homepage />);
   return screen.getByRole("region", { name: /to review/i });
 }
 
@@ -61,6 +61,6 @@ test("Keep all leaves the agent's version and closes the list", async () => {
 
 test("a hand-off without a previous version shows no review", () => {
   consumeHandoff({ id: "h2", text: file("Ada", "x") });
-  render(<App />);
+  render(<Homepage />);
   expect(screen.queryByRole("region", { name: /to review/i })).not.toBeInTheDocument();
 });

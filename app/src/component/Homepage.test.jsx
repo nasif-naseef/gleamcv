@@ -1,8 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, test, expect, vi } from "vitest";
-import App from "./App";
-import { panelRight } from "./component/ThemePicker";
+import Homepage from "./Homepage";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.restoreAllMocks());
@@ -11,17 +10,15 @@ const preview = () => document.querySelector(".resume");
 const tab = (name) => screen.getByRole("tab", { name });
 const printButton = () => screen.getByRole("button", { name: "Print / PDF" });
 
-test("renders the editor with Profile selected and Print disabled while empty", () => {
-  render(<App />);
-  expect(screen.getByText(/^shortlist$/i, { selector: "span.brand-name" })).toBeInTheDocument();
-  expect(tab("Profile")).toHaveAttribute("aria-selected", "true");
-  expect(printButton()).toBeDisabled();
-  expect(screen.getByText(/your resume starts here/i)).toBeInTheDocument();
-});
+// The earlier interface (Homepage) is no longer mounted. These tests keep its
+// behaviour covered until the packages that rebuild each part (look, check,
+// saved, import, jobs, letter, resumes) have their own tests in ui/. When a
+// package ports a behaviour, it deletes the matching test here; the last one
+// deletes this file with the old interface.
 
 test("profile typed in the editor shows in the preview and enables Print", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane Doe");
   await user.type(screen.getByLabelText("Email"), "jane@example.com");
   expect(within(preview()).getByRole("heading", { name: "Jane Doe" })).toBeInTheDocument();
@@ -33,18 +30,9 @@ test("profile typed in the editor shows in the preview and enables Print", async
   expect(screen.queryByText(/your resume starts here/i)).not.toBeInTheDocument();
 });
 
-test("arrow keys move between section tabs", async () => {
-  const user = userEvent.setup();
-  render(<App />);
-  tab("Profile").focus();
-  await user.keyboard("{ArrowRight}");
-  expect(tab("Experience")).toHaveAttribute("aria-selected", "true");
-  expect(tab("Experience")).toHaveFocus();
-});
-
 test("a later certificate can be edited and 'Certified by' is shown", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab("Certificates"));
   await user.click(screen.getByRole("button", { name: /add certificate/i }));
   await user.type(screen.getAllByLabelText("Name")[1], "AWS Developer");
@@ -56,7 +44,7 @@ test("a later certificate can be edited and 'Certified by' is shown", async () =
 
 test("each entry links to its own URL", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab("Projects"));
   await user.type(screen.getByLabelText("Name"), "First");
   await user.type(screen.getByLabelText("Link"), "https://first.example");
@@ -69,7 +57,7 @@ test("each entry links to its own URL", async () => {
 
 test("entries can be added and removed", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab("Education"));
   expect(screen.getAllByLabelText("School")).toHaveLength(1);
   await user.click(screen.getByRole("button", { name: /add education/i }));
@@ -83,7 +71,7 @@ test("entries can be added and removed", async () => {
 
 test("skills can be added with Enter and removed", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab("Skills"));
   await user.type(screen.getByLabelText("Add a skill"), "React{Enter}");
   expect(within(preview()).getByText("React")).toBeInTheDocument();
@@ -93,11 +81,11 @@ test("skills can be added with Enter and removed", async () => {
 
 test("data survives a reload; Clear all asks first", async () => {
   const user = userEvent.setup();
-  const { unmount } = render(<App />);
+  const { unmount } = render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   unmount();
 
-  render(<App />);
+  render(<Homepage />);
   expect(screen.getByLabelText("Name")).toHaveValue("Jane");
 
   const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
@@ -110,20 +98,9 @@ test("data survives a reload; Clear all asks first", async () => {
   expect(screen.getByLabelText("Name")).toHaveValue("");
 });
 
-test("Home and End jump to the first and last section", async () => {
-  const user = userEvent.setup();
-  render(<App />);
-  tab("Profile").focus();
-  await user.keyboard("{End}");
-  // Professional mode (the default) ends with Projects.
-  expect(tab("Projects")).toHaveAttribute("aria-selected", "true");
-  await user.keyboard("{Home}");
-  expect(tab("Profile")).toHaveAttribute("aria-selected", "true");
-});
-
 test("a removed entry can be brought back with Undo", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab("Experience"));
   await user.type(screen.getByLabelText("Job title"), "Engineer");
   expect(within(preview()).getByText("Engineer")).toBeInTheDocument();
@@ -135,7 +112,7 @@ test("a removed entry can be brought back with Undo", async () => {
 
 test("experience lines become bullets and bare links get https", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("GitHub"), "github.com/jane");
   expect(within(preview()).getByText("github.com/jane").closest("a")).toHaveAttribute("href", "https://github.com/jane");
   await user.click(tab("Experience"));
@@ -148,17 +125,9 @@ test("experience lines become bullets and bare links get https", async () => {
   expect(shipped.querySelector(".r-bm")).toHaveAttribute("aria-hidden", "true");
 });
 
-test("sections with content are marked in the tab list", async () => {
-  const user = userEvent.setup();
-  render(<App />);
-  expect(tab("Profile")).not.toHaveTextContent(/has content/);
-  await user.type(screen.getByLabelText("Name"), "Jane");
-  expect(screen.getByRole("tab", { name: /profile, has content/i })).toBeInTheDocument();
-});
-
 test("audience mode reorders tabs and resume sections without losing content", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   const tabNames = () => screen.getAllByRole("tab").map((t) => t.textContent.replace(/, has content/, ""));
   const headings = () => within(preview()).queryAllByRole("heading", { level: 2 }).map((h) => h.textContent);
   expect(tabNames()[1]).toBe("Experience");
@@ -181,55 +150,9 @@ test("audience mode reorders tabs and resume sections without losing content", a
   expect(JSON.parse(localStorage.getItem("resume:v2")).mode).toBe("developer");
 });
 
-test("holding Clear all for two seconds clears without asking; letting go early does nothing", async () => {
-  const user = userEvent.setup();
-  render(<App />);
-  await user.type(screen.getByLabelText("Name"), "Jane");
-  const confirm = vi.spyOn(window, "confirm");
-  vi.useFakeTimers();
-  try {
-    const clear = screen.getByRole("button", { name: /clear all/i });
-    fireEvent.pointerDown(clear, { button: 0, isPrimary: true });
-    act(() => vi.advanceTimersByTime(1000));
-    fireEvent.pointerUp(clear);
-    act(() => vi.advanceTimersByTime(2000));
-    expect(screen.getByLabelText("Name")).toHaveValue("Jane");
-
-    fireEvent.pointerDown(clear, { button: 0, isPrimary: true });
-    act(() => vi.advanceTimersByTime(2000));
-    fireEvent.pointerUp(clear);
-    fireEvent.click(clear);
-    expect(screen.getByLabelText("Name")).toHaveValue("");
-    expect(confirm).not.toHaveBeenCalled();
-  } finally {
-    vi.useRealTimers();
-  }
-});
-
-test("the audience mode can be changed with the arrow keys", async () => {
-  const user = userEvent.setup();
-  render(<App />);
-  screen.getByRole("radio", { name: "Professional" }).focus();
-  await user.keyboard("{ArrowRight}");
-  expect(screen.getByRole("radio", { name: "Developer" })).toBeChecked();
-  expect(preview()).toHaveAttribute("data-layout", "two-column");
-});
-
-test("tabs and the section heading show the print position, which follows the mode", async () => {
-  const user = userEvent.setup();
-  render(<App />);
-  expect(tab("Experience")).toHaveAttribute("data-n", "02");
-  expect(tab("Education")).toHaveAttribute("data-n", "04");
-  await user.click(screen.getByRole("radio", { name: "Student" }));
-  expect(tab("Education")).toHaveAttribute("data-n", "02");
-  expect(tab("Experience")).toHaveAttribute("data-n", "05");
-  await user.click(tab("Education"));
-  expect(screen.getByRole("heading", { level: 2, name: "Education" }).textContent).toBe("02Education");
-});
-
 test("Clear all can be undone from the toast", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   vi.spyOn(window, "confirm").mockReturnValueOnce(true);
   await user.click(screen.getByRole("button", { name: /clear all/i }));
@@ -239,19 +162,9 @@ test("Clear all can be undone from the toast", async () => {
   expect(screen.getByLabelText("Name")).toHaveValue("Jane");
 });
 
-test("the top bar links to the landing page", () => {
-  render(<App />);
-  expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "welcome/");
-});
-
-test("away from the website, as in the local editor, the top bar links to it", () => {
-  render(<App />);
-  expect(screen.getByRole("link", { name: "Website" })).toHaveAttribute("href", "https://nasif-naseef.github.io/shortlist-resume/");
-});
-
 test("sections can be hidden, reordered and reset to the mode's order", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab(/^skills/i));
   await user.type(screen.getByLabelText(/add a skill/i), "Go{Enter}");
   const headings = () => [...preview().querySelectorAll("h2")].map((h) => h.textContent);
@@ -282,7 +195,7 @@ test("sections can be hidden, reordered and reset to the mode's order", async ()
 
 test("switching audience mode drops a custom order but keeps hidden sections", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(screen.getByRole("button", { name: /add & arrange/i }));
   await user.click(screen.getByRole("button", { name: "Move Skills up", hidden: true }));
   await user.click(screen.getByLabelText("Show Achievements"));
@@ -293,7 +206,7 @@ test("switching audience mode drops a custom order but keeps hidden sections", a
 
 test("'Present' marks a current role and locks its end date", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab(/^experience/i));
   await user.type(screen.getByLabelText("Job title"), "Engineer");
   await user.type(screen.getByLabelText("From"), "2021");
@@ -313,7 +226,7 @@ const hiddenButton = (name) => screen.getByRole("button", { name, hidden: true }
 
 test("a section can start on a new page, but not in Developer's side column", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab(/^skills/i));
   await user.type(screen.getByLabelText(/add a skill/i), "Go{Enter}");
   await openArrange(user);
@@ -337,7 +250,7 @@ test("a section can start on a new page, but not in Developer's side column", as
 
 test("optional sections are added from the arrange panel and print", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   expect(screen.queryByRole("tab", { name: /languages/i })).not.toBeInTheDocument();
   await openArrange(user);
   await user.click(hiddenButton("Languages"));
@@ -358,7 +271,7 @@ test("optional sections are added from the arrange panel and print", async () =>
 
 test("interests are tags and volunteering roles print with bullets", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await openArrange(user);
   await user.click(hiddenButton("Interests"));
   await user.type(screen.getByLabelText(/add an interest/i), "Chess{Enter}");
@@ -371,7 +284,7 @@ test("interests are tags and volunteering roles print with bullets", async () =>
 
 test("a custom section can be named, filled, deleted and brought back", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await openArrange(user);
   await user.click(hiddenButton("Custom section"));
   expect(tab(/^untitled section/i)).toHaveAttribute("aria-selected", "true");
@@ -392,7 +305,7 @@ test("a custom section can be named, filled, deleted and brought back", async ()
 
 test("page options change the resume and are saved", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   await user.click(screen.getByRole("radio", { name: "Centred", hidden: true }));
   await user.click(screen.getByRole("radio", { name: "Narrow", hidden: true }));
@@ -409,7 +322,7 @@ test("page options change the resume and are saved", async () => {
 test("a custom colour that's weak on white says so and can be darkened", async () => {
   localStorage.setItem("resume:v2", JSON.stringify({ info: { name: "Jane" }, theme: { primary: "#f4a261", secondary: "#34678c", activeIndex: -1 } }));
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   const warning = screen.getByText(/primary colour is hard to read on white/i, { selector: "span" });
   expect(warning).toHaveTextContent(/4\.5 : 1/);
   expect(screen.queryByText(/accent colour is faint/i)).not.toBeInTheDocument(); // #34678c passes
@@ -419,17 +332,10 @@ test("a custom colour that's weak on white says so and can be darkened", async (
   expect(JSON.parse(localStorage.getItem("resume:v2")).theme.primary).not.toBe("#f4a261");
 });
 
-test("the theme panel lines up with its button but never leaves the window", () => {
-  expect(panelRight(1440, 1400)).toBe(40); // beside the button on a wide screen
-  expect(panelRight(1440, 1438)).toBe(8); // never closer than 8px to the edge
-  expect(panelRight(390, 288)).toBe(38); // phone: button at 288 would push a 344px panel 56px off the left
-  expect(panelRight(320, 250)).toBe(8); // narrower than the panel: it shrinks to fit, 8px each side
-});
-
 test("hiding the photo removes it from the page but keeps it in the profile", async () => {
   localStorage.setItem("resume:v2", JSON.stringify({ info: { name: "Jane", photourl: "data:image/png;base64,AAAA" } }));
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   expect(preview().querySelector(".r-photo")).toBeInTheDocument();
   await user.click(screen.getByRole("radio", { name: "Hide", hidden: true }));
   expect(preview().querySelector(".r-photo")).not.toBeInTheDocument();
@@ -438,7 +344,7 @@ test("hiding the photo removes it from the page but keeps it in the profile", as
 
 test("descriptions support **bold**, *italic* and links, and Ctrl+B wraps a selection", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab(/^experience/i));
   await user.type(screen.getByLabelText("Job title"), "Engineer");
   const desc = screen.getByLabelText("What you did");
@@ -460,7 +366,7 @@ const switcher = () => screen.getByRole("button", { name: /switch or manage resu
 
 test("several resumes: create, switch, duplicate, rename and delete, each saved separately", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane Doe");
   expect(switcher()).toHaveAccessibleName(/resume: jane doe/i);
 
@@ -496,18 +402,18 @@ test("several resumes: create, switch, duplicate, rename and delete, each saved 
 
 test("the open resume is remembered across reloads", async () => {
   const user = userEvent.setup();
-  const { unmount } = render(<App />);
+  const { unmount } = render(<Homepage />);
   await user.click(switcher());
   await user.click(screen.getByRole("button", { name: "New", hidden: true }));
   await user.type(screen.getByLabelText("Name"), "Second");
   unmount();
-  render(<App />);
+  render(<Homepage />);
   expect(screen.getByLabelText("Name")).toHaveValue("Second");
 });
 
 test("a backup file opens as a new resume; a bad file explains itself", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(switcher());
   const input = screen.getByLabelText("Open a resume backup file");
   await user.upload(input, new File(["not json"], "x.json", { type: "application/json" }));
@@ -537,7 +443,7 @@ test("a PDF printed by the engine opens as its resume; other PDFs explain themse
     return doc.save();
   };
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(switcher());
   const input = screen.getByLabelText("Open a resume backup file");
   await user.upload(input, new File([await make()], "browser.pdf", { type: "application/pdf" }));
@@ -551,7 +457,7 @@ test("a PDF printed by the engine opens as its resume; other PDFs explain themse
 
 test("a resume can be saved as a JSON Resume file", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane Doe");
   let blob;
   URL.createObjectURL = vi.fn((b) => ((blob = b), "blob:x"));
@@ -566,7 +472,7 @@ test("a resume can be saved as a JSON Resume file", async () => {
 
 test("a resume can be saved as Word or plain text, and copied as text", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane Doe");
   const blobs = [];
   URL.createObjectURL = vi.fn((b) => (blobs.push(b), "blob:x"));
@@ -597,7 +503,7 @@ test("a resume can be saved as Word or plain text, and copied as text", async ()
 
 test("the cover letter reuses the resume's name and prints its own body", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane Doe");
   await user.type(screen.getByLabelText("Email"), "jane@example.com");
   await user.click(screen.getByRole("button", { name: "Cover letter" }));
@@ -627,7 +533,7 @@ test("the cover letter reuses the resume's name and prints its own body", async 
 
 test("applications are tracked with status, filtered, saved and linked to a resume", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane Doe");
   await user.click(screen.getByRole("button", { name: "Applications" }));
   expect(screen.getByText(/no applications yet/i)).toBeInTheDocument();
@@ -675,7 +581,7 @@ test("applications keep interviews, contacts and a follow-up date, and show what
     ])
   );
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(screen.getByRole("button", { name: "Applications" }));
   // Old jobs:v1 data loads as it was.
   expect(screen.getByRole("listitem", { name: "Dev at Old" })).toBeInTheDocument();
@@ -721,7 +627,7 @@ test("applications keep interviews, contacts and a follow-up date, and show what
 
 test("a deleted resume comes back with Undo, and deleting the only one really starts blank", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   vi.spyOn(window, "confirm").mockReturnValue(true);
   await user.click(switcher());
@@ -746,7 +652,7 @@ test("a deleted resume comes back with Undo, and deleting the only one really st
 test("a pasted job ad shows which of its terms the resume has and lacks", async () => {
   localStorage.setItem("resume:v2", JSON.stringify({ info: { name: "Jane Doe" }, skills: ["Python", "Kafka"], experience: [{ postname: "Engineer", company: "Acme", expdesc: "Built pipelines on AWS" }] }));
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(screen.getByRole("button", { name: "Applications" }));
   await user.click(screen.getByRole("button", { name: /add application/i }));
   await user.click(screen.getByText("Ad text", { selector: "summary" }));
@@ -762,7 +668,7 @@ test("a pasted job ad shows which of its terms the resume has and lacks", async 
 
 test("applications files from the plugin open, add only what's new, and keep the file name of the resume sent", async () => {
   const user = userEvent.setup({ applyAccept: false });
-  render(<App />);
+  render(<Homepage />);
   await user.click(screen.getByRole("button", { name: "Applications" }));
   expect(screen.getByRole("button", { name: "Save file" })).toBeDisabled();
 
@@ -788,7 +694,7 @@ test("applications files from the plugin open, add only what's new, and keep the
 
 test("the page language translates headings and 'Present' but not what was typed", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab(/^experience/i));
   await user.type(screen.getByLabelText("Job title"), "Ingenieurin");
   await user.type(screen.getByLabelText("From"), "2021");
@@ -810,19 +716,13 @@ test("the page language translates headings and 'Present' but not what was typed
 
 test("prose is spellchecked, links aren't, and the summary counts its words", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   expect(screen.getByLabelText("Summary")).toHaveAttribute("spellcheck", "true");
   expect(screen.getByLabelText("Headline")).toHaveAttribute("spellcheck", "true");
   expect(screen.getByLabelText("Email")).toHaveAttribute("spellcheck", "false");
   expect(screen.getByText("0 words · aim for 30–80")).toBeInTheDocument();
   await user.type(screen.getByLabelText("Summary"), "Engineer who ships calm software.");
   expect(screen.getByText("5 words · aim for 30–80")).toHaveClass("is-short");
-});
-
-test("the scrollable preview pane can be reached with the keyboard", () => {
-  render(<App />);
-  const pane = screen.getByRole("region", { name: "Resume preview", hidden: true });
-  expect(pane).toHaveAttribute("tabindex", "0");
 });
 
 test("links with unsafe schemes in a loaded resume never become hrefs", () => {
@@ -833,7 +733,7 @@ test("links with unsafe schemes in a loaded resume never become hrefs", () => {
       projects: [{ name: "P", link: "javascript:alert(3)" }, { name: "Q", link: "example.com/q" }],
     })
   );
-  render(<App />);
+  render(<Homepage />);
   const hrefs = [...preview().querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "");
   expect(hrefs.filter((h) => /script|data:/i.test(h))).toEqual([]);
   expect(hrefs).toContain("https://example.com/q");
@@ -841,7 +741,7 @@ test("links with unsafe schemes in a loaded resume never become hrefs", () => {
 
 test("an experience can list an earlier role at the same company", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(tab("Experience"));
   await user.type(screen.getByLabelText("Job title"), "Senior Engineer");
   await user.type(screen.getByLabelText("Company"), "Acme");
@@ -865,7 +765,7 @@ test("an experience can list an earlier role at the same company", async () => {
 
 test("the headline under the name keeps its own style, not an earlier role's", () => {
   localStorage.setItem("resume:v2", JSON.stringify({ info: { name: "Ana", subtitle: "Data Engineer" } }));
-  render(<App />);
+  render(<Homepage />);
   const headline = within(preview().querySelector("header")).getByText("Data Engineer");
   expect(headline).toHaveClass("r-role");
   expect(headline).not.toHaveClass("r-earlier");
@@ -873,7 +773,7 @@ test("the headline under the name keeps its own style, not an earlier role's", (
 
 test("a template is chosen separately from the mode and stays when the mode changes", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   // Professional prints the label rail by default.
   expect(preview()).toHaveClass("resume--rail");
@@ -904,7 +804,7 @@ test("a template is chosen separately from the mode and stays when the mode chan
 
 test("the gallery's many looks can be searched and filtered, and a world prints on its layout", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   await user.click(screen.getByRole("button", { name: /Label rail.*Change template/ }));
   const gallery = screen.getByRole("dialog", { name: "Choose a template" });
@@ -931,7 +831,7 @@ test("the gallery's many looks can be searched and filtered, and a world prints 
 
 test("each template wears its own look, and your changes stay with the template you made them in", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   const pick = async (from, to) => {
     await user.click(screen.getByRole("button", { name: new RegExp(`${from}.*Change template`) }));
@@ -956,7 +856,7 @@ test("each template wears its own look, and your changes stay with the template 
 test("style ideas deal a hand, re-roll it, steer it, and apply a card with a change", async () => {
   const user = userEvent.setup();
   window.history.replaceState(null, "", "/?seed=calm-harbour-12");
-  render(<App />);
+  render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   await user.click(screen.getByRole("button", { name: /Change template/ }));
   const gallery = screen.getByRole("dialog", { name: "Choose a template" });
@@ -1003,7 +903,7 @@ test("style ideas deal a hand, re-roll it, steer it, and apply a card with a cha
 
 test("an empty resume previews each template with the mode's example", async () => {
   const user = userEvent.setup();
-  render(<App />);
+  render(<Homepage />);
   await user.click(screen.getByRole("button", { name: /Change template/ }));
   const gallery = screen.getByRole("dialog", { name: "Choose a template" });
   expect(gallery).toHaveTextContent("Shown with an example resume");
@@ -1014,7 +914,7 @@ test("an empty resume previews each template with the mode's example", async () 
 
 test("the paper size changes the sheet, its facts and the saved theme", () => {
   localStorage.setItem("resume:v2", JSON.stringify({ info: { name: "Jane" } })); // a saved resume: A4
-  render(<App />);
+  render(<Homepage />);
   expect(screen.getByText("A4, 210 × 297 mm")).toBeInTheDocument();
   expect(document.querySelector(".sheet")).toHaveAttribute("data-paper", "a4");
   fireEvent.click(screen.getByRole("radio", { name: "US Letter", hidden: true }));
