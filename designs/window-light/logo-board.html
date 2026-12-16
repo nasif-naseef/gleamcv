@@ -1,0 +1,35 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Shortlist logo directions</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap");
+*{box-sizing:border-box}body{margin:0;background:#dfe9ef;font-family:"Mona Sans",sans-serif;color:#10202b;width:1500px}
+.row{display:grid;grid-template-columns:190px 250px 300px 1fr;gap:34px;align-items:center;padding:30px 44px;border-bottom:1px solid #b9cad5}
+.row h2{font-size:30px;margin:0;font-weight:640;font-stretch:104%;letter-spacing:-.02em}.row p{margin:6px 0 0;font-size:16px;line-height:1.4;color:#35505f}
+.app{width:208px;height:208px;filter:drop-shadow(0 18px 24px rgb(8 34 48/.34))}
+.sizes{display:flex;align-items:flex-end;gap:24px}.sizes svg{display:block}
+.bars{display:grid;gap:14px}.nav{display:flex;align-items:center;gap:13px;height:66px;border-radius:21px;padding:0 24px 0 15px;font-size:24px;font-weight:640;font-stretch:108%;letter-spacing:-.02em;width:max-content}.nav svg{width:36px;height:36px}
+.dk{background:#0e2430;color:#f2f8fb}.lt{background:#f7fbfd;color:#10202b}.pdf{font-size:18px;font-weight:520;letter-spacing:0;font-stretch:100%;opacity:.75;margin-left:14px}
+</style><body><svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="lit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f86a6"/><stop offset=".55" stop-color="#12526f"/><stop offset="1" stop-color="#062b3d"/></linearGradient>
+<linearGradient id="ink" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9dcf5"/></linearGradient>
+<linearGradient id="pane" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9f8ff" stop-opacity=".46"/><stop offset="1" stop-color="#bfe7fb" stop-opacity=".06"/></linearGradient>
+<clipPath id="sq"><rect width="48" height="48" rx="12"/></clipPath></defs></svg>
+<script>
+// Each mark is drawn on a 48 grid. `fg` draws the mark, `big` adds the light shown only at large sizes.
+const light = `<g clip-path="url(#sq)"><path d="M-2 4 20-6 30 54 6 60Z" fill="url(#pane)"/><path d="M24-8 40-15 52 44 35 52Z" fill="url(#pane)" opacity=".7"/></g>`;
+const M = [
+  ["The line S", "A list of three lines that is also an S. One unbroken stroke, like writing it in one go.",
+    (c) => `<path d="M35.500 13H19.250a5.500 5.500 0 0 0 0 11h9.500a5.500 5.500 0 0 1 0 11H12.500" fill="none" stroke="${c}" stroke-width="5.400"/>`],
+  ["The picked one", "Three lines in a list, one steps out and lights up. That is what being shortlisted is.",
+    (c, d) => `<g fill="${c}"><rect x="10" y="11" width="21" height="6" rx="1.800" opacity="${d}"/><rect x="17" y="21" width="21" height="6" rx="1.800"/><rect x="10" y="31" width="21" height="6" rx="1.800" opacity="${d}"/></g>`],
+  ["Window light", "Two panes of light on a wall, set so they read as an S. Comes straight from the new background.",
+    (c) => `<g fill="${c}"><path d="M19.500 9.500H37.500L33.700 22.300H15.700Z"/><path d="M14.300 25.700H32.300L28.500 38.500H10.500Z"/></g>`],
+  ["The lit page", "A resume with light falling across it. The most literal, and the softest.",
+    (c, d, id) => `<defs><clipPath id="pg${id}"><rect x="12.500" y="8" width="23" height="32" rx="3.200"/></clipPath></defs><rect x="12.500" y="8" width="23" height="32" rx="3.200" fill="${c}" opacity="${d}"/><g clip-path="url(#pg${id})" fill="${c}"><path d="M20 6H38V22L14 31V24Z"/></g>`],
+  ["List to tick", "Two lines, then the third turns into a tick. Says done and chosen.",
+    (c) => `<g fill="none" stroke="${c}" stroke-width="5.200"><path d="M11 13.500H37M11 23H26"/><path d="M11 32.500H17.500L23 37.500 37.500 23.500" stroke-linejoin="miter"/></g>`],
+];
+let n = 0;
+const svg = (m, size, big) => { const id = ++n; return `<svg viewBox="0 0 48 48" width="${size}" height="${size}" class="${big ? "app" : ""}"><rect width="48" height="48" rx="12" fill="${big || size > 40 ? "url(#lit)" : "#12526f"}"/>${big ? light : ""}${m[2](big ? "url(#ink)" : "#fff", size < 30 ? .5 : .46, id)}</svg>`; };
+const bare = (m, c) => `<svg viewBox="7 6 34 36">${m[2](c, .46, ++n)}</svg>`;
+document.body.insertAdjacentHTML("beforeend", M.map((m, i) => `<div class="row"><div><h2>${i + 1}. ${m[0]}</h2><p>${m[1]}</p></div>${svg(m, 208, true)}<div class="sizes">${[96, 48, 32, 16].map((s) => svg(m, s)).join("")}</div><div class="bars"><div class="nav dk">${bare(m, "#a9dcf5")}Shortlist</div><div class="nav lt">${bare(m, "#0c5f84")}Shortlist</div></div></div>`).join(""));
+</script></body></html>

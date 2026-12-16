@@ -1,0 +1,43 @@
+/* Six sample templates on one shared page structure. The colour comes from --h/--c. */
+@import url("https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..700&family=Public+Sans:wght@400..700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Libre+Franklin:wght@400..800&display=swap");
+.sheet{--rc:oklch(.45 var(--c) var(--h));--rl:oklch(.45 var(--c) var(--h)/.32);--rt:oklch(.965 calc(var(--c)*.14) var(--h));--g:#565b66}
+
+/* Masthead: centred, serif, for long careers and formal fields */
+.t-masthead{font-family:"Source Serif 4",Georgia,serif;padding:60px 86px;font-size:13.9px;line-height:1.5}
+.t-masthead header{text-align:center}.t-masthead h2{font-size:45px;font-weight:420;font-stretch:100%;letter-spacing:-.022em}
+.t-masthead .role{font-size:16.5px;font-weight:450;margin-top:10px}.t-masthead .ct{justify-content:center;margin-top:8px}
+.t-masthead .sum{margin:18px auto 0;max-width:64ch;text-align:center;text-wrap:pretty}
+.t-masthead section{display:block;border:0;margin-top:22px;padding-top:0}
+.t-masthead h3{display:flex;align-items:center;gap:18px;font-size:15.5px;font-weight:600;margin-bottom:11px}
+.t-masthead h3:before,.t-masthead h3:after{content:"";flex:1;height:1px;background:var(--rl)}.t-masthead .sk{justify-content:center}
+
+/* Margin: the work on a wide column, everything else in a tinted one beside it */
+.t-margin{font-family:"Public Sans",sans-serif;font-size:13px;padding:60px 34px 60px 60px;display:grid;grid-template-columns:1fr 196px;column-gap:52px;grid-template-rows:auto auto auto 1fr;align-items:start;background:linear-gradient(90deg,#fff calc(100% - 256px),var(--rt) 0)}
+.t-margin header{grid-column:1}.t-margin h2{font-size:40px;font-weight:680;font-stretch:100%;letter-spacing:-.03em}.t-margin .role{font-size:16.5px}
+.t-margin .ct{flex-wrap:wrap;gap:2px 16px}.t-margin section{display:block;border:0;margin-top:26px;padding-top:0;grid-column:2}
+.t-margin section[data-s=work]{grid-column:1;grid-row:2/5}.t-margin section[data-s=skills]{grid-row:1;margin-top:8px}.t-margin section[data-s=edu]{grid-row:2}.t-margin section[data-s=more]{grid-row:3}
+.t-margin h3{font-size:15px;font-weight:700;margin-bottom:9px}.t-margin .sk{flex-direction:column;gap:5px}.t-margin section:not([data-s=work]) .jr{flex-direction:column;gap:0}
+
+/* Band: a strong coloured head, plain strong headings */
+.t-band{font-family:"Libre Franklin",sans-serif;font-size:13.3px;padding-top:0}
+.t-band header{margin:0 -68px;padding:50px 68px 32px;background:oklch(.34 calc(var(--c)*.78) var(--h));color:#fff}
+.t-band h2{font-size:46px;font-weight:720;font-stretch:100%;letter-spacing:-.035em}.t-band .role,.t-band .ct{color:oklch(.90 calc(var(--c)*.35) var(--h))}.t-band .sum{color:#fff}
+.t-band section{display:block;border:0;margin-top:26px;padding-top:0}.t-band h3{font-size:19px;font-weight:720;letter-spacing:-.015em;margin-bottom:9px}
+.t-band .sk{gap:7px 8px}.t-band .sk span{background:var(--rt);padding:3px 11px;border-radius:5px;font-weight:560}
+
+/* Route: dates down the left, a line joining each stop */
+.t-route{font-family:"IBM Plex Sans",sans-serif;font-size:13.2px}
+.t-route h2{font-size:42px;font-weight:600;font-stretch:100%;letter-spacing:-.025em}.t-route header{padding-left:168px}
+.t-route section{display:block;border:0;margin-top:26px;padding:0 0 0 168px}.t-route h3{font-size:17px;font-weight:700;margin-bottom:11px}
+.t-route .job{position:relative}.t-route .job+.job{margin-top:17px}.t-route .jr span{position:absolute;left:-168px;width:132px;white-space:nowrap;text-align:right;color:var(--rc);font-weight:600;font-size:12.6px}
+.t-route .job:before{content:"";position:absolute;left:-24.5px;top:7px;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--rc);z-index:1}
+.t-route .job:after{content:"";position:absolute;left:-20px;top:17px;bottom:-25px;width:2px;background:var(--rl)}.t-route .job:last-child:after{display:none}
+
+/* Headline: the name does the work, everything else stays small and exact */
+.t-headline{font-size:13px;padding-top:52px}
+.t-headline h2{font-size:83px;font-weight:760;font-stretch:84%;letter-spacing:-.045em;line-height:.88;margin-left:-4px}.t-headline .role{font-size:25px;font-weight:600;font-stretch:90%;letter-spacing:-.02em;margin-top:14px}
+.t-headline .ct{margin-top:16px;padding-top:13px;border-top:7px solid var(--rc);color:#191b20;font-weight:560}.t-headline .sum{font-size:14.6px;line-height:1.46}
+.t-headline section{grid-template-columns:172px 1fr;border-top-color:#191b20;border-top-width:1px;margin-top:20px;padding-top:12px}.t-headline h3{font-size:16px;font-weight:720;font-stretch:92%;color:#191b20}
+
+/* the faint example on an empty page */
+.sheet.ghost,.sheet.ghost *{color:#aab0ba!important}.sheet.ghost .real,.sheet.ghost .real *{color:#191b20!important}.sheet.ghost{--rc:#c5cad2;--rl:#dfe3e8}.t-band.ghost header{background:#eef0f3}
