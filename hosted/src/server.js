@@ -157,7 +157,7 @@ export function createServer({ site = SITE_URL, live = null } = {}) {
     {
       title: "Templates",
       description:
-        'The printed templates, with each one\'s layout and description (layout_of names the layout a world is drawn on). By default the ones recommended for the audience modes, with the total; mode narrows that to one mode, layout lists every template on one layout, and all gives every one (about 20,000 characters). Set one in the resume as theme.template = "<id>"; "auto" follows the audience mode.',
+        'The printed templates, with each one\'s layout and description (layout_of names the layout a world is drawn on). By default a few of each kind (safe, middle, daring) with their descriptions and the ids of the others in more; mode narrows that to one mode, layout lists every template on one layout, and all gives every one (about 20,000 characters). Set one in the resume as theme.template = "<id>"; "auto" follows the audience mode.',
       inputSchema: {
         mode: z.enum(["student", "professional", "developer"]).optional().describe("The templates recommended for this mode."),
         layout: z.string().optional().describe("A layout id or kind: every template on it."),

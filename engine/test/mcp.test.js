@@ -335,6 +335,7 @@ describe("what an agent is told about the tools", () => {
     expect(short.shown).toBeLessThan(short.total);
     expect(short.total).toBeGreaterThan(100);
     expect(JSON.stringify(short).length).toBeLessThan(5000);
+    expect(short.more.daring.split(", ").length).toBeGreaterThan(20); // the others, by id
     const dev = (await call("list_templates", { mode: "developer" })).data;
     expect(dev.templates.length).toBeGreaterThan(0);
     expect(short.templates.map((t) => t.id)).toContain("quiet");

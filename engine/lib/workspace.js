@@ -516,12 +516,15 @@ const lookRow = (l) => ({ id: l.id, label: l.name, summary: l.summary, layout: l
 // The templates an agent can pick. By default (and for one `mode`) the current looks, which
 // is what the editor's Look screen shows; the older templates are only in `all` and in a
 // `layout` list. `layout` lists every template on one layout; `all` lists every template.
+const DESCRIBED = 4; // how many of each kind the short list describes
+
 export function templateList({ all = false, layout, mode } = {}) {
   const older = Object.values(TEMPLATES);
   const everyone = [...LOOKS.map(lookRow), ...older.map(templateRow)];
   if (mode !== undefined && !Object.hasOwn(MODE_TEMPLATES, mode)) throw new WorkspaceError(`Unknown mode "${mode}": use ${Object.keys(MODE_TEMPLATES).join(", ")}.`);
   let chosen;
   let why;
+  let others;
   if (all) {
     chosen = everyone;
     why = "every template";
@@ -531,13 +534,19 @@ export function templateList({ all = false, layout, mode } = {}) {
     why = `the templates on the ${layout} layout`;
   } else {
     const fit = mode ? LOOKS.filter((l) => l.fits?.some((f) => MODE_FITS[mode]?.includes(f))) : [];
-    chosen = (fit.length ? fit : LOOKS).map(lookRow);
-    why = mode ? `the looks that suit ${mode}` : "the current looks";
+    const suited = fit.length ? fit : LOOKS;
+    // A few of each kind described, the rest by id, so the answer stays short.
+    const tiers = [...new Set(suited.map((l) => l.tier))];
+    const picked = tiers.flatMap((tier) => suited.filter((l) => l.tier === tier).slice(0, DESCRIBED));
+    chosen = picked.map(lookRow);
+    others = Object.fromEntries(tiers.map((tier) => [tier, suited.filter((l) => l.tier === tier && !picked.includes(l)).map((l) => l.id).join(", ")]));
+    why = mode ? `some of the looks that suit ${mode}` : "some of the current looks";
   }
   return {
     total: everyone.length,
     shown: chosen.length,
     note: `${why}. ${all ? "" : `${everyone.length} templates in all, the older ones included: pass all: true for every one, or layout to see one family. `}Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.`,
     templates: chosen,
+    ...(others ? { more: others } : {}),
   };
 }
