@@ -147,13 +147,25 @@ describe("the bars and the page", () => {
     expect(menu).toHaveAttribute("hidden");
     await user.click(screen.getByRole("button", { name: "Menu" }));
     expect(menu).not.toHaveAttribute("hidden");
-    for (const name of ["Look", "Connect AI", "Save as PDF"]) {
+    for (const name of ["Look", "Connect AI", "Cover letter", "Save as PDF"]) {
       expect(bar.getByRole("button", { name })).toBeInTheDocument();
       expect(within(menu).getByRole("button", { name })).toBeInTheDocument();
     }
     await user.click(within(menu).getByRole("button", { name: "Look" }));
     await opened("Choose a look");
     expect(menu).toHaveAttribute("hidden"); // choosing closes it
+  });
+
+  it("opens the cover letter from the top bar and goes back from the same button", async () => {
+    seed();
+    const user = userEvent.setup();
+    mount();
+    await opened("made a difference");
+    const bar = within(document.querySelector(".bar-right"));
+    await user.click(bar.getByRole("button", { name: "Cover letter" }));
+    await opened("Write a cover letter");
+    await user.click(bar.getByRole("button", { name: "Cover letter" }));
+    await opened("made a difference");
   });
 
   it("switches light and dark by hand and remembers it", async () => {

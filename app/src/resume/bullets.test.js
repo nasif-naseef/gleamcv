@@ -26,3 +26,14 @@ describe("bullet lines", () => {
     expect(bulletLines(undefined)).toEqual([]);
   });
 });
+
+describe("markers pasted from Word", () => {
+  it("drops an en dash, a numbered marker and other bullet glyphs but keeps numbers in the text", () => {
+    expect(stripBullet("– Trained 40 staff")).toBe("Trained 40 staff");
+    expect(stripBullet("1. numbered point")).toBe("numbered point");
+    expect(stripBullet("2) second")).toBe("second");
+    expect(stripBullet("▪ square")).toBe("square");
+    expect(stripBullet("3.5 years of support")).toBe("3.5 years of support");
+    expect(stripBullet("-30% load time")).toBe("-30% load time");
+  });
+});

@@ -2,6 +2,7 @@
 const PATHS = {
   check: <path d="M5 12.5 10 17.5 19 7.5" />,
   save: <path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14" />,
+  letter: <path d="M4 6.5h16v11H4zM4.5 7l7.5 6 7.5-6" />,
   next: <path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5" />,
   down: <path d="m7 10 5 5 5-5" />,
   up: <path d="m7 14 5-5 5 5" />,

@@ -72,7 +72,7 @@ export function LeftBar({ menuOpen, onMenu, follow }) {
 }
 
 // What the top-right bar holds, as one list of actions: Look, Connect AI,
-// light or dark, Save as PDF. The bar on a wide screen and the menu on a phone
+// Cover letter, light or dark, Save as PDF. The bar on a wide screen and the menu on a phone
 // are the same list, so they cannot drift apart.
 export function useTools() {
   const app = useApp();
@@ -92,6 +92,13 @@ export function useTools() {
       icon: "spark",
       run: () => app.go(app.view === "connect" ? "write" : "connect"),
       pressed: app.view === "connect",
+    },
+    {
+      id: "letter",
+      label: "Cover letter",
+      icon: "letter",
+      run: () => app.go(app.view === "letter" ? "write" : "letter"),
+      pressed: app.view === "letter",
     },
     { id: "scheme", label: dark ? "Switch to light" : "Switch to dark", icon: "sun", iconOnly: true, run: app.theme.toggle },
     { id: "pdf", label: "Save as PDF", icon: "save", run: app.savePdf, primary: true },

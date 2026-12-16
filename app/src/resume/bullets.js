@@ -1,6 +1,7 @@
 // A description is one bullet per line. People type the marker themselves ("-", "*" or a dot);
 // it is dropped, but a minus sign that belongs to the text ("-30% load time") stays.
-const MARK = /^\s*(?:•\s*|[-*](?:\s+|$))/;
+// Lines pasted from Word bring their own marker too: a dot, dash or square glyph, or "1." and "2)".
+const MARK = /^\s*(?:[•·▪◦‣]\s*|[–—]\s+|[-*](?:\s+|$)|\d{1,2}[.)]\s+)/;
 
 export const stripBullet = (line) => String(line).replace(MARK, "").trim();
 

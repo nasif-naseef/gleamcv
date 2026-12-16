@@ -52,6 +52,12 @@ export default function Stage() {
       if (!want.has(el)) unmarkExample(el);
     });
     want.forEach((el) => !el.hasAttribute("data-sample") && markExample(el));
+    // The example must not make the page longer than the real one (the count and the PDF leave it out):
+    // drop examples from the end until the sheet is no taller than the counted pages.
+    const shownExamples = [...want];
+    shownExamples.forEach((el) => (el.style.display = ""));
+    const limit = Math.max(1, app.pages) * app.paper.height + 1;
+    for (let i = shownExamples.length - 1; i >= 0 && root.offsetHeight > limit; i--) shownExamples[i].style.display = "none";
   });
 
   if (!scroller.current) scroller.current = spring((y) => stage.current && (stage.current.scrollTop = y), { response: 0.6 });
@@ -147,6 +153,7 @@ const markExample = (el) => {
   if (el.tagName === "A") el.setAttribute("inert", "");
 };
 const unmarkExample = (el) => {
+  el.style.display = "";
   el.removeAttribute("data-sample");
   el.removeAttribute("aria-hidden");
   el.querySelectorAll("a[inert]").forEach((a) => a.removeAttribute("inert"));
