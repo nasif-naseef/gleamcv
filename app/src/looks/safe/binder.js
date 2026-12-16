@@ -27,7 +27,7 @@ export default defineLook({
   ],
   size: 14.8,
   css: `--l-pad: 50px; --l-to: left;
-  --l-side: 196px; --l-colgap: 36px;
+  --l-side: 190px; --l-colgap: 46px;
   --l-sec: 31px; --l-ent: 28px; --l-bul: 6px;
   line-height: 1.64;
   &[dir="rtl"] { --l-to: right; }
