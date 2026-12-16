@@ -8,7 +8,7 @@ import { SHEET_QUERY } from "./layout";
 // the panel and the section bar only (never on <html>, which would restyle the
 // whole page for every frame of a drag).
 export { SHEET_QUERY };
-export const SHEET_NAMES = ["Tall", "Half", "Low"];
+export const SHEET_NAMES = ["Tall", "Middle", "Low"];
 const stopsFor = (height) => [0, height * 0.4, height * 0.66];
 
 export function usePhoneSheet() {
@@ -109,4 +109,45 @@ export function usePhoneSheet() {
     },
   };
   return { phone, stop, setStop, follow, handle };
+}
+
+// On a phone the on-screen keyboard covers the bottom of the sheet. While a field in the panel is
+// focused, --kb (the keyboard's height) lifts the panel's bottom edge above it, the field scrolls
+// into the middle of what is left, and a sheet too short to type in goes up to tall.
+export const MIN_ROOM = 190;
+export function useKeyboardLift({ phone, stop, setStop, scroll }) {
+  const state = useRef({ stop, setStop });
+  state.current = { stop, setStop };
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!phone || !vv) return undefined;
+    const root = document.documentElement;
+    const field = () => {
+      const el = document.activeElement;
+      return el && scroll.current?.contains(el) && el.matches?.("input, textarea, select, [contenteditable]") ? el : null;
+    };
+    const lift = () => {
+      const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      const el = field();
+      root.style.setProperty("--kb", kb > 80 && el ? `${kb}px` : "0px");
+      if (kb <= 80 || !el) return;
+      const panel = scroll.current;
+      const room = panel.getBoundingClientRect().height;
+      if (room < MIN_ROOM && state.current.stop !== 0) {
+        state.current.setStop(0);
+        return;
+      }
+      el.scrollIntoView?.({ block: "center", behavior: "auto" });
+    };
+    const settle = () => setTimeout(lift, 60);
+    vv.addEventListener("resize", lift);
+    document.addEventListener("focusin", settle);
+    document.addEventListener("focusout", settle);
+    return () => {
+      vv.removeEventListener("resize", lift);
+      document.removeEventListener("focusin", settle);
+      document.removeEventListener("focusout", settle);
+      root.style.removeProperty("--kb");
+    };
+  }, [phone, scroll]);
 }

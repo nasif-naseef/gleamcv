@@ -10,7 +10,7 @@ export default function Panel({ sheet, scroll, setFoot, notices, children }) {
         type="button"
         className="grab"
         role="slider"
-        aria-label="Panel height"
+        aria-label="How tall the panel is"
         aria-orientation="vertical"
         aria-valuemin={0}
         aria-valuemax={2}

@@ -124,3 +124,84 @@ describe("the spring", () => {
     vi.unstubAllGlobals();
   });
 });
+
+// The editor as a whole on a phone (testing.jsx mounts Shell).
+describe("the sheet in the editor", () => {
+  const phoneMedia = () => {
+    window.innerHeight = 800;
+    window.matchMedia = vi.fn((q) => ({ matches: q.includes("max-width") || q.includes("reduced-motion"), media: q, addEventListener() {}, removeEventListener() {} }));
+  };
+  const panelY = () => document.querySelector("#panel").style.getPropertyValue("--y");
+  const handleName = () => screen.getByRole("slider");
+
+  it("gives the handle a plain name and plain height words", async () => {
+    const { mount } = await import("./testing.jsx");
+    phoneMedia();
+    mount({ initial: { view: "write/about" } });
+    expect(handleName()).toHaveAccessibleName("How tall the panel is");
+    expect(handleName()).toHaveAttribute("aria-valuetext", "Middle");
+  });
+
+  it("opens the middle height on the screen after Start, and every section", async () => {
+    const { mount } = await import("./testing.jsx");
+    phoneMedia();
+    mount({ initial: { view: "start" } });
+    await screen.findByRole("heading", { name: "What is this resume for?" });
+    expect(panelY()).toBe("0px"); // Start stays tall
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: /My next job/ })));
+    expect(panelY()).toBe("320px");
+  });
+
+  it("keeps a height the person chose when moving between sections", async () => {
+    const { mount } = await import("./testing.jsx");
+    phoneMedia();
+    mount({ initial: { view: "write/about" } });
+    await screen.findByRole("heading", { level: 1 });
+    fireEvent.keyDown(handleName(), { key: "Home" });
+    expect(panelY()).toBe("0px");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Skills" })));
+    expect(panelY()).toBe("0px");
+  });
+});
+
+describe("the keyboard", () => {
+  it("lifts the panel above the keyboard and goes up to tall when little room is left", async () => {
+    const { useKeyboardLift } = await import("./sheet");
+    window.matchMedia = vi.fn(() => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    window.innerHeight = 800;
+    const listeners = {};
+    window.visualViewport = { height: 800, offsetTop: 0, addEventListener: (n, f) => (listeners[n] = f), removeEventListener() {} };
+    const setStop = vi.fn();
+    const scroll = { current: null };
+    function Probe() {
+      useKeyboardLift({ phone: true, stop: 1, setStop, scroll });
+      return (
+        <div ref={(el) => (scroll.current = el)}>
+          <input aria-label="Name" />
+        </div>
+      );
+    }
+    vi.useFakeTimers();
+    render(<Probe />);
+    const input = screen.getByLabelText("Name");
+    input.getBoundingClientRect = () => ({ top: 0, bottom: 0 });
+    scroll.current.getBoundingClientRect = () => ({ height: 120 });
+    input.scrollIntoView = vi.fn();
+    input.focus();
+    window.visualViewport.height = 500; // the keyboard is up
+    await act(async () => {
+      listeners.resize();
+    });
+    expect(document.documentElement.style.getPropertyValue("--kb")).toBe("300px");
+    expect(setStop).toHaveBeenCalledWith(0);
+    scroll.current.getBoundingClientRect = () => ({ height: 400 });
+    await act(async () => listeners.resize());
+    expect(input.scrollIntoView).toHaveBeenCalled();
+    input.blur();
+    window.visualViewport.height = 800;
+    await act(async () => listeners.resize());
+    expect(document.documentElement.style.getPropertyValue("--kb")).toBe("0px");
+    vi.useRealTimers();
+    delete window.visualViewport;
+  });
+});

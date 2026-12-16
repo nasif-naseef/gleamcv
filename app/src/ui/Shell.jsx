@@ -8,7 +8,7 @@ import Stage from "./Stage";
 import Toast from "./Toast";
 import Room from "./room/Room";
 import { VIEWS, isWriteView, viewComponent } from "./registry";
-import { usePhoneSheet } from "./sheet";
+import { useKeyboardLift, usePhoneSheet } from "./sheet";
 import { applyLens } from "./lens";
 import { Banners } from "./Banners";
 import "./tokens.css";
@@ -28,18 +28,31 @@ export default function Shell() {
   const [foot, setFoot] = useState(null);
   const scroll = useRef(null);
   const shell = useRef(null);
+  const inWriting = useRef(false);
 
   const chrome = useMemo(
     () => ({
       foot,
       scrollTo: (y) => scroll.current && (scroll.current.scrollTop = y),
       setDock,
-      setSheet: (name) => sheet.phone && sheet.setStop(name === "full" ? 0 : 1),
+      setSheet: (name) => {
+        if (!sheet.phone) return;
+        // Between writing screens the height the person chose stays; coming from anywhere else it opens at the middle.
+        if (name === "writing" && inWriting.current) return;
+        inWriting.current = name === "writing";
+        sheet.setStop(name === "full" ? 0 : 1);
+      },
       // A notice that needs seeing lifts a sheet that is down to its handle.
       raiseSheet: () => sheet.phone && sheet.stop === 2 && sheet.setStop(1),
     }),
     [foot, sheet.phone, sheet.stop, sheet.setStop]
   );
+
+  // A screen that is not writing (and sets no height) ends the run of writing screens.
+  useEffect(() => {
+    if (!isWriteView(app.view)) inWriting.current = false;
+  }, [app.view]);
+  useKeyboardLift({ phone: sheet.phone, stop: sheet.stop, setStop: sheet.setStop, scroll });
 
   // Bent-light edges on the small bars only, never on the editing panel.
   const lens = useCallback((el) => (el ? applyLens(el) : undefined), []);

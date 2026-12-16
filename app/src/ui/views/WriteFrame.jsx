@@ -18,6 +18,7 @@ export default function WriteFrame({ section, lede, children }) {
     <ViewFrame
       title={questionFor(section, mode) || bar[at]?.question || ""}
       lede={lede}
+      sheet="writing"
       note={at === -1 ? undefined : `${at + 1} of ${bar.length}`}
       next={next ? { label: next.title, onClick: () => app.go(`write/${next.id}`) } : { label: "Finish", icon: "check", onClick: () => app.go("look") }}
     >
