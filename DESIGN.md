@@ -202,7 +202,7 @@ Motion is Emil's everywhere, whatever the mode: a clip-path highlight that trave
 
 **"Ink, paper and three hands."** Outside the editor, Shortlist itself has no mode and no accent: ink (brand-ink, #111216) on white paper, a cool desk (brand-desk) under pictures, grey rules (brand-rule) and secondary text in brand-ink-2. The primary action is an ink button. Colour on the landing page comes only from the three modes, which appear as full-width bands (sage for Student, white for Professional, black for Developer), each set in its own mode's fonts. The sticky nav takes the hand of the band under it (220ms, the editor's ease-out).
 
-Type is Archivo variable (SIL OFL, `app/welcome/fonts/`): display at width 112-125% and weight 600-680 with -0.02em tracking, up to 96px; body at 100% width. Controls have 4px corners; there is one shadow, for sheets and frames. The icon is the S on an ink tile (`docs/brand/`). The editor's top bar keeps drawing the S in each mode's colours.
+Type is Archivo variable (SIL OFL, `app/welcome/fonts/`): display at width 112-125% and weight 600-680 with -0.02em tracking, up to 96px; body at 100% width. Controls have 4px corners; there is one shadow, for sheets and frames. The icon is a short list on an ink tile: three white bars that get shorter and one orange dot for the pick (`docs/brand/`). The editor's top bar draws the bars in each mode's colours and keeps the dot orange.
 
 ## Colors
 

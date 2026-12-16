@@ -440,18 +440,14 @@ html[data-hand="developer"] .nav {
   transition: fill var(--hand) var(--ease);
 }
 
-.nav__s {
-  fill: none;
-  stroke: var(--nav-mark-ink);
-  stroke-width: 56;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: stroke var(--hand) var(--ease);
-}
-
-.nav__dot {
+.nav__bars {
   fill: var(--nav-mark-ink);
   transition: fill var(--hand) var(--ease);
+}
+
+/* The picked item: the one orange in the mark, whichever band the nav is over. */
+.nav__dot {
+  fill: #ff5a1f;
 }
 
 .nav__links {

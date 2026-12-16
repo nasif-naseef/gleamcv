@@ -684,6 +684,10 @@ textarea {
   font-weight: 800;
   line-height: 1;
 }
+/* The mark is a short list: three bars, and an orange dot for the one you picked. */
+.brand-dot {
+  fill: #ff5a1f;
+}
 .brand-name {
   font-family: var(--font-display);
   font-size: 15px;
