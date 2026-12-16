@@ -97,3 +97,5 @@
 .resume--look:not([data-body="rail"]) .r-content > :first-child { break-before: avoid; }
 .resume--look[data-body="rail"] .r-heading { break-after: auto; }
 .resume--look .r-items > article { break-inside: avoid; }
+/* A list of skills is short: it moves to the next page whole, never one tag alone. */
+.resume--look .r-skills { break-inside: avoid; }
