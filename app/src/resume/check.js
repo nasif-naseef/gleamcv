@@ -93,15 +93,27 @@ const FULL = ["january", "february", "march", "april", "may", "june", "july", "a
 const PRESENT = /\b(present|current|currently|now|ongoing|today|to date|till date|date)\b/i;
 
 // { year, month?, present?, style } from "Apr 2022", "04/2022", "2022", "Present"; null when it has no year.
+// Digits of any script (Arabic-Indic, Devanagari, full-width) become 0-9, so the dates can be read.
+// (Every common digit block is ten code points in a row, starting at its zero.)
+function digitValue(d) {
+  const cp = d.codePointAt(0);
+  let value = 0;
+  while (value < 9 && /^\p{Nd}$/u.test(String.fromCodePoint(cp - value - 1))) value += 1;
+  return value;
+}
+const asciiDigits = (v) => String(v).replace(/\p{Nd}/gu, (d) => String(digitValue(d)));
+const ERAS = { 令和: 2018, 平成: 1988, 昭和: 1925, 大正: 1911 };
 export function readDate(value) {
-  const s = text(value);
+  let s = asciiDigits(text(value));
   if (!s) return null;
+  // Japanese eras: 令和4年 is 2022. 元 means the first year.
+  s = s.replace(/(令和|平成|昭和|大正)\s*(元|\d{1,2})\s*年?/, (_, era, n) => String(ERAS[era] + (n === "元" ? 1 : +n)));
   if (PRESENT.test(s) && !/\d{4}/.test(s)) return { present: true, style: "present" };
   const year = s.match(/(?<!\d)(\d{4})(?!\d)/);
   if (!year) return null;
   const lower = s.toLowerCase();
   const name = lower.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sept?|oct|nov|dec)[a-z]*\.?/);
-  const numeric = s.match(/(?<!\d)(\d{1,2})\s*[/.-]\s*\d{4}/) ?? s.match(/\d{4}\s*[/.-]\s*(\d{1,2})(?!\d)/);
+  const numeric = s.match(/(?<!\d)(\d{1,2})\s*[/.-]\s*\d{4}/) ?? s.match(/\d{4}\s*[/.-]\s*(\d{1,2})(?!\d)/) ?? s.match(/\d{4}\s*年\s*(\d{1,2})\s*月/);
   let month;
   let style = "year";
   if (name) {
@@ -119,7 +131,7 @@ const order = (d) => d.year * 12 + (d.month ?? 1) - 1;
 // ---- links, email, phone ----
 
 // Why a link can not open, in plain words, or null when it can.
-export function linkProblem(value, { needsPath = false } = {}) {
+export function linkProblem(value, { needsPath = false, site = null } = {}) {
   const v = text(value);
   if (!v) return null;
   if (/\s/.test(v)) return "It has a space in it.";
@@ -133,28 +145,50 @@ export function linkProblem(value, { needsPath = false } = {}) {
     return "It is not a whole web address.";
   }
   if (!/^[a-z\d-]+(\.[a-z\d-]+)*\.[a-z]{2,}$/i.test(parsed.hostname)) return "The part before the first slash is not a site name, like github.com.";
+  if (site && !new RegExp(`(^|\\.)${site.domain.replace(".", "\\.")}$`, "i").test(parsed.hostname)) return `It is not a ${site.name} address. It should be on ${site.domain}.`;
   const path = parsed.pathname.replace(/\/+$/, "");
   // A profile address ends with the person's name: github.com/maya, linkedin.com/in/maya.
   if (needsPath && (!path || /^\/(in|company|school|pub|profile)$/i.test(path)) && !parsed.search) return "It is missing the last part of the address.";
   return null;
 }
 
-const EMAIL = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[^\s@.]{2,}$/;
-const emailProblem = (v) => (text(v) && !EMAIL.test(text(v)) ? "An email address has a name, an @ and a site, like name@example.com." : null);
+const EMAIL = /^[^\s@.](?:[^\s@]*[^\s@.])?@(?!-)[^\s@.]+(\.[^\s@.]+)*\.\p{L}{2,}$/u;
+const EMAIL_LABELS = (v) => !v.split("@")[1].split(".").some((l) => l.startsWith("-") || l.endsWith("-")) && !/\.\./.test(v.split("@")[0]);
+const emailProblem = (v) => (text(v) && !(EMAIL.test(text(v)) && EMAIL_LABELS(text(v))) ? "An email address has a name, an @ and a site, like name@example.com." : null);
+
+// One phone number, or several written together ("a / b", "a; b", "a or b"), with an optional
+// label ("tel:", "(mobile)"). Digits of any script count.
+function onePhoneProblem(raw) {
+  const v = raw.trim();
+  if (!v) return null;
+  const main = v.replace(/\b(ext|extension|x)\.?\s*\p{Nd}+\s*$/iu, "");
+  if (/[^\p{Nd}\s+().\-–/]/u.test(main)) return "A phone number has digits, and can have spaces, brackets and a plus sign.";
+  const digits = asciiDigits(main).replace(/\D/g, "");
+  if (digits.length < 6) return "It has too few digits for a phone number.";
+  if (digits.length > 15) return "It has too many digits for a phone number.";
+  if (/^(\d)\1+$/.test(digits) || (digits.length <= 8 && ("01234567890".includes(digits) || "98765432109".includes(digits)))) return "These digits look like a placeholder, not a real number.";
+  return null;
+}
 
 export function phoneProblem(value) {
-  const v = text(value);
+  let v = text(value);
   if (!v) return null;
-  const main = v.replace(/\b(ext|extension|x)\.?\s*\d+\s*$/i, "");
-  if (/[^\d\s+().\-–/]/.test(main)) return "A phone number has digits, and can have spaces, brackets and a plus sign.";
-  const digits = main.replace(/\D/g, "").length;
-  if (digits < 6) return "It has too few digits for a phone number.";
-  if (digits > 15) return "It has too many digits for a phone number.";
+  v = v
+    .replace(/\([^)\p{Nd}]*\)/gu, " ") // (mobile), (work)
+    .replace(/^\s*[\p{L}. ]{2,20}:\s*/u, "") // tel:, Mobile:
+    .replace(/\b(mobile|cell|phone|tel|work|home|office|whatsapp|m|t)\b[:.]?/giu, " ");
+  const parts = v.split(/\s*(?:[;|,]|\s\/\s|\bor\b|\band\b|&)\s*/iu).filter((p) => p.trim());
+  if (!parts.length) return "A phone number has digits, and can have spaces, brackets and a plus sign.";
+  for (const part of parts) {
+    const bad = onePhoneProblem(part);
+    if (bad) return bad;
+  }
   return null;
 }
 
 // Links written inside text, [words](address).
-const INLINE_LINK = /\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+// The lengths are capped so a field full of "[" cannot make the match slow.
+const INLINE_LINK = /\[([^\]\n[]{1,300})\]\(([^)\s]{1,2000})\)/g;
 
 // ---- English ----
 
@@ -197,7 +231,7 @@ const LONG_CHARS = 260;
 const firstWord = (line) => stripInline(line).replace(/^[^\p{L}\p{N}]+/u, "").split(/\s+/)[0]?.toLowerCase().replace(/[^\p{L}\p{N}'’-]/gu, "") ?? "";
 const hasNumber = (line) => /\d/.test(line);
 // Words that cannot end a sentence.
-const DANGLING = /\b(and|or|but|of|to|the|a|an|with|for|in|at|on|by|from|as|that|which|who|my|our|its|their|i|is|are|was|were|be)$/i;
+const DANGLING = /\b(and|or|but|of|to|the|a|an|with|for|in|at|on|by|from|as|that|which|who|my|our|its|their|i|is|are|was|were|be|am|have|has|had|will|can)$/i;
 
 // ---- the check ----
 
@@ -212,7 +246,7 @@ export function check(resume, pages = null) {
   const all = entries(resume);
 
   // -- name and contact --
-  if (!text(info.name)) faults.push(item("name", "", { section: "info", field: "name" }, "Your name is missing", "Your name is the first thing on the page. Add it so people know whose resume this is."));
+  if (!/[\p{L}\p{N}]/u.test(text(info.name))) faults.push(item("name", "", { section: "info", field: "name" }, "Your name is missing", "Your name is the first thing on the page. Add it so people know whose resume this is."));
   const contacts = ["email", "contact", "linkedin", "github", "portfolio"].filter((k) => text(info[k]));
   if (!contacts.length) faults.push(item("contact", "", { section: "info", field: "email" }, "There is no way to contact you", "Add an email address or a phone number, so an employer can reply."));
   if (text(info.name) && contacts.length) fine.push("Your name and a way to contact you are there");
@@ -232,16 +266,16 @@ export function check(resume, pages = null) {
 
   // -- links --
   const links = [
-    ["linkedin", "Your LinkedIn link", "linkedin", true],
-    ["github", "Your GitHub link", "github", true],
-    ["portfolio", "Your website link", "portfolio", false],
+    ["linkedin", "Your LinkedIn link", { name: "LinkedIn", domain: "linkedin.com" }, true],
+    ["github", "Your GitHub link", { name: "GitHub", domain: "github.com" }, true],
+    ["portfolio", "Your website link", null, false],
   ];
   let linkCount = 0;
   let badLinks = 0;
-  for (const [field, name, , needsPath] of links) {
+  for (const [field, name, site, needsPath] of links) {
     if (!text(info[field])) continue;
     linkCount += 1;
-    const why = linkProblem(info[field], { needsPath });
+    const why = linkProblem(info[field], { needsPath, site });
     if (why) {
       badLinks += 1;
       faults.push(item("link", info[field], { section: "info", field }, `${name} will not open`, why, quoted(info[field])));
@@ -269,7 +303,7 @@ export function check(resume, pages = null) {
       }
     }
   }
-  if (linkCount && !badLinks) fine.push(linkCount === 1 ? "Your link opens" : "Every link opens");
+  if (linkCount && !badLinks) fine.push(linkCount === 1 ? "Your link is written correctly" : "Every link is written correctly");
 
   // -- entries without dates or a title, dates the wrong way round --
   let datedEntries = 0;

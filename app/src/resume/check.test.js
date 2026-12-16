@@ -23,7 +23,7 @@ describe("faults", () => {
     const r = check(make(), 1);
     expect(r.faults).toEqual([]);
     expect(r.fine).toContain("It fits one page");
-    expect(r.fine).toContain("Your link opens");
+    expect(r.fine).toContain("Your link is written correctly");
     expect(r.hints).toEqual([]);
   });
 
@@ -154,5 +154,43 @@ describe("dates", () => {
     expect(readDate("2022")).toMatchObject({ year: 2022, style: "year" });
     expect(readDate("Present")).toMatchObject({ present: true });
     expect(readDate("summer")).toBeNull();
+  });
+});
+
+describe("other scripts and small gaps", () => {
+  it("accepts correct phone numbers in other digits, with labels, or two of them", () => {
+    for (const v of ["+٩٦٦ ٥٥ ١٢٣ ٤٥٦٧", "०१२३ ४५६ ७८९०", "+1 (555) 123-4567 (mobile)", "tel: +44 20 7946 0000", "+44 20 7946 0000 / +44 7700 900123", "+44 20 7946 0000; +91 98765 43210"]) expect(phoneProblem(v)).toBeNull();
+    for (const v of ["123456", "0000000000", "call me", "12345"]) expect(phoneProblem(v)).not.toBeNull();
+    expect(check(make({ info: { contact: "+٩٦٦ ٥٥ ١٢٣ ٤٥٦٧" } }), 1).faults).toEqual([]);
+  });
+
+  it("does not say a link works when only its shape was tested, and sends the wrong site back", () => {
+    expect(linkProblem("facebook.com/maya", { needsPath: true, site: { name: "LinkedIn", domain: "linkedin.com" } })).toMatch(/LinkedIn/);
+    expect(linkProblem("uk.linkedin.com/in/maya", { needsPath: true, site: { name: "LinkedIn", domain: "linkedin.com" } })).toBeNull();
+    expect(rules(check(make({ info: { github: "gitlab.com/maya" } }), 1).faults)).toContain("link");
+    expect(check(make(), 1).fine.join(" ")).not.toMatch(/opens/);
+  });
+
+  it("reads dates in Arabic-Indic digits and Japanese eras", () => {
+    expect(readDate("٢٠٢٢")).toMatchObject({ year: 2022 });
+    expect(readDate("令和4年")).toMatchObject({ year: 2022 });
+    expect(readDate("平成30年")).toMatchObject({ year: 2018 });
+    const bad = (from, to) => make({ experience: [{ postname: "A", company: "B", from, to, expdesc: "x" }] });
+    expect(rules(check(bad("٢٠٢٢", "٢٠١٩"), 1).faults)).toContain("order");
+    expect(rules(check(bad("令和4年", "平成30年"), 1).faults)).toContain("order");
+  });
+
+  it("finds more wrong emails, a name of one dot, and a summary that ends 'I am'", () => {
+    for (const e of ["a@b.12", ".a@b.com", "a@-b.com", "a..b@c.com"]) expect(rules(check(make({ info: { email: e } }), 1).faults)).toContain("email");
+    expect(check(make({ info: { email: "maya.o@mail.example.co.uk" } }), 1).faults).toEqual([]);
+    expect(rules(check(make({ info: { name: "." } }), 1).faults)).toContain("name");
+    expect(rules(check(make({ info: { userdesc: "Product manager and I am" } }), 1).faults)).toContain("summary");
+  });
+
+  it("stays fast on a field full of brackets", () => {
+    const hostile = `${"[".repeat(20000)}a](${"b".repeat(20000)}`;
+    const t = Date.now();
+    check(make({ experience: [{ postname: "A", company: "B", from: "2020", to: "2021", expdesc: hostile }] }), 1);
+    expect(Date.now() - t).toBeLessThan(400);
   });
 });
