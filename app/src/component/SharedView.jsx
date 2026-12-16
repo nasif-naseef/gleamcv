@@ -64,6 +64,7 @@ function SharedView({ payload, onDone }) {
           {state.status === "loading" && "Opening the shared resume…"}
           {state.status === "error" && state.message}
           {state.status === "ready" && `A shared resume${person ? ` from ${person}` : ""}, read-only. Nothing is saved unless you make a copy.`}
+          {state.status === "ready" && shared.dropped > 0 && ` This copy is cut short: ${shared.dropped} ${shared.dropped === 1 ? "item was" : "items were"} too many to show.`}
         </p>
         <div className="shared-actions">
           {state.status === "ready" && (
