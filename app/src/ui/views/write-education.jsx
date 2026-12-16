@@ -1,6 +1,13 @@
-import { Stub } from "./Stub";
+import { useApp } from "../context";
+import EntrySection from "../write/EntrySection";
+import { guide } from "../write/guidance";
+import WriteFrame from "./WriteFrame";
 
-// Built by the writing-screens package (ui/write/). Keep this file's name.
 export default function View() {
-  return <Stub section="education" />;
+  const app = useApp();
+  return (
+    <WriteFrame section="education" lede={guide("education", app.resume.mode).help}>
+      <EntrySection section="education" />
+    </WriteFrame>
+  );
 }

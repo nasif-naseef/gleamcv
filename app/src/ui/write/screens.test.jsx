@@ -1,0 +1,225 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mount, seed } from "../testing";
+
+beforeEach(() => {
+  localStorage.clear();
+  window.history.replaceState(null, "", "/");
+});
+afterEach(() => vi.restoreAllMocks());
+
+const saved = () => JSON.parse(localStorage.getItem("resume:v2"));
+const heading = (name) => screen.findByRole("heading", { name });
+const base = (extra = {}) => ({ mode: "professional", info: { name: "Sam" }, ...extra });
+const copyTo = (fn) => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: fn } });
+
+describe("About you", () => {
+  it("asks one question, then the fields in order, and saves what is typed", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/about" } });
+    await heading("First, who are you?");
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    const labels = [...document.querySelectorAll(".view label.field-label")].map((l) => l.textContent);
+    expect(labels).toEqual(["Your name", "What do you do?", "Summary", "Email", "Phone", "Where are you based?", "GitHub", "LinkedIn", "Website"]);
+    await user.type(screen.getByLabelText("Your name"), "Sam Lee");
+    await user.type(screen.getByLabelText("What do you do?"), "Nurse");
+    await user.type(screen.getByLabelText("Website"), "sam.dev");
+    expect(saved().info).toMatchObject({ name: "Sam Lee", subtitle: "Nurse", portfolio: "sam.dev" });
+    expect(document.querySelector(".resume h1").textContent).toBe("Sam Lee");
+  });
+
+  it("has a photo button with a note, and a photo can be removed", async () => {
+    seed(base({ info: { name: "Sam", photourl: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" } }));
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/about" } });
+    await heading("First, who are you?");
+    expect(screen.getByRole("button", { name: "Change photo" })).toBeInTheDocument();
+    expect(document.querySelector(".photo .field-hint").textContent).toMatch(/Cropped to a square/);
+    await user.click(screen.getByRole("button", { name: "Remove photo" }));
+    expect(saved().info.photourl).toBe("");
+    expect(screen.getByRole("button", { name: "Add a photo" })).toBeInTheDocument();
+  });
+
+  it("copies a summary prompt that holds only the summary and says use only the facts given", async () => {
+    seed(base({ info: { name: "Sam Secret", subtitle: "Nurse", userdesc: "Ten years on a ward.", email: "sam@private.test" } }));
+    const user = userEvent.setup();
+    const write = vi.fn().mockResolvedValue();
+    mount({ initial: { view: "write/about" } });
+    await heading("First, who are you?");
+    copyTo(write);
+    await user.click(screen.getByRole("button", { name: "Ask your AI about this" }));
+    await waitFor(() => expect(write).toHaveBeenCalled());
+    const text = write.mock.calls[0][0];
+    expect(text).toContain("Ten years on a ward.");
+    expect(text).toMatch(/Use only facts I give you/);
+    expect(text).not.toContain("Sam Secret");
+    expect(text).not.toContain("private.test");
+    await screen.findByText(/^Copied\./);
+    expect(document.querySelector(".ask-note").textContent).toMatch(/Copied.*only this part.*only the facts you give/);
+  });
+
+  it("offers two examples to read, with nothing that inserts them", async () => {
+    mount({ initial: { view: "write/about" } });
+    await heading("First, who are you?");
+    const box = document.querySelector(".examples");
+    expect(box.querySelectorAll("li")).toHaveLength(2);
+    expect(within(box).queryAllByRole("button")).toHaveLength(0);
+  });
+});
+
+describe("Skills", () => {
+  it("adds with Enter, splits commas, and moves focus to a neighbour when one is removed", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/skills" } });
+    await heading("What are you good at?");
+    const box = screen.getByLabelText("Add a skill");
+    await user.type(box, "SQL, Roadmapping{Enter}");
+    await user.type(box, "Payments{Enter}");
+    expect(saved().skills).toEqual(["SQL", "Roadmapping", "Payments"]);
+    expect(box).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Remove Roadmapping" }));
+    expect(saved().skills).toEqual(["SQL", "Payments"]);
+    expect(screen.getByRole("button", { name: "Remove Payments" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Remove Payments" }));
+    expect(screen.getByRole("button", { name: "Remove SQL" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Remove SQL" }));
+    expect(box).toHaveFocus();
+  });
+});
+
+describe("Education and projects", () => {
+  it("tells you when a school has no name and what it prints under", async () => {
+    seed(base({ education: [{ school: "", course: "BSc Economics", from: "", to: "", ach: "" }] }));
+    mount({ initial: { view: "write/education" } });
+    await heading("Where did you study?");
+    expect(screen.getByText(/Add a school title\. Until then this prints under "BSc Economics"/)).toBeInTheDocument();
+  });
+
+  it("writes Projects for a student in a place of their own, with the question worded for them", async () => {
+    seed(base({ mode: "student" }));
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/projects" } });
+    await heading("What have you made?");
+    await user.type(screen.getByLabelText("Project name"), "Bike map");
+    await user.type(screen.getByLabelText("Made with"), "Python");
+    expect(saved().projects[0]).toMatchObject({ name: "Bike map", tech: "Python" });
+    expect(document.querySelector(".resume").textContent).toContain("Bike map");
+    expect(within(screen.getByRole("navigation", { name: "Sections" })).getByRole("button", { name: "Skills" })).toBeInTheDocument();
+  });
+
+  it("says a job needs a title when it has only a company", async () => {
+    seed(base({ experience: [{ postname: "", company: "Acme", from: "", to: "", expdesc: "Did things" }] }));
+    mount({ initial: { view: "write/experience" } });
+    await heading("Where have you made a difference?");
+    expect(screen.getByText(/Add a job title\. Until then this prints under "Acme"/)).toBeInTheDocument();
+  });
+});
+
+describe("More", () => {
+  it("puts Add a section first, and a new section opens with focus in its first field", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/more" } });
+    await heading("Anything to be proud of?");
+    const blocks = [...document.querySelectorAll(".more-block .sub")].map((h) => h.textContent);
+    expect(blocks).toEqual(["Add a section", "Your sections", "Order and hide", "What is this resume for?"]);
+    await user.click(screen.getByRole("button", { name: "A section of your own" }));
+    await waitFor(() => expect(screen.getByLabelText("Name of this section")).toHaveFocus());
+    await user.type(screen.getByLabelText("Name of this section"), "Talks");
+    expect(saved().custom[0].title).toBe("Talks");
+    // Optional sections: added, then gone from the adders.
+    await user.click(screen.getByRole("button", { name: "Languages" }));
+    await waitFor(() => expect(screen.getByLabelText("Language")).toHaveFocus());
+    expect(saved().sections.added).toContain("languages");
+    expect(screen.queryByRole("button", { name: "Languages" })).toBeNull();
+  });
+
+  it("deletes a section of your own with undo, and focus does not fall to the page", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/more" } });
+    await heading("Anything to be proud of?");
+    await user.click(screen.getByRole("button", { name: "A section of your own" }));
+    await user.type(await screen.findByLabelText("Name of this section"), "Talks");
+    await user.click(screen.getByRole("button", { name: "Delete this section" }));
+    await waitFor(() => expect(saved().custom).toHaveLength(0));
+    expect(document.activeElement).not.toBe(document.body);
+    await user.click(await screen.findByRole("button", { name: /undo/i }));
+    await waitFor(() => expect(saved().custom).toHaveLength(1));
+  });
+
+  it("moves and hides sections, and keeps focus on a move button when one end is reached", async () => {
+    seed(base({ experience: [{ postname: "Nurse", company: "NHS", from: "", to: "", expdesc: "" }] }));
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/more" } });
+    await heading("Anything to be proud of?");
+    const up = () => screen.getByRole("button", { name: "Move Skills up" });
+    await user.click(up());
+    expect(saved().sections.order.indexOf("skills")).toBe(0);
+    expect(screen.getByRole("button", { name: "Move Skills down" })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "Hide Skills on the page" }));
+    expect(saved().sections.hidden).toContain("skills");
+    expect(screen.getByRole("button", { name: "Show Skills on the page" })).toBeInTheDocument();
+  });
+
+  it("changes what the resume is for, and says nothing is removed", async () => {
+    seed(base({ experience: [{ postname: "Nurse", company: "NHS", from: "", to: "", expdesc: "" }] }));
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/more" } });
+    await heading("Anything to be proud of?");
+    await user.click(screen.getByRole("radio", { name: "A job in tech" }));
+    expect(saved().mode).toBe("developer");
+    expect(saved().experience[0].postname).toBe("Nurse");
+    // Projects now has a place on the bar and has left More.
+    expect(within(screen.getByRole("navigation", { name: "Sections" })).getByRole("button", { name: "Projects" })).toBeInTheDocument();
+  });
+
+  it("has projects inside More for everyone who has no place for them", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/more" } });
+    await heading("Anything to be proud of?");
+    await user.click(screen.getByRole("button", { name: /^Projects/ }));
+    expect(screen.getByLabelText("Project name")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Projects/ }));
+  });
+});
+
+describe("Ask your AI with a live session", () => {
+  it("says what to ask instead of copying", async () => {
+    seed(base());
+    const spy = vi.fn();
+    copyTo(spy);
+    const { AppContext } = await import("../context");
+    expect(AppContext).toBeTruthy();
+    // A live session is on when the app says so: the component reads app.live.status.
+    const { default: AskAi } = await import("./AskAi");
+    const { render } = await import("@testing-library/react");
+    render(
+      <AppContext.Provider value={{ live: { status: "live" }, resume: { mode: "professional" } }}>
+        <AskAi kind="summary" data={{}} />
+      </AppContext.Provider>
+    );
+    expect(screen.getByText(/Your AI is connected/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ask your AI about this" })).toBeNull();
+    expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("formatting keys keep the undo history", () => {
+  it("types the marks in with the browser's own typing when it can, so Ctrl+Z still works", async () => {
+    seed(base({ info: { name: "Sam", userdesc: "Built the billing platform" } }));
+    mount({ initial: { view: "write/about" } });
+    await heading("First, who are you?");
+    const calls = [];
+    document.execCommand = (name, _ui, text) => {
+      calls.push([name, text]);
+      return true; // the browser would now fire an input event; nothing else may write the value
+    };
+    const area = screen.getByLabelText("Summary");
+    area.focus();
+    area.setSelectionRange(10, 17); // "billing"
+    fireEvent.keyDown(area, { key: "b", ctrlKey: true });
+    expect(calls).toEqual([["insertText", "**billing**"]]);
+    expect(area).toHaveValue("Built the billing platform");
+    delete document.execCommand;
+  });
+});

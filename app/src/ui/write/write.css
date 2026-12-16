@@ -160,3 +160,154 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
 }
+
+/* ---- lists of short things (skills, interests, achievements) ---- */
+.tags {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.tag-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.tag-row .input {
+  margin-top: 7px;
+}
+.tag-row .btn {
+  margin-top: 7px;
+  min-height: 46px;
+}
+.tags-empty {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.tag-chips,
+.tag-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+.tag-lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.tag-chips li,
+.tag-lines li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline-start: 14px;
+  border: 1px solid var(--sel-edge);
+  border-radius: 14px;
+  background: var(--field);
+  font-size: 15.5px;
+}
+.tag-chips li span,
+.tag-lines li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding-block: 6px;
+}
+.tag-lines li span {
+  flex: 1;
+}
+.tag-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--ink2);
+}
+.tag-x:hover {
+  background: var(--sel);
+  color: var(--danger);
+}
+
+/* ---- More ---- */
+.more {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+  min-width: 0;
+}
+.more-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+.more-block .sub,
+.more-block .field-hint {
+  margin: 0;
+}
+.adders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.adders .btn {
+  white-space: normal;
+}
+.more-list,
+.order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.more-list > li {
+  min-width: 0;
+}
+.more-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 12px 2px 8px;
+  min-width: 0;
+}
+.more-body .lede {
+  margin: 0;
+}
+.order li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 52px;
+  padding-inline-start: 14px;
+  border: 1px solid var(--sel-edge);
+  border-radius: 14px;
+  background: var(--field);
+}
+.order-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+.order-name small {
+  display: block;
+  font-weight: 450;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.order li[data-hidden] .order-name {
+  color: var(--ink2);
+}
+.order .text-btn {
+  padding-inline: 10px;
+}
