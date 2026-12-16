@@ -108,6 +108,11 @@ export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
   }, [removed]);
 
   const dismissUndo = useCallback(() => setRemoved(null), []);
+  // Once something is typed into a cleared resume, Undo is no longer offered: it would put the old
+  // resume over the new words. (Clear keeps a copy of the old one in the Resumes list.)
+  useEffect(() => {
+    if (removed?.section === "all" && JSON.stringify(resume) !== removed.clearedJson) setRemoved(null);
+  }, [resume, removed]);
 
   const moveEntry = useCallback(
     (section, index, step) =>
@@ -268,8 +273,9 @@ export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
   const reset = useCallback(() => {
     clearResume(window.localStorage, key);
     setResume((r) => {
-      setRemoved({ section: "all", resume: r });
-      return newResume(r.theme.paper, r.mode);
+      const cleared = newResume(r.theme.paper, r.mode);
+      setRemoved({ section: "all", resume: r, clearedJson: JSON.stringify(cleared) });
+      return cleared;
     });
   }, [key]);
 

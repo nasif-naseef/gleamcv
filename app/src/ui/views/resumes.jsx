@@ -4,6 +4,7 @@ import { Button, Field, ListRow, Notice, Rows, Subheading, TextButton } from "..
 import { Icon } from "../icons";
 import { saveBlob } from "../../component/saveBlob";
 import { describe } from "../../resume/library";
+import { isResumeEmpty } from "../../resume/model";
 import { downloadText } from "../safety/backup";
 import ViewFrame from "../ViewFrame";
 import "../finish/resumes.css";
@@ -202,12 +203,14 @@ export default function View() {
 
       <div className="resumes-danger">
         <Subheading>Clear or delete</Subheading>
-        <p className="resumes-text">Both can be undone for a few seconds afterwards.</p>
+        <p className="resumes-text">Both can be undone for a few seconds afterwards. Clear also keeps a copy of the old resume in this list.</p>
         <div className="resumes-actions">
           <Button
             variant="danger"
             icon="x"
             onClick={guarded(() => {
+              // The old resume stays in the list, so words typed after Clear never cost it.
+              if (!isResumeEmpty(resume)) library.keepCopy(`${current ? describe(current, window.localStorage, resume).title : "Resume"} (before clearing)`, resume);
               app.reset();
               app.go("write");
             })}

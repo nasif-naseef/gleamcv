@@ -179,6 +179,21 @@ describe("Your resumes", () => {
     await waitFor(() => expect(stored().experience[0].postname).toBe("Senior Product Manager"));
   });
 
+  it("keeps the old resume in the list after Clear, and drops Undo once new words are typed", async () => {
+    const user = userEvent.setup();
+    seed();
+    mount({ initial: { view: "resumes" } });
+    await waitFor(() => expect(heading()).toBe("Your resumes"));
+    await user.click(button("Clear this resume"));
+    await waitFor(() => expect(stored().experience.every((e) => !e.postname)).toBe(true));
+    expect(index().items.some((i) => /before clearing/.test(i.name))).toBe(true);
+    expect(index().active).toBe("main");
+    await user.click(await screen.findByLabelText("Job title"));
+    await user.keyboard("Typed after clear");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Undo" })).toBeNull());
+    expect(stored().experience[0].postname).toBe("Typed after clear");
+  });
+
   it("opens a backup file as a new resume and says why one cannot be read", async () => {
     const user = userEvent.setup();
     seed();

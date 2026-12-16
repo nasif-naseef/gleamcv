@@ -53,6 +53,13 @@ function useLibrary(lock) {
         setIndex(next);
         return true;
       },
+      // A copy of `onScreen` kept in the list without opening it (Clear leaves the old resume here).
+      keepCopy: (name, onScreen) => {
+        const next = createResume(index, { name, resume: onScreen });
+        if (next === index) return false;
+        setIndex({ ...next, active: index.active });
+        return true;
+      },
       rename: (id, name) => setIndex((i) => renameResume(i, id, name)),
       remove: (id) => {
         const result = deleteResumeWithUndo(index, id);
