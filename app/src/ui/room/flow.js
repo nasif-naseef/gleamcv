@@ -98,6 +98,7 @@ export function createRoom(host, options = {}) {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uniform("r"), canvas.width, canvas.height);
     gl.uniform1f(uniform("T"), T);
+    gl.uniform1f(uniform("lit"), state.dark ? 0 : 1);
     gl.uniform2f(uniform("m"), mouse[0], mouse[1]);
     gl.uniform4fv(uniform("P"), taps.flat());
     state.ramp.forEach((color, i) => gl.uniform3fv(uniform(`c${i}`), color));
@@ -109,6 +110,7 @@ export function createRoom(host, options = {}) {
   // circle growing from the click on top of the older one.
   function paint() {
     if (dead) return;
+    canvas.dataset.drawn = "";
     const reach = ((win.innerWidth / win.innerHeight) * 0.5 + 1.1) * 1.5;
     states.forEach((state, i) => {
       const settled = i === 0 || state.t >= 1;

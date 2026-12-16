@@ -36,12 +36,14 @@
 }
 
 /* The primary button: flat accent, no gloss. */
-.solid {
+.solid,
+.btn-solid {
   background: var(--acc);
   color: var(--acc-on);
   box-shadow: 0 1px 1px var(--shade2), 0 6px 14px -8px var(--shade);
 }
-.solid:hover:not(:disabled) {
+.solid:hover:not(:disabled),
+.btn-solid:hover:not(:disabled) {
   background: color-mix(in oklch, var(--acc) 90%, var(--acc-on));
 }
 
@@ -79,7 +81,8 @@
   .glass::before {
     display: none;
   }
-  .solid {
+  .solid,
+  .btn-solid {
     background: ButtonFace;
     color: ButtonText;
     border: 1px solid ButtonText;
