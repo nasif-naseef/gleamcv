@@ -1,5 +1,7 @@
 import "../../fonts/rtl.css";
+import "../../fonts/looks.css";
 import "../resumestyling.css";
+import "../../looks/parts.css";
 import ContactList from "./ContactList";
 import NameText from "./NameText";
 import PreviewSection from "./PreviewSection";
@@ -10,6 +12,9 @@ import { fontStack, isCustom, startsNewPage, visibleSections } from "../../resum
 import { renderInline } from "../../resume/inline";
 import Typed, { RtlPage } from "./Typed";
 import { direction, strings } from "../../resume/i18n";
+import { lookRoot } from "../../looks/attrs";
+import { headInMain } from "../../looks/parts";
+import { scopeFinish } from "../../looks/scope";
 
 export const TEXT_SIZE = { small: 0.93, medium: 1, large: 1.07 };
 
@@ -136,14 +141,50 @@ function ResumePreview({ resume, ref }) {
   const order = visibleSections(resume, mode);
   const main = order.filter((id) => !inSideColumn(template, id));
   const side = order.filter((id) => inSideColumn(template, id));
+  const root = lookRoot(template, theme, info.name);
+  const look = template.look;
+  const finish = look ? scopeFinish(look.id, look.css) : "";
+
+  // The head: name, role, photo and summary, then the contacts. A template
+  // whose side column starts at the top keeps the head inside the main column.
+  const head = (
+    <>
+      {hasHeader && (
+        <header>
+          <div className="r-header">
+            <div className="r-ident">
+              {info.name && (
+                <h1 className="r-name">
+                  <NameText name={info.name} />
+                </h1>
+              )}
+              {info.subtitle && (
+                <p className="r-role">
+                  <Typed>{info.subtitle}</Typed>
+                </p>
+              )}
+            </div>
+            {photo && <img className="r-photo" src={info.photourl} alt="" />}
+          </div>
+          {info.userdesc && (
+            <p className="r-summary">
+              <Typed>{renderInline(info.userdesc)}</Typed>
+            </p>
+          )}
+        </header>
+      )}
+      <ContactList info={info} lead={mode.id === "developer" ? "github" : null} />
+    </>
+  );
+  const inMain = look && headInMain(look.body);
 
   return (
     <div
-      className={`resume resume--${template.base}`}
+      className={`resume resume--${template.base}${root.className}`}
       lang={theme.language}
       dir={direction(theme.language)}
       data-layout={template.layout}
-      data-head={template.head ? "" : undefined}
+      {...root.attrs}
       data-spacing={theme.spacing}
       data-margins={theme.margins}
       data-align={theme.align}
@@ -153,39 +194,17 @@ function ResumePreview({ resume, ref }) {
         "--r-primary": theme.primary,
         "--r-secondary": theme.secondary,
         fontFamily: fontStack(theme.fontFamily, theme.language),
-        "--r-head": template.head ? fontStack(template.head, theme.language) : undefined,
+        ...root.vars,
       }}
     >
+      {finish && <style>{finish}</style>}
       {/* Text size scales everything inside the page margins, so each template keeps its proportions. */}
       <RtlPage value={direction(theme.language) === "rtl"}><div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
-        {hasHeader && (
-          <header>
-            <div className="r-header">
-              <div className="r-ident">
-                {info.name && (
-                  <h1 className="r-name">
-                    <NameText name={info.name} />
-                  </h1>
-                )}
-                {info.subtitle && (
-                  <p className="r-role">
-                    <Typed>{info.subtitle}</Typed>
-                  </p>
-                )}
-              </div>
-              {photo && <img className="r-photo" src={info.photourl} alt="" />}
-            </div>
-            {info.userdesc && (
-              <p className="r-summary">
-                <Typed>{renderInline(info.userdesc)}</Typed>
-              </p>
-            )}
-          </header>
-        )}
-        <ContactList info={info} lead={mode.id === "developer" ? "github" : null} />
+        {!inMain && head}
 
         <div className="r-body">
           <div className="r-col r-main">
+            {inMain && <div className="r-headblock">{head}</div>}
             {main.map((id) => (
               <Section key={id} id={id} resume={resume} t={t} newPage={startsNewPage(resume, id)} />
             ))}

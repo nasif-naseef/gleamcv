@@ -115,7 +115,7 @@ function Paper({ children, onPages, paper = PAPERS.a4 }) {
   // --page-w and --page-h size the frame, the sheet and the measuring box (app.css).
   const size = { "--page-w": `${paper.width}px`, "--page-h": `${paper.height}px` };
   return (
-    <div className="paper-frame" ref={frameRef} style={{ height, ...size }}>
+    <div className="paper-frame" ref={frameRef} style={{ height, ...size }} data-pages={pages}>
       <div
         className="sheet"
         ref={sheetRef}

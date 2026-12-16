@@ -1,0 +1,152 @@
+/* Heads: name, role, photo, summary and contacts. data-head on the page root.
+   header holds name, role, photo and summary; the contacts list
+   follows it, outside the header, so a head that wants them together styles
+   both. The body starts after the contacts. */
+.resume--look { --l-rail: 150px; --l-railgap: 28px; --l-gut: calc(var(--l-rail) + var(--l-railgap)); }
+.resume--look .r-body { margin-block-start: var(--l-sec); }
+.resume--look .r-contacts { margin-block-start: 12px; }
+.resume--look .r-summary { margin-block-start: 14px; max-inline-size: 68ch; }
+
+/* plain: the name large and left, the role in colour, the summary, the contacts in a row. */
+.resume--look[data-head="plain"] {
+  .r-name { font-size: calc(47px * var(--l-nm)); font-weight: 600; line-height: 1; letter-spacing: -0.034em; }
+  .r-role { margin-block-start: 8px; font-size: 18px; }
+}
+
+/* centred: serif-feeling and formal; everything on the centre line. */
+.resume--look[data-head="centred"] {
+  header, .r-contacts { text-align: center; }
+  .r-header { justify-content: center; }
+  .r-name { font-size: calc(45px * var(--l-nm)); font-weight: 400; line-height: 1.05; letter-spacing: -0.022em; }
+  .r-role { margin-block-start: 10px; font-size: 16.5px; color: var(--l-ink); font-weight: 500; }
+  .r-summary { margin-inline: auto; max-inline-size: 64ch; text-align: center; }
+  .r-contacts { justify-content: center; margin-block-start: 8px; }
+}
+
+/* band: a block of the primary colour across the top, name, role and contacts in it. */
+.resume--look[data-head="band"] {
+  --l-band: color-mix(in srgb, var(--r-primary) 86%, #000);
+  --l-band-ink: #fff;
+  --l-band-soft: color-mix(in srgb, var(--r-primary) 14%, #fff);
+  header, .r-contacts {
+    margin-inline: calc(-1 * var(--r-pad-x));
+    padding-inline: var(--r-pad-x);
+    background: var(--l-band);
+    color: var(--l-band-ink);
+  }
+  header { padding-block: 38px 30px; }
+  header:has(+ .r-contacts) { padding-block-end: 12px; }
+  .r-contacts { margin-block-start: 0; padding-block: 0 28px; color: var(--l-band-soft); }
+  .r-name { color: var(--l-band-ink); font-size: calc(46px * var(--l-nm)); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
+  .r-role { margin-block-start: 9px; font-size: 17px; color: var(--l-band-soft); }
+  .r-summary { color: var(--l-band-ink); }
+  .r-contacts a { color: var(--l-band-soft); }
+  .r-photo { border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, #fff 80%, transparent); }
+}
+
+/* headline: the name does the work; everything else stays small and exact. */
+.resume--look[data-head="headline"] {
+  .r-name { font-size: calc(96px * var(--l-nm)); font-weight: 800; line-height: 0.9; letter-spacing: -0.02em; margin-inline-start: -3px; }
+  .r-role { margin-block-start: 12px; font-size: 25px; font-weight: 600; letter-spacing: -0.015em; }
+  .r-summary { max-inline-size: 72ch; font-size: 1.07em; line-height: 1.46; }
+  .r-contacts { margin-block-start: 16px; padding-block-start: 13px; border-block-start: 7px solid var(--r-secondary); color: var(--l-ink); font-weight: 600; }
+  .r-photo { border-radius: 0; }
+}
+
+/* split: the name and summary on the left, the contacts stacked on the right. */
+.resume--look[data-head="split"] {
+  .r-zoom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.42fr); column-gap: 48px; align-items: start; }
+  header { grid-column: 1; grid-row: 1; }
+  .r-contacts { grid-column: 2; grid-row: 1; flex-direction: column; gap: 3px; margin-block-start: 10px; padding-inline-start: 18px; border-inline-start: 1px solid var(--l-rule); }
+  .r-body { grid-column: 1 / -1; }
+  .r-name { font-size: calc(42px * var(--l-nm)); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; }
+  .r-role { margin-block-start: 8px; font-size: 17px; }
+}
+
+/* photo-start: a round portrait before the name; room for a face. */
+.resume--look[data-head="photo-start"] {
+  .r-header { gap: 24px; }
+  .r-photo { order: -1; width: 96px; height: 96px; border-radius: 50%; }
+  .r-name { font-size: calc(38px * var(--l-nm)); font-weight: 600; line-height: 1.04; letter-spacing: -0.028em; }
+  .r-role { margin-block-start: 6px; font-size: 16.5px; }
+  .r-summary { padding-block-start: 14px; border-block-start: 1px solid var(--l-hair); }
+  .r-contacts { gap: 2px 18px; }
+}
+
+/* tint: the head on a pale card of the colour, the contacts as its last line. */
+.resume--look[data-head="tint"] {
+  header, .r-contacts { margin-inline: -26px; padding-inline: 26px; background: var(--l-tint); }
+  header { padding-block: 26px 22px; border-start-start-radius: 10px; border-start-end-radius: 10px; }
+  header:not(:has(+ .r-contacts)) { border-radius: 10px; }
+  header:has(+ .r-contacts) { padding-block-end: 12px; }
+  .r-contacts { margin-block-start: 0; padding-block: 0 22px; border-end-start-radius: 10px; border-end-end-radius: 10px; color: var(--l-ink); }
+  .r-name { color: var(--r-primary); font-size: calc(40px * var(--l-nm)); font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; }
+  .r-role { margin-block-start: 6px; font-size: 16.5px; color: var(--l-ink); }
+}
+
+/* name-rail: name, role and contacts in a left column, the summary beside them. */
+.resume--look[data-head="name-rail"] {
+  .r-zoom { display: grid; grid-template-columns: var(--l-rail) minmax(0, 1fr); column-gap: 30px; align-items: start; }
+  header { display: contents; }
+  .r-header { grid-column: 1; grid-row: 1; flex-direction: column; align-items: flex-start; gap: 14px; }
+  .r-summary { grid-column: 2; grid-row: 1 / span 2; margin-block-start: 6px; max-inline-size: none; font-size: 1.12em; line-height: 1.52; }
+  .r-contacts { grid-column: 1; grid-row: 2; flex-direction: column; gap: 2px; margin-block-start: 6px; font-size: 0.92em; }
+  .r-body { grid-column: 1 / -1; }
+  .r-photo { order: -1; width: 88px; height: 88px; }
+  .r-name { font-size: calc(30px * var(--l-nm)); font-weight: 700; line-height: 1.06; letter-spacing: -0.025em; }
+  .r-role { margin-block-start: 6px; font-size: 14px; }
+}
+
+/* lead-line: name left, role right on one baseline; a hairline; the contacts spread across. */
+.resume--look[data-head="lead-line"] {
+  .r-ident { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 24px; }
+  .r-name { font-size: calc(38px * var(--l-nm)); font-weight: 600; line-height: 1.05; letter-spacing: -0.03em; }
+  .r-role { margin: 0; font-size: 16px; text-align: end; }
+  .r-photo { order: -1; width: 64px; height: 64px; }
+  .r-summary { margin-block-start: 14px; padding-block-start: 14px; border-block-start: 1px solid var(--l-ink); max-inline-size: none; }
+  .r-contacts { justify-content: space-between; margin-block-start: 12px; gap: 2px 18px; }
+}
+
+/* compact: a small name, the contacts divided by hairlines, one rule beneath; for dense pages. */
+.resume--look[data-head="compact"] {
+  .r-ident { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+  .r-name { font-size: calc(29px * var(--l-nm)); font-weight: 700; line-height: 1.1; letter-spacing: -0.025em; }
+  .r-role { margin: 0; font-size: 15px; }
+  .r-photo { width: 58px; height: 58px; }
+  .r-summary { margin-block-start: 8px; font-size: 0.98em; }
+  .r-contacts { margin-block-start: 9px; padding-block-end: 11px; border-block-end: 2px solid var(--l-ink); font-size: 0.94em; gap: 2px 0; }
+  .r-contacts li + li { margin-inline-start: 12px; padding-inline-start: 12px; border-inline-start: 1px solid var(--l-hair); }
+  .r-contacts li:first-child { margin-inline-start: 0; }
+}
+
+/* aligned: the head sits on the content column, in line with the entries below. */
+.resume--look[data-head="aligned"] {
+  header, .r-contacts { padding-inline-start: var(--l-gut, var(--l-rail)); }
+  .r-name { font-size: calc(42px * var(--l-nm)); font-weight: 600; line-height: 1.02; letter-spacing: -0.025em; }
+  .r-role { margin-block-start: 8px; font-size: 17px; }
+}
+
+/* underbar: a short thick bar of the accent beneath the name and role. */
+.resume--look[data-head="underbar"] {
+  .r-ident::after { content: ""; display: block; inline-size: 52px; block-size: 4px; margin-block-start: 16px; background: var(--r-secondary); }
+  .r-name { font-size: calc(40px * var(--l-nm)); font-weight: 700; line-height: 1.04; letter-spacing: -0.03em; }
+  .r-role { margin-block-start: 7px; font-size: 16.5px; }
+  .r-summary { margin-block-start: 16px; }
+}
+
+/* rules: a double rule above and a single rule below, like a newspaper nameplate. */
+.resume--look[data-head="rules"] {
+  header { padding-block: 16px 14px; border-block-start: 4px double var(--l-ink); border-block-end: 1px solid var(--l-ink); }
+  .r-name { font-size: calc(44px * var(--l-nm)); font-weight: 700; line-height: 1.04; letter-spacing: -0.02em; }
+  .r-role { margin-block-start: 6px; font-size: 16px; color: var(--l-ink); font-weight: 500; }
+  .r-summary { margin-block-start: 10px; }
+  .r-contacts { margin-block-start: 10px; }
+}
+
+/* bar: a tall bar of the accent down the left of name and role. */
+.resume--look[data-head="bar"] {
+  .r-ident { padding-inline-start: 18px; border-inline-start: 6px solid var(--r-secondary); }
+  .r-name { font-size: calc(40px * var(--l-nm)); font-weight: 700; line-height: 1.02; letter-spacing: -0.03em; }
+  .r-role { margin-block-start: 6px; font-size: 17px; }
+  .r-summary { margin-block-start: 18px; }
+}

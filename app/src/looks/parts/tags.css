@@ -1,0 +1,50 @@
+/* Tag styles: how skills and interests are set (ul.r-skills > li.r-skill).
+   data-tags on the page root. Nothing here uses a pill, a bar or a star; a
+   skill is a word, set in a row, a grid, a list or a small outline. Drawn
+   separators use empty pseudo-elements so the PDF text stays "a, b, c" in
+   reading order. */
+.resume--look .r-skills { display: flex; flex-wrap: wrap; list-style: none; }
+.resume--look .r-skill { min-width: 0; }
+
+/* run: words in a row with space between. */
+.resume--look[data-tags="run"] .r-skills { gap: 3px 22px; }
+
+/* dots: words in a row divided by small dots. */
+.resume--look[data-tags="dots"] {
+  .r-skills { gap: 3px 0; }
+  .r-skill { display: inline-flex; align-items: center; }
+  .r-skill:not(:last-child)::after { content: ""; inline-size: 3px; block-size: 3px; margin-inline: 10px; border-radius: 50%; background: var(--r-secondary); }
+}
+
+/* tinted: small tinted tiles with square corners. */
+.resume--look[data-tags="tinted"] {
+  .r-skills { gap: 7px 8px; }
+  .r-skill { padding: 3px 11px; background: var(--l-tint-2); border-radius: 5px; font-weight: 600; }
+}
+
+/* outline: a hairline outline round each word. */
+.resume--look[data-tags="outline"] {
+  .r-skills { gap: 6px 7px; }
+  .r-skill { padding: 2px 9px; border: 1px solid var(--l-rule); border-radius: 2px; font-size: 0.95em; }
+}
+
+/* columns: a plain grid, three words across, one in a narrow column. */
+.resume--look[data-tags="columns"] {
+  .r-skills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 24px; }
+}
+.resume--look[data-tags="columns"] .r-side .r-skills { grid-template-columns: minmax(0, 1fr); }
+
+/* list: one word to a line. */
+.resume--look[data-tags="list"] .r-skills { flex-direction: column; gap: 4px; }
+
+/* ruled: one to a line with hairlines between, like a table of specifications. */
+.resume--look[data-tags="ruled"] {
+  .r-skills { flex-direction: column; border-block-start: 1px solid var(--l-hair); }
+  .r-skill { padding-block: 5px; border-block-end: 1px solid var(--l-hair); }
+}
+
+/* mono: set in the monospaced face, in small square-cornered tiles. */
+.resume--look[data-tags="mono"] {
+  .r-skills { gap: 6px 6px; }
+  .r-skill { padding: 1px 8px; background: var(--l-tint); border-radius: 2px; font: 500 0.9em/1.7 "IBM Plex Mono", ui-monospace, monospace; }
+}

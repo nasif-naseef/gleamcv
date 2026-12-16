@@ -87,16 +87,18 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
+/* A flex column, not a grid: a grid's rows do not break cleanly across printed
+   pages, which overlapped text and left blank pages (audit page-1). */
 .r-col {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 .r-heading {
   color: var(--r-primary);
 }
 /* A world's second font (worlds.js), for the name and the section headings. */
-.resume[data-head] :is(.r-name, .r-heading) {
+.resume[data-headfont] :is(.r-name, .r-heading) {
   font-family: var(--r-head);
 }
 .r-items {

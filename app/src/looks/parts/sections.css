@@ -1,0 +1,69 @@
+/* Section headings: how a section announces itself. data-section on the page
+   root. Each one is made only of the heading's own type, a hairline or a
+   drawn mark; none adds text. Colour comes from --r-primary, marks from
+   --r-secondary. */
+.resume--look .r-heading { font-size: 15px; line-height: 1.3; }
+
+/* plain: bold coloured type, nothing else. */
+.resume--look[data-section="plain"] .r-heading { font-weight: 700; letter-spacing: -0.012em; margin-block-end: var(--l-hd); }
+
+/* rule-above: a hairline across the page above each section's name. */
+.resume--look[data-section="rule-above"] {
+  .r-section { padding-block-start: 16px; border-block-start: 1px solid var(--l-rule); }
+  .r-heading { font-weight: 600; letter-spacing: -0.01em; margin-block-end: var(--l-hd); }
+}
+.resume--look[data-section="rule-above"][data-body="rail"] .r-heading { margin-block-end: 0; }
+
+/* rule-under: the name over a hairline that spans the section. */
+.resume--look[data-section="rule-under"] .r-heading {
+  margin-block-end: calc(var(--l-hd) + 2px); padding-block-end: 6px; border-block-end: 1px solid var(--l-ink);
+  font-weight: 700; letter-spacing: -0.012em; color: var(--l-ink);
+}
+
+/* lined: the name centred between two hairlines. */
+.resume--look[data-section="lined"] .r-heading {
+  display: flex; align-items: center; gap: 18px; margin-block-end: calc(var(--l-hd) + 1px);
+  font-size: 15.5px; font-weight: 600; color: var(--r-primary);
+}
+.resume--look[data-section="lined"] .r-heading::before,
+.resume--look[data-section="lined"] .r-heading::after { content: ""; flex: 1; block-size: 1px; background: var(--l-rule); }
+
+/* run-in: the name, then a hairline that runs to the edge of the column. */
+.resume--look[data-section="run-in"] .r-heading {
+  display: flex; align-items: center; gap: 14px; margin-block-end: var(--l-hd);
+  font-size: 16px; font-weight: 700; letter-spacing: -0.012em;
+}
+.resume--look[data-section="run-in"] .r-heading::after { content: ""; flex: 1; block-size: 2px; background: var(--r-secondary); opacity: 0.55; }
+
+/* caps: a small label in capitals, the widest tracking parsers still read as words (0.08em). */
+.resume--look[data-section="caps"] .r-heading {
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.7;
+  margin-block-end: var(--l-hd); color: var(--r-primary);
+}
+
+/* bar: a thick bar of the accent beside the name. */
+.resume--look[data-section="bar"] .r-heading {
+  padding-inline-start: 11px; border-inline-start: 4px solid var(--r-secondary);
+  margin-block-end: var(--l-hd); font-size: 16px; font-weight: 700; letter-spacing: -0.012em; line-height: 1.15; padding-block: 3px;
+}
+
+/* tab: the name reversed out of a solid block of the colour. */
+.resume--look[data-section="tab"] .r-heading {
+  display: block; margin-block-end: calc(var(--l-hd) + 2px); padding: 3px 11px;
+  background: var(--r-primary); color: #fff; font-size: 13.5px; font-weight: 700; letter-spacing: -0.003em;
+}
+
+/* big: large type in the ink colour, with a small square of the accent. */
+.resume--look[data-section="big"] .r-heading {
+  display: flex; align-items: baseline; gap: 10px; margin-block-end: var(--l-hd);
+  font-size: 20px; font-weight: 700; letter-spacing: -0.02em; color: var(--l-ink); line-height: 1.15;
+}
+.resume--look[data-section="big"] .r-heading::before { content: ""; flex: none; inline-size: 8px; block-size: 8px; background: var(--r-secondary); }
+
+/* box: a thin outline round the whole section, the name sitting on its top edge. */
+.resume--look[data-section="box"] {
+  .r-section { padding: 18px 18px 14px; border: 1px solid var(--l-rule); border-radius: 3px; }
+  .r-heading {
+    display: block; inline-size: max-content; max-inline-size: 100%; margin-block: -27px var(--l-hd); margin-inline: -4px 0; padding-inline: 8px; background: #fff; font-size: 14px; font-weight: 700; line-height: 1.5;
+  }
+}

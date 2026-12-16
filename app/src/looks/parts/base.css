@@ -1,0 +1,83 @@
+/* The ground every new template stands on: tokens, spacing and margin
+   options, contacts, photo, and the pieces no part changes. Parts live in
+   heads.css, bodies.css, sections.css, entries.css, tags.css and bullets.css,
+   each switched by a data-* attribute on the page root.
+
+   Rules for this folder: logical properties only (inline-start, not left), so
+   right-to-left pages mirror; no icons, no uppercase tracking beyond 0.08em
+   (wider breaks how parsers read words); nothing positioned in a way that
+   changes the text order. A marker is drawn with ::before and never carries
+   text, because pseudo-element text would print into the PDF. */
+.resume--look {
+  --l-size: 13.6px;
+  --l-pad: 60px;
+  --r-pad-x: var(--l-pad);
+  --l-ink: var(--r-ink);
+  --l-soft: #565b66;
+  --l-tint: color-mix(in srgb, var(--r-primary) 7%, #fff);
+  --l-tint-2: color-mix(in srgb, var(--r-primary) 14%, #fff);
+  --l-rule: color-mix(in srgb, var(--r-primary) 34%, #fff);
+  --l-hair: #d9dce2;
+  --l-sec: 26px; /* between sections */
+  --l-ent: 15px; /* between entries */
+  --l-hd: 10px; /* heading to content */
+  --l-bul: 3px; /* between bullets */
+  --l-nm: 1; /* name size, smaller for a long name */
+  font-size: var(--l-size);
+  line-height: 1.5;
+  color: var(--l-ink);
+  text-wrap: pretty;
+  /* Proportional figures in running text; dates and numbers in columns stay tabular. */
+  font-variant-numeric: normal;
+}
+.resume--look .r-dates { font-variant-numeric: tabular-nums; }
+.resume--look[data-name="long"] { --l-nm: 0.78; }
+.resume--look[data-name="xlong"] { --l-nm: 0.6; }
+.resume--look[data-spacing="compact"] { --l-sec: 19px; --l-ent: 10px; --l-hd: 7px; --l-bul: 1.5px; }
+.resume--look[data-spacing="relaxed"] { --l-sec: 34px; --l-ent: 20px; --l-hd: 13px; --l-bul: 5px; }
+.resume--look[data-margins="narrow"] { --r-pad-x: calc(var(--l-pad) * 0.62); }
+.resume--look[data-margins="wide"] { --r-pad-x: calc(var(--l-pad) * 1.25); }
+
+/* One column of sections, stacked by flex so a section that runs onto the
+   next page breaks cleanly (audit page-1, page-2). */
+.resume--look .r-body { gap: 0; }
+.resume--look .r-col { gap: var(--l-sec); }
+.resume--look .r-section { min-width: 0; }
+.resume--look .r-content { min-width: 0; }
+.resume--look .r-items { display: flex; flex-direction: column; gap: var(--l-ent); }
+
+/* Names and headings take the pair's heading face; everything else the body face. */
+.resume--look :is(.r-name, .r-heading) { font-family: var(--r-head); }
+.resume--look .r-name { color: var(--l-ink); overflow-wrap: anywhere; }
+.resume--look .r-role { color: var(--r-primary); font-weight: 500; }
+.resume--look .r-summary { color: var(--l-ink); }
+.resume--look .r-heading { color: var(--r-primary); }
+
+/* Contacts: plain words in a row, no icons. */
+.resume--look .r-contacts { gap: 2px 20px; color: var(--l-soft); }
+.resume--look .r-contacts svg { display: none; }
+.resume--look .r-contacts a { color: inherit; }
+
+.resume--look .r-photo { width: 76px; height: 76px; border-radius: 6px; }
+
+.resume--look .r-item-title { font-weight: 600; color: var(--l-ink); }
+.resume--look .r-dates,
+.resume--look .r-org,
+.resume--look .r-meta { color: var(--l-soft); }
+.resume--look .r-org { margin: 0; }
+.resume--look .r-meta span { color: var(--l-ink); }
+.resume--look .r-bullets,
+.resume--look .r-achievements { color: var(--l-ink); }
+.resume--look .r-desc { color: var(--l-ink); }
+.resume--look :is(.r-desc, .r-summary, .r-bullets, .r-achievements) strong { color: inherit; font-weight: 700; }
+.resume--look .r-lang { font-weight: 600; }
+.resume--look .r-level { color: var(--l-soft); }
+
+/* Right-to-left: the marker margins below use logical properties, so nothing
+   else is needed; dates keep their own direction (resumestyling.css). */
+
+/* A heading never stays alone at the foot of a page: the browser keeps it
+   with the first lines of what follows. */
+.resume--look .r-heading { break-after: avoid; }
+.resume--look .r-content > :first-child { break-before: avoid; }
+.resume--look .r-items > article { break-inside: avoid; }
