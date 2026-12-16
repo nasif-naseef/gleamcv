@@ -8,6 +8,7 @@ Each released version starts with a few plain sentences before its first heading
 
 ### Web app
 - A resume that runs onto a second page no longer prints text on top of other text, in the browser's PDF or the engine's. Page counts and one-page PDFs are unchanged.
+- Opening a share link, backup or agent file no longer makes the page (or the engine, when it prints) fetch a picture from the web address the file names. A photo is kept only when it is an embedded picture (png, jpeg, webp or gif), and a theme colour only when the app reads it (hex or `rgb()`); the template's own colour shows instead, and `validate` lists each one it cleared as a changed value.
 - The privacy page opens again after the editor has been loaded once. The offline copy kept the host's redirect, which browsers refuse for a page load.
 - A shared resume printed with the browser's own Print (Ctrl+P) prints just the resume, on its own paper (Letter or A4), without the bar at the top. The Print / PDF button already did.
 - Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Tajawal (Arabic), Beiruti (Persian) and Noto Sans Hebrew are bundled and used for those scripts after the chosen font; Arabic in the printed PDF reads back as text. On those pages each piece of typed text takes its own direction, so an English line keeps its full stop at its end. Editor fields follow the direction of what you type. The strings need a native speaker's review.

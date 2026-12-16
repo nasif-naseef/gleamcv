@@ -153,6 +153,20 @@ describe("live sessions", () => {
     expect(stored.resume.bogus).toBeUndefined();
   });
 
+  it("doesn't list the photo's stand-in as a change when the agent validates what get_resume gave", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const resume = { ...professional.resume, info: { ...professional.resume.info, photourl: "data:image/png;base64,AAAA" } };
+    const { id: sessionId } = await started(env, resume);
+    const path = `/mcp/s/${sessionId}`;
+    const { data } = await call(env, path, "get_resume");
+    const checked = await call(env, path, "validate_resume", { resume: data.resume });
+    expect(checked.data.changes.filter((c) => c.path === "info.photourl")).toEqual([]);
+    // A real address the agent writes there is still reported: the app clears it.
+    const written = { ...data.resume, info: { ...data.resume.info, photourl: "https://tracker.example/p.png" } };
+    const bad = await call(env, path, "validate_resume", { resume: written });
+    expect(bad.data.changes).toContainEqual({ path: "info.photourl", kind: "changed", from: "https://tracker.example/p.png", to: "" });
+  });
+
   it("ends on End, after the idle time with no page open, and at the most after 12 hours", async () => {
     const env = { LIVE: fakeNamespace() };
     const a = await started(env);
