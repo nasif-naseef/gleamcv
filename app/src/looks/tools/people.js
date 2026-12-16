@@ -113,8 +113,8 @@ export const PEOPLE = {
 
 export const PEOPLE_IDS = Object.keys(PEOPLE);
 
-// A tiny photo, as a data URL, so no case fetches a picture from the web.
-const PHOTO = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#c9d3dd"/><circle cx="60" cy="48" r="22" fill="#8497a8"/><path d="M16 120c4-34 24-46 44-46s40 12 44 46z" fill="#8497a8"/></svg>')}`;
+// A tiny photo, as a PNG data URL (the only kind of picture the app keeps, model.js safePhoto), so no case fetches a picture from the web.
+const PHOTO = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAHgAAAB4AQMAAAADqqSRAAAABlBMVEXJ092El6iJ2hYlAAABI0lEQVR42u2U0W0DIQyGfzik8sgGuU5Sukk2yQodiVFuhHtspSjOg40xyUVFik7KQ5AQ951/wGAb4N1euU0ykiv29wetneyLLvzhechw1uyIqBi7BzAbDgCS4Si9chJN5blbyTYv20McYP8LALjyUH/DThcZ0zenxvR7M8diGdZTu6T/9BP0br6bvegi2/MXdYp5BXA2/Cu98lk0lS/1OJqPGZ92vyLb3+Wn2P/w81wZ0NLxiag3Uyc4EJE939F4LuVQC4K9JSL22ENTPyonLRLmY7uKSSPHCe41fTlI3sSkVk0QTsJROAon4dBValsr12M8yA89mCvwMC9BBrydMm/mS1BIm/aoEDftSSEM5f9sYUCfWxyfr9fJXBfgyt7vw227AseyQagHffwuAAAAAElFTkSuQmCC";
 
 const clone = (r) => structuredClone(r);
 const withInfo = (r, info) => ({ ...r, info: { ...r.info, ...info } });
@@ -164,6 +164,19 @@ export const HARD_CASES = {
     education: [{ school: "Ludwig-Maximilians-Universität München", course: "Diplom Volkswirtschaftslehre", from: "2012", to: "2017", ach: "Note 1,5" }],
     skills: ["Produktentdeckung", "Roadmap-Planung", "SQL", "Experimentdesign", "Zahlungsverkehr", "Stakeholder-Management"],
   }),
+  // An entry with no job title prints under its company; one with nothing but a description still prints.
+  "no-title": (r) => ({
+    ...r,
+    experience: [
+      ...r.experience.slice(0, 1),
+      { ...r.experience[1], postname: "" },
+      { postname: "", company: "", from: "", to: "", expdesc: "A note with no title, company or dates, kept because it has text." },
+      ...r.experience.slice(2),
+    ],
+    education: [{ school: "", course: "BSc Economics", from: "", to: "", ach: "" }, ...r.education],
+  }),
+  // A bullet that starts with a minus sign keeps it; a dash or star followed by a space is a marker.
+  "minus-bullet": (r) => ({ ...r, experience: r.experience.map((e, i) => (i === 0 ? { ...e, expdesc: "-30% p99 latency after the cache rewrite\n- A bullet typed with a dash and a space\n+12% conversion after the redesign" } : e)) }),
   "twenty-skills": (r) => ({ ...r, skills: ["Product discovery", "Roadmapping", "SQL", "Experiment design", "Payments", "Stakeholder management", "A/B testing", "User interviews", "Pricing", "Analytics", "Figma", "Jira", "Amplitude", "Mixpanel", "OKRs", "Go-to-market", "Data storytelling", "Prioritisation", "API products", "Regulatory basics"] }),
 };
 export const CASE_IDS = Object.keys(HARD_CASES);

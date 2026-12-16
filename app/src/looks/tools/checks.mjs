@@ -33,11 +33,15 @@ export function overlaps(page, { shrinkY = 0.25, shrinkX = 0.04 } = {}) {
 }
 
 // Words outside the margins: at least `side` points from the left and right
-// edges and `block` from the top and bottom (the printed margin is 34pt; a big
-// name's font box reaches a few points above its letters).
+// edges and `block` from the top and bottom (the printed margin is 34pt). A word's
+// box is its font box, which reaches past the letters: by a good part of an em above and below
+// a large name at tight line spacing. So the top and bottom are judged a seventh of the box in.
 export function outsideMargins(page, { side = 20, block = 22 } = {}) {
   return page.words
-    .filter((w) => w.x0 < side || w.x1 > page.width - side || w.y0 < block || w.y1 > page.height - block)
+    .filter((w) => {
+      const slack = (w.y1 - w.y0) / 7;
+      return w.x0 < side || w.x1 > page.width - side || w.y0 + slack < block || w.y1 - slack > page.height - block;
+    })
     .map((w) => `"${w.text}" at ${Math.round(w.x0)},${Math.round(w.y0)} on a ${Math.round(page.width)} by ${Math.round(page.height)} page`);
 }
 
@@ -125,7 +129,21 @@ export function gapAtFoot(pages, { margin = 34, max = 0.3 } = {}) {
   });
 }
 
-export function checkPrint({ pages, raw, leaves, previewPages, rtl = false }) {
+// A font that is not a real embedded face: Type 3 glyphs (a faked bold or italic) read back with no spaces.
+export function fontProblems(fonts) {
+  return fonts.flatMap((f) => (f.type === "Type 3" ? [`${f.name} is printed as Type 3 glyphs (a weight the face does not have, or a variable font)`] : !f.embedded ? [`${f.name} is not embedded`] : []));
+}
+
+// Body text under the size the README promises (9.5pt = 12.67px). `leaves` carry their size in px as
+// drawn (the text-size zoom included). Contact lines are small print and are left out.
+export const MIN_TEXT_PX = (9.5 * 96) / 72;
+export function smallText(leaves, { min = MIN_TEXT_PX } = {}) {
+  const small = leaves.filter((l) => l.px && !l.small && l.px < min - 0.05);
+  const sizes = [...new Set(small.map((l) => +l.px.toFixed(1)))].sort((a, b) => a - b);
+  return small.length ? [`${small.length} line(s) of text are under 9.5pt (${sizes.map((px) => `${(px * 0.75).toFixed(1)}pt`).join(", ")}), e.g. "${small[0].text.slice(0, 40)}"`] : [];
+}
+
+export function checkPrint({ pages, raw, leaves, previewPages, rtl = false, fonts = [] }) {
   const out = [];
   const add = (kind, list) => list.slice(0, 4).forEach((detail) => out.push({ kind, detail }));
   if (previewPages !== pages.length) add("page count", [`the preview says ${previewPages} pages, the PDF has ${pages.length}`]);
@@ -135,6 +153,8 @@ export function checkPrint({ pages, raw, leaves, previewPages, rtl = false }) {
     add("overlap", overlaps(page));
     add("outside the margins", outsideMargins(page));
   }
+  add("font", fontProblems(fonts));
+  add("small text", smallText(leaves));
   add("lone heading", loneHeading(pages, leaves.filter((l) => l.heading).map((l) => l.text)));
   add("text", readingOrder(raw, leaves, { rtl }));
   return out;

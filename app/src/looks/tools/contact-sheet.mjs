@@ -7,7 +7,7 @@
 //   npm run looks:sheet -- --tier safe --paper letter            a tier, on Letter
 //   npm run looks:sheet -- --part head=band --out ~/looks-out    one part, drawn on a plain page
 //   npm run looks:sheet -- --part head=all                       every head
-//   options: --people student,pm,nurse,developer   --dpi 50   --colour 2 (colour pair 1 to 6)
+//   options: --people student,pm,nurse,developer   --dpi 50   --pair 2 (font and colour pair 1 to 3)
 //
 // Writes <out>/<id>.png (one row per template) and <out>/overview.png (every
 // template, one person), prints each path as it goes.
@@ -17,6 +17,7 @@ import { join, resolve } from "node:path";
 import { openHarness } from "./server.mjs";
 import { pictures } from "./pdf.mjs";
 import { parseArgs } from "./args.mjs";
+import { lookTheme } from "./style.mjs";
 
 const labelled = (title, imgs) =>
   `<section><h2>${title}</h2><div class="row">${imgs.map(([label, src]) => `<figure><img src="${src}"><figcaption>${label}</figcaption></figure>`).join("")}</div></section>`;
@@ -38,7 +39,8 @@ export async function contactSheet(argv = process.argv.slice(2), harness) {
   const out = resolve(String(args.out ?? join(tmpdir(), "shortlist-looks")).replace(/^~/, homedir()));
   const paper = args.paper === "letter" ? "letter" : "a4";
   const dpi = Number(args.dpi ?? 50);
-  const colour = Math.max(0, Math.min(5, Number(args.colour ?? 1) - 1));
+  // --pair 2 draws the second font pair and the second colour pair (the pairs are numbered together).
+  const pair = Math.max(0, Math.min(2, Number(args.pair ?? 1) - 1));
   await mkdir(out, { recursive: true });
   const own = !harness;
   harness ??= await openHarness();
@@ -49,11 +51,10 @@ export async function contactSheet(argv = process.argv.slice(2), harness) {
     let n = 0;
     for (const spec of items) {
       const look = args.part ? await harness.define(spec) : spec;
-      const [primary, secondary] = look.colours[colour];
       const row = [];
       for (const person of people) {
         const resume = await harness.tool("person", person);
-        resume.theme = { ...resume.theme, template: look.id, primary, secondary, fontFamily: look.pairs[0][1] };
+        resume.theme = lookTheme(resume.theme, look, pair);
         const { pages } = await harness.draw(resume, { paper });
         const pdf = await harness.pdf();
         const dir = join(out, "pages", look.id);

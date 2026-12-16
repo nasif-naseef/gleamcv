@@ -6,11 +6,13 @@ import { wordSpacing } from "./faces";
 import { fontStack } from "../resume/model";
 
 // A name this long cannot be set at head size in one line; the parts shrink it.
+// "mid" is only for a part that sets the name very large (the headline head shrinks it a little).
+export const MID_NAME = 16;
 export const LONG_NAME = 24;
 export const XLONG_NAME = 32;
 export const nameSize = (name) => {
   const n = [...String(name ?? "").trim()].length;
-  return n > XLONG_NAME ? "xlong" : n > LONG_NAME ? "long" : undefined;
+  return n > XLONG_NAME ? "xlong" : n > LONG_NAME ? "long" : n > MID_NAME ? "mid" : undefined;
 };
 
 // { className, attrs, vars } to spread on the root. `letter` keeps only the head.

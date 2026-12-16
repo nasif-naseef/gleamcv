@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blankPages, checkPrint, gapAtFoot, lines, loneHeading, outsideMargins, overlaps, readingOrder } from "./checks.mjs";
+import { blankPages, checkPrint, fontProblems, gapAtFoot, lines, loneHeading, outsideMargins, overlaps, readingOrder, smallText } from "./checks.mjs";
 
 const w = (text, x0, y0, x1 = x0 + text.length * 6, y1 = y0 + 12) => ({ text, x0, y0, x1, y1 });
 const page = (words, n = 1) => ({ n, width: 595, height: 842, words });
@@ -60,5 +60,25 @@ describe("print checks", () => {
   it("puts it together", () => {
     const result = checkPrint({ pages: [page([w("Maya", 60, 60), w("Okafor", 100, 60), w("Hello", 160, 60)])], raw: ["Maya Okafor Hello"], leaves: [{ text: "Maya Okafor" }], previewPages: 2 });
     expect(result.map((r) => r.kind)).toEqual(["page count"]);
+  });
+
+  it("finds a font printed as Type 3 glyphs, or not embedded", () => {
+    expect(fontProblems([{ name: "AAAAAA+Mona-Sans", type: "CID TrueType", embedded: true }])).toEqual([]);
+    expect(fontProblems([{ name: "AAAAAA+InstrumentSerif-Regular", type: "Type 3", embedded: true }])).toHaveLength(1);
+    expect(fontProblems([{ name: "Arial", type: "TrueType", embedded: false }])).toHaveLength(1);
+  });
+
+  it("finds body text under 9.5pt, but not contact lines", () => {
+    const leaf = (px, extra = {}) => ({ text: "A line of body text", px, ...extra });
+    expect(smallText([leaf(13.4), leaf(12.7)])).toEqual([]);
+    expect(smallText([leaf(13.4), leaf(9)])).toHaveLength(1);
+    expect(smallText([leaf(11, { small: true })])).toEqual([]);
+    expect(smallText([leaf(9), leaf(9)])[0]).toMatch(/2 line\(s\).*6\.8pt/);
+  });
+
+  it("reports a small font and a Type 3 font through checkPrint", () => {
+    const pages = [page([w("Maya", 60, 100), w("Okafor", 100, 100), w("Product", 160, 100)])];
+    const kinds = checkPrint({ pages, raw: ["Maya Okafor Product"], leaves: [{ text: "Maya Okafor Product", px: 9 }], previewPages: 1, fonts: [{ name: "X", type: "Type 3", embedded: true }] }).map((p) => p.kind);
+    expect(kinds).toEqual(expect.arrayContaining(["font", "small text"]));
   });
 });

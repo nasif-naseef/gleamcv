@@ -7,6 +7,15 @@
 // resumes: every older template with two people on A4, the four audience modes with "auto", the
 // twelve layouts on Letter, and three hard cases. Each pair of PDFs is compared by its text and
 // by its page pictures (pixel by pixel). Exit code 1 when any pair differs. Add --quick for a few.
+//
+// Two kinds of old resume are meant to differ, because they were bugs that lost text (audit page-4
+// and page-11): an entry typed without a job title, and a bullet that starts with a minus sign.
+// Those scenarios are named "<layout>.no-title" and "<layout>.minus-bullet", run on A4, and listed
+// apart ("known changes"); they never fail the run. Everything else must print the same.
+//
+//   --only rail,classic,auto,layout:rail     run only scenarios whose name starts with one of these,
+//                                            or whose template uses that layout (layout:<id>)
+//   --reuse before                           keep the "before" PDFs already in <out>/before
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createServer } from "node:http";
@@ -84,13 +93,21 @@ export async function legacyProof(argv = process.argv.slice(2)) {
     const ids = await harness.tool("legacyIds");
     const layouts = await harness.tool("layoutIds");
     const person = (id) => harness.tool("person", id);
-    const mk = (name, resume, template, paper) => scenarios.push({ name, resume: { ...resume, theme: { ...resume.theme, template, paper } } });
+    const layoutOf = await harness.tool("legacyLayouts");
+    const only = args.only ? String(args.only).split(",") : null;
+    const wanted = (name, template) => !only || only.some((o) => (o.startsWith("layout:") ? layoutOf[template] === o.slice(7) : name.startsWith(o)));
+    // The people have a "-30%" bullet, which the page-11 fix prints with its minus sign: out of
+    // every scenario but the known ones, so that one change cannot hide another.
+    const noMinus = (r) => JSON.parse(JSON.stringify(r).replace(/(\\n|")-(?=\d)/g, "$1"));
+    const mk = (name, resume, template, paper, known) =>
+      wanted(name, template) && scenarios.push({ name, known, resume: { ...(known ? resume : noMinus(resume)), theme: { ...resume.theme, template, paper } } });
     const subset = args.quick ? ids.filter((_, i) => i % 9 === 0) : ids;
     for (const id of subset) for (const who of ["pm", "nurse"]) mk(`${id}.${who}.a4`, await person(who), id, "a4");
     for (const who of ["student", "pm", "nurse", "developer"]) mk(`auto.${who}.a4`, await person(who), "auto", "a4");
     for (const id of args.quick ? layouts.slice(0, 3) : layouts) for (const who of ["student", "pm", "nurse", "developer"]) mk(`${id}.${who}.letter`, await person(who), id, "letter");
     for (const id of args.quick ? layouts.slice(0, 3) : layouts) {
       for (const c of ["photo", "custom-section", "arabic"]) mk(`${id}.${c}.a4`, await harness.tool("caseResume", c, "pm"), id, "a4");
+      for (const c of ["no-title", "minus-bullet"]) mk(`${id}.${c}.a4`, await harness.tool("caseResume", c, "pm"), id, "a4", true);
     }
   } finally {
     await harness.close();
@@ -120,7 +137,7 @@ export async function legacyProof(argv = process.argv.slice(2)) {
       const [pb, pa, tb, ta, xb, xa] = await Promise.all([pageCount(pdfs.before), pageCount(pdfs.after), rawText(pdfs.before), rawText(pdfs.after), pixels(pdfs.before), pixels(pdfs.after)]);
       const sameText = tb.join("\f") === ta.join("\f");
       const pic = pictureDifference(xb, xa);
-      results.push({ name: sc.name, pagesBefore: pb, pagesAfter: pa, sameText, sameColour: pic.worst === 0, worst: pic.worst });
+      results.push({ name: sc.name, known: sc.known, pagesBefore: pb, pagesAfter: pa, sameText, sameColour: pic.worst === 0, worst: pic.worst });
       if (++n % 20 === 0 || n === scenarios.length) console.log(`${n}/${scenarios.length} printed and compared`);
     }
   } finally {
@@ -128,11 +145,17 @@ export async function legacyProof(argv = process.argv.slice(2)) {
     servers.before.server.close();
     servers.after.server.close();
   }
-  const same = results.filter((r) => r.pagesBefore === r.pagesAfter && r.sameText && r.sameColour);
-  const differ = results.filter((r) => !same.includes(r));
-  console.log(`\n${same.length} of ${results.length} print the same: same page count, same text, same picture.`);
-  for (const r of differ) {
-    console.log(`  ${r.name}: pages ${r.pagesBefore} to ${r.pagesAfter}, text ${r.sameText ? "same" : "differs"}, picture ${(r.worst * 100).toFixed(2)}% of pixels differ`);
+  const unchanged = (r) => r.pagesBefore === r.pagesAfter && r.sameText && r.sameColour;
+  const checked = results.filter((r) => !r.known);
+  const same = checked.filter(unchanged);
+  const differ = checked.filter((r) => !unchanged(r));
+  const line = (r) => `  ${r.name}: pages ${r.pagesBefore} to ${r.pagesAfter}, text ${r.sameText ? "same" : "differs"}, picture ${(r.worst * 100).toFixed(2)}% of pixels differ`;
+  console.log(`\n${same.length} of ${checked.length} print the same: same page count, same text, same picture.`);
+  for (const r of differ) console.log(line(r));
+  const known = results.filter((r) => r.known);
+  if (known.length) {
+    console.log(`\nKnown changes (page-4 and page-11 fixes): ${known.filter((r) => !unchanged(r)).length} of ${known.length} differ, as intended.`);
+    if (args.all) for (const r of known.filter((r) => !unchanged(r))) console.log(line(r));
   }
   await writeFile(join(out, "report.json"), JSON.stringify(results, null, 2));
   return differ;

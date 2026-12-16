@@ -62,6 +62,7 @@ window.__tools = {
   caseResume: (id, person) => caseResume(id, person),
   legacyIds: () => LEGACY_IDS,
   layoutIds: () => LAYOUT_IDS,
+  legacyLayouts: () => Object.fromEntries(LEGACY_IDS.map((id) => [id, TEMPLATES[id].base ?? id])),
 };
 
 // normalizeResume only knows the listed templates; an unlisted one (from __define) is put back after.
@@ -110,7 +111,9 @@ window.__leaves = () =>
       const parts = [];
       const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest(".r-bm, style") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
       while (walk.nextNode()) parts.push(walk.currentNode.nodeValue);
-      return { text: parts.join(" ").replace(/\s+/g, " ").trim(), heading: el.matches("h2.r-heading"), col: el.closest(".r-side") ? "side" : "main" };
+      // The size as drawn: the computed size is before the text-size zoom, which the root's .r-zoom applies.
+      const zoom = parseFloat(getComputedStyle(el.closest(".r-zoom") ?? el).zoom) || 1;
+      return { text: parts.join(" ").replace(/\s+/g, " ").trim(), heading: el.matches("h2.r-heading"), col: el.closest(".r-side") ? "side" : "main", px: parseFloat(getComputedStyle(el).fontSize) * zoom, small: !!el.closest(".r-contacts") };
     })
     .filter((l) => l.text);
 window.__ready = true;

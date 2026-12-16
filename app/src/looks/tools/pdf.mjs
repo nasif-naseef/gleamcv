@@ -39,6 +39,19 @@ export const words = (pdf) =>
     return pages;
   });
 
+// The fonts a PDF embeds, from pdffonts: [{ name, type, embedded }]. A face Chrome had to fake (a bold the
+// family does not have) is written as Type 3 glyphs, which carry no space characters in the text.
+export const fonts = (pdf) =>
+  withPdf(pdf, async (path) => {
+    const lines = (await run("pdffonts", [path])).stdout.split("\n");
+    // Fixed columns: the dashes under the header give each column's start and width.
+    const cols = [...(lines[1] ?? "").matchAll(/-+/g)].map((m) => [m.index, m.index + m[0].length]);
+    return lines.slice(2).filter((l) => l.trim()).map((line) => {
+      const cell = (i) => (cols[i] ? line.slice(cols[i][0], i === cols.length - 1 ? undefined : cols[i + 1][0]).trim() : "");
+      return { name: cell(0), type: cell(1), embedded: cell(3) === "yes" };
+    });
+  });
+
 // The text in the order the file stores it (what a parser reads), one string per page.
 export const rawText = (pdf) =>
   withPdf(pdf, async (path) => (await run("pdftotext", ["-raw", path, "-"], { maxBuffer: MAX })).stdout.split("\f").slice(0, -1));

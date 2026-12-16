@@ -10,6 +10,7 @@
 // is also printed and checked for a first page that stops short of the foot.
 import { openHarness } from "./server.mjs";
 import { parseArgs } from "./args.mjs";
+import { lookTheme } from "./style.mjs";
 import { pageCount, words } from "./pdf.mjs";
 import { gapAtFoot } from "./checks.mjs";
 
@@ -33,7 +34,7 @@ export async function fitCheck(argv = process.argv.slice(2), harness) {
       for (const paper of papers) {
         for (const extra of [0, 3]) {
           const person = await harness.tool("person", "pm");
-          person.theme = { ...person.theme, template: look.id, primary: look.colours[0][0], secondary: look.colours[0][1], fontFamily: look.pairs[0][1] };
+          person.theme = lookTheme(person.theme, look, 0);
           // As the editor holds it: the template's look is already on, so a change to the theme sticks.
           const resume = await harness.tool("prepare", person, paper);
           const job = resume.experience[0];

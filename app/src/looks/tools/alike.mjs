@@ -24,7 +24,7 @@ export async function alike(argv = process.argv.slice(2), harness) {
     for (const look of looks) {
       const resume = await harness.tool("person", args.person ?? "pm");
       // One fixed colour, so the score is about the layout and not the colour.
-      resume.theme = { ...resume.theme, template: look.id, primary: "#1f4e79", secondary: "#b3502b", fontFamily: look.pairs[0][1] };
+      resume.theme = { ...resume.theme, template: look.id, styles: { [look.id]: { primary: "#1f4e79", secondary: "#b3502b", fontFamily: look.pairs[0][1] } } };
       await harness.draw(resume, { paper: "a4" });
       thumbs.push({ id: look.id, ...(await thumbnail(await harness.pdf())) });
     }
