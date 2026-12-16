@@ -11,6 +11,7 @@ import { getTemplate, inSideColumn } from "../../resume/templates";
 import { fontStack, hasText, isCustom, startsNewPage, visibleSections } from "../../resume/model";
 import { renderInline } from "../../resume/inline";
 import { hasOwnText, headOf, languageHead, present } from "../../resume/entries";
+import { scriptLang } from "../../resume/scriptLang";
 import Typed, { RtlPage } from "./Typed";
 import { pageContent, usePage } from "./Paper";
 import { paperFor } from "../../resume/paper";
@@ -18,6 +19,16 @@ import { direction, strings } from "../../resume/i18n";
 import { lookRoot } from "../../looks/attrs";
 import { headInMain, pageRule } from "../../looks/parts";
 import { scopeFinish } from "../../looks/scope";
+
+// The page's lang: its language setting, unless the person wrote in a script that setting does not
+// cover (the mark picks the letterforms: Chinese text marked English prints with Japanese ones).
+// Right-to-left pages keep their own.
+const pageLang = (resume) => {
+  const { language } = resume.theme;
+  if (direction(language) === "rtl") return language;
+  const { info } = resume;
+  return scriptLang([info.name, info.subtitle, info.userdesc, ...(resume.experience ?? []).flatMap((e) => [e.postname, e.company, e.expdesc])]) ?? language;
+};
 
 export const TEXT_SIZE = { small: 0.93, medium: 1, large: 1.07 };
 
@@ -207,7 +218,7 @@ function ResumePreview({ resume, ref }) {
   return (
     <div
       className={`resume resume--${template.base}${root.className}`}
-      lang={theme.language}
+      lang={pageLang(resume)}
       dir={direction(theme.language)}
       data-layout={template.layout}
       {...root.attrs}

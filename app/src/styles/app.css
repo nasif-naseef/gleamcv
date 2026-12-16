@@ -3847,3 +3847,11 @@ textarea.input {
   border-radius: 50%;
   background: var(--signal);
 }
+
+/* A shared resume printed with the browser's own Print (Ctrl+P, the menu) sits where the Print button
+   puts it: no padding from the screen layout, which comes later in this file than the print rules above. */
+@media print {
+  .app .shared-page {
+    padding: 0;
+  }
+}

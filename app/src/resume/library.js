@@ -3,6 +3,7 @@
 // The first resume keeps the original "resume:v2" key: data saved before
 // there were several resumes simply becomes resume number one.
 
+import { fileSlug } from "./filename";
 import { STORAGE_KEY, loadResume, saveResume, clearResume, emptyResume, isResumeEmpty, normalizeResume } from "./model";
 import { getMode } from "./modes";
 import { fromJsonResume, isJsonResume, toJsonResume } from "./jsonresume";
@@ -111,11 +112,9 @@ export const LEGACY_BACKUP_FORMATS = ["custom-resume-generator"];
 
 export function backupFile(id, name, storage = window.localStorage, resume = loadResume(storage, keyFor(id))) {
   const payload = { format: BACKUP_FORMAT, version: 1, exportedAt: new Date().toISOString(), name, resume };
-  const base = (name.trim() || resume.info.name.trim() || "resume")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  return { filename: `${base || "resume"}.json`, text: JSON.stringify(payload, null, 2) };
+  // Named after the person, in any script (filename.js).
+  const base = fileSlug(name.trim() || resume.info.name.trim());
+  return { filename: `${base}.json`, text: JSON.stringify(payload, null, 2) };
 }
 
 // The same resume as a JSON Resume file, for other tools.

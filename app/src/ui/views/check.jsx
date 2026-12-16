@@ -7,6 +7,7 @@ import FitNote from "../finish/FitNote";
 import { useCheck } from "../finish/useCheck";
 import { showWhere } from "../finish/where";
 import { countWords } from "../finish/useFit";
+import { fontsReady } from "../finish/fonts";
 import "../finish/check.css";
 
 // "Two things to fix first", "A few questions first", "Ready to save".
@@ -54,6 +55,7 @@ export default function View() {
     if (app.empty || saving) return;
     setSaving(true);
     try {
+      await fontsReady();
       await app.print();
     } finally {
       setSaving(false);
@@ -96,6 +98,7 @@ export default function View() {
           {`Show the ${result.away} you put away`}
         </TextButton>
       )}
+      <p className="check-print-hint">In the print window, choose Save as PDF and turn off Headers and footers, so the date and address stay off your pages.</p>
       {lines.length > 0 && (
         <>
           <h2 className="sub check-sub">Good to go</h2>

@@ -91,3 +91,8 @@
     color: CanvasText;
   }
 }
+.check-print-hint {
+  margin: 18px 0 0;
+  font-size: 14.5px;
+  color: var(--ink2);
+}

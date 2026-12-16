@@ -6,6 +6,7 @@ import { Icon } from "./icons";
 import { paperFor, pageStyle } from "../resume/paper";
 import { decodeShare } from "../resume/share";
 import { importResume, loadIndex, saveIndex } from "../resume/library";
+import { fontsReady } from "../ui/finish/fonts";
 
 // A resume opened from a share link (#r=...): read-only. The resume came from
 // whoever made the link, so it's decoded with size caps and normalised, and
@@ -27,7 +28,24 @@ function SharedView({ payload, onDone }) {
   }, [payload]);
   const shared = state.shared;
   const person = shared?.resume.info.name.trim();
-  const print = useReactToPrint({ contentRef: previewRef, documentTitle: person || "Resume", pageStyle: pageStyle(paperFor(shared?.resume).id) });
+  const printNow = useReactToPrint({ contentRef: previewRef, documentTitle: person || "Resume", pageStyle: pageStyle(paperFor(shared?.resume).id) });
+  const print = async () => {
+    await fontsReady();
+    return printNow();
+  };
+  // Ctrl or Cmd+P prints the same way the button does: just the resume, on its paper, with no
+  // page padding (the browser's own print would add the page's margins and lose a Letter page's fit).
+  useEffect(() => {
+    if (state.status !== "ready") return undefined;
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        print();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
 
   const makeCopy = () => {
     try {
