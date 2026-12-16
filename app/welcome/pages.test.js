@@ -85,3 +85,11 @@ describe("one home", () => {
     expect(manifest.icons.length).toBeGreaterThan(2);
   });
 });
+
+// These pages are plain HTML, so the logo is written out again here; it once kept an older drawing.
+it("draws the same logo as the editor", () => {
+  const bars = (text) => [...text.matchAll(/<rect [^>]*?x="(\d+)" y="(\d+)" width="(\d+)"/g)].map((m) => m.slice(1).join(" "));
+  const mark = bars(read("../src/ui/Mark.jsx"));
+  expect(mark).toHaveLength(3);
+  for (const html of [landing, privacy]) expect(bars(html)).toEqual(mark);
+});

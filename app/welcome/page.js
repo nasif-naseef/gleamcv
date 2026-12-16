@@ -127,7 +127,8 @@ function frame() {
   root.style.setProperty("--W", W);
   root.style.setProperty("--H", H);
   float.style.transform = phone ? `translateY(${-p * H * 0.16}px)` : `translate(${-p * W * 0.055}px,${-p * H * 0.1}px)`;
-  const fade = phone ? clamp(1 - q * 3) : 1;
+  // On a phone the next heading comes up where the box was, so the box is gone before it starts (raw 0.5).
+  const fade = phone ? clamp((0.5 - raw) / 0.14) : 1;
   float.style.opacity = fade;
   float.style.visibility = fade ? "" : "hidden";
   tray.style.opacity = fade;

@@ -52,7 +52,8 @@
     forced-color-adjust: none;
   }
 }
-/* What the page says while it is empty. */
+/* What the page says while it is empty. The sheet is white in both themes, so
+   this takes the sheet's ink, not the theme's. */
 .sheet-empty {
   position: absolute;
   inset: 0;
@@ -61,12 +62,12 @@
   gap: 8px;
   padding: 48px;
   text-align: center;
-  color: var(--ink2);
+  color: #5a5f6b;
   font-size: 18px;
   pointer-events: none;
 }
 .sheet-empty strong {
-  color: var(--ink);
+  color: #191b20;
   font-size: 26px;
   font-weight: 560;
   font-stretch: 108%;
