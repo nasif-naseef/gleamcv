@@ -147,8 +147,8 @@ describe("GitHub Pages is the landing page, the editor is on Cloudflare", () => 
     expect(loadIndex(editor).items[0].name).toBe("Ada (imported)");
   });
 
-  it("the landing page sends its editor links to the same address, with the same test", () => {
-    const html = readFileSync(resolve(__dirname, "../welcome/index.html"), "utf8");
+  it("the landing page script sends its editor links to the same address, with the same test", () => {
+    const html = readFileSync(resolve(__dirname, "../welcome/page.js"), "utf8");
     expect(html).toContain(`a.href = "${EDITOR_URL}"`);
     expect(html).toContain(`location.origin !== "${LANDING_ORIGIN}"`);
     for (const key of [MOVED_KEY, INDEX_KEY, STORAGE_KEY]) expect(html).toContain(`"${key}"`);

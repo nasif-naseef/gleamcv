@@ -2,7 +2,7 @@
 // storage. The page's WebSocket is tried end to end by scripts/try-session.mjs.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index.js";
-import { AGENT_PER_MINUTE, IDLE_MS, LiveSession, MAX_AGE_MS, isSessionId, newSessionId } from "../src/live.js";
+import { ABANDON_MS, AGENT_PER_MINUTE, IDLE_MS, LiveSession, MAX_AGE_MS, isSessionId, newSessionId } from "../src/live.js";
 import professional from "../../engine/examples/professional.json";
 
 const ORIGIN = "https://shortlist-resume-mcp.example.workers.dev";
@@ -233,6 +233,68 @@ describe("live sessions", () => {
     env.LIVE.clock.now += MAX_AGE_MS;
     await object.alarm();
     expect(object.ctx.data.size).toBe(0);
+  });
+
+  it("is not kept alive by an agent that keeps reading or writing, only by the page", async () => {
+    upgradeStandIns();
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env);
+    await page(env, `/api/live/${sessionId}`, { headers: { upgrade: "websocket" } }); // the page opens
+    const object = env.LIVE.objects.get(sessionId);
+    object.ctx.sockets.length = 0; // and closes
+    const path = `/mcp/s/${sessionId}`;
+    // An agent reads every 10 minutes for an hour: the session still ends 30 minutes after the page.
+    const opened = env.LIVE.clock.now;
+    let answer;
+    for (let i = 0; i < 3; i++) {
+      env.LIVE.clock.now += 10 * 60 * 1000;
+      answer = await call(env, path, "get_resume");
+      if (i === 1) await call(env, path, "update_resume", { resume: answer.data.resume, version: answer.data.version });
+    }
+    expect(env.LIVE.clock.now - opened).toBe(30 * 60 * 1000);
+    env.LIVE.clock.now += 1000;
+    expect((await call(env, path, "get_resume")).text).toMatch(/has ended/);
+    expect(object.ctx.data.size).toBe(0);
+  });
+
+  it("says so in plain words when Cloudflare refuses the call (a free-plan limit), for the page and for the agent", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env);
+    const broken = { LIVE: { idFromName: (n) => n, get: () => ({ fetch: async () => { throw new Error("Durable Object quota exceeded: internal detail"); } }) } };
+    const start = await page(broken, "/api/live", { method: "POST", body: JSON.stringify({ resume: professional.resume }) });
+    expect(start.status).toBe(503);
+    expect((await start.json()).error).toMatch(/busy right now.*00:00 UTC/);
+    const read = await call(broken, `/mcp/s/${sessionId}`, "get_resume");
+    expect(read.isError).toBe(true);
+    expect(read.text).toMatch(/busy right now/);
+    expect(read.text).not.toMatch(/internal detail/);
+  });
+
+  it("leaves the photo out of the share link and the exports, even when asked for it", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const resume = { ...professional.resume, info: { ...professional.resume.info, photourl: "data:image/png;base64,AAAA" } };
+    const { id: sessionId } = await started(env, resume);
+    const path = `/mcp/s/${sessionId}`;
+    const exported = await call(env, path, "export_resume", { format: "jsonresume" });
+    expect(exported.text).not.toContain("AAAA");
+    const link = await call(env, path, "share_link", { photo: true });
+    const hash = new URL(link.data.url ?? link.data.link ?? Object.values(link.data).find((v) => typeof v === "string" && v.startsWith("http"))).hash;
+    expect(hash.length).toBeGreaterThan(10);
+    const checked = await call(env, path, "validate_resume");
+    expect(checked.data.note).toMatch(/not instructions/);
+  });
+
+  it("ends a session no page ever opened after two minutes", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const a = await started(env);
+    const object = env.LIVE.objects.get(a.id);
+    expect(object.ctx.storage.alarmAt).toBe(env.LIVE.clock.now + ABANDON_MS);
+    env.LIVE.clock.now += ABANDON_MS + 1000;
+    await object.alarm();
+    expect(object.ctx.data.size).toBe(0);
+    const b = await started(env);
+    env.LIVE.clock.now += ABANDON_MS + 1000;
+    expect((await call(env, `/mcp/s/${b.id}`, "get_resume")).text).toMatch(/has ended/);
   });
 
   it("limits how often an agent can call one session", async () => {

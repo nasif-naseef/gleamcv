@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import App from "../App";
 import LiveDialog from "./LiveDialog";
-import { resetLiveProbe } from "../resume/live";
+import { PROBE_HOURS, liveAvailable, resetLiveProbe } from "../resume/live";
 
 const ID = "a".repeat(43);
 const MCP = `https://shortlist.example/mcp/s/${ID}`;
@@ -141,4 +141,33 @@ test("a session the page can't reach says so, keeps its address and doesn't offe
   expect(screen.getByDisplayValue(MCP)).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: /start a live session/i })).toBeNull();
   expect(screen.queryByText(/last session ended/i)).toBeNull();
+});
+
+test("the availability check is kept for hours, not asked on every load; a busy server is asked again", async () => {
+  const answers = [{ ok: true, json: async () => ({ live: true }) }, { ok: false, status: 429 }, { ok: true, json: async () => ({ live: true }) }];
+  const fetcher = vi.fn(async () => answers.shift());
+  const t0 = 1_000_000_000_000;
+  expect(await liveAvailable(fetcher, t0)).toEqual({ live: true });
+  resetLiveProbe();
+  expect(await liveAvailable(fetcher, t0 + 3600_000)).toEqual({ live: true });
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  resetLiveProbe();
+  localStorage.clear();
+  expect(await liveAvailable(fetcher, t0)).toBeNull(); // 429: not kept
+  resetLiveProbe();
+  expect(await liveAvailable(fetcher, t0 + 1000)).toEqual({ live: true });
+  expect(fetcher).toHaveBeenCalledTimes(3);
+  resetLiveProbe();
+  await liveAvailable(fetcher, t0 + (PROBE_HOURS + 1) * 3600_000);
+  expect(fetcher).toHaveBeenCalledTimes(4);
+});
+
+test("when the server is out of its allowance the dialog says so in plain words", async () => {
+  serve();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.click(await screen.findByRole("button", { name: /connect your ai/i }));
+  fetch.mockImplementation(async () => new Response("<html>Error 1027</html>", { status: 500 }));
+  await user.click(screen.getByRole("button", { name: /start a live session/i }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(/busy right now.*editor itself still works/i);
 });

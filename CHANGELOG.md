@@ -6,6 +6,15 @@ Each released version starts with a few plain sentences before its first heading
 
 ## Unreleased
 
+### Hosted server and website
+- The site sends security headers: a content policy with no inline scripts (the landing page's two inline scripts moved to files), no framing by other sites, no content sniffing and no referrer. GitHub Pages gets the same policy in a meta tag. The server's own answers carry them too. Checked in Chrome with the policy on: photo upload, Letter paper, the share QR code and its download, and the landing page.
+- A live session ends 30 minutes after its page closes, whatever an agent does: only the page keeps it alive. A session whose page never opened ends after two minutes.
+- When Cloudflare's free limits are reached, starting a live session and the agent's calls say "busy right now" in plain words (503), and the editor says the same instead of "The server answered 500".
+- The editor asks the server whether live sessions exist once every six hours, not on every page load.
+- Unknown addresses on the website return a real 404 with a small page (they used to return the editor with a 200). `/mcp/` works like `/mcp`. `/.well-known/` paths return 404, except the token ChatGPT's domain check reads (set `OPENAI_APPS_CHALLENGE`). `robots.txt` keeps crawlers off `/mcp` and `/api/`.
+- A live session never gives the photo to the agent through share links or exports, and the tool results say the values are the person's data.
+- The hourly health check no longer says every failure is the free plan's limit.
+
 ### Engine, CLI and MCP (`shortlist-resume`)
 - `compare` checks short lines too: a skill, a title, a school or a company deleted from a copy is now reported, and the result says how many lines it judged out of how many there were. It reads figures in Persian, Arabic-Indic, Devanagari and full-width digits, and judges Chinese, Japanese and Thai lines (by pairs of characters, the same on every machine).
 - `match` finds the tools in a bulleted stack ("Tech stack:" and the lines under it), keeps `.NET` and `CI/CD` whole, lists up to 40 names and says when it cut some off (`truncated`), does not read the photo as words, reads Chinese, Japanese and Thai ads, takes an attached Arabic or Hebrew "and" or "in" off a Latin name, and no longer lists ordinary German, Spanish, French, Italian, Portuguese or Dutch words as skills.

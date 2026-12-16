@@ -13,6 +13,21 @@ import { originAllowed, overLimit } from "./guard.js";
 // class, nothing else: workerd refuses other named exports from it.
 export { LiveSession };
 
+// Headers on every answer this code makes (the site's own files get theirs from
+// app/public/_headers, which Cloudflare applies to static files only).
+const HARDEN = {
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+  "cache-control": "no-store",
+};
+function hardened(response) {
+  if (response.status === 101 || response.webSocket) return response;
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(HARDEN)) if (!headers.has(name)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+
 const text = (body, status = 200, headers = {}) =>
   new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8", ...headers } });
 
@@ -99,6 +114,17 @@ const API_PATH = /^\/api\/live(?:\/([^/]+))?$/;
 
 const stubFor = (env, id) => env.LIVE.get(env.LIVE.idFromName(id));
 
+// When Cloudflare refuses a call (a limit of the free plan, an outage) the stub throws;
+// say so in plain words instead of passing the raw error on.
+const BUSY = "Live sessions are busy right now (the server's daily allowance may be used up, it resets at 00:00 UTC). Try again in a few minutes.";
+async function asked(call) {
+  try {
+    return await call();
+  } catch {
+    throw new Error(BUSY);
+  }
+}
+
 // The session's resume, for the MCP tools.
 function liveResume(env, id) {
   const stub = stubFor(env, id);
@@ -108,9 +134,9 @@ function liveResume(env, id) {
     return body;
   };
   return {
-    read: async () => answer(await stub.fetch("https://live/resume")),
+    read: async () => answer(await asked(() => stub.fetch("https://live/resume"))),
     write: async (resume, version) =>
-      answer(await stub.fetch("https://live/resume", { method: "PUT", body: JSON.stringify({ resume, version }) })),
+      answer(await asked(() => stub.fetch("https://live/resume", { method: "PUT", body: JSON.stringify({ resume, version }) }))),
   };
 }
 
@@ -120,6 +146,14 @@ const sameOrigin = (request, origin) => request.headers.get("origin") === origin
 const apiError = (message, status) => Response.json({ error: message }, { status });
 
 async function handleApi(request, env, url, id) {
+  try {
+    return await handleApiCall(request, env, url, id);
+  } catch {
+    return apiError(BUSY, 503);
+  }
+}
+
+async function handleApiCall(request, env, url, id) {
   if (!env.LIVE) return apiError("Live sessions aren't available here.", 404);
   // The same per-address limit as /mcp (guard.js), on every live-session call.
   if (await overLimit(env, request)) return apiError("Too many requests from this address. Wait a minute and try again.", 429);
@@ -156,22 +190,36 @@ async function handleApi(request, env, url, id) {
   return apiError("Not found.", 404);
 }
 
+const NOT_FOUND = "Not found. The Shortlist editor is at /, the MCP endpoint at /mcp.\n";
+
+// Answers from this code get the headers above. The site's own files keep the ones
+// from app/public/_headers, so they go through untouched.
+async function route(request, env, url) {
+  // /mcp/ is /mcp.
+  const path = url.pathname.length > 1 && url.pathname.endsWith("/") ? url.pathname.slice(0, -1) : url.pathname;
+  if (path === "/mcp") return hardened(await handleMcp(request, env, url.origin));
+  const session = path.match(SESSION_PATH);
+  if (session) {
+    if (!env.LIVE || !isSessionId(session[1])) return hardened(text("No such live session. The MCP endpoint is /mcp.\n", 404));
+    return hardened(await handleMcp(request, env, url.origin, liveResume(env, session[1])));
+  }
+  const api = url.pathname.match(API_PATH);
+  if (api) return hardened(await handleApi(request, env, url, api[1]));
+  // ChatGPT's domain check reads a token here; any other /.well-known path is not ours.
+  if (url.pathname === "/.well-known/openai-apps-challenge" && env.OPENAI_APPS_CHALLENGE) {
+    return hardened(text(`${env.OPENAI_APPS_CHALLENGE}\n`));
+  }
+  if (url.pathname.startsWith("/.well-known/")) return hardened(text(NOT_FOUND, 404));
+  // Everything else is the website. Cloudflare serves the files that exist
+  // before this code runs (wrangler.jsonc, run_worker_first); this is for
+  // paths that reach the Worker anyway, and for tests without the assets.
+  if (env.ASSETS) return env.ASSETS.fetch(request);
+  if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) return hardened(text(infoPage(url.origin)));
+  return hardened(text(NOT_FOUND, 404));
+}
+
 export default {
   async fetch(request, env = {}) {
-    const url = new URL(request.url);
-    if (url.pathname === "/mcp") return handleMcp(request, env, url.origin);
-    const session = url.pathname.match(SESSION_PATH);
-    if (session) {
-      if (!env.LIVE || !isSessionId(session[1])) return text("No such live session. The MCP endpoint is /mcp.\n", 404);
-      return handleMcp(request, env, url.origin, liveResume(env, session[1]));
-    }
-    const api = url.pathname.match(API_PATH);
-    if (api) return handleApi(request, env, url, api[1]);
-    // Everything else is the website. Cloudflare serves the files that exist
-    // before this code runs (wrangler.jsonc, run_worker_first); this is for
-    // paths that reach the Worker anyway, and for tests without the assets.
-    if (env.ASSETS) return env.ASSETS.fetch(request);
-    if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) return text(infoPage(url.origin));
-    return text("Not found. The MCP endpoint is /mcp.\n", 404);
+    return route(request, env, new URL(request.url));
   },
 };

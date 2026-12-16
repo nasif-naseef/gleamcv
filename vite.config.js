@@ -45,9 +45,22 @@ const landingFonts = () => ({
   },
 });
 
+// The site's security policy lives in app/public/_headers (Cloudflare). GitHub Pages
+// can't send headers, so the build also writes it into each page as a meta tag, minus
+// frame-ancestors, which a meta tag ignores.
+const policyMeta = () => ({
+  name: "policy-meta",
+  apply: "build",
+  transformIndexHtml() {
+    const headers = readFileSync(here("app/public/_headers"), "utf8");
+    const policy = headers.match(/Content-Security-Policy: (.+)/)[1].replace(/;?\s*frame-ancestors[^;]*/, "");
+    return [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: policy }, injectTo: "head-prepend" }];
+  },
+});
+
 export default defineConfig({
   root: here("app"),
-  plugins: [react(), landingFonts(), serviceWorker()],
+  plugins: [react(), policyMeta(), landingFonts(), serviceWorker()],
   // Relative asset paths so the build works under the GitHub Pages sub-path.
   base: "./",
   build: {

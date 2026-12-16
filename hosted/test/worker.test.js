@@ -59,6 +59,34 @@ describe("hosted MCP worker", () => {
     expect(get.headers.get("allow")).toBe("POST");
   });
 
+  it("sends security headers on its own answers, takes /mcp/ as /mcp, and answers unknown paths with a 404", async () => {
+    for (const path of ["/mcp", "/mcp/", "/api/live", "/.well-known/anything", "/nope"]) {
+      const response = await worker.fetch(new Request(`${ORIGIN}${path}`));
+      expect(response.headers.get("x-content-type-options"), path).toBe("nosniff");
+      expect(response.headers.get("content-security-policy"), path).toMatch(/frame-ancestors 'none'/);
+      expect(response.headers.get("referrer-policy"), path).toBe("no-referrer");
+    }
+    const slash = await worker.fetch(
+      new Request(`${ORIGIN}/mcp/`, {
+        method: "POST",
+        headers: { accept: "application/json, text/event-stream", "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      })
+    );
+    expect(slash.status).toBe(200);
+    expect((await worker.fetch(new Request(`${ORIGIN}/.well-known/security.txt`))).status).toBe(404);
+    expect((await worker.fetch(new Request(`${ORIGIN}/.well-known/openai-apps-challenge`))).status).toBe(404);
+    const token = await worker.fetch(new Request(`${ORIGIN}/.well-known/openai-apps-challenge`), { OPENAI_APPS_CHALLENGE: "abc123" });
+    expect(await token.text()).toBe("abc123\n");
+    expect((await worker.fetch(new Request(`${ORIGIN}/sse`))).status).toBe(404);
+  });
+
+  it("leaves the site's own files as the assets binding serves them", async () => {
+    const asset = new Response("<html></html>", { headers: { "x-from": "assets" } });
+    const response = await worker.fetch(new Request(`${ORIGIN}/index.html`), { ASSETS: { fetch: async () => asset } });
+    expect(response).toBe(asset);
+  });
+
   it("refuses bodies that are too large or not JSON", async () => {
     const post = (body) => worker.fetch(new Request(`${ORIGIN}/mcp`, { method: "POST", headers: { accept: "application/json, text/event-stream" }, body }));
     expect((await post("x".repeat(MAX_BODY + 1))).status).toBe(413);

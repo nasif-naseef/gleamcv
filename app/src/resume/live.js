@@ -19,11 +19,44 @@ export const SEND_DELAY = 800;
 export const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000, 30000];
 
 let probe = null;
+// The answer is kept in this browser for a few hours, so opening the editor does not
+// spend one of the server's daily requests each time. Only a clear answer is kept (the
+// server says it can, or the address has no live sessions); a busy server or a network
+// failure is asked again on the next load.
+const PROBE_KEY = "shortlist:live-probe";
+export const PROBE_HOURS = 6;
+const readProbe = (now) => {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PROBE_KEY));
+    if (saved && typeof saved.at === "number" && now - saved.at < PROBE_HOURS * 3600_000 && now >= saved.at) return saved;
+  } catch {
+    // No storage, or not ours.
+  }
+  return null;
+};
+const writeProbe = (now, body) => {
+  try {
+    window.localStorage.setItem(PROBE_KEY, JSON.stringify({ at: now, body }));
+  } catch {
+    // Private mode: it is asked again next time.
+  }
+};
 // Whether this copy of the app can start live sessions. Asked once a page load.
-export function liveAvailable(fetcher = fetch) {
-  probe ??= fetcher(apiUrl(), { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((body) => (body?.live === true ? body : null))
+export function liveAvailable(fetcher = fetch, now = Date.now()) {
+  if (probe) return probe;
+  const saved = readProbe(now);
+  if (saved) return (probe = Promise.resolve(saved.body));
+  probe = fetcher(apiUrl(), { cache: "no-store" })
+    .then(async (r) => {
+      if (!r.ok) {
+        if (r.status === 404) writeProbe(now, null);
+        return null;
+      }
+      const body = await r.json();
+      const answer = body?.live === true ? body : null;
+      writeProbe(now, answer);
+      return answer;
+    })
     .catch(() => null);
   return probe;
 }
@@ -167,7 +200,10 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
         body: JSON.stringify({ resume: latest.current.resume }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || `The server answered ${response.status}.`);
+      if (!response.ok) {
+        const busy = response.status === 429 || response.status >= 500;
+        throw new Error(body.error || (busy ? "Live sessions are busy right now. Try again later; the editor itself still works." : `The server answered ${response.status}.`));
+      }
       const session = { id: body.id, mcp: body.mcp, idleMinutes: body.idleMinutes, maxHours: body.maxHours };
       lastSent.current = JSON.stringify(latest.current.resume);
       writeSaved(key, session);

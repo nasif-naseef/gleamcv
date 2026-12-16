@@ -15,15 +15,16 @@
   "alias": { "../dist/model.js": "../engine/scripts/model-entry.js" },
   "workers_dev": true,
   // The website: the app's build (npm run build at the repo root makes ../build).
-  // Cloudflare serves its files without running the Worker; unknown paths get
-  // the app's index.html. /mcp always reaches the Worker. The build must hold
-  // no _redirects file: Cloudflare reads it as rules, and "/* /index.html 200"
-  // is refused as a loop (the single-page fallback already does that job).
+  // Cloudflare serves its files without running the Worker. An address with no file
+  // gets 404.html and a real 404 (not the editor's page with a 200, which
+  // ChatGPT's domain check and link checkers take for a hit). /mcp, /mcp/ and
+  // /.well-known/ always reach the Worker. The build must hold no _redirects file:
+  // Cloudflare reads it as rules. Its _headers file sets the site's security headers.
   "assets": {
     "directory": "../build",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/mcp", "/mcp/*", "/api/*"]
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/mcp", "/mcp/", "/mcp/*", "/api/*", "/.well-known/*"]
   },
   // Live sessions ("Connect your AI" in the editor): one SQLite-backed Durable
   // Object per session, which the free plan allows.
