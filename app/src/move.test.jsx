@@ -1,14 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
-import React from "react";
 import { EDITOR_URL, LANDING_ORIGIN } from "./site";
-import { MAX_MOVE_URL, MOVED_IN_KEY, MOVED_KEY, answerMove, backupFiles, clearOldCopy, forwardRoute, moveAway, movePayload, moveUrl, oldPath, pendingMove, readMoveHash, receiveMove, takeMove } from "./move";
+import { MAX_MOVE_URL, MOVED_IN_KEY, MOVED_KEY, answerMove, backupFiles, clearOldCopy, forwardRoute, moveAway, movePayload, moveUrl, movedNotice, oldPath, pendingMove, readMoveHash, receiveMove, takeMove } from "./move";
 import { INDEX_KEY, keyFor, loadIndex, saveIndex } from "./resume/library";
 import { STORAGE_KEY, emptyResume, loadResume, saveResume } from "./resume/model";
 import { JOBS_KEY, loadJobs } from "./resume/jobs";
-import MovedNotice from "./component/MovedNotice";
 // A Storage-like object per address: each origin keeps its own resumes.
 function memory() {
   const map = new Map();
@@ -166,21 +163,17 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     await takeMove(elsewhere, other);
     expect(elsewhere.location.href).toBe(EDITOR_URL);
     expect(loadIndex(other).items).toHaveLength(1);
-    render(<MovedNotice />);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(movedNotice()).toBeNull();
 
     const editor = memory();
     const win = editorAt(url, `${LANDING_ORIGIN}/`);
     await takeMove(win, editor);
     expect(win.location.href).toBe(EDITOR_URL);
     expect(loadIndex(editor).items.map((i) => loadResume(editor, keyFor(i.id)).info.name)).toEqual(["Ada", "Grace"]);
-    const { unmount } = render(<MovedNotice />);
-    expect(screen.getByRole("status").textContent).toContain("Your resumes and job applications from Shortlist's old address are here now.");
-    unmount();
+    expect(movedNotice()).toContain("Your resumes and job applications from Shortlist's old address are here now.");
     // The next visit: no move in the address, no line.
     await takeMove(editorAt(EDITOR_URL, ""), editor);
-    render(<MovedNotice />);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(movedNotice()).toBeNull();
   });
 
   it("tidies what the earlier two-tab move left behind, once", async () => {

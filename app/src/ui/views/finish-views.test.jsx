@@ -22,6 +22,25 @@ describe("Share as a link", () => {
     expect(photoSwitch.getAttribute("aria-checked")).toBe("false");
     expect(heading()).toBe("Share as a link");
   });
+
+  it("warns that anyone with the link can read, and shows the link and its length", async () => {
+    seed({ ...sampleResume, info: { ...sampleResume.info, photourl: "data:image/png;base64,AAAA" } });
+    mount({ initial: { view: "share" } });
+    expect(await screen.findByText(/Anyone with the link can read this resume/)).toBeTruthy();
+    const link = await screen.findByLabelText("Your link");
+    expect(link.value).toMatch(/#r=[01]/);
+    expect(screen.getByText(/[\d,]+ characters\./)).toBeTruthy();
+  });
+
+  it("refuses a link past the safe length, and suggests leaving the photo out", async () => {
+    const user = userEvent.setup();
+    const bytes = crypto.getRandomValues(new Uint8Array(9000)); // a photo does not compress
+    seed({ ...sampleResume, info: { ...sampleResume.info, photourl: `data:image/png;base64,${btoa(String.fromCharCode(...bytes))}` } });
+    mount({ initial: { view: "share" } });
+    await user.click(await screen.findByRole("switch", { name: "Include my photo" }));
+    expect(await screen.findByText(/Turn the photo off/)).toBeTruthy();
+    expect(screen.queryByLabelText("Your link")).toBeNull();
+  });
 });
 
 describe("Connect your AI", () => {

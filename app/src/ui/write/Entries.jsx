@@ -95,13 +95,14 @@ export default function Entries({ section, noun, fallback, add: addLabel, remove
     setOpen(to);
   };
 
-  const noChanges = section.startsWith("custom-");
+  // Where the review lists this entry: a section of the person's own is kept under custom.<id>.entries.
+  const placeOf = (index) => (section.startsWith("custom-") ? `custom.${section}.entries.${index}` : `${section}.${index}`);
   return (
     <>
       <ul className="entries" ref={list}>
         {entries.map((item, index) => {
           const isOpen = index === at;
-          const changed = !noChanges && app.review.places.has(`${section}.${index}`);
+          const changed = app.review.places.has(placeOf(index));
           const bare = !title(item).trim() && hasText({ ...item, roles: undefined });
           return (
             <li key={index} className="entry" data-entry data-open={isOpen || undefined} data-changed={changed || undefined}>

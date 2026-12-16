@@ -209,6 +209,56 @@ describe("Your resumes", () => {
     expect(await alertHere()).toBeInTheDocument();
   });
 
+  it("opens a backup from the first release and a JSON Resume file from another builder", async () => {
+    const user = userEvent.setup();
+    seed();
+    mount({ initial: { view: "resumes" } });
+    await waitFor(() => expect(heading()).toBe("Your resumes"));
+    const input = () => screen.getByLabelText("Open a resume backup file");
+    const first = { format: "custom-resume-generator", version: 1, name: "Imported", resume: { info: { name: "Sam Lee" } } };
+    await user.upload(input(), new File([JSON.stringify(first)], "b.json", { type: "application/json" }));
+    await waitFor(() => expect(index().items.map((i) => i.name)).toEqual(expect.arrayContaining(["Imported"])));
+    await openResumes(user);
+    const other = { basics: { name: "Ana Costa", label: "Data Engineer" }, work: [{ name: "Fieldwise", position: "Data Engineer", startDate: "2021-03" }] };
+    await user.upload(input(), new File([JSON.stringify(other)], "resume.json", { type: "application/json" }));
+    await waitFor(() => expect(index().items).toHaveLength(3));
+    expect(index().items.at(-1).name).toMatch(/Ana Costa \(imported\)/i);
+  });
+
+  it("opens a PDF the engine printed as its resume, and explains any other PDF", async () => {
+    const { PDFDocument } = await import("pdf-lib");
+    const make = async (attach) => {
+      const doc = await PDFDocument.create();
+      doc.addPage();
+      if (attach) await doc.attach(btoa(attach), "shortlist-resume.json", { mimeType: "application/json", afRelationship: "Source" });
+      return doc.save();
+    };
+    const user = userEvent.setup();
+    seed();
+    mount({ initial: { view: "resumes" } });
+    await waitFor(() => expect(heading()).toBe("Your resumes"));
+    await user.upload(screen.getByLabelText("Open a resume backup file"), new File([await make()], "browser.pdf", { type: "application/pdf" }));
+    expect(await alertHere()).toHaveTextContent(/no Shortlist resume data/);
+    const backup = { format: "shortlist", version: 1, name: "From PDF", resume: { info: { name: "Rae Park" } } };
+    await user.upload(screen.getByLabelText("Open a resume backup file"), new File([await make(JSON.stringify(backup))], "cv.pdf", { type: "application/pdf" }));
+    await waitFor(() => expect(index().items.at(-1).name).toBe("From PDF"));
+  });
+
+  it("opens the resume that was open before a reload", async () => {
+    const user = userEvent.setup();
+    seed();
+    const first = mount({ initial: { view: "resumes" } });
+    await waitFor(() => expect(heading()).toBe("Your resumes"));
+    await user.click(screen.getByRole("button", { name: "New resume" }));
+    await waitFor(() => expect(index().items).toHaveLength(2));
+    const second = index().active;
+    first.unmount();
+    mount({ initial: { view: "write/about" } });
+    await screen.findByLabelText("Your name");
+    expect(index().active).toBe(second);
+    expect(screen.getByLabelText("Your name")).toHaveValue("");
+  });
+
   it("keeps the dangerous buttons apart, at the end", async () => {
     seed();
     mount({ initial: { view: "resumes" } });
@@ -225,6 +275,15 @@ describe("Your resumes", () => {
     await waitFor(() => expect(heading()).toBe("Your resumes"));
     await user.click(button("Share by link"));
     await waitFor(() => expect(heading()).toMatch(/link/i));
-    expect(decodeShare).toBeTypeOf("function");
+  });
+
+  it("makes the share link from what is on screen, not from the last copy that was stored", async () => {
+    const user = userEvent.setup();
+    await editedWhileFull(user);
+    await openResumes(user);
+    await user.click(button("Share by link"));
+    const link = (await screen.findByLabelText("Your link")).value;
+    const shared = await decodeShare(link.slice(link.indexOf("#r=") + 3));
+    expect(shared.resume.experience[0].postname).toBe(onScreen);
   });
 });
