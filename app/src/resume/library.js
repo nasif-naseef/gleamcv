@@ -155,7 +155,7 @@ export function parseBackup(text) {
   const wrapped = data.format === BACKUP_FORMAT || LEGACY_BACKUP_FORMATS.includes(data.format);
   const resume = normalizeResume(wrapped ? data.resume : data);
   if (isResumeEmpty(resume)) throw new Error("That file has no resume content in it.");
-  return { resume, name: wrapped && typeof data.name === "string" ? data.name : "" };
+  return { resume, name: wrapped && typeof data.name === "string" ? data.name.trim().slice(0, 200) : "" };
 }
 
 // An imported resume is always added as a new one, never written over another.

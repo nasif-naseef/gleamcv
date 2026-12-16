@@ -416,3 +416,42 @@ describe("pictures and colours from other people's files", () => {
     expect(theme({ template: "rail", styledFor: "rail", styles }).styles).toEqual({ classic: { secondary: "#444444", size: "large" } });
   });
 });
+
+describe("hostile and oversized files", async () => {
+  const { normalizeResume, LIMITS } = await import("./model");
+  const { applyCard } = await import("./deal");
+  const { normalizeStyles } = await import("./styles");
+
+  it.each(["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"])("a mode or template named %s is dropped, not a crash", (name) => {
+    const r = normalizeResume({ mode: name, theme: { styles: { [name]: { primary: "#112233" } }, styledFor: name, template: name } });
+    expect(r.mode).toBe("professional");
+    expect(r.theme.styles).toEqual({});
+    expect(normalizeStyles({ [name]: { primary: "#112233" } })).toEqual({});
+    expect(applyCard(r, { template: name })).toBe(r);
+  });
+
+  it("caps entries, roles, tags, custom sections, palette pairs and field length", () => {
+    const entry = { postname: "A", roles: Array.from({ length: LIMITS.roles + 50 }, () => ({ postname: "r" })) };
+    const r = normalizeResume({
+      experience: Array.from({ length: LIMITS.entries + 50 }, () => entry),
+      skills: Array.from({ length: LIMITS.tags + 50 }, (_, i) => "s" + i),
+      interests: ["x".repeat(LIMITS.tag + 50)],
+      custom: Array.from({ length: LIMITS.custom + 20 }, (_, i) => ({ id: `custom-${i}`, title: "t", entries: [] })),
+      info: { name: "n".repeat(LIMITS.text + 10) },
+      theme: { palette: Array.from({ length: LIMITS.palette + 20 }, () => ["#111111", "#222222"]) },
+    });
+    expect(r.experience).toHaveLength(LIMITS.entries);
+    expect(r.experience[0].roles).toHaveLength(LIMITS.roles);
+    expect(r.skills).toHaveLength(LIMITS.tags);
+    expect(r.interests[0]).toHaveLength(LIMITS.tag);
+    expect(r.custom).toHaveLength(LIMITS.custom);
+    expect(r.info.name).toHaveLength(LIMITS.text);
+    expect(r.theme.palette).toHaveLength(LIMITS.palette);
+  });
+
+  it("keeps an ordinary embedded photo (well over the text limit) and drops an oversized one", () => {
+    const photo = "data:image/png;base64," + "A".repeat(LIMITS.text * 3);
+    expect(normalizeResume({ info: { photourl: photo } }).info.photourl).toBe(photo);
+    expect(normalizeResume({ info: { photourl: "data:image/png;base64," + "A".repeat(LIMITS.photo) } }).info.photourl).toBe("");
+  });
+});

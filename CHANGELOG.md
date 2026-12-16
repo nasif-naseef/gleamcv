@@ -15,6 +15,10 @@ Each released version starts with a few plain sentences before its first heading
 - A live session never gives the photo to the agent through share links or exports, and the tool results say the values are the person's data.
 - The hourly health check no longer says every failure is the free plan's limit.
 
+### Resume files
+- A resume file, backup or share link is limited to 100 entries per section, 30 roles per experience entry, 300 tags per list, 20 custom sections, 32 colour pairs and 20,000 characters per field (the photo can be 2 million characters); a backup's name is cut at 200 characters. Anything over is dropped and listed by `validate` and the tools. This stops a short link from freezing the page.
+- A mode, template or style named like a built-in object member (`constructor`, `toString`) is dropped instead of crashing the app.
+
 ### Engine, CLI and MCP (`shortlist-resume`)
 - `compare` checks short lines too: a skill, a title, a school or a company deleted from a copy is now reported, and the result says how many lines it judged out of how many there were. It reads figures in Persian, Arabic-Indic, Devanagari and full-width digits, and judges Chinese, Japanese and Thai lines (by pairs of characters, the same on every machine).
 - `match` finds the tools in a bulleted stack ("Tech stack:" and the lines under it), keeps `.NET` and `CI/CD` whole, lists up to 40 names and says when it cut some off (`truncated`), does not read the photo as words, reads Chinese, Japanese and Thai ads, takes an attached Arabic or Hebrew "and" or "in" off a Latin name, and no longer lists ordinary German, Spanish, French, Italian, Portuguese or Dutch words as skills.

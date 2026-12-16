@@ -224,3 +224,11 @@ describe("hostile files", () => {
     expect({}.polluted ?? {}.x ?? {}.y).toBeUndefined();
   });
 });
+
+describe("backup names", () => {
+  it("keeps at most 200 characters of a backup's name", async () => {
+    const { parseBackup } = await import("./library");
+    const file = JSON.stringify({ format: "shortlist", version: 1, name: "n".repeat(500), resume: { info: { name: "Ada" } } });
+    expect(parseBackup(file).name).toHaveLength(200);
+  });
+});

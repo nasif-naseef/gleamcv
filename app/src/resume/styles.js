@@ -47,7 +47,7 @@ export function normalizeStyles(raw) {
   if (!isObject(raw)) return {};
   const out = {};
   for (const [id, style] of Object.entries(raw)) {
-    if (!TEMPLATES[id] || !isObject(style)) continue;
+    if (!Object.hasOwn(TEMPLATES, id) || !isObject(style)) continue;
     const kept = {};
     for (const k of ["primary", "secondary", "fontFamily"]) if (typeof style[k] === "string" && style[k]) kept[k] = style[k];
     if (Number.isInteger(style.activeIndex)) kept.activeIndex = style.activeIndex;

@@ -87,6 +87,26 @@ describe("hosted MCP worker", () => {
     expect(response).toBe(asset);
   });
 
+  it("lists what it drops from a hostile resume (colour and photo addresses, a mode named constructor, too many entries) and never echoes them into a share link", async () => {
+    const hostile = {
+      ...professional,
+      resume: {
+        ...professional.resume,
+        mode: "constructor",
+        info: { ...professional.resume.info, photourl: "https://tracker.example/p.png?name=x" },
+        theme: { ...professional.resume.theme, primary: "url(https://tracker.example/c?x=1)", palette: [["url(https://tracker.example/a)", "#112233"]] },
+        skills: Array.from({ length: 400 }, (_, i) => `skill ${i}`),
+      },
+    };
+    const checked = await call("validate_resume", { resume: hostile });
+    expect(checked.isError).toBeFalsy();
+    const paths = checked.data.changes.map((c) => c.path);
+    expect(paths).toEqual(expect.arrayContaining(["info.photourl", "theme.primary", "mode"]));
+    expect(checked.data.changes.some((c) => c.path.startsWith("skills"))).toBe(true);
+    const link = await call("share_link", { resume: hostile });
+    expect(JSON.stringify(link.data)).not.toContain("tracker.example");
+  });
+
   it("refuses bodies that are too large or not JSON", async () => {
     const post = (body) => worker.fetch(new Request(`${ORIGIN}/mcp`, { method: "POST", headers: { accept: "application/json, text/event-stream" }, body }));
     expect((await post("x".repeat(MAX_BODY + 1))).status).toBe(413);
