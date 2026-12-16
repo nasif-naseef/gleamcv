@@ -30,8 +30,13 @@ function useLibrary(lock) {
   const [deleted, setDeleted] = useState(null); // the last deleted resume, for undo
   const [generation, setGeneration] = useState(0);
   const dismissDeleted = useCallback(() => setDeleted(null), []);
+  // The list is written once it has changed (or already existed), not on the
+  // first visit: nothing saved yet means the Start screen still comes first.
+  const opened = useRef(index);
   useEffect(() => {
-    if (!lock.locked) saveIndex(index);
+    if (lock.locked) return;
+    if (index === opened.current && window.localStorage.getItem(INDEX_KEY) === null) return;
+    saveIndex(index);
   }, [index, lock.locked]);
 
   // create and remove write storage, so they run here, once, not inside an
@@ -61,12 +66,15 @@ function useLibrary(lock) {
         setIndex(loadIndex());
         setGeneration((g) => g + 1);
       },
-      backup: (id) => backupFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
-      jsonResume: (id) => jsonResumeFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
-      plainText: (id) => plainTextFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
+      // Each file reads the stored copy of a resume. For the one that is open,
+      // pass `current` (the resume on screen): when the device is full, the
+      // stored copy is older than what was typed.
+      backup: (id, current) => backupFile(id, index.items.find((i) => i.id === id)?.name ?? "", window.localStorage, current),
+      jsonResume: (id, current) => jsonResumeFile(id, index.items.find((i) => i.id === id)?.name ?? "", window.localStorage, current),
+      plainText: (id, current) => plainTextFile(id, index.items.find((i) => i.id === id)?.name ?? "", window.localStorage, current),
       // The Word writer loads only when it is used, so it stays out of the main bundle.
-      word: async (id) => {
-        const { filename, resume } = wordSource(id, index.items.find((i) => i.id === id)?.name ?? "");
+      word: async (id, current) => {
+        const { filename, resume } = wordSource(id, index.items.find((i) => i.id === id)?.name ?? "", window.localStorage, current);
         const [docx, { docxBlob }] = await Promise.all([import("docx"), import("../resume/docx")]);
         return { filename, blob: await docxBlob(resume, docx) };
       },
@@ -147,14 +155,16 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   const fileSave = useFileSave({
     id,
     version: resume,
-    read: () => library.backup(id),
+    read: () => library.backup(id, resume),
     onWrite: backup.mark,
   });
+  // The backup is of what is on screen, not of the last copy that reached
+  // storage (which is older when the device is full).
   const backupNow = useCallback(() => {
-    const { filename, text } = library.backup(id);
+    const { filename, text } = library.backup(id, resume);
     downloadText(filename, text);
     backup.mark();
-  }, [library, id, backup]);
+  }, [library, id, resume, backup]);
 
   // A number that goes up a moment after the last edit has been kept: the logo shows it.
   const [saveCount, setSaveCount] = useState(0);
@@ -242,8 +252,8 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   const savedLine = {
     saved: "Saved on this device",
     stale: "Not saving: changed in another tab",
-    memory: "Not kept: this browser is blocking storage",
-    failed: "Not saved: this device is full",
+    memory: "Not kept: storage is blocked",
+    failed: "Not saved: device is full",
   }[saveState];
 
   const app = {

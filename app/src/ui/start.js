@@ -1,5 +1,5 @@
 import { INDEX_KEY } from "../resume/library";
-import { STORAGE_KEY } from "../resume/model";
+import { STORAGE_KEY, migrateLegacyStorage } from "../resume/model";
 import { awayFromSite } from "../site";
 import { readShareHash } from "../resume/share";
 
@@ -24,7 +24,10 @@ const quiet = (fn, fallback = null) => {
   }
 };
 
-export const hasSavedWork = (storage) => quiet(() => storage.getItem(INDEX_KEY) !== null || storage.getItem(STORAGE_KEY) !== null, false);
+// Saved work: a list of resumes, a resume, or the oldest format (one key per
+// field), which the editor still reads and moves over.
+export const hasSavedWork = (storage) =>
+  quiet(() => storage.getItem(INDEX_KEY) !== null || storage.getItem(STORAGE_KEY) !== null || migrateLegacyStorage(storage) !== null, false);
 
 const hasLiveSession = (session) =>
   quiet(() => {

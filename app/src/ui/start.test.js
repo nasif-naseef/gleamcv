@@ -26,6 +26,11 @@ describe("where a visit begins", () => {
     expect(visit({ url: "https://editor.example/app/?start", saved: { "resume:v2": "{}" } })).toEqual({ to: "write" });
   });
 
+  it("treats a resume saved in the oldest format (one key per field) as saved work", () => {
+    expect(visit({ saved: { exp: '[{"postname":"Analyst"}]', name: "Maya" } })).toEqual({ to: "write" });
+    expect(visit({ saved: { theme_primary: "#34678c" } })).toEqual({ to: "write" });
+  });
+
   it("keeps share links working: they open the shared page, never the landing page", () => {
     expect(visit({ url: "https://editor.example/app/#r=abc" })).toEqual({ to: "write" });
     expect(visit({ url: "https://editor.example/app/#r=" })).toEqual({ to: "write" });

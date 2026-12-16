@@ -1,5 +1,5 @@
 // The job tracker: applications across all resumes, kept in this browser.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export const JOBS_KEY = "jobs:v1";
 import { blankContact, blankInterview, blankJob, mergeJobs, normalizeJobs } from "./applications.js";
@@ -61,8 +61,12 @@ const mapItems = (jobId, list, fn) => (jobs) => jobs.map((j) => (j.id === jobId 
 export function useJobs({ locked = false } = {}) {
   const [jobs, setJobs] = useState(() => loadJobs());
   const [saved, setSaved] = useState(true);
+  // An empty list nobody has touched is not written (see useResume).
+  const opened = useRef(jobs);
   useEffect(() => {
-    if (!locked) setSaved(saveJobs(jobs));
+    if (locked) return;
+    if (jobs === opened.current && !jobs.length && window.localStorage.getItem(JOBS_KEY) === null) return;
+    setSaved(saveJobs(jobs));
   }, [jobs, locked]);
   // The whole list, replaced (loading the newer copy another tab saved).
   const replaceJobs = useCallback((next) => setJobs(normalizeJobs(next)), []);

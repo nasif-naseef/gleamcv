@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_PALETTE, OPTIONAL_SECTIONS, STORAGE_KEY, blankEntry, clearResume, emptyResume, entriesOf, isCustom,
-  loadResume, newCustomSection, saveResume, sectionOrder,
+  isResumeEmpty, loadResume, newCustomSection, saveResume, sectionOrder,
 } from "./model";
 import { getMode } from "./modes";
 import { resetStyle, restyle } from "./styles";
@@ -27,8 +27,13 @@ export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
   // the removal can be undone.
   const [removed, setRemoved] = useState(null);
 
+  // An empty resume nobody has touched is not written: opening the editor on a
+  // blank page must not look like saved work (a first visit still gets its Start
+  // screen on reload). The first change, even choosing what it is for, saves.
+  const opened = useRef(resume);
   useEffect(() => {
     if (locked) return;
+    if (resume === opened.current && isResumeEmpty(resume) && window.localStorage.getItem(key) === null) return;
     setSaved(saveResume(resume, window.localStorage, key));
   }, [resume, key, locked]);
 

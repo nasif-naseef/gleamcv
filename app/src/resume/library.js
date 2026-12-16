@@ -107,8 +107,10 @@ export const BACKUP_FORMAT = "shortlist";
 // Files saved before the rename to Shortlist carry the old id; keep reading them.
 export const LEGACY_BACKUP_FORMATS = ["custom-resume-generator"];
 
-export function backupFile(id, name, storage = window.localStorage) {
-  const resume = loadResume(storage, keyFor(id));
+// `current` is the resume as it is on screen. Pass it for the open resume: when
+// the device is full the stored copy is older than what the person typed.
+export function backupFile(id, name, storage = window.localStorage, current = null) {
+  const resume = current ?? loadResume(storage, keyFor(id));
   const payload = { format: BACKUP_FORMAT, version: 1, exportedAt: new Date().toISOString(), name, resume };
   const base = (name.trim() || resume.info.name.trim() || "resume")
     .toLowerCase()
@@ -118,23 +120,23 @@ export function backupFile(id, name, storage = window.localStorage) {
 }
 
 // The same resume as a JSON Resume file, for other tools.
-export function jsonResumeFile(id, name, storage = window.localStorage) {
-  const { filename } = backupFile(id, name, storage);
-  const resume = loadResume(storage, keyFor(id));
+export function jsonResumeFile(id, name, storage = window.localStorage, current = null) {
+  const { filename } = backupFile(id, name, storage, current);
+  const resume = current ?? loadResume(storage, keyFor(id));
   return { filename: filename.replace(/\.json$/, ".jsonresume.json"), text: JSON.stringify(toJsonResume(resume), null, 2) };
 }
 
 // The same resume as plain text (headings, entries, bullets), for pasting into
 // an application form or an ATS.
-export function plainTextFile(id, name, storage = window.localStorage) {
-  const { filename } = backupFile(id, name, storage);
-  return { filename: filename.replace(/\.json$/, ".txt"), text: toPlainText(loadResume(storage, keyFor(id))) };
+export function plainTextFile(id, name, storage = window.localStorage, current = null) {
+  const { filename } = backupFile(id, name, storage, current);
+  return { filename: filename.replace(/\.json$/, ".txt"), text: toPlainText(current ?? loadResume(storage, keyFor(id))) };
 }
 
 // The resume for a Word file, and its file name; docx.js builds the file.
-export function wordSource(id, name, storage = window.localStorage) {
-  const { filename } = backupFile(id, name, storage);
-  return { filename: filename.replace(/\.json$/, ".docx"), resume: loadResume(storage, keyFor(id)) };
+export function wordSource(id, name, storage = window.localStorage, current = null) {
+  const { filename } = backupFile(id, name, storage, current);
+  return { filename: filename.replace(/\.json$/, ".docx"), resume: current ?? loadResume(storage, keyFor(id)) };
 }
 
 // Reads a backup (or a bare resume object). Throws an Error whose message is
