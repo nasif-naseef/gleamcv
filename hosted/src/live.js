@@ -214,3 +214,36 @@ export class LiveSession {
     await this.ctx.storage.setAlarm(this.now() + (session.connected ? CHECK_MS : ABANDON_MS));
   }
 }
+
+// Starts one address may make in a UTC day. A person starts a few; a script that starts and abandons
+// sessions would spend the account's free daily allowance for everyone. The count lives in one small
+// Durable Object per address and day (see DayCount); the address itself is never stored.
+export const DAILY_STARTS = 40;
+
+// The name of the day counter for an address: a hash of the address and the UTC date, so the
+// object's name holds no address and a new day starts a new, empty counter.
+export async function dayCounterName(ip, now = Date.now()) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`starts|${day}|${ip}`)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Counts starts for one address on one day. POST adds one and answers { ok, count }; ok is false
+// from the DAILY_STARTS + 1st start on. The object deletes itself at the end of the UTC day.
+export class DayCount {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.now = () => Date.now();
+  }
+
+  async fetch() {
+    const count = ((await this.ctx.storage.get("n")) ?? 0) + 1;
+    await this.ctx.storage.put("n", count);
+    if (count === 1) await this.ctx.storage.setAlarm(Math.ceil((this.now() + 1) / 86_400_000) * 86_400_000);
+    return json({ ok: count <= DAILY_STARTS, count });
+  }
+
+  async alarm() {
+    await this.ctx.storage.deleteAll();
+  }
+}
