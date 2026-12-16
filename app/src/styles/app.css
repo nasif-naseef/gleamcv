@@ -869,6 +869,16 @@ textarea {
   max-width: 300px;
   line-height: 1.25;
 }
+.save-status-backup {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .topbar-divider {
   width: 1px;
   height: 22px;
