@@ -2,7 +2,8 @@
 # (hosted/scripts/try-live.mjs): every tool, a realistic resume and an Arabic
 # one, style ideas, then each look opened from its share link on the live site,
 # printed to PDF and read back; then "Connect your AI" in the live editor with a
-# real MCP client as the agent (hosted/scripts/try-connect.mjs). The report, PDFs and screenshots are pushed to
+# real MCP client as the agent (hosted/scripts/try-connect.mjs); then the old
+# GitHub Pages address forwarding here (hosted/scripts/try-move.mjs). The report, PDFs and screenshots are pushed to
 # the try-live-results branch (replaced on every run) and uploaded as an artifact.
 name: Try the hosted server
 
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: "The server's address, without /mcp (https://...workers.dev)"
+        description: "The home address, without /mcp (https://gleamcv.pages.dev)"
         required: true
 
 permissions:
@@ -45,8 +46,8 @@ jobs:
         env:
           URL: ${{ inputs.url }}
         run: node hosted/scripts/try-connect.mjs "$URL" try-live-out
-      # GitHub Pages as the landing page, sending people to the editor on this address.
-      - name: Try GitHub Pages as the landing page
+      # The old GitHub Pages address, forwarding people (and their resumes) to this address.
+      - name: Try the old GitHub Pages address
         id: move
         continue-on-error: true
         env:

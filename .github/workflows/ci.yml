@@ -63,13 +63,18 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             hosted/package-lock.json
-      # The Worker serves the app's build as its website.
-      - run: npm ci && npm run build
+      # The Pages project serves the app's build; the Worker serves the forwarding
+      # pages for its own old address.
+      - run: npm ci && npm run build && npm run build:forward && npm run build:forward:worker
       - run: npm ci --prefix hosted
       - run: npm run test:hosted
       # Bundles the Worker as Cloudflare would, without deploying or logging in.
       - name: Worker bundles (wrangler deploy --dry-run)
         run: npm run check --prefix hosted
+      # The website's function: bundles with its service binding and routes file.
+      - name: Pages function bundles (wrangler pages functions build)
+        working-directory: pages
+        run: ../hosted/node_modules/.bin/wrangler pages functions build --outdir "$RUNNER_TEMP/pages-functions" --output-routes-path "$RUNNER_TEMP/routes.json"
 
   plugin:
     name: Plugin packaging (Claude, Codex, Gemini)

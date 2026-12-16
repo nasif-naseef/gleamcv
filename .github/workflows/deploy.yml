@@ -1,0 +1,276 @@
+name: Deploy
+
+# GleamCV's home is the Cloudflare Pages project `gleamcv` (https://gleamcv.pages.dev),
+# whose function hands /mcp, /api and /.well-known to the Worker
+# `shortlist-resume-mcp` (hosted/). The two old addresses only forward to it:
+# the Worker's own address and GitHub Pages (app/forward/, app/src/move.js).
+#
+# Every merge to main, in this order, stopping at the first failure:
+#   1. wait for CI on that commit (ci.yml): a red commit never deploys
+#   2. build once: the app, and the forwarding pages for both old addresses
+#   3. Cloudflare: deploy the Worker (still serving the app on its own address),
+#      create the Pages project if it is missing, deploy Pages, and check the
+#      new address from outside (hosted/scripts/smoke.mjs and try-session.mjs).
+#      A failed check puts the Pages and Worker versions from before back.
+#   4. only then switch the old Worker address to its forwarding pages, and check
+#   5. only then publish the GitHub Pages forwarder (gh-pages branch), and check
+# Until step 4 the old addresses keep serving what they served before.
+#
+# Secrets (repository settings): CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Without them the Cloudflare steps say so and are skipped, and so is everything
+# after them. The token needs: Account > Workers Scripts > Edit and Account >
+# Cloudflare Pages > Edit (Pages project creation and deployment, and the
+# production rollback). Nothing else: no zone or DNS permission, no KV, D1 or R2.
+#
+# To roll back by hand: Run workflow with an older commit in "commit" (it must
+# have passed CI); that commit's site goes live the same way.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit to deploy (leave empty for the newest on main)"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SHA: ${{ inputs.commit || github.sha }}
+  HOME_URL: https://gleamcv.pages.dev
+  OLD_WORKER_URL: https://shortlist-resume-mcp.shortlist-resume.workers.dev
+  PAGES_PROJECT: gleamcv
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  ci:
+    name: Wait for CI on this commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      actions: read
+    steps:
+      - name: CI has passed on the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 120); do
+            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&per_page=10" --jq '[.workflow_runs[] | {status, conclusion}]')"
+            echo "$runs"
+            if [ "$(jq 'length' <<<"$runs")" -gt 0 ]; then
+              if jq -e 'all(.status == "completed")' <<<"$runs" >/dev/null; then
+                if jq -e 'any(.conclusion == "success")' <<<"$runs" >/dev/null; then echo "CI passed."; exit 0; fi
+                echo "::error::CI did not pass on $SHA, so nothing is deployed."
+                exit 1
+              fi
+            fi
+            sleep 15
+          done
+          echo "::error::CI did not finish within 30 minutes (or never started) on $SHA."
+          exit 1
+
+  build:
+    name: Build once
+    needs: ci
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The move code is the part that must not break: its tests run again here.
+      - run: npx vitest run app/src/move.test.jsx app/src/site.test.js
+      - run: npm run build
+      - run: npm run build:forward
+      - run: npm run build:forward:worker
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site
+          path: |
+            build
+            build-forward
+            build-forward-worker
+          include-hidden-files: true
+          retention-days: 7
+
+  cloudflare:
+    name: Cloudflare (Worker, Pages, checks)
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.secrets.outputs.ready }}
+    steps:
+      - name: Check for Cloudflare secrets
+        id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::Set the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see docs/release-0.2.0.md)."
+          fi
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.SHA }}
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: hosted/package-lock.json
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npm ci --prefix hosted
+      # 3a. The Worker, still serving the app on its own address: the old address
+      # keeps a working site until the new one is checked.
+      - name: Deploy the Worker (serving the app for now)
+        if: steps.secrets.outputs.ready == 'true'
+        id: worker
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: hosted
+          command: deploy --assets ../build
+      # 3b. The Pages project, created when it is missing. Its name is global:
+      # if "gleamcv" is taken, Cloudflare gives it another address, and this stops.
+      - name: Create the Pages project if it is missing
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT"
+          if ! curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" -o project.json; then
+            echo "The Pages project $PAGES_PROJECT does not exist yet; creating it."
+            hosted/node_modules/.bin/wrangler pages project create "$PAGES_PROJECT" --production-branch main
+            curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api" -o project.json
+          fi
+          sub="$(jq -r '.result.subdomain' project.json)"
+          test "$sub" = "gleamcv.pages.dev" || { echo "::error::The project's address is $sub, not gleamcv.pages.dev (the name was taken). Nothing is deployed to it."; exit 1; }
+          # The production deployment now live, to go back to if the check fails (empty on the first deploy).
+          echo "PREVIOUS_PAGES=$(jq -r '.result.canonical_deployment.id // empty' project.json)" >> "$GITHUB_ENV"
+      # 3c. Pages: the static site and the function that reaches the Worker.
+      - name: Deploy Pages
+        if: steps.secrets.outputs.ready == 'true'
+        id: pages
+        working-directory: pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          ../hosted/node_modules/.bin/wrangler pages deploy --project-name "$PAGES_PROJECT" --branch main --commit-hash "$SHA" --commit-message "Deploy ${SHA::7}" --commit-dirty=true
+      # 3d. The new address, from outside, as a web chat uses it and as a browser does.
+      - name: Check the new address end to end
+        if: steps.secrets.outputs.ready == 'true'
+        id: homecheck
+        run: |
+          ok=false
+          for i in 1 2 3 4 5 6; do
+            sleep 15
+            if node hosted/scripts/smoke.mjs "$HOME_URL" && node hosted/scripts/try-session.mjs "$HOME_URL"; then ok=true; break; fi
+          done
+          $ok
+      - name: Go back if the new address failed its check
+        if: always() && steps.homecheck.outcome == 'failure'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$PREVIOUS_PAGES" ]; then
+            curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT/deployments/$PREVIOUS_PAGES/rollback" >/dev/null \
+              && echo "::error title=Pages rolled back::The new site failed its check, so the previous Pages deployment is live again."
+          else
+            echo "::error title=First Pages deploy failed::There is no earlier deployment to go back to. The old addresses still serve as before."
+          fi
+          (cd hosted && ./node_modules/.bin/wrangler rollback --yes --message "Check failed after deploy ${SHA::7}") || true
+      # 4. Only now the old Worker address becomes a forwarder.
+      - name: Switch the old Worker address to its forwarding pages
+        if: steps.secrets.outputs.ready == 'true'
+        id: forwarders
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: hosted
+          command: deploy
+      - name: Check the old Worker address forwards and still serves /mcp
+        if: steps.secrets.outputs.ready == 'true'
+        id: oldcheck
+        run: |
+          ok=false
+          for i in 1 2 3 4 5 6; do
+            sleep 10
+            if node hosted/scripts/smoke.mjs "$OLD_WORKER_URL" --old; then ok=true; break; fi
+          done
+          $ok
+      # A failed check here leaves the Worker on the version that served the app.
+      - name: Put the old Worker address back if its check failed
+        if: always() && steps.oldcheck.outcome == 'failure'
+        working-directory: hosted
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          ./node_modules/.bin/wrangler rollback --yes --message "Old address check failed after deploy ${SHA::7}"
+          echo "::error title=Worker rolled back::The old address failed its check, so the Worker is back on the version that served the app there. The new home stays live."
+
+  github-pages:
+    name: GitHub Pages forwarder
+    needs: cloudflare
+    if: needs.cloudflare.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # push to gh-pages
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site
+      # Renaming the repository ends https://nasif-naseef.github.io/shortlist-resume/
+      # for this publish; docs/release-0.2.0.md and docs/old-pages-address/ say how that path keeps forwarding.
+      - name: Publish build-forward/ to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # -t: include dotfiles (.nojekyll).
+          npx gh-pages -d build-forward -t \
+            -m "Forward $(git rev-parse --short HEAD)" \
+            -r "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+      - name: Check the published pages forward
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS https://nasif-naseef.github.io/shortlist-resume/ | grep -q "Shortlist is now GleamCV"; then
+              echo "The forwarding page is live."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::GitHub Pages is not serving the forwarding page after 3 minutes. Run this workflow with the previous commit to roll back."
+          exit 1

@@ -1,7 +1,8 @@
 name: Health check
 
 # Every hour: the hosted MCP server end to end (hosted/scripts/smoke.mjs, with
-# the fictional example resume only) and the website on GitHub Pages. When a
+# the fictional example resume only), the website, and the two old addresses
+# (the Worker's own and GitHub Pages), which must still forward. When a
 # check fails it opens one issue labelled "health-check" (GitHub notifies the
 # repository's watchers), comments on it while it keeps failing, and closes it
 # when the checks pass again. Set the repository variable HOSTED_URL to check
@@ -24,8 +25,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      HOSTED_URL: ${{ vars.HOSTED_URL || 'https://shortlist-resume-mcp.shortlist-resume.workers.dev' }}
-      SITE_URL: https://nasif-naseef.github.io/shortlist-resume/
+      HOSTED_URL: ${{ vars.HOSTED_URL || 'https://gleamcv.pages.dev' }}
+      OLD_WORKER_URL: https://shortlist-resume-mcp.shortlist-resume.workers.dev
+      SITE_URL: https://gleamcv.pages.dev/welcome/
+      OLD_PAGES_URL: https://nasif-naseef.github.io/shortlist-resume/
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -44,23 +47,31 @@ jobs:
           test "$code" = "200" || { echo "::error::$SITE_URL answered HTTP $code"; exit 1; }
           grep -q "<title>GleamCV" page.html || { echo "::error::$SITE_URL doesn't look like GleamCV"; exit 1; }
           echo "ok - the website answers"
+      - name: Old addresses
+        id: old
+        if: always()
+        run: |
+          node hosted/scripts/smoke.mjs "$OLD_WORKER_URL" --old
+          curl -fsS --retry 2 --max-time 30 "$OLD_PAGES_URL" | grep -q "Shortlist is now GleamCV" || { echo "::error::$OLD_PAGES_URL does not forward"; exit 1; }
+          echo "ok - the old addresses forward"
       - name: Open, update or close the health issue
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           HOSTED: ${{ steps.hosted.outcome }}
           SITE: ${{ steps.site.outcome }}
+          OLD: ${{ steps.old.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh label create health-check --color B60205 --description "Opened by the hourly health check" 2>/dev/null || true
           open="$(gh issue list --label health-check --state open --json number --jq '.[0].number // empty')"
-          if [ "$HOSTED" = "success" ] && [ "$SITE" = "success" ]; then
+          if [ "$HOSTED" = "success" ] && [ "$SITE" = "success" ] && [ "$OLD" = "success" ]; then
             if [ -n "$open" ]; then gh issue close "$open" --comment "Checks pass again: $RUN_URL"; fi
             exit 0
           fi
-          body="$(printf 'Hosted MCP server: %s. Website: %s. Details: %s\n\nThe run log says what failed. If it shows Cloudflare error 1027, the free plan'"'"'s 100,000 requests for the day are used up (it resets at 00:00 UTC); any other answer is a different fault.' "$HOSTED" "$SITE" "$RUN_URL")"
+          body="$(printf 'Hosted MCP server: %s. Website: %s. Old addresses: %s. Details: %s\n\nThe run log says what failed. If it shows Cloudflare error 1027, the free plan'"'"'s 100,000 requests for the day are used up (it resets at 00:00 UTC); any other answer is a different fault.' "$HOSTED" "$SITE" "$OLD" "$RUN_URL")"
           if [ -n "$open" ]; then
-            gh issue comment "$open" --body "Still failing. Hosted MCP server: $HOSTED. Website: $SITE. $RUN_URL"
+            gh issue comment "$open" --body "Still failing. Hosted MCP server: $HOSTED. Website: $SITE. Old addresses: $OLD. $RUN_URL"
           else
             gh issue create --title "Health check failing" --label health-check --body "$body"
           fi
