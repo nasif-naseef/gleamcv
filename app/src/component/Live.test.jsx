@@ -2,6 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import App from "../App";
+import LiveDialog from "./LiveDialog";
 import { resetLiveProbe } from "../resume/live";
 
 const ID = "a".repeat(43);
@@ -132,4 +133,12 @@ test("End deletes the session; an ended session says so", async () => {
   expect(screen.getByRole("button", { name: /start a live session/i })).toBeInTheDocument();
   expect(sessionStorage.length).toBe(0);
   expect(ws.readyState).toBe(3);
+});
+
+test("a session the page can't reach says so, keeps its address and doesn't offer a new one", () => {
+  render(<LiveDialog live={{ status: "unreachable", id: ID, mcp: MCP, start: vi.fn(), end: vi.fn() }} onClose={vi.fn()} />);
+  expect(screen.getByText(/can't reach the session.*reload this page to try again/i)).toBeInTheDocument();
+  expect(screen.getByDisplayValue(MCP)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /start a live session/i })).toBeNull();
+  expect(screen.queryByText(/last session ended/i)).toBeNull();
 });

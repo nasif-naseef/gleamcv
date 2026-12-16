@@ -73,6 +73,22 @@ describe("changes", () => {
   });
 });
 
+describe("a picture or colour from a site", () => {
+  it("is reported as a change, so a file's author sees that the app clears it", () => {
+    const raw = {
+      ...seed,
+      info: { ...seed.info, photourl: "https://tracker.example/p.png" },
+      theme: { primary: "url(http://tracker.example/a.png)", secondary: "#123456" },
+    };
+    const { resume } = parseResumeText(JSON.stringify(raw));
+    expect(resume.info.photourl).toBe("");
+    const found = changes(raw, resume);
+    expect(found).toContainEqual({ path: "info.photourl", kind: "changed", from: "https://tracker.example/p.png", to: "" });
+    expect(found).toContainEqual(expect.objectContaining({ path: "theme.primary", kind: "changed", from: "url(http://tracker.example/a.png)" }));
+    expect(found.some((c) => c.path === "theme.secondary")).toBe(false);
+  });
+});
+
 describe("validateFile", () => {
   it("summarises a file on disk", async () => {
     const result = await validateFile(seedPath);

@@ -2,6 +2,7 @@
 // way users get them. They need dist/ (npm run build:engine at the repo root)
 // and a Chromium-based browser (see lib/browser.js; SHORTLIST_CHROME works).
 import { afterAll, describe, expect, it } from "vitest";
+import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -357,5 +358,27 @@ describe("paper option", () => {
     const result = await render({ ...letter, theme: { ...letter.theme, paper: "letter" } }, { out: join(dir, "cl.pdf"), doc: "letter" });
     expect(result.pageSize.width).toBeCloseTo(612, 0);
     expect(result.match).toBe(true);
+  });
+});
+
+describe("a resume from someone else's file", () => {
+  // Printing must not call any address the file names, and a dead one must not stop it.
+  it("prints without fetching the picture or the colour image it names", async () => {
+    const hits = [];
+    const listener = createServer((req, res) => {
+      hits.push(req.url);
+      res.statusCode = 404;
+      res.end();
+    });
+    await new Promise((resolve) => listener.listen(0, "127.0.0.1", resolve));
+    try {
+      const url = `http://127.0.0.1:${listener.address().port}`;
+      const resume = { ...seed, info: { ...seed.info, photourl: `${url}/photo.png` }, theme: { ...seed.theme, secondary: `url(${url}/colour.png)` } };
+      const result = await render(resume, { out: join(dir, "hostile.pdf") });
+      expect(result).toMatchObject({ pages: 1, match: true });
+      expect(hits).toEqual([]);
+    } finally {
+      await new Promise((resolve) => listener.close(resolve));
+    }
   });
 });

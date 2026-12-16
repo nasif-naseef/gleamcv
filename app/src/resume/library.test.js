@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  BACKUP_FORMAT, INDEX_KEY, MAIN_ID, backupFile, consumeHandoff, loadReview, reviewKey, createResume, deleteResume, deleteResumeWithUndo, undeleteResume, importResume, keyFor, loadIndex, parseBackup, renameResume,
+  BACKUP_FORMAT, INDEX_KEY, MAIN_ID, backupFile, consumeHandoff, describe as describeResume, jsonResumeFile, plainTextFile, wordSource, loadReview, reviewKey, createResume, deleteResume, deleteResumeWithUndo, undeleteResume, importResume, keyFor, loadIndex, parseBackup, renameResume,
 } from "./library";
 import { STORAGE_KEY, saveResume, emptyResume, loadResume } from "./model";
 
@@ -98,6 +98,46 @@ describe("backup files", () => {
     expect(() => parseBackup("nope")).toThrow(/isn't valid JSON/);
     expect(() => parseBackup("[1,2]")).toThrow(/isn't a resume backup/);
     expect(() => parseBackup(JSON.stringify({ format: "custom-resume-generator", resume: {} }))).toThrow(/no resume content/);
+  });
+});
+
+// While the last write failed, the stored copy is behind what is on screen:
+// everything made from a resume takes the one on screen when it is given.
+describe("a resume that could not be saved", () => {
+  const onScreen = () => ({ ...emptyResume(), info: { ...emptyResume().info, name: "Jane Doe EDITED" } });
+  beforeEach(() => saveResume({ ...emptyResume(), info: { ...emptyResume().info, name: "Jane Doe" } }, localStorage));
+
+  it("is what the backup, JSON Resume, text and Word files are made from", () => {
+    expect(JSON.parse(backupFile(MAIN_ID, "", localStorage, onScreen()).text).resume.info.name).toBe("Jane Doe EDITED");
+    expect(backupFile(MAIN_ID, "", localStorage, onScreen()).filename).toBe("jane-doe-edited.json");
+    expect(JSON.parse(jsonResumeFile(MAIN_ID, "", localStorage, onScreen()).text).basics.name).toBe("Jane Doe EDITED");
+    expect(plainTextFile(MAIN_ID, "", localStorage, onScreen()).text).toMatch(/^Jane Doe EDITED\n/);
+    expect(wordSource(MAIN_ID, "", localStorage, onScreen()).resume.info.name).toBe("Jane Doe EDITED");
+    expect(wordSource(MAIN_ID, "", localStorage, onScreen()).filename).toBe("jane-doe-edited.docx");
+  });
+
+  it("still reads the stored copy when none is given", () => {
+    expect(JSON.parse(backupFile(MAIN_ID, "", localStorage).text).resume.info.name).toBe("Jane Doe");
+    expect(describeResume({ id: MAIN_ID, name: "" }, localStorage).title).toBe("Jane Doe");
+  });
+
+  it("is what a duplicate is copied from, and what it is called after", () => {
+    const next = createResume(loadIndex(localStorage), { from: MAIN_ID, name: "Copy", resume: onScreen() }, localStorage);
+    expect(loadResume(localStorage, keyFor(next.active)).info.name).toBe("Jane Doe EDITED");
+    expect(describeResume({ id: MAIN_ID, name: "" }, localStorage, onScreen()).title).toBe("Jane Doe EDITED");
+  });
+
+  it("makes no duplicate, and says so by returning the index it was given, when storage has no room", () => {
+    const index = loadIndex(localStorage);
+    const real = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    try {
+      expect(createResume(index, { from: MAIN_ID, resume: onScreen() }, localStorage)).toBe(index);
+    } finally {
+      Storage.prototype.setItem = real;
+    }
   });
 });
 

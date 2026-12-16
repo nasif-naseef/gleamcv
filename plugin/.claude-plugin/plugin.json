@@ -1,7 +1,7 @@
 {
   "name": "shortlist",
   "displayName": "Shortlist for Claude",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Write, tailor and check your resume with Claude, then print it as a real, ATS-readable PDF. Local-first: your files never leave your machine.",
   "author": {
     "name": "nasif-naseef",

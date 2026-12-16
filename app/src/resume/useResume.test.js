@@ -1,5 +1,5 @@
 import { renderHook, act } from "@testing-library/react";
-import { beforeEach, test, expect } from "vitest";
+import { beforeEach, test, expect, vi } from "vitest";
 import { useResume } from "./useResume";
 import { STORAGE_KEY, emptyResume, saveResume } from "./model";
 import { browserPaper } from "./paper";
@@ -130,4 +130,44 @@ test("savePalette does not duplicate, and only custom palettes can be removed", 
   act(() => result.current.removePalette(before));
   expect(result.current.resume.theme.palette).toHaveLength(before);
   expect(result.current.resume.theme.activeIndex).toBe(-1);
+});
+
+// Closing the tab while the last write failed would lose what was typed.
+test("asks before the tab closes only while the last write failed", () => {
+  const closing = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  const real = Storage.prototype.setItem;
+  const { result } = renderHook(() => useResume());
+  act(() => result.current.setInfo("name", "Jane"));
+  expect(result.current.saved).toBe(true);
+  expect(closing()).toBe(false);
+
+  const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("QuotaExceededError");
+  });
+  act(() => result.current.setInfo("name", "Jane Doe"));
+  expect(result.current.saved).toBe(false);
+  expect(closing()).toBe(true);
+
+  full.mockImplementation(real);
+  act(() => result.current.setInfo("name", "Jane D"));
+  expect(result.current.saved).toBe(true);
+  expect(closing()).toBe(false);
+  full.mockRestore();
+});
+
+test("stops asking once the page is gone", () => {
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new Error("QuotaExceededError");
+  });
+  const { result, unmount } = renderHook(() => useResume());
+  act(() => result.current.setInfo("name", "Jane"));
+  unmount();
+  const event = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(event);
+  expect(event.defaultPrevented).toBe(false);
+  vi.restoreAllMocks();
 });
