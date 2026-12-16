@@ -1,6 +1,6 @@
 # Brand assets
 
-The Shortlist icon is an S drawn as two list lines, with a full stop: white strokes and a slate dot on a teal tile (#0d7480). It reads at 16 px on light and dark browser tabs.
+The Shortlist icon is an S drawn as two list lines, with a full stop: white strokes and a white dot on an ink tile (#111216), the colour of the landing page and the buttons. It reads at 16 px on light and dark browser tabs.
 
 - `icon.svg`: the icon, 512 viewBox, rounded tile. Same file as `app/public/favicon.svg` and `app/welcome/favicon.svg`.
 - `icon-square.svg`: full-bleed square, for the Apple touch icon (iOS rounds the corners itself).
