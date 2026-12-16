@@ -262,7 +262,9 @@ describe("open", () => {
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(server.url);
-      await expect.poll(() => page.locator('input[autocomplete="name"]').first().inputValue()).toBe("Jane Doe");
+      // The editor opens on Experience; the name is on About you.
+      await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "About you" }).click();
+      await expect.poll(() => page.getByLabel("Your name").inputValue()).toBe("Jane Doe");
       await page.reload();
       const index = await page.evaluate(() => JSON.parse(localStorage.getItem("resumes:index")));
       expect(index.items).toHaveLength(2); // the empty first resume and the imported one, not a second copy

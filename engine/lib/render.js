@@ -53,7 +53,14 @@ async function withLoadedApp(resume, { doc = "resume" } = {}, fn) {
     await page.goto(server.url);
     await page.waitForSelector(".page-count");
     if (doc === "letter") {
-      await page.locator(".doc-switch button:visible", { hasText: "Cover letter" }).first().click();
+      // The letter is the editor's "letter" screen. Opening it is what the browser's Back button does
+      // (a history entry the app keeps under "shortlist"; app/src/ui/nav.js reads it on popstate), so
+      // the engine needs no button to click. ui/write/letter.test.jsx guards this shape.
+      await page.evaluate(() => {
+        window.history.pushState({ ...window.history.state, shortlist: { view: "letter", params: {} } }, "", window.location.href);
+        window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+      });
+      await page.waitForSelector(".stage .resume.letter");
     }
     await settle(page);
     if (errors.length) throw new RenderError(`The app failed while rendering: ${errors[0]}`);

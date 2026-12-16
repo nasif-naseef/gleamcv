@@ -107,6 +107,29 @@ const GUIDE = {
       examples: ["A command-line tool that replays failed jobs safely, with a dry run first.", "A one-file status page for small teams."],
     },
   },
+  letter: {
+    professional: {
+      help: "Three or four short paragraphs: why this job, why you, and how to reach you. Leave an empty line between paragraphs.",
+      examples: [
+        "I'm applying for the Product Manager role at Acme. For seven years I have worked on business payments, and your move into invoicing is the work I enjoy most.",
+        "I saw that you are opening a second ward. I have run night shifts on a surgical ward for four years and I would like to help set up the new one.",
+      ],
+    },
+    student: {
+      help: "Three or four short paragraphs: why this job, what you can already do, and when you are free. Leave an empty line between paragraphs.",
+      examples: [
+        "I'm a second-year computer science student, and I would like to apply for your summer internship. I built a timetable app that my course group uses every week.",
+        "I have worked weekends in a cafe for two years and I am looking for my first office job. I am used to being on time and to learning quickly.",
+      ],
+    },
+    developer: {
+      help: "Three or four short paragraphs: why this team, one thing you built, and how to reach you. Leave an empty line between paragraphs.",
+      examples: [
+        "I'm applying for the backend role. I like your public status page, and I have built something similar: a one-file status page for small teams.",
+        "I moved a billing service to a new queue without downtime, and I would like to do the same kind of careful work on your payments team.",
+      ],
+    },
+  },
   more: {
     professional: { question: "Anything to be proud of?", help: "Awards, certificates, languages, volunteering. Add only what helps this job." },
     student: { question: "Anything to be proud of?", help: "Prizes, societies, volunteering and languages all count here." },
