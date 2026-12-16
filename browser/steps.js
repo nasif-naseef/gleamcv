@@ -118,3 +118,39 @@ export async function printedPdf(context, origin, printed) {
     await sheet.close();
   }
 }
+
+// ---- the keyboard ----
+// What has focus, and whether a person could see it: the element, or the wrapper that shows it (a
+// field in its box), must look different focused than not (an outline or a ring drawn as a shadow).
+export const focusState = (page) =>
+  page.evaluate(() => {
+    const el = document.activeElement;
+    if (!el || el === document.body || el === document.documentElement) return { lost: true };
+    const nodes = [el, el.parentElement, el.parentElement?.parentElement, el.parentElement?.parentElement?.parentElement].filter(Boolean);
+    const look = () =>
+      nodes.map((n) => {
+        const s = getComputedStyle(n);
+        return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.boxShadow, s.borderColor].join("|");
+      });
+    const focused = look();
+    const rect = el.getBoundingClientRect();
+    const named = el.getAttribute("aria-label") || el.labels?.[0]?.innerText || el.innerText || el.getAttribute("placeholder") || el.tagName;
+    el.blur();
+    const plain = look();
+    el.focus({ focusVisible: true });
+    const ring = focused.some((value, i) => value !== plain[i]) && focused.some((v) => !/^none\|/.test(v) || /\d/.test(v.split("|")[3] ?? ""));
+    return { lost: false, ring, name: named.trim().slice(0, 60), tag: el.tagName.toLowerCase(), inView: rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < innerHeight && rect.left < innerWidth, same: document.activeElement === el };
+  });
+
+// Presses Tab (up to `limit` times) until the focused thing's name matches, checking at every
+// stop that focus is on something, in view, and drawn. Returns every stop, for the failure message.
+export async function tabTo(page, match, { limit = 60, back = false } = {}) {
+  const stops = [];
+  for (let i = 0; i < limit; i++) {
+    await page.keyboard.press(back ? "Shift+Tab" : "Tab");
+    const now = await expect.poll(() => focusState(page), { timeout: 5000 }).toSatisfy((s) => !s.lost) .then(() => focusState(page));
+    stops.push(now);
+    if (!now.lost && (typeof match === "string" ? now.name === match : match.test(now.name))) return stops;
+  }
+  throw new Error(`Tab never reached ${match}. Stops: ${stops.map((s) => s.name).join(" > ")}`);
+}
