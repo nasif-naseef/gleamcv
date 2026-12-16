@@ -68,6 +68,8 @@ function SharedView({ payload, onDone }) {
       </header>
       {state.status === "ready" && (
         <main className="shared-page" aria-label="Shared resume">
+          {/* The browser's own Print (Ctrl+P) prints just the resume, on its paper; app.css has A4. */}
+          <style>{`@media print { @page { size: ${paperFor(shared.resume).css}; } }`}</style>
           <Paper onPages={() => {}} paper={paperFor(shared.resume)}>
             <ResumePreview resume={shared.resume} ref={previewRef} />
           </Paper>

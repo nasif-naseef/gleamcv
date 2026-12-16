@@ -1,0 +1,62 @@
+# Tries the deployed hosted server the way a person in a web chat would
+# (hosted/scripts/try-live.mjs): every tool, a realistic resume and an Arabic
+# one, style ideas, then each look opened from its share link on the live site,
+# printed to PDF and read back. The report, PDFs and screenshots are pushed to
+# the try-live-results branch (replaced on every run) and uploaded as an artifact.
+name: Try the hosted server
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "The server's address, without /mcp (https://...workers.dev)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: try-hosted
+  cancel-in-progress: false
+
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # GitHub's Ubuntu runners come with Google Chrome, which the engine finds by itself.
+      - run: npm run build:engine
+      - name: Try it end to end
+        id: try
+        continue-on-error: true
+        env:
+          URL: ${{ inputs.url }}
+        run: node hosted/scripts/try-live.mjs "$URL" try-live-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: try-live
+          path: try-live-out
+      - name: Push the results to the try-live-results branch
+        if: always()
+        run: |
+          cp -r try-live-out "$RUNNER_TEMP/out"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan try-live-results
+          git rm -rq --cached .
+          git clean -fdxq -e node_modules
+          cp -r "$RUNNER_TEMP/out/." .
+          git add -A -- . ':!node_modules'
+          git commit -qm "Try the hosted server: results from run ${{ github.run_id }}"
+          git push -qf origin HEAD:refs/heads/try-live-results
+      - name: Fail if anything failed
+        if: steps.try.outcome != 'success'
+        run: |
+          echo "Something failed; see report.md on the try-live-results branch."
+          exit 1

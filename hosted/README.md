@@ -48,6 +48,7 @@ The tools reuse the engine's own modules (`engine/lib/format.js`, `resume-file.j
 npm ci --prefix hosted
 npm run test:hosted                 # vitest, calls the Worker's fetch handler directly
 node hosted/scripts/smoke.mjs <url> # checks a deployed copy end to end (the deploy workflow runs it)
+node hosted/scripts/try-live.mjs <url> out  # tries every tool like a web chat, prints each look from its share link and reads the PDFs back (needs Chrome and npm run build:engine; Actions > Try the hosted server runs it)
 npm run dev --prefix hosted         # wrangler dev: the Worker in local workerd at http://localhost:8787
 npm run check --prefix hosted       # wrangler deploy --dry-run --outdir dist: bundles, deploys nothing
 ```

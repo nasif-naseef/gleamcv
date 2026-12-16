@@ -5,6 +5,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 ## Unreleased
 
 ### Web app
+- A shared resume printed with the browser's own Print (Ctrl+P) prints just the resume, on its own paper (Letter or A4), without the bar at the top. The Print / PDF button already did.
 - Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Tajawal (Arabic), Beiruti (Persian) and Noto Sans Hebrew are bundled and used for those scripts after the chosen font; Arabic in the printed PDF reads back as text. On those pages each piece of typed text takes its own direction, so an English line keeps its full stop at its end. Editor fields follow the direction of what you type. The strings need a native speaker's review.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
@@ -16,6 +17,7 @@ What changed in Shortlist and `shortlist-resume`, newest first. The reasons behi
 
 ### Hosted MCP server
 - `hosted/`: a remote MCP server on Cloudflare Workers (free plan) for web chats: add its `/mcp` URL as a custom connector in claude.ai or ChatGPT developer mode. Stateless, no sign-in, stores and logs nothing. Tools that work on the resume JSON the chat sends (format, examples, validate, job-ad match, templates, style ideas, plain-text and JSON Resume export) and share_link, which opens the resume on the website to edit and print. No PDF rendering. Deployed by `.github/workflows/deploy-hosted.yml` once the Cloudflare secrets are set.
+- Each deploy checks the live server end to end (`hosted/scripts/smoke.mjs`). Actions > Try the hosted server (`hosted/scripts/try-live.mjs`) tries every tool the way a web chat would, prints each look from its share link on the live site and reads the PDFs back, with an Arabic resume among them. The server reports the package's version, and deal_styles says that the usual look is dealt every time.
 
 ## 0.1.1 (2026-12-15)
 

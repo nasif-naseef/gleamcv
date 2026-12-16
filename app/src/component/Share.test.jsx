@@ -19,6 +19,17 @@ const shared = async () => {
   return encodeShare({ resume: r, name: "Navy" });
 };
 
+test("the browser's own Print prints a shared resume on its own paper", async () => {
+  const r = emptyResume();
+  r.info.name = "Grace Hopper";
+  r.theme.paper = "letter";
+  window.history.replaceState(null, "", `/#r=${await encodeShare({ resume: r, name: "Navy" })}`);
+  render(<App />);
+  await screen.findByRole("heading", { name: "Grace Hopper" });
+  const rules = [...document.querySelectorAll(".shared-page style")].map((s) => s.textContent).join("");
+  expect(rules).toContain("@page { size: letter; }");
+});
+
 test("a share link opens read-only, with no editor and nothing stored", async () => {
   window.history.replaceState(null, "", `/#r=${await shared()}`);
   render(<App />);
