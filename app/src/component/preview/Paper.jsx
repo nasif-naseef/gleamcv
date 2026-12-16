@@ -10,6 +10,10 @@ const PRINT_MARGIN = PRINT_MARGIN_MM * MM; // 12mm top and bottom (45.35px)
 const CONTENT_TOP = 48; // .resume padding-top on screen (3px + the 12mm margin in print)
 // Content per page: 1031.8px on A4, 965.3px on Letter.
 export const pageContent = (paper = PAPERS.a4) => paper.height - 2 * PRINT_MARGIN;
+// The printer rounds a page's content height up to a whole pixel (A4 1031.81 becomes 1032, Letter
+// 965.29 becomes 966; found by printing rows of 1px), so the measuring box is that tall. At the
+// plain height a section that just fits in print was counted a page too long.
+export const printContent = (paper = PAPERS.a4) => Math.ceil(pageContent(paper));
 export const PAGE_WIDTH = PAPERS.a4.width;
 export const PAGE_CONTENT = pageContent(PAPERS.a4);
 
@@ -152,7 +156,7 @@ function Paper({ children, onPages, paper = PAPERS.a4 }) {
         ))}
       </div>
       <div className="page-measure-box" aria-hidden="true" inert>
-        <div className="page-measure" ref={measureRef} style={{ height: content, columnWidth: paper.width }} />
+        <div className="page-measure" ref={measureRef} style={{ height: printContent(paper), columnWidth: paper.width }} />
       </div>
     </div>
   );

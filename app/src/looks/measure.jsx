@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import ResumePreview from "../component/preview/ResumePreview";
-import { pageContent, paginate } from "../component/preview/Paper";
+import { paginate, printContent } from "../component/preview/Paper";
 import { paperFor } from "../resume/paper";
 
 // How many printed pages a resume takes, counted the way the preview counts them: it is drawn
@@ -24,7 +24,7 @@ export async function measurePages(resume) {
     host.getBoundingClientRect(); // lays the page out, which starts any font it needs loading
     await document.fonts.ready;
     const content = sheet.querySelector(".resume");
-    measure.style.height = `${pageContent(paper)}px`;
+    measure.style.height = `${printContent(paper)}px`;
     measure.style.columnWidth = `${paper.width}px`;
     return paginate(measure, content, paper).pages;
   } finally {
