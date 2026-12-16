@@ -67,7 +67,7 @@ export default function View() {
   const file = fileSlug(resume.info.name);
 
   return (
-    <ViewFrame title="Share as a link" lede="Anyone with the link can read this resume. Nothing is uploaded: the resume is inside the link itself." dock={false} sheet="full" className="share-view" next={{ label: "Back to my resume", onClick: () => app.go("write") }}>
+    <ViewFrame title="Share as a link" lede="Anyone with the link can read this resume. Nothing is uploaded: the resume is inside the link itself. Hidden sections and the cover letter are left out." dock={false} sheet="full" className="share-view" next={{ label: "Back to my resume", onClick: () => app.go("write") }}>
       {hasPhoto && <Switch label="Include my photo" hint="Off unless you turn it on. A photo makes the link much longer." checked={photo} onChange={setPhoto} />}
       {error && (
         <Notice tone="error" live>

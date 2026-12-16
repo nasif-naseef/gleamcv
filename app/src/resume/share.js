@@ -9,6 +9,7 @@
 // app's normaliser, which also keeps only safe links.
 
 import { normalizeResume, isResumeEmpty, ENTRY_SECTIONS, TAG_SECTIONS } from "./model";
+import { shownResume } from "./shown";
 import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS } from "./library";
 
 export const SHARE_PARAM = "r";
@@ -80,7 +81,8 @@ export async function encodeShare({ resume, name = "" }, { photo = false, compre
   let payload;
   if (raw) payload = arguments[0];
   else {
-    const clean = normalizeResume(resume);
+    // Only what the shared page shows: no hidden section, no cover letter, no hidden photo.
+    const clean = shownResume(normalizeResume(resume), "resume");
     if (!photo) clean.info = { ...clean.info, photourl: "" };
     payload = { format: BACKUP_FORMAT, version: 1, name: typeof name === "string" ? name : "", resume: clean };
   }
@@ -112,6 +114,19 @@ export function droppedItems(raw, kept) {
   const rawCustom = Array.isArray(raw.custom) ? raw.custom.filter(isObject) : [];
   lost += Math.max(0, rawCustom.length - (kept.custom ?? []).length);
   for (const c of rawCustom) lost += Math.max(0, count(c.entries) - count((kept.custom ?? []).find((k) => k.id === c.id)?.entries));
+  // A field whose lines were cut counts as one item, so the note shows for a link with 10,000 lines in a field.
+  const lines = (v) => (typeof v === "string" ? v.split("\n").length : 0);
+  const fieldsCut = (rawList, keptList) => {
+    if (!Array.isArray(rawList) || !Array.isArray(keptList)) return 0;
+    let n = 0;
+    rawList.forEach((r, i) => {
+      if (isObject(r) && isObject(keptList[i])) for (const k of Object.keys(keptList[i])) if (typeof keptList[i][k] === "string" && lines(r[k]) > lines(keptList[i][k])) n++;
+    });
+    return n;
+  };
+  for (const id of ENTRY_SECTIONS) lost += fieldsCut(raw[id], kept[id]);
+  for (const c of rawCustom) lost += fieldsCut(c.entries, (kept.custom ?? []).find((k) => k.id === c.id)?.entries);
+  if (isObject(raw.letter)) for (const k of Object.keys(kept.letter ?? {})) if (lines(raw.letter[k]) > lines(kept.letter[k])) lost++;
   return lost;
 }
 

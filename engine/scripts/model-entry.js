@@ -51,6 +51,7 @@ export { SOURCE_NAME, MAX_PDF_BYTES, sourceFromPdf, isPdf } from "../../app/src/
 // Share links (#r=...): the same pure encoder the editor uses.
 export { encodeShare, decodeShare, readShareHash, shareLink, ShareError, SHARE_SAFE_LENGTH, SHARE_MAX_PAYLOAD } from "../../app/src/resume/share.js";
 // The resume as plain text and as a Word document (the engine passes in its own docx).
+export { shownResume } from "../../app/src/resume/shown.js";
 export { toPlainText, resumeDocument } from "../../app/src/resume/plaintext.js";
 export { buildDocx, docxBuffer } from "../../app/src/resume/docx.js";
 // The check before saving: faults, gentle hints and what is fine (no score). Pure; the editor's
