@@ -79,6 +79,7 @@ export function Field({ label, hint, error, value, onChange, type = "text", clas
 
 // Several lines of text that grows as you type. Ctrl or Cmd with B, I and K
 // wrap the selection in the page's formatting marks (turn off with formatting={false}).
+// The wrap is typed in with execCommand so the box's undo history survives it.
 export function Area({ label, hint, error, value, onChange, formatting = true, rows = 4, className = "", ...rest }) {
   const id = useId();
   const box = useRef(null);
@@ -91,11 +92,23 @@ export function Area({ label, hint, error, value, onChange, formatting = true, r
   }, [value]);
   const onKeyDown = (e) => {
     if (!formatting) return;
+    const el = e.currentTarget;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
     const done = wrapSelection(e, value);
     if (!done) return;
     e.preventDefault();
-    onChange(done.text);
-    const el = e.currentTarget;
+    // Typed into the box the way the browser types, so Ctrl+Z still undoes it and what
+    // was typed before it (writing the value through React would wipe the undo history).
+    // Where the browser cannot do that, the value is set directly.
+    const insert = done.text.slice(start, done.text.length - (value.length - end));
+    let typed = false;
+    try {
+      typed = document.execCommand?.("insertText", false, insert) === true;
+    } catch {
+      typed = false;
+    }
+    if (!typed) onChange(done.text);
     requestAnimationFrame(() => el.setSelectionRange(done.from, done.to));
   };
   return (

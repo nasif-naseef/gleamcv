@@ -1,4 +1,6 @@
 import { lazy } from "react";
+import { getMode } from "../resume/modes";
+import { hasProjectsPlace } from "./sections";
 
 // Every screen the editor can show. One line each: the title (used for the
 // announcement and the placeholder while a screen loads) and the file that
@@ -14,6 +16,15 @@ export const SECTIONS = [
   { id: "more", title: "More", question: "Anything to be proud of?" },
 ];
 
+// The bar for an audience: About you, then the places in the order that audience's page prints them
+// (resume/modes.js), then More. Projects have a place of their own for students and tech only.
+const PROJECTS = { id: "projects", title: "Projects", question: "What have you made?" };
+export function sectionsFor(mode) {
+  const own = getMode(mode).order.filter((id) => id === "experience" || id === "skills" || id === "education" || (id === "projects" && hasProjectsPlace(mode)));
+  const by = { ...Object.fromEntries(SECTIONS.map((s) => [s.id, s])), projects: PROJECTS };
+  return [SECTIONS[0], ...own.map((id) => by[id]), SECTIONS[SECTIONS.length - 1]];
+}
+
 export const VIEWS = {
   start: { title: "What is this resume for?", load: () => import("./views/start.jsx") },
   "write/about": { title: "First, who are you?", load: () => import("./views/write-about.jsx") },
@@ -21,6 +32,7 @@ export const VIEWS = {
   "write/skills": { title: "What are you good at?", load: () => import("./views/write-skills.jsx") },
   "write/education": { title: "Where did you study?", load: () => import("./views/write-education.jsx") },
   "write/more": { title: "Anything to be proud of?", load: () => import("./views/write-more.jsx") },
+  "write/projects": { title: "What have you made?", load: () => import("./views/write-projects.jsx") },
   look: { title: "Choose a look", load: () => import("./views/look.jsx") },
   check: { title: "Check before you save", load: () => import("./views/check.jsx") },
   saved: { title: "Saved", load: () => import("./views/saved.jsx") },
@@ -42,7 +54,7 @@ export const viewComponent = (id) => (lazyViews[id] ??= lazy(VIEWS[id].load));
 
 export const isWriteView = (id) => typeof id === "string" && id.startsWith("write/");
 export const sectionOf = (id) => (isWriteView(id) ? id.slice(6) : null);
-export const sectionIndex = (section) => SECTIONS.findIndex((s) => s.id === section);
+export const sectionIndex = (section, mode) => sectionsFor(mode).findIndex((s) => s.id === section);
 
 // "write" alone means the section being worked on. Unknown names are not views.
 export function resolveView(id, section = DEFAULT_SECTION) {

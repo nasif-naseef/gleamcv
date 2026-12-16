@@ -5,14 +5,17 @@ import { isCustom } from "../resume/model";
 // languages, volunteering, references and the person's own sections.
 const OWN = { info: "about", experience: "experience", skills: "skills", education: "education" };
 
-export const groupOf = (sectionId) => OWN[sectionId] ?? "more";
+// Students and people going into tech write Projects in a place of its own.
+export const hasProjectsPlace = (mode) => mode === "student" || mode === "developer";
+export const groupOf = (sectionId, mode) => (sectionId === "projects" && hasProjectsPlace(mode) ? "projects" : OWN[sectionId] ?? "more");
 
 // The resume's section ids that live under one place on the bar.
+// Projects join the places on the bar for students and tech; More holds the rest.
 export const idsIn = (group, resume) =>
   group === "about"
     ? ["info"]
     : group === "more"
-      ? [...["projects", "certificates", "achievements", "interests", "languages", "volunteering", "references"], ...resume.custom.map((c) => c.id)]
+      ? [...(hasProjectsPlace(resume.mode) ? [] : ["projects"]), ...["certificates", "achievements", "interests", "languages", "volunteering", "references"], ...resume.custom.map((c) => c.id)]
       : [group];
 
 export { isCustom };

@@ -24,7 +24,7 @@ export function findSections(root, resume, group) {
 
 // Which place on the bar a click inside the page belongs to, or null.
 export function groupAt(root, resume, target) {
-  for (const group of ["about", "experience", "skills", "education", "more"]) {
+  for (const group of ["about", "experience", "skills", "education", "projects", "more"]) {
     if (findSections(root, resume, group).some((el) => el.contains(target))) return group;
   }
   return null;

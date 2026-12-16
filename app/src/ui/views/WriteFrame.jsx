@@ -1,18 +1,23 @@
 import { useApp } from "../context";
-import { SECTIONS, sectionIndex } from "../registry";
+import { sectionsFor } from "../registry";
+import { questionFor } from "../write/guidance";
 import ViewFrame from "../ViewFrame";
 
-// The frame for the five writing screens: the section's question as the
-// heading, "2 of 5" and the next section's name in the footer. The last
-// section's button is "Finish", which opens Look.
-export default function WriteFrame({ section, children }) {
+// The frame for the writing screens: the section's question as the heading
+// (worded for the audience, write/guidance.js), "2 of 5" and the next
+// section's name in the footer. The last section's button is "Finish", which
+// opens Look.
+export default function WriteFrame({ section, lede, children }) {
   const app = useApp();
-  const at = sectionIndex(section);
-  const next = SECTIONS[at + 1];
+  const mode = app.resume.mode;
+  const bar = sectionsFor(mode);
+  const at = bar.findIndex((s) => s.id === section);
+  const next = bar[at + 1];
   return (
     <ViewFrame
-      title={SECTIONS[at].question}
-      note={`${at + 1} of ${SECTIONS.length}`}
+      title={questionFor(section, mode) || bar[at]?.question || ""}
+      lede={lede}
+      note={at === -1 ? undefined : `${at + 1} of ${bar.length}`}
       next={next ? { label: next.title, onClick: () => app.go(`write/${next.id}`) } : { label: "Finish", icon: "check", onClick: () => app.go("look") }}
     >
       {children}

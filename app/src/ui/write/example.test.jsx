@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { readFileSync } from "node:fs";
+import printCss from "../print.css?raw";
+import paperJs from "../../component/preview/Paper.jsx?raw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyResume } from "../../resume/model";
 import { toPlainText } from "../../resume/plaintext";
@@ -109,9 +110,7 @@ describe("the faint example on the page", () => {
   });
 
   it("is left out of print and out of the page count", () => {
-    const print = readFileSync(new URL("../print.css", import.meta.url), "utf8");
-    expect(print).toMatch(/\[data-sample\]\s*{\s*display:\s*none\s*!important/);
-    const paper = readFileSync(new URL("../../component/preview/Paper.jsx", import.meta.url), "utf8");
-    expect(paper).toContain('querySelectorAll("[data-sample]")');
+    expect(printCss).toMatch(/\[data-sample\]\s*{\s*display:\s*none\s*!important/);
+    expect(paperJs).toContain('querySelectorAll("[data-sample]")');
   });
 });

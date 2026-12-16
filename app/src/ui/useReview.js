@@ -74,7 +74,7 @@ export function useReview(id, store, { go, locked = false }) {
       // Opens the part of the resume a change is in.
       onShow: (c) => {
         const [first, second] = c.path;
-        go(`write/${groupOf(first === "custom" ? (c.id ?? second) : first)}`);
+        go(`write/${groupOf(first === "custom" ? (c.id ?? second) : first, resume.mode)}`);
       },
     },
   };

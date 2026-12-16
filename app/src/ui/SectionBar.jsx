@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useApp } from "./context";
-import { SECTIONS, isWriteView } from "./registry";
+import { isWriteView, sectionsFor } from "./registry";
 import { spring } from "./spring";
 
 // The section bar: About you, Experience, Skills, Education, More. A
@@ -11,6 +11,7 @@ import { spring } from "./spring";
 export default function SectionBar({ hidden = false, follow }) {
   const app = useApp();
   const writing = isWriteView(app.view);
+  const SECTIONS = sectionsFor(app.resume.mode);
   const bar = useRef(null);
   const drop = useRef(null);
   const buttons = useRef([]);
