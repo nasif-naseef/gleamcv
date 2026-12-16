@@ -14,6 +14,7 @@ The local server (`npx shortlist-resume mcp`, in `engine/`) stays the full one: 
 ## Privacy: `/mcp` stores nothing
 
 - No KV, D1, R2 or other storage behind `/mcp`; no accounts; no sign-in. The website's files are static assets; the editor keeps resumes in the visitor's browser, as on GitHub Pages. The one exception is a live session, below, which the person starts themselves.
+- Two guards on `/mcp` (`src/guard.js`): a request whose `Origin` header is another website's is refused (403); chat apps call from their servers and send none, and `https://claude.ai`, `https://chatgpt.com`, the server's own address and localhost tools are let through (add more in the `ALLOWED_ORIGINS` variable, comma-separated). Each caller's IP address may make 300 calls a minute in each Cloudflare location (the `MCP_LIMITER` rate-limit binding); the address is used for the count only and kept nowhere. Over the limit: 429 with `Retry-After: 60`.
 - Each request gets a fresh MCP server, which answers and is dropped. Nothing is kept between requests.
 - The code logs nothing, and Workers observability (request logs and traces) is off in `wrangler.jsonc`. Cloudflare itself still sees the traffic it carries, as for any site behind it.
 - The chat keeps the resume in the conversation and sends it with each tool call.

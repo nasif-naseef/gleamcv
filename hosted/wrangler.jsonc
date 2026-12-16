@@ -16,7 +16,9 @@
   "workers_dev": true,
   // The website: the app's build (npm run build at the repo root makes ../build).
   // Cloudflare serves its files without running the Worker; unknown paths get
-  // the app's index.html. /mcp always reaches the Worker.
+  // the app's index.html. /mcp always reaches the Worker. The build must hold
+  // no _redirects file: Cloudflare reads it as rules, and "/* /index.html 200"
+  // is refused as a loop (the single-page fallback already does that job).
   "assets": {
     "directory": "../build",
     "binding": "ASSETS",
@@ -27,8 +29,14 @@
   // Object per session, which the free plan allows.
   "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveSession" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveSession"] }],
-  // Starting a live session: at most 10 a minute from one address.
-  "ratelimits": [{ "name": "LIVE_STARTS", "namespace_id": "2201", "simple": { "limit": 10, "period": 60 } }],
+  // Per-address limits, counted in each Cloudflare location. MCP_LIMITER is on
+  // /mcp and /api calls (hosted/src/guard.js): far above what one chat uses, it
+  // stops scripts that would spend the account's daily request allowance for
+  // everyone. LIVE_STARTS: at most 10 live sessions started a minute.
+  "ratelimits": [
+    { "name": "MCP_LIMITER", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } },
+    { "name": "LIVE_STARTS", "namespace_id": "2201", "simple": { "limit": 10, "period": 60 } }
+  ],
   // No request logs or traces are kept.
   "observability": { "enabled": false }
 }

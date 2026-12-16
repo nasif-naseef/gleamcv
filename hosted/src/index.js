@@ -7,6 +7,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { MAX_BODY, VERSION, createServer } from "./server.js";
 import { IDLE_MS, LiveSession, MAX_AGE_MS, MAX_RESUME, isSessionId, newSessionId } from "./live.js";
+import { originAllowed, overLimit } from "./guard.js";
 
 // The main module exports the handler and the live sessions' Durable Object
 // class, nothing else: workerd refuses other named exports from it.
@@ -56,8 +57,17 @@ this address can read and edit the resume until then.
 `;
 }
 
-async function handleMcp(request, origin, live = null) {
+const rpcError = (status, message, headers = {}) =>
+  Response.json({ jsonrpc: "2.0", error: { code: -32000, message }, id: null }, { status, headers });
+
+async function handleMcp(request, env, origin, live = null) {
   if (wantsPage(request)) return text(live ? livePage(origin) : infoPage(origin));
+  if (!originAllowed(request.headers.get("origin"), origin, env?.ALLOWED_ORIGINS)) {
+    return rpcError(403, "Origin not allowed: this server takes requests from chat apps' servers, not from other websites.");
+  }
+  if (await overLimit(env, request)) {
+    return rpcError(429, "Too many requests from this address. Wait a minute and try again.", { "Retry-After": "60" });
+  }
   // Stateless: no standalone SSE stream (GET) and no session to end (DELETE).
   if (request.method !== "POST") {
     return Response.json(
@@ -111,6 +121,8 @@ const apiError = (message, status) => Response.json({ error: message }, { status
 
 async function handleApi(request, env, url, id) {
   if (!env.LIVE) return apiError("Live sessions aren't available here.", 404);
+  // The same per-address limit as /mcp (guard.js), on every live-session call.
+  if (await overLimit(env, request)) return apiError("Too many requests from this address. Wait a minute and try again.", 429);
   if (!id && (request.method === "GET" || request.method === "HEAD")) {
     return Response.json({ live: true, idleMinutes: IDLE_MS / 60000, maxHours: MAX_AGE_MS / 3600000 }, { headers: { "cache-control": "no-store" } });
   }
@@ -147,11 +159,11 @@ async function handleApi(request, env, url, id) {
 export default {
   async fetch(request, env = {}) {
     const url = new URL(request.url);
-    if (url.pathname === "/mcp") return handleMcp(request, url.origin);
+    if (url.pathname === "/mcp") return handleMcp(request, env, url.origin);
     const session = url.pathname.match(SESSION_PATH);
     if (session) {
       if (!env.LIVE || !isSessionId(session[1])) return text("No such live session. The MCP endpoint is /mcp.\n", 404);
-      return handleMcp(request, url.origin, liveResume(env, session[1]));
+      return handleMcp(request, env, url.origin, liveResume(env, session[1]));
     }
     const api = url.pathname.match(API_PATH);
     if (api) return handleApi(request, env, url, api[1]);

@@ -1,0 +1,51 @@
+name: Deploy website (GitHub Pages)
+
+# Builds the web app and publishes build/ to the gh-pages branch, which GitHub
+# Pages serves at https://nasif-naseef.github.io/shortlist-resume/. Runs on
+# every merge to main that changes the app. To roll back, Run workflow by hand
+# with an older commit in "commit": that commit's build goes live.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.js"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: "Commit to deploy (leave empty for the newest on main)"
+        required: false
+
+permissions:
+  contents: write # push to gh-pages
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Publish build/ to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          npx gh-pages -d build \
+            -m "Deploy $(git rev-parse --short HEAD)" \
+            -r "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"

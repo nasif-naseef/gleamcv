@@ -11,7 +11,7 @@ Shortlist (formerly Custom Resume Generator; the GitHub repo still has the old n
 - `claude plugin validate --strict . && claude plugin validate --strict plugin`: checks the marketplace and the plugin. Run it after touching either.
 - `plugin/evals/`: behaviour tests for the skills (`claude plugin eval`); see its README for the command. They cost money: run them when you change a skill, not on every change. CI (`.github/workflows/ci.yml`) runs the app and engine tests and checks the packaging for Claude, Codex and Gemini; the evals workflow is manual.
 - `npm run sync:skills`: copies `plugin/skills/` to `skills/` after you change a skill. `npm run check:skills` fails if the copy is stale. `npm run sync:mocks` regenerates the evals' MCP mocks from the engine (after `npm run build:engine`).
-- `npm run deploy`: publishes `build/` to GitHub Pages. Only when asked.
+- `npm run deploy`: publishes `build/` to GitHub Pages by hand. Merges to main that change the app deploy it on their own (`.github/workflows/deploy-site.yml`); to roll back, run that workflow with an older commit.
 
 ## Where things are
 

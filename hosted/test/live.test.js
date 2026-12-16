@@ -106,6 +106,12 @@ describe("live sessions", () => {
     expect(response.status).toBe(429);
   });
 
+  it("applies the /mcp per-address limit to live-session calls too", async () => {
+    const env = { LIVE: fakeNamespace(), MCP_LIMITER: { limit: async () => ({ success: false }) } };
+    const response = await page(env, "/api/live", { method: "POST", body: JSON.stringify({ resume: professional.resume }) });
+    expect(response.status).toBe(429);
+  });
+
   it("gives the agent the open resume and its tools, without the photo", async () => {
     const env = { LIVE: fakeNamespace() };
     const resume = { ...professional.resume, info: { ...professional.resume.info, photourl: "data:image/png;base64,AAAA" } };
