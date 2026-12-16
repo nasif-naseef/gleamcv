@@ -3,444 +3,105 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Shortlist: a free resume builder for students, professionals and developers</title>
-<meta name="description" content="Write your resume in the browser, see it on a real A4 or US Letter page as you type, pick a template, then print it or save a PDF. Free and open source, with no account.">
+<title>Shortlist: build a resume you are proud of, free and private</title>
+<meta name="description" content="Answer one small question at a time and watch your real resume page take shape. Free, no account, kept in your browser. Your own AI can help, if you want it to.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Shortlist: a free resume builder for students, professionals and developers">
-<meta property="og:description" content="Write your resume in the browser and see it on a real A4 or US Letter page as you type. Free and open source, with no account.">
-<meta property="og:url" content="https://nasif-naseef.github.io/shortlist-resume/welcome/">
-<meta property="og:image" content="https://nasif-naseef.github.io/shortlist-resume/welcome/share.jpg">
+<meta property="og:site_name" content="Shortlist">
+<meta property="og:title" content="Shortlist: your resume, in its best light">
+<meta property="og:description" content="Answer one small question at a time and watch your real resume page take shape. Free, no account, kept in your browser.">
+<meta property="og:url" content="https://shortlist-resume-mcp.shortlist-resume.workers.dev/welcome/">
+<meta property="og:image" content="https://shortlist-resume-mcp.shortlist-resume.workers.dev/welcome/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Shortlist: the resume editor beside a printed A4 page">
+<meta property="og:image:alt" content="Shortlist: a resume page lit by window light, with the words Your resume, in its best light">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://nasif-naseef.github.io/shortlist-resume/welcome/share.jpg">
+<meta name="twitter:image" content="https://shortlist-resume-mcp.shortlist-resume.workers.dev/welcome/share.jpg">
+<link rel="canonical" href="https://shortlist-resume-mcp.shortlist-resume.workers.dev/welcome/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#ffffff">
-<link rel="canonical" href="https://nasif-naseef.github.io/shortlist-resume/welcome/">
-<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#14181c">
+<style>:root{color-scheme:dark;background:#0e1b23}:root[data-theme=light]{color-scheme:light;background:#c0d7e3}body{margin:0;font-family:"Mona Sans",system-ui,sans-serif}</style>
 <link rel="stylesheet" href="page.css">
 <script src="early.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Shortlist","url":"https://shortlist-resume-mcp.shortlist-resume.workers.dev/","description":"A free resume builder that runs in the browser. Resumes stay on the device, and an AI assistant can help if you connect one.","applicationCategory":"BusinessApplication","operatingSystem":"Any modern web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://github.com/nasif-naseef/shortlist-resume/blob/main/LICENSE","codeRepository":"https://github.com/nasif-naseef/shortlist-resume"}</script>
+<script type="module" src="page.js"></script>
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
+<a class="skip" href="#main">Skip to content</a>
+<div class="room" id="room" aria-hidden="true"><div class="room-window"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 
-<header class="nav" id="nav">
-  <div class="wrap nav__bar">
-    <a class="nav__brand" href="#top">
-      <svg class="nav__mark" viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><rect class="nav__tile" width="512" height="512" rx="112"/><g class="nav__bars"><rect x="112" y="132" width="288" height="56" rx="28"/><rect x="112" y="228" width="200" height="56" rx="28"/><rect x="112" y="324" width="112" height="56" rx="28"/></g><circle class="nav__dot" cx="372" cy="352" r="40"/></svg>
-      <span class="nav__name">Shortlist</span>
-    </a>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu">
-      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="nav__bar1" d="M3 7h14"/><path class="nav__bar2" d="M3 13h14"/></svg>
-      <span class="sr-only">Menu</span>
-    </button>
-    <nav class="nav__menu" id="nav-menu" aria-label="Main">
-      <ul class="nav__links">
-        <li><a href="#how">How it works</a></li>
-        <li><a href="#modes">Modes</a></li>
-        <li><a href="#templates">Templates</a></li>
-        <li><a href="#agents">Connect your AI</a></li>
-        <li><a href="#local">Privacy</a></li>
-        <li><a href="#faq">Questions</a></li>
-        <li class="nav__gh"><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li>
-      </ul>
-    </nav>
-    <a class="btn btn--primary nav__cta" href="../">Open the editor</a>
-  </div>
+<header class="nav glass lens" id="nav">
+  <a class="brand" href="./" aria-label="Shortlist, top of page">
+    <svg width="30" height="30" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><rect width="48" height="48" rx="12" fill="var(--acc)"/><g fill="var(--acc-on)"><rect x="9" y="12" width="30" height="6" rx="3"/><rect x="6" y="21" width="30" height="6" rx="3"/><rect x="9" y="30" width="18" height="6" rx="3"/></g></svg>
+    <b>Shortlist</b>
+  </a>
+  <nav aria-label="Main"><a href="#templates">Templates</a><a href="#ai">Connect AI</a><a href="privacy.html">Privacy</a></nav>
+  <button class="icon press" type="button" id="theme" aria-label="Switch between light and dark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  <a class="btn solid press" href="../?start">Start my resume</a>
 </header>
 
 <main id="main">
-  <section class="hero" id="top" aria-labelledby="hero-h">
-    <div class="wrap grid hero__grid">
-      <h1 class="hero__h" id="hero-h">Resume builder for grads, pros and developers</h1>
-      <div class="hero__side">
-        <p class="lead hero__lead">Type in the editor and watch it set on a real A4 or US Letter page. Pick a mode and a template, add a matching cover letter, then print or save a PDF. Free, with no account.</p>
-        <div class="actions hero__actions">
-          <a class="btn btn--primary" href="../">Open the editor</a>
-          <a class="btn btn--secondary" href="https://github.com/nasif-naseef/shortlist-resume"><svg class="btn__icon" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>See the code on GitHub</a>
-        </div>
+  <section class="act" aria-labelledby="top">
+    <div class="pin">
+      <div class="say">
+        <h1 id="top" class="display">Your resume,<br>in its best light</h1>
+        <p>Answer one small question at a time. Your real page takes shape as you write, ready to save as a PDF.</p>
+        <a class="btn solid big press" href="../?start">Start my resume</a>
+        <small>Free, with no sign-up. It stays in this browser.</small>
       </div>
-    </div>
-    <div class="hero__desk">
-      <div class="wrap">
-        <div class="crop crop--hero">
-          <img class="shot hero__shot" src="shots/hero-professional.webp" srcset="shots/hero-professional-1280.webp 1280w, shots/hero-professional.webp 2000w" sizes="(max-width: 639px) 600px, (max-width: 1199px) 92vw, 1120px" alt="The resume editor: the form on the left, the A4 sheet with a sample resume on the right" width="2000" height="1520" fetchpriority="high" decoding="async">
-        </div>
+      <div class="lay" aria-hidden="true">
+        <article class="sheet">
+          <h2>Maya Okafor</h2>
+          <p class="role">Product Manager</p>
+          <p class="sum">Product manager with seven years in business payments. I turn messy customer problems into small bets, and measure what they changed.</p>
+          <p class="ct"><span>maya.okafor@example.com</span><span>London, UK</span></p>
+          <section><h3>Experience</h3><div><p class="jr"><b>Senior Product Manager</b><span>2022 to now</span></p><p class="co">Ledgerline</p><ul><li><span id="live-line" data-empty="Your answer lands here">Cut failed payments by 31% by launching smart retries</span></li><li>Ran 40 customer interviews a quarter and shared what we learned</li></ul></div></section>
+          <section><h3>Skills</h3><div class="sk"><span>Roadmaps</span><span>Pricing</span><span>Experiments</span><span>Payments</span></div></section>
+          <section><h3>Education</h3><div><p class="jr"><b>BSc Economics</b><span>2014 to 2017</span></p><p class="co">University of Leeds</p></div></section>
+        </article>
       </div>
-    </div>
-  </section>
-
-  <section class="section how" id="how" aria-labelledby="how-h">
-    <div class="wrap grid split">
-      <h2 class="h2 split__head" id="how-h">Three steps from a blank form to a PDF</h2>
-      <div class="split__body">
-        <p class="lead">Nothing to install and nothing to sign up for. Open the editor in your browser and start with the first step.</p>
-      </div>
-    </div>
-    <ol class="wrap steps">
-      <li class="step" data-reveal="step">
-        <h3 class="step__h"><span class="step__verb">Pick</span> <span class="step__rest">who the resume is for</span></h3>
-        <div class="step__body">
-          <p>Student, Professional or Developer. Each mode puts the right sections first and gives the page its own look. Switch at any time, and every word you wrote stays.</p>
-          <ul class="swatches" aria-label="The three modes">
-            <li><a class="swatch swatch--student" href="#mode-student"><span class="swatch__tile" aria-hidden="true"></span>Student</a></li>
-            <li><a class="swatch swatch--professional" href="#mode-professional"><span class="swatch__tile" aria-hidden="true"></span>Professional</a></li>
-            <li><a class="swatch swatch--developer" href="#mode-developer"><span class="swatch__tile" aria-hidden="true"></span>Developer</a></li>
-          </ul>
-        </div>
-      </li>
-      <li class="step" data-reveal="step">
-        <h3 class="step__h"><span class="step__verb">Type</span> <span class="step__rest">and watch the page set</span></h3>
-        <div class="step__body">
-          <p>Fill in each part of the form. The sheet beside it sets every line as you type, marks where each page breaks and counts the pages, so you know when it runs long.</p>
-        </div>
-      </li>
-      <li class="step" data-reveal="step">
-        <h3 class="step__h"><span class="step__verb">Print</span> <span class="step__rest">or save a PDF</span></h3>
-        <div class="step__body">
-          <p>Print on paper, or choose Save as PDF in the print dialog. A cover letter that matches the resume prints the same way, on the same A4 or US Letter page.</p>
-        </div>
-      </li>
-    </ol>
-  </section>
-
-  <section class="section section--ruled" id="editor" aria-labelledby="editor-h">
-    <div class="wrap grid split">
-      <h2 class="h2 split__head" id="editor-h">The form on the left, the A4 page on the right</h2>
-      <div class="split__body">
-        <p>Fill in each part of the form. The sheet beside it sets every line as you type, at A4 or US Letter size, the way it will print. To keep a file, choose Save as PDF in the print dialog.</p>
-        <dl class="spec">
-          <div><dt>Sheet</dt><dd>A4, 210 × 297 mm, or US Letter</dd></div>
-          <div><dt>Page breaks</dt><dd>Marked on the sheet</dd></div>
-          <div><dt>Length</dt><dd>Pages counted as you type</dd></div>
-          <div><dt>Theme</dt><dd>Colour, font, text size and spacing</dd></div>
-          <div><dt>Print</dt><dd>On paper, or Save as PDF</dd></div>
-          <div><dt>Undo</dt><dd>Puts a removed entry back where it was</dd></div>
-        </dl>
-        <p><a class="link" href="#modes">See the three modes</a></p>
-      </div>
-    </div>
-    <div class="wrap">
-      <div class="desk desk--app" data-reveal="feed">
-        <div class="crop crop--app">
-          <picture>
-            <source media="(max-width: 639px)" srcset="shots/phone-professional-preview-520.webp 520w, shots/phone-professional-preview.webp 740w" sizes="300px" width="740" height="1601">
-            <img class="shot feed" src="shots/desktop-developer.webp" srcset="shots/desktop-developer-1280.webp 1280w, shots/desktop-developer.webp 2560w" sizes="(max-width: 1199px) 88vw, 1184px" alt="The editor: the form, the mode switch and the A4 sheet it fills in" width="2560" height="1600" loading="lazy" decoding="async">
-          </picture>
-        </div>
-      </div>
+      <form class="float glass lens" id="ask" aria-label="Try it: one question">
+        <label for="answer">What changed because of you?<small id="hint">What you did, then the result. Type here and watch the page.</small></label>
+        <textarea id="answer" rows="3" aria-describedby="hint" spellcheck="true">Cut failed payments by 31% by launching smart retries</textarea>
+      </form>
+      <div class="tray glass lens" id="tray"><div class="hues" role="group" aria-label="Page colour"></div></div>
+      <div class="cue"><h2 class="display">What you see is what prints</h2><p>This page is a sample drawn to show the idea. In the editor, the page you see is the page you save as a PDF, with its real page breaks. Pick a colour and the whole room changes.</p></div>
     </div>
   </section>
 
-  <section class="modes" id="modes" aria-labelledby="modes-h">
-    <div class="wrap grid split modes__intro">
-      <h2 class="h2 split__head" id="modes-h">One resume, three modes</h2>
-      <div class="split__body">
-        <p class="lead">Each mode sets its own section order and layout, and the editor takes on its look. Pick the one that fits the job you want. Switching never touches what you wrote.</p>
-      </div>
+  <section class="part" id="templates" aria-labelledby="t-h">
+    <div class="copy"><h2 id="t-h" class="display">A look for every kind of job</h2><p>Each template is drawn with your own words and colour. Calm ones suit any employer. Bolder ones say who they are for.</p></div>
+    <div class="row" id="row" role="group" aria-label="Some of the templates, in your colour" data-base="#1f5fa8">
+<!-- row:start -->
+      <figure><img src="./templates/quiet.webp" width="380" height="538" loading="lazy" decoding="async" alt="The Quiet template, drawn with a sample resume"><figcaption>Quiet<small>Calm</small></figcaption></figure>
+      <figure><img src="./templates/masthead.webp" width="380" height="538" loading="lazy" decoding="async" alt="The Masthead template, drawn with a sample resume"><figcaption>Masthead<small>Calm</small></figcaption></figure>
+      <figure><img src="./templates/margin.webp" width="380" height="538" loading="lazy" decoding="async" alt="The Margin template, drawn with a sample resume"><figcaption>Margin<small>Clear idea</small></figcaption></figure>
+      <figure><img src="./templates/band.webp" width="380" height="538" loading="lazy" decoding="async" alt="The Band template, drawn with a sample resume"><figcaption>Band<small>Clear idea</small></figcaption></figure>
+      <figure><img src="./templates/route.webp" width="380" height="538" loading="lazy" decoding="async" alt="The Route template, drawn with a sample resume"><figcaption>Route<small>Clear idea</small></figcaption></figure>
+      <figure><img src="./templates/headline.webp" width="380" height="538" loading="lazy" decoding="async" alt="The Headline template, drawn with a sample resume"><figcaption>Headline<small>Bold</small></figcaption></figure>
+    <!-- row:end -->
     </div>
-
-    <article class="band band--student" id="mode-student" data-hand="student" data-reveal="band" aria-labelledby="mode-student-h">
-      <div class="wrap grid band__grid">
-        <h3 class="band__name" id="mode-student-h">Student</h3>
-        <div class="band__text">
-          <p class="band__line">Education and projects come first, in a soft, friendly look.</p>
-          <dl class="facts">
-            <div><dt>Section order</dt><dd>Education, projects, skills, then experience</dd></div>
-            <div><dt>Layout</dt><dd>Soft card, one column</dd></div>
-            <div><dt>Editor look</dt><dd>Funnel type, mint on a sage desk, round corners</dd></div>
-          </dl>
-        </div>
-        <figure class="band__sheet">
-          <img src="shots/sheet-student.webp" srcset="shots/sheet-student-640.webp 640w, shots/sheet-student.webp 1200w" sizes="(max-width: 899px) 90vw, 620px" alt="A student resume: education and projects at the top of the A4 sheet" width="1200" height="1176" loading="lazy" decoding="async">
-        </figure>
-      </div>
-    </article>
-
-    <article class="band band--professional" id="mode-professional" data-hand="professional" data-reveal="band" aria-labelledby="mode-professional-h">
-      <div class="wrap grid band__grid">
-        <h3 class="band__name" id="mode-professional-h">Professional</h3>
-        <div class="band__text">
-          <p class="band__line">Experience first, in one column that applicant-tracking systems read cleanly.</p>
-          <dl class="facts">
-            <div><dt>Section order</dt><dd>Experience, skills, then education</dd></div>
-            <div><dt>Layout</dt><dd>Label rail, one column</dd></div>
-            <div><dt>Editor look</dt><dd>Geist, cool greys, hairlines</dd></div>
-          </dl>
-        </div>
-        <figure class="band__sheet">
-          <img src="shots/sheet-professional.webp" srcset="shots/sheet-professional-640.webp 640w, shots/sheet-professional.webp 1200w" sizes="(max-width: 899px) 90vw, 560px" alt="A professional resume: experience first in a single column" width="1200" height="1176" loading="lazy" decoding="async">
-        </figure>
-      </div>
-    </article>
-
-    <article class="band band--developer" id="mode-developer" data-hand="developer" data-reveal="band" aria-labelledby="mode-developer-h">
-      <div class="wrap grid band__grid">
-        <h3 class="band__name" id="mode-developer-h">Developer</h3>
-        <div class="band__text">
-          <p class="band__line">Projects and skills first, in two columns with GitHub near the top.</p>
-          <dl class="facts">
-            <div><dt>Section order</dt><dd>Projects, skills, then experience</dd></div>
-            <div><dt>Layout</dt><dd>Two columns, with a side column</dd></div>
-            <div><dt>Editor look</dt><dd>Public Sans, hard rules, one orange signal</dd></div>
-          </dl>
-        </div>
-        <figure class="band__sheet">
-          <img src="shots/sheet-developer.webp" srcset="shots/sheet-developer-640.webp 640w, shots/sheet-developer.webp 1200w" sizes="(max-width: 899px) 90vw, 620px" alt="A developer resume: projects and skills in two columns, GitHub link at the top" width="1200" height="1176" loading="lazy" decoding="async">
-        </figure>
-      </div>
-    </article>
+    <p class="after"><a class="btn glass press" href="../?start">See them with my resume</a></p>
   </section>
 
-  <section class="section" id="templates" aria-labelledby="templates-h">
-    <div class="wrap grid split">
-      <h2 class="h2 split__head" id="templates-h">Templates for every kind of resume</h2>
-      <div class="split__body">
-        <p>The gallery draws every template with your own resume, and puts the few picked for your mode first. Style ideas deals you a hand of five looks: one at random, Shortlist’s own pick, two that argue with it and a plain resume. Deal again, lean it safer or bolder, say what you want in your own words, or change a look before you use it.</p>
-        <p>Quiet one-column pages, a classic ruled resume, bold banners and two columns with a side panel. Search the gallery, or filter it by layout and by serif or sans type.</p>
-      </div>
-    </div>
-    <div class="wrap">
-      <div class="desk desk--app" data-reveal="feed">
-        <div class="crop crop--gallery">
-          <img class="shot feed" src="shots/gallery.webp" srcset="shots/gallery-1280.webp 1280w, shots/gallery.webp 2400w" sizes="(max-width: 639px) 640px, (max-width: 1199px) 88vw, 1184px" alt="The template gallery: a hand of style ideas, each a look with its own colours and font, with ways to re-roll it" width="2400" height="1640" loading="lazy" decoding="async">
-        </div>
-      </div>
-    </div>
+  <section class="part two" id="ai" aria-labelledby="a-h">
+    <div class="card"><h2 id="a-h" class="display">Your AI can help, if you want it to</h2>
+      <p>Connect Claude or ChatGPT and ask for a first draft, a tighter summary or a fit for one job. You review every change before it reaches your page.</p>
+      <p>It is optional. Shortlist works fully without it. In the editor, Connect AI gives you an address and three steps.</p></div>
+    <div class="card" id="privacy"><h2 id="p-h" class="display">What we store, and what we never see</h2>
+      <p><b>On this device only:</b> your resumes, job list and settings. A share link carries the resume after the # sign, which browsers never send to a server.</p>
+      <p><b>On our server, only if you connect an AI:</b> a copy of that one resume, deleted when you press End, 30 minutes after the page closes, or after 12 hours, whichever comes first.</p>
+      <p><b>Never:</b> an account, tracking, or a file you read in. Old resumes are read on your device.</p>
+      <p><a href="privacy.html">Read the privacy page</a></p></div>
   </section>
 
-  <section class="section section--ruled" id="apply" aria-labelledby="apply-h">
-    <div class="wrap grid pair pair--flip">
-      <div class="pair__text">
-        <h2 class="h2" id="apply-h">A cover letter for every resume</h2>
-        <p>Each letter matches its resume, with the same name, contacts and colours, on the same page size. The Applications tab tracks where you applied, and checks a job ad’s keywords against your resume.</p>
-        <dl class="spec">
-          <div><dt>Cover letter</dt><dd>One per resume</dd></div>
-          <div><dt>Applications</dt><dd>Wishlist to offer</dd></div>
-          <div><dt>Job ad</dt><dd>Keyword match</dd></div>
-        </dl>
-      </div>
-      <div class="desk pair__desk pair__desk--letter" data-reveal="feed">
-        <img class="shot feed" src="shots/letter.webp" srcset="shots/letter-800.webp 800w, shots/letter.webp 1390w" sizes="(max-width: 899px) 80vw, 480px" alt="A cover letter on its A4 page, with the same name, contacts and colours as the resume" width="1390" height="1450" loading="lazy" decoding="async">
-      </div>
-    </div>
-  </section>
-
-  <section class="connect" id="agents" aria-labelledby="agents-h">
-    <div class="wrap grid split connect__intro">
-      <h2 class="connect__h" id="agents-h">Connect your AI</h2>
-      <div class="split__body">
-        <p class="lead">Let an AI assistant read and edit your resume. Ask it to tailor a copy for a job ad, tighten your summary, track where you applied or try new looks. There are two ways to connect it.</p>
-      </div>
-    </div>
-
-    <div class="wrap route route--chat" aria-labelledby="route-chat-h">
-      <div class="route__head">
-        <h3 class="route__h" id="route-chat-h">In a chat app</h3>
-        <p class="route__apps">Claude, ChatGPT, Cursor or Claude Code</p>
-      </div>
-      <ol class="route__steps">
-        <li>
-          <p class="route__step">Press Connect your AI</p>
-          <p>In the editor, press Connect your AI and start a live session. It gives you a personal address.</p>
-        </li>
-        <li>
-          <p class="route__step">Paste the address</p>
-          <p>In Claude, on claude.ai or in the desktop app: Customize &gt; Connectors &gt; Add custom connector. In ChatGPT, turn on developer mode and add it as a custom MCP server. Cursor takes it as an MCP server, and Claude Code gets a command to run.</p>
-        </li>
-        <li>
-          <p class="route__step">Ask for a change</p>
-          <p>The AI reads and edits the resume you have open. Each change shows on the page for you to keep or undo.</p>
-        </li>
-      </ol>
-      <p class="route__note">While you’re connected, the resume is kept on Shortlist’s server so the AI can reach it. It’s deleted when you press End, or after the session goes idle. Anyone with the address can read and edit the resume until then, so keep it to yourself.</p>
-    </div>
-
-    <div class="wrap route route--agent grid" aria-labelledby="route-agent-h">
-      <div class="route__head route__head--agent">
-        <h3 class="route__h" id="route-agent-h">In a coding agent or the terminal</h3>
-        <p class="route__apps">The <a class="link link--inline" href="https://www.npmjs.com/package/shortlist-resume">shortlist-resume</a> package on npm works on files on your own computer.</p>
-      </div>
-
-      <div class="cmds">
-        <div class="cmd">
-          <p class="cmd__label">Claude Code plugin</p>
-          <div class="cmd__box">
-            <code class="cmd__code" id="cmd-plugin">/plugin install shortlist --marketplace nasif-naseef/shortlist-resume</code>
-            <button class="copy" type="button" data-copy="cmd-plugin" hidden><span class="copy__word">Copy</span><span class="sr-only"> the Claude Code plugin command</span></button>
-          </div>
-        </div>
-        <div class="cmd">
-          <p class="cmd__label">Cursor, Copilot and other agents that read skills</p>
-          <div class="cmd__box">
-            <code class="cmd__code" id="cmd-skills">npx skills add nasif-naseef/shortlist-resume</code>
-            <button class="copy" type="button" data-copy="cmd-skills" hidden><span class="copy__word">Copy</span><span class="sr-only"> the skills command</span></button>
-          </div>
-        </div>
-        <div class="cmd">
-          <p class="cmd__label">MCP server, for the agent’s MCP settings</p>
-          <div class="cmd__box">
-            <code class="cmd__code" id="cmd-mcp">npx -y shortlist-resume mcp</code>
-            <button class="copy" type="button" data-copy="cmd-mcp" hidden><span class="copy__word">Copy</span><span class="sr-only"> the MCP server command</span></button>
-          </div>
-        </div>
-        <div class="cmd">
-          <p class="cmd__label">Command line</p>
-          <div class="cmd__box">
-            <code class="cmd__code" id="cmd-cli">npx shortlist-resume --help</code>
-            <button class="copy" type="button" data-copy="cmd-cli" hidden><span class="copy__word">Copy</span><span class="sr-only"> the command line command</span></button>
-          </div>
-          <p class="cmd__note">Renders PDFs, counts pages, checks what an applicant-tracking system reads (<code>ats-check</code>) and matches a resume to a job ad (<code>match</code>).</p>
-        </div>
-        <div class="cmd">
-          <p class="cmd__label">Claude Desktop extension</p>
-          <p class="cmd__note">Download <code>shortlist-resume.mcpb</code> from the <a class="link link--inline" href="https://github.com/nasif-naseef/shortlist-resume/releases/latest">latest GitHub release</a> and open it.</p>
-        </div>
-        <p class="sr-only" id="copy-status" aria-live="polite"></p>
-      </div>
-
-      <div class="connect__desk" data-reveal="chat">
-        <div class="chat" role="group" aria-label="An example conversation with an AI assistant that uses Shortlist’s tools">
-          <div class="chat__head">
-            <span class="chat__title">Your AI assistant</span>
-            <span class="chat__tools">Shortlist tools</span>
-          </div>
-          <ol class="chat__log">
-            <li class="msg msg--you"><span class="sr-only">You: </span>Make a copy of my resume for the Ferrow Labs analyst ad, and track it.</li>
-            <li class="msg msg--ai">
-              <span class="sr-only">Assistant: </span>Done. The copy leads with <strong>SQL and dashboards</strong>, and Ferrow Labs is on your list as Applied.
-              <span class="msg__files"><span class="file">resume.ferrow.json</span><span class="file">applications.json</span></span>
-            </li>
-            <li class="msg msg--you"><span class="sr-only">You: </span>Deal me some bolder looks.</li>
-            <li class="msg msg--ai"><span class="sr-only">Assistant: </span>This hand leads with <strong>Blueprint</strong>. My pick is Race card, and Botanic garden and Tailor’s label argue with it. Want one, or another hand?</li>
-          </ol>
-        </div>
-      </div>
-    </div>
-
-    <div class="wrap connect__more">
-      <a class="link" href="https://github.com/nasif-naseef/shortlist-resume/tree/main/engine#readme">Read the setup guide on GitHub</a>
-    </div>
-  </section>
-
-  <section class="section privacy" id="local" aria-labelledby="local-h">
-    <div class="wrap grid privacy__grid">
-      <div class="privacy__head">
-        <h2 class="privacy__h" id="local-h">Your resume stays on your device</h2>
-        <p class="lead">Resumes are kept in your browser’s storage on this device. There’s no account to make, and the page has no ads, analytics or tracking.</p>
-      </div>
-      <dl class="ways">
-        <div class="way">
-          <dt>While you write</dt>
-          <dd>Kept in this browser’s storage on this device, and sent nowhere. Clearing your browser data clears it too, so save a backup file from the resume menu now and then.</dd>
-        </div>
-        <div class="way">
-          <dt>When you make a share link</dt>
-          <dd>The resume is packed into the link itself, and nothing is uploaded. Anyone you give the link to can read it.</dd>
-        </div>
-        <div class="way">
-          <dt>When you connect your AI</dt>
-          <dd>The resume is kept on Shortlist’s server for the live session, so the AI can reach it. It’s deleted when you press End, or after the session goes idle.</dd>
-        </div>
-      </dl>
-      <p class="privacy__link"><a class="link" href="privacy.html">Read the privacy page</a></p>
-      <div class="desk privacy__desk" data-reveal="feed">
-        <img class="shot feed" src="shots/phone-professional.webp" alt="The editor open on a phone in Professional mode, its form filled in" width="640" height="1385" loading="lazy" decoding="async">
-      </div>
-    </div>
-  </section>
-
-  <section class="ledger" aria-label="Shortlist in short">
-    <ul class="wrap ledger__list">
-      <li><strong>Free</strong> and open source on GitHub</li>
-      <li><strong>No account</strong> to make before you start</li>
-      <li><strong>A4 or US Letter</strong> with page breaks marked</li>
-      <li><strong>Ten languages</strong> for headings, with Arabic, Hebrew and Persian set right to left</li>
-      <li><strong>Three modes</strong> and a gallery of templates</li>
-    </ul>
-  </section>
-
-  <section class="section faq-section" id="faq" aria-labelledby="faq-h">
-    <div class="wrap grid faq">
-      <div class="faq__head">
-        <h2 class="h2" id="faq-h">Questions</h2>
-        <p><a class="link" href="https://github.com/nasif-naseef/shortlist-resume">Read the code on GitHub</a></p>
-      </div>
-      <div class="faq__list">
-        <details open>
-          <summary><span class="faq__q">Is the editor free?</span><span class="faq__mark" aria-hidden="true"></span></summary>
-          <p>Yes, and the code is open source.</p>
-        </details>
-        <details>
-          <summary><span class="faq__q">Where is my resume saved?</span><span class="faq__mark" aria-hidden="true"></span></summary>
-          <p>In this browser’s storage on this device. Clearing browser data clears it too, so save a backup file from the resume menu.</p>
-        </details>
-        <details>
-          <summary><span class="faq__q">Is my resume sent anywhere?</span><span class="faq__mark" aria-hidden="true"></span></summary>
-          <p>Only when you choose. A share link carries the resume inside the link, so nothing is uploaded. A live session for your AI keeps it on Shortlist’s server until you press End or the session goes idle, and then it’s deleted. The privacy page has the details.</p>
-        </details>
-        <details>
-          <summary><span class="faq__q">What does Connect your AI do?</span><span class="faq__mark" aria-hidden="true"></span></summary>
-          <p>It lets an AI app such as Claude or ChatGPT read and edit the resume you have open. Press Connect your AI in the editor, start a live session and paste the personal address it gives you into your AI app. Each change the AI makes shows on the page for you to keep or undo.</p>
-        </details>
-        <details>
-          <summary><span class="faq__q">Can my resume print in another language?</span><span class="faq__mark" aria-hidden="true"></span></summary>
-          <p>Yes. Its headings come in ten languages, including Arabic, Hebrew and Persian, which set the page right to left.</p>
-        </details>
-        <details>
-          <summary><span class="faq__q">Can I take my resume to another tool?</span><span class="faq__mark" aria-hidden="true"></span></summary>
-          <p>Yes. Save a backup file, or save it as JSON Resume, which many other resume tools read. Either kind of file opens here again as a new resume.</p>
-        </details>
-        <details>
-          <summary><span class="faq__q">How do I save my resume as a PDF?</span><span class="faq__mark" aria-hidden="true"></span></summary>
-          <p>Print it and choose Save as PDF in the print dialog.</p>
-        </details>
-      </div>
-    </div>
-  </section>
-
-  <section class="closing on-ink" id="start" aria-labelledby="close-h">
-    <div class="wrap grid closing__grid">
-      <h2 class="closing__h" id="close-h">Start your resume in this browser</h2>
-      <p class="closing__sub">Free and open source, with no account to make.</p>
-      <a class="btn btn--xl closing__cta" href="../">Open the editor</a>
-    </div>
+  <section class="part end" aria-labelledby="e-h">
+    <div class="card"><h2 id="e-h" class="display">Ready when you are</h2><p>A name and one job are enough to begin.</p><a class="btn solid big press" href="../?start">Start my resume</a></div>
   </section>
 </main>
-
-<footer class="footer on-ink">
-  <div class="wrap grid footer__grid">
-    <div class="footer__brand">
-      <a class="footer__name" href="#top">Shortlist</a>
-      <p>A resume editor with a live A4 or US Letter page.</p>
-    </div>
-    <nav class="footer__nav" aria-label="Footer">
-      <div class="footer__group">
-        <p class="footer__label" id="f-editor">Editor</p>
-        <ul aria-labelledby="f-editor"><li><a href="#how">How it works</a></li><li><a href="#editor">Form and page</a></li><li><a href="#templates">Templates</a></li><li><a href="#apply">Cover letters</a></li></ul>
-      </div>
-      <div class="footer__group">
-        <p class="footer__label" id="f-modes">Modes</p>
-        <ul aria-labelledby="f-modes"><li><a href="#mode-student">Student</a></li><li><a href="#mode-professional">Professional</a></li><li><a href="#mode-developer">Developer</a></li></ul>
-      </div>
-      <div class="footer__group">
-        <p class="footer__label" id="f-details">Your data</p>
-        <ul aria-labelledby="f-details"><li><a href="#local">Storage</a></li><li><a href="#agents">Connect your AI</a></li><li><a href="privacy.html">Privacy page</a></li></ul>
-      </div>
-      <div class="footer__group">
-        <p class="footer__label" id="f-project">Project</p>
-        <ul aria-labelledby="f-project"><li><a href="#faq">Questions</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li><li><a href="https://www.npmjs.com/package/shortlist-resume">npm package</a></li></ul>
-      </div>
-    </nav>
-    <div class="footer__legal">
-      <span>© 2026 Shortlist · <a href="privacy.html">Privacy</a></span>
-      <span>GitHub is a trademark of its owner.</span>
-    </div>
-  </div>
-</footer>
-<script type="module" src="page.js"></script>
+<footer class="foot"><span>Shortlist is free and open source, under the MIT licence.</span><a href="privacy.html">Privacy</a><a href="https://github.com/nasif-naseef/shortlist-resume">Source code</a></footer>
+<noscript><p class="nojs">The moving page, the question box and the colour tray need scripts. Everything else here works without them. <a href="../?start">Start my resume</a>.</p></noscript>
 </body>
 </html>

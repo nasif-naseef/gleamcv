@@ -1,11 +1,12 @@
-// The Shortlist website. GitHub Pages (SITE_URL) is the landing page and the
-// address people share; the editor runs on Cloudflare (EDITOR_URL), beside the
-// web-chat MCP server and live sessions (see move.js). The same app also runs
-// on this computer (the engine's `open` and `open_editor`), where the top bar
-// links back to the website.
-export const SITE_URL = "https://nasif-naseef.github.io/shortlist-resume/";
-export const LANDING_ORIGIN = "https://nasif-naseef.github.io";
+// The Shortlist website. The Cloudflare address (EDITOR_URL) is its one home:
+// the landing page (SITE_URL), the editor, the web-chat MCP server and live
+// sessions. GitHub Pages (LANDING_ORIGIN) only forwards to it, and carries
+// saved resumes along (move.js, app/forward/). The same app also runs on this
+// computer (the engine's `open` and `open_editor`), where the top bar links
+// back to the website.
 export const EDITOR_URL = "https://shortlist-resume-mcp.shortlist-resume.workers.dev/";
+export const SITE_URL = `${EDITOR_URL}welcome/`;
+export const LANDING_ORIGIN = "https://nasif-naseef.github.io";
 
 // True on this computer's copy, where the top bar offers the website.
 export const awayFromSite = (location) =>

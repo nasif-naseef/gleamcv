@@ -44,9 +44,11 @@ in ChatGPT (developer mode). The chat can then read the resume format, check a
 resume, match it to a job ad, deal style ideas, export plain text, and make a
 link that opens the resume on the Shortlist website (${origin}/) to edit and print.
 
-Privacy: this server stores nothing. Each request is handled and forgotten:
+Privacy: this /mcp address stores nothing. Each request is handled and forgotten:
 no database, no accounts, no logs of what you send. A share link carries the
-resume in its # part; anyone with the link can read it.
+resume in its # part; anyone with the link can read it. The one exception is a
+live session started from the editor, which keeps one resume on this server until
+you end it, 30 minutes after its page closes, or 12 hours, whichever is first.
 
 Source and setup: https://github.com/nasif-naseef/shortlist-resume/tree/main/hosted
 `;

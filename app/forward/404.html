@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'">
+<title>Shortlist has a new address</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Shortlist, a free resume builder, now lives at a new address. This page forwards you there and carries any resumes saved in this browser.">
+
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.json">
+<link rel="stylesheet" href="./forward.css">
+<script type="module" src="./forward.js"></script>
+</head>
+<body>
+<main>
+  <h1>Shortlist has a new address</h1>
+  <p id="going">Taking you there now. Any resumes saved in this browser come with you.</p>
+  <section id="choices" hidden aria-labelledby="c-h">
+    <p id="c-h">Your saved resumes are still stored at this old address, in this browser. You can open them in Shortlist again, save them as files, or delete this copy.</p>
+    <div class="row">
+      <button type="button" class="go" id="open">Open Shortlist with my resumes</button>
+      <button type="button" id="save">Save my resumes as files</button>
+      <button type="button" id="delete">Delete the old copy</button>
+    </div>
+    <div class="sure" id="sure" hidden>
+      <p>This deletes the resumes and job list stored at this old address, in this browser. If they did not arrive in Shortlist, they are gone. Save them as files first if you are not sure.</p>
+      <div class="row"><button type="button" id="really">Delete the old copy</button><button type="button" class="go" id="keep">Keep it</button></div>
+    </div>
+  </section>
+  <p id="note" role="status"></p>
+  <noscript><p>Open Shortlist at <a href="https://shortlist-resume-mcp.shortlist-resume.workers.dev/">its new address</a>. Resumes saved at this old address can only come along with scripts turned on.</p></noscript>
+</main>
+</body>
+</html>

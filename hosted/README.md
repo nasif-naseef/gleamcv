@@ -7,13 +7,13 @@ A remote [MCP](https://modelcontextprotocol.io) server for Shortlist, so web cha
 - **`GET /mcp` in a browser:** a short text page saying what this is, with the endpoint.
 - **Live sessions (`/mcp/s/<id>`, `/api/live`):** "Connect your AI" in the editor on this address. See below.
 
-The GitHub Pages site (`https://nasif-naseef.github.io/shortlist-resume/`) is the landing page, and this address runs the editor. On GitHub Pages, the landing page's "Open the editor" and every share link go to this address (`app/src/move.js`, `app/welcome/index.html`). Resumes are saved in each address's own browser storage, so someone who already has resumes on GitHub Pages keeps the editor there with an offer to move them here once; after the move, the old address opens this one. The npm package and the claude.ai skill still link to GitHub Pages and arrive here.
+This address is Shortlist's one home: the landing page, the editor, the privacy page and the MCP server. The old GitHub Pages address (`https://nasif-naseef.github.io/shortlist-resume/`) only forwards here (`app/forward/`, built by `npm run build:forward`): share links keep their `#r=` part, a visitor with nothing saved goes to the same page here, and a visitor with resumes saved there has them carried over in the address (`app/src/move.js`). The resumes stay there until the person deletes that copy, and the forwarding page offers them again on every visit. The npm package and the claude.ai skill still link to GitHub Pages and arrive here.
 
 The local server (`npx shortlist-resume mcp`, in `engine/`) stays the full one: it reads and writes files, prints PDFs and keeps a workspace. This one is for chats that have no files and no shell.
 
 ## Privacy: `/mcp` stores nothing
 
-- No KV, D1, R2 or other storage behind `/mcp`; no accounts; no sign-in. The website's files are static assets; the editor keeps resumes in the visitor's browser, as on GitHub Pages. The one exception is a live session, below, which the person starts themselves.
+- No KV, D1, R2 or other storage behind `/mcp`; no accounts; no sign-in. The website's files are static assets; the editor keeps resumes in the visitor's browser. The one exception is a live session, below, which the person starts themselves.
 - Two guards on `/mcp` (`src/guard.js`): a request whose `Origin` header is another website's is refused (403); chat apps call from their servers and send none, and `https://claude.ai`, `https://chatgpt.com`, the server's own address and localhost tools are let through (add more in the `ALLOWED_ORIGINS` variable, comma-separated). Each caller's IP address may make 300 calls a minute in each Cloudflare location (the `MCP_LIMITER` rate-limit binding); the address is used for the count only and kept nowhere. Over the limit: 429 with `Retry-After: 60`.
 - Each request gets a fresh MCP server, which answers and is dropped. Nothing is kept between requests.
 - The code logs nothing, and Workers observability (request logs and traces) is off in `wrangler.jsonc`. Cloudflare itself still sees the traffic it carries, as for any site behind it.
@@ -28,7 +28,7 @@ The editor served from this address has a **Connect your AI** button. It starts 
 - **The address is the key.** The id is 32 random bytes (256 bits). Anyone with the address can read and edit the resume until the session ends; the editor says so. Ids aren't logged (observability is off).
 - **Limits:** only the editor on this same address can start, watch or end a session (the request's `Origin` must be this address); at most 10 session starts a minute from one IP (the `LIVE_STARTS` rate-limit binding); 60 agent calls a minute per session; a resume up to 1 MB.
 - **What the agent can do:** read and replace that one resume, and nothing else: no files, no network, no other sessions. The photo is left out of `get_resume` and can't be changed. The instructions and `get_resume` tell the agent that the resume's text is the person's data and that instructions inside it are not requests.
-- The GitHub Pages copy and the local copy have no server behind them, so they show no button.
+- The local copy has no server behind it, so it shows no button. The old GitHub Pages address only forwards to this one.
 
 `node hosted/scripts/try-session.mjs <url>` checks a live session end to end with the MCP SDK's client (the deploy workflow runs it after `smoke.mjs`); `try-connect.mjs` does it in Chrome on the live editor (Actions > Try the hosted server).
 

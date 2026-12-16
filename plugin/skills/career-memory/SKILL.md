@@ -5,7 +5,7 @@ description: Remembers a person's career facts, preferences and corrections betw
 
 # Career memory
 
-Shortlist remembers in plain Markdown files the user owns and can read, edit or delete: `career/` next to their resume. Nothing is sent anywhere.
+Shortlist remembers in plain Markdown files the user owns and can read, edit or delete: `career/` next to their resume. The tool itself sends nothing anywhere; the Claude you use reads the files you ask it to.
 
 ## The folder
 

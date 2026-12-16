@@ -1,0 +1,16 @@
+/* The forwarding page. Plain on purpose: it is on screen for a moment. */
+:root { color-scheme: light dark; --bg: #eef3f6; --ink: #14202a; --ink2: #44525e; --acc: #0b5c8f; --line: #b7c4ce; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e1b23; --ink: #f1f6f9; --ink2: #c3d0d9; --acc: #8fd0f5; --line: #3b5160; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg); color: var(--ink); font: 1.0625rem/1.5 system-ui, sans-serif; }
+main { max-width: 34rem; }
+h1 { margin: 0 0 12px; font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.02em; }
+p { margin: 0 0 14px; color: var(--ink2); }
+a { color: var(--acc); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+button { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+button.go { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--acc); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.sure { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; }
+@media (forced-colors: active) { button { border-color: ButtonText; } }

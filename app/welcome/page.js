@@ -1,167 +1,192 @@
-// The landing page's only script: the phone menu, the hand change, the scroll
-// reveals and the Copy buttons.
-// The sticky nav takes the colours of the mode band under it: this sets
-// data-hand on <html> and page.css crossfades the nav. Without this script
-// the nav stays paper and ink, on phones the links wrap under the bar, nothing
-// is hidden for a reveal and the Copy buttons stay hidden.
+// The landing page's one script. Without it the page is plain text and links:
+// the page sits flat, nothing moves and every link works.
+//
+// With it: the moving window light behind the page (the editor's room), the
+// sample page that tips up as you scroll, the question that really edits it,
+// the colour tray, and the row of templates in the visitor's colour.
+import { createRoom } from "../src/ui/room/flow.js";
+// The same key as the editor (app/src/ui/theme.js; not imported, it pulls in React).
+const THEME_KEY = "shortlist:theme";
 
+const $ = (selector, root = document) => root.querySelector(selector);
 const root = document.documentElement;
-const nav = document.getElementById("nav");
-const toggle = nav?.querySelector(".nav__toggle");
-const menu = document.getElementById("nav-menu");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-// ---- Phone menu ----------------------------------------------------------
+// ---- light or dark ----
+$("#theme")?.addEventListener("click", () => {
+  const next = root.dataset.theme === "dark" ? "light" : "dark";
+  root.dataset.theme = next;
+  try {
+    localStorage.setItem(THEME_KEY, next);
+  } catch {
+    // Storage blocked: the choice lasts for this visit.
+  }
+  $('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#14181c" : "#dfe7ec");
+});
 
-if (nav && toggle && menu) {
-  const setOpen = (open) => {
-    toggle.setAttribute("aria-expanded", String(open));
-    nav.toggleAttribute("data-open", open);
-  };
-
-  toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
-  menu.addEventListener("click", (event) => {
-    if (event.target.closest("a")) setOpen(false);
-  });
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && nav.hasAttribute("data-open")) {
-      setOpen(false);
-      toggle.focus();
-    }
-  });
-  document.addEventListener("click", (event) => {
-    if (nav.hasAttribute("data-open") && !nav.contains(event.target)) setOpen(false);
-  });
-  window.matchMedia("(min-width: 1180px)").addEventListener("change", () => setOpen(false));
-}
-
-// ---- The hand change -----------------------------------------------------
-
-const bands = [...document.querySelectorAll(".band[data-hand]")];
-const themeColor = document.querySelector('meta[name="theme-color"]');
-const grounds = { student: "#cdd6c6", professional: "#ffffff", developer: "#0b0b0b" };
-const under = new Set();
-
-const apply = () => {
-  const band = bands.filter((b) => under.has(b)).at(-1);
-  const hand = band?.dataset.hand;
-  if (hand) root.dataset.hand = hand;
-  else delete root.dataset.hand;
-  themeColor?.setAttribute("content", grounds[hand] ?? "#ffffff");
+// ---- the room: starts once the page is usable ----
+let room = null;
+const startRoom = () => {
+  room = createRoom($("#room"), { pace: 1 });
 };
+const whenUsable = () => (window.requestIdleCallback ? requestIdleCallback(startRoom, { timeout: 2000 }) : setTimeout(startRoom, 300));
+document.readyState === "complete" ? whenUsable() : addEventListener("load", whenUsable, { once: true });
 
-let observer;
-
-// Watch a one-pixel line across the middle of the nav: the band crossing it
-// is the band under the nav.
-const watch = () => {
-  observer?.disconnect();
-  under.clear();
-  const line = Math.round((nav?.offsetHeight ?? 64) / 2);
-  const below = Math.max(0, window.innerHeight - line - 1);
-  observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) under.add(entry.target);
-        else under.delete(entry.target);
-      }
-      apply();
-    },
-    { rootMargin: `-${line}px 0px -${below}px 0px` },
-  );
-  for (const band of bands) observer.observe(band);
-};
-
-if (nav && bands.length && "IntersectionObserver" in window) {
-  watch();
-  let timer;
-  window.addEventListener("resize", () => {
-    clearTimeout(timer);
-    timer = setTimeout(watch, 150);
+// ---- colours: [name, hue, chroma] ----
+const HUES = [["Lake", 232, 0.115], ["Pine", 165, 0.085], ["Ember", 42, 0.12], ["Rosewood", 12, 0.12], ["Graphite", 255, 0.018]];
+const hues = $(".hues");
+if (hues) {
+  hues.innerHTML = HUES.map(
+    ([name, h, c], i) => `<button type="button" data-i="${i}" aria-label="${name}" aria-pressed="${i === 0}"><i style="--q:${h};--k:${Math.max(c, 0.02) * 1.1}"></i></button>`
+  ).join("");
+  hues.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-i]");
+    if (!button) return;
+    const [, h, c] = HUES[+button.dataset.i];
+    root.style.setProperty("--h", h);
+    root.style.setProperty("--c", c);
+    hues.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+    retint(h, c);
   });
 }
 
-// ---- Scroll reveals ------------------------------------------------------
-// Each [data-reveal] container gets .is-in once, when it comes into view, and
-// page.css plays its entrance. "reveal-on" tells the safety timer in <head>
-// that the observer reported; without it, everything shows 3 s after load.
-
-const reveals = [...document.querySelectorAll("[data-reveal]")];
-
-if (!("IntersectionObserver" in window)) {
-  root.classList.add("reveal-all");
-} else if (reveals.length && !root.classList.contains("reveal-all")) {
-  // The chat waits until it is well inside the screen, so its first message
-  // isn't spent at the bottom edge.
-  const margins = { chat: "0px 0px -30% 0px" };
-  const observers = new Map();
-  const observerFor = (margin) => {
-    if (!observers.has(margin)) {
-      const io = new IntersectionObserver(
-        (entries) => {
-          root.classList.add("reveal-on");
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            entry.target.classList.add("is-in");
-            io.unobserve(entry.target);
-          }
-        },
-        { rootMargin: margin },
-      );
-      observers.set(margin, io);
+// ---- the question really edits the page ----
+const answer = $("#answer");
+const line = $("#live-line");
+let typed = false;
+if (answer && line) {
+  const show = (text, flash) => {
+    line.textContent = text;
+    if (flash) {
+      line.classList.remove("hit");
+      void line.offsetWidth;
+      line.classList.add("hit");
     }
-    return observers.get(margin);
   };
-  for (const el of reveals) observerFor(margins[el.dataset.reveal] ?? "0px 0px -12% 0px").observe(el);
-}
-
-// ---- Copy buttons --------------------------------------------------------
-// Copies the command beside it; the button reads "Copied" for 1.5 s.
-
-const status = document.getElementById("copy-status");
-
-if (navigator.clipboard?.writeText) {
-  for (const button of document.querySelectorAll("button[data-copy]")) {
-    const code = document.getElementById(button.dataset.copy);
-    const word = button.querySelector(".copy__word");
-    if (!code || !word) continue;
-    let timer;
-    button.hidden = false;
-    button.addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(code.textContent.trim());
-      } catch {
-        return;
+  answer.addEventListener("input", () => {
+    typed = true;
+    show(answer.value.trim(), !calm.matches);
+    room?.still(1700);
+  });
+  // Until someone types, the sample line is typed out once, by itself.
+  const sample = answer.value;
+  if (!calm.matches && root.classList.contains("js")) {
+    answer.value = "";
+    show("", false);
+    let i = 0;
+    const step = () => {
+      if (typed) return;
+      answer.value = sample.slice(0, ++i);
+      show(answer.value, false);
+      if (i < sample.length) setTimeout(step, 34 + Math.random() * 52);
+    };
+    setTimeout(step, 900);
+    // Someone who takes over mid-sentence starts from an empty box, not the half-typed sample.
+    const takeOver = () => {
+      if (typed) return;
+      typed = true;
+      if (i < sample.length) {
+        answer.value = "";
+        show("", false);
       }
-      button.dataset.copied = "";
-      word.textContent = "Copied";
-      if (status) status.textContent = "Copied to the clipboard.";
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        delete button.dataset.copied;
-        word.textContent = "Copy";
-        if (status) status.textContent = "";
-      }, 1500);
-    });
+    };
+    for (const type of ["pointerdown", "focus", "keydown"]) answer.addEventListener(type, takeOver, { once: true });
   }
 }
 
-// ---- The editor link on GitHub Pages ---------------------------------------
-// On GitHub Pages, "Open the editor" goes to the editor's own address, unless
-// resumes saved here still need moving (the same test as hasResumesHere in
-// app/src/move.js): then the editor here offers to move them.
-(function () {
-  const links = document.querySelectorAll('a[href="../"]');
-  links.forEach((a) => {
-    a.href = "../?start"; // a first visit to the editor's root comes back here
+// ---- the page tips up as you scroll ----
+const act = $(".act");
+const lay = $(".lay");
+const say = $(".say");
+const float = $(".float");
+const tray = $(".tray");
+const cue = $(".cue");
+const mix = (a, b, t) => a + (b - a) * t;
+const ease = (t) => 1 - (1 - t) ** 3;
+const clamp = (x) => Math.max(0, Math.min(1, x));
+let queued = false;
+function frame() {
+  queued = false;
+  if (!act || !lay || !root.classList.contains("js")) return;
+  const W = innerWidth;
+  const H = innerHeight;
+  const phone = W <= 820;
+  const raw = clamp(scrollY / (act.offsetHeight - H));
+  const p = calm.matches ? (raw > 0.4 ? 1 : 0) : ease(clamp(raw / 0.72));
+  const s0 = phone ? 0.62 : Math.min(0.98, W / 1500);
+  const s1 = phone ? (W - 36) / 816 : Math.min(0.8, (H - 40) / 1056);
+  lay.style.transform = `translate3d(${mix(phone ? 70 : W * 0.235, phone ? 0 : W * 0.14, p)}px,${mix(phone ? H * 0.47 : H * 0.21, phone ? -H * 0.1 : 26, p)}px,${mix(-60, 0, p)}px) rotateX(${mix(50, 0, p)}deg) rotateZ(${mix(-27, 0, p)}deg) scale(${mix(s0, s1, p)})`;
+  const o = clamp(1 - raw * 3.2);
+  say.style.opacity = o;
+  say.style.transform = `translateY(${-raw * 160}px)`;
+  say.style.visibility = o ? "" : "hidden";
+  const q = clamp((raw - 0.5) / 0.28);
+  cue.style.opacity = q;
+  cue.style.transform = `translateY(${(1 - q) * 26}px)`;
+  // The start positions are CSS (page.css, from --W and --H); this only keeps them current and moves them.
+  root.style.setProperty("--W", W);
+  root.style.setProperty("--H", H);
+  float.style.transform = phone ? `translateY(${-p * H * 0.16}px)` : `translate(${-p * W * 0.055}px,${-p * H * 0.1}px)`;
+  const fade = phone ? clamp(1 - q * 3) : 1;
+  float.style.opacity = fade;
+  float.style.visibility = fade ? "" : "hidden";
+  tray.style.opacity = fade;
+  tray.style.visibility = fade ? "" : "hidden";
+  tray.style.transform = `translate(${phone ? 0 : -p * 20}px,${phone ? 0 : -p * 10}px)`;
+}
+const queue = () => {
+  if (!queued) {
+    queued = true;
+    requestAnimationFrame(frame);
+  }
+};
+addEventListener("scroll", queue, { passive: true });
+addEventListener("resize", queue);
+frame();
+
+// ---- the template row, in the visitor's colour ----
+// The pictures are drawn in one blue (data-base on the row); the visitor's
+// colour is that picture turned round the colour wheel, which leaves the
+// black text and white paper alone.
+const row = $("#row");
+function rgbOf(css) {
+  const probe = document.createElement("i");
+  probe.style.color = css;
+  document.body.append(probe);
+  const [r, g, b] = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number);
+  probe.remove();
+  return [r, g, b];
+}
+function hslOf([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const d = max - min;
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const l = (max + min) / 2;
+  return { h: (h * 60 + 360) % 360, s: d ? d / (1 - Math.abs(2 * l - 1)) : 0 };
+}
+function retint(h, c) {
+  if (!row?.dataset.base) return;
+  const base = hslOf(rgbOf(row.dataset.base));
+  const target = hslOf(rgbOf(`oklch(0.5 ${c * 1.4} ${h})`));
+  const turn = Math.round(target.h - base.h);
+  const sat = Math.max(0.05, Math.min(1.3, target.s / (base.s || 1)));
+  row.style.setProperty("--tint", `hue-rotate(${turn}deg) saturate(${sat.toFixed(2)})`);
+}
+if (row && root.classList.contains("js")) {
+  const figures = [...row.children];
+  const track = document.createElement("div");
+  track.className = "track";
+  figures.forEach((f) => track.append(f));
+  // The second copy is the loop; screen readers and the keyboard skip it.
+  figures.forEach((f) => {
+    const copy = f.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelectorAll("a,button").forEach((a) => a.setAttribute("tabindex", "-1"));
+    track.append(copy);
   });
-  if (location.origin !== "https://nasif-naseef.github.io") return;
-  var waiting = false;
-  try {
-    var s = localStorage;
-    waiting = !s.getItem("shortlist:moved") && (s.getItem("resumes:index") !== null || s.getItem("resume:v2") !== null);
-  } catch (e) {}
-  if (waiting) return;
-  links.forEach((a) => {
-    a.href = "https://shortlist-resume-mcp.shortlist-resume.workers.dev/?start";
-  });
-})();
+  row.append(track);
+  retint(232, 0.115);
+}

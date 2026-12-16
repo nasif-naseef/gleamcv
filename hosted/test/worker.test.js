@@ -39,7 +39,8 @@ describe("hosted MCP worker", () => {
     const body = await response.text();
     expect(body).toContain(`Endpoint: ${ORIGIN}/mcp`);
     expect(body).toContain(`builder: ${ORIGIN}/`);
-    expect(body).toMatch(/stores nothing/);
+    expect(body).toMatch(/\/mcp address stores nothing/);
+    expect(body).toMatch(/live session/);
   });
 
   it("hands every other path to the website's files", async () => {

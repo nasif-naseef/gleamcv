@@ -1,20 +1,22 @@
 <!doctype html><meta charset="utf-8"><title>Shortlist share image</title>
+<!-- The 1200x630 share image: render it in Chrome to app/public/welcome/share.jpg.
+     The page picture is one the landing row made (npm run landing:row). -->
 <style>
-@font-face{font-family:Archivo;font-weight:100 900;font-stretch:62% 125%;src:url("../../app/welcome/fonts/archivo-latin-wdth-normal.woff2") format("woff2")}
+@font-face{font-family:"Mona Sans";font-weight:200 900;font-stretch:75% 125%;src:url("../../app/src/fonts/mona-sans-latin-wdth-normal.woff2") format("woff2")}
 html,body{margin:0}
-.card{width:1200px;height:630px;position:relative;overflow:hidden;background:#fff;color:#111216;font-family:Archivo,system-ui,sans-serif}
-.text{position:absolute;left:64px;top:60px;width:520px}
-.logo{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:650;font-stretch:112%;letter-spacing:-.02em}
+.card{width:1200px;height:630px;position:relative;overflow:hidden;color:#eef6fa;font-family:"Mona Sans",system-ui,sans-serif;background:linear-gradient(155deg,#16303d,#0a141b)}
+.win{position:absolute;left:-6%;top:-34%;width:96%;height:150%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:30px 22px;transform:rotate(21deg) skewX(-16deg);filter:blur(9px);opacity:.5}
+.win i{background:linear-gradient(115deg,#3f7088,rgb(63 112 136/.6))}
+.shade{position:absolute;inset:0;background:radial-gradient(120% 90% at 18% 8%,transparent 40%,#0a141b);opacity:.75}
+.page{position:absolute;left:700px;top:70px;width:420px;transform:perspective(1400px) rotateX(18deg) rotateZ(-9deg);box-shadow:0 40px 70px -24px rgb(0 0 0/.7),0 2px 6px rgb(0 0 0/.4)}
+.text{position:absolute;left:64px;top:56px;width:600px}
+.logo{display:flex;align-items:center;gap:14px;font-size:30px;font-weight:640;font-stretch:108%;letter-spacing:-.015em}
 .logo img{width:44px;height:44px}
-h1{margin:64px 0 0;font-size:66px;line-height:.98;font-weight:660;font-stretch:118%;letter-spacing:-.025em}
-p{margin:28px 0 0;font-size:24px;line-height:1.35;color:#4a4d55}
-.ground{position:absolute;left:640px;top:0;right:0;bottom:0;background:#eceef1}
-.shot{position:absolute;left:680px;top:64px;width:820px;border-radius:4px;outline:1px solid #d6d9de;box-shadow:0 18px 40px -18px rgb(17 18 22/.35)}
-.bands{position:absolute;left:640px;right:0;bottom:0;height:10px;display:flex}
-.bands i{flex:1}
+h1{margin:70px 0 0;font-size:92px;line-height:.95;font-weight:540;font-stretch:108%;letter-spacing:-.04em}
+p{margin:34px 0 0;font-size:27px;line-height:1.35;font-weight:470;color:#c9dbe5}
 </style>
-<div class="card"><div class="ground"></div><img class="shot" src="../../app/welcome/shots/hero-professional-1280.webp">
-<div class="bands"><i style="background:#cdd6c6"></i><i style="background:#fff;outline:1px solid #d6d9de"></i><i style="background:#111216"></i></div>
+<div class="card"><div class="win"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="shade"></div>
+<img class="page" src="../../app/welcome/templates/quiet.webp" alt="">
 <div class="text"><div class="logo"><img src="icon.svg" alt="">Shortlist</div>
-<h1>Resume builder for grads, pros and developers</h1>
-<p>A live A4 or US Letter page, three modes and many templates. No account.</p></div></div>
+<h1>Your resume, in its best light</h1>
+<p>Free, no account, kept in your browser.</p></div></div>

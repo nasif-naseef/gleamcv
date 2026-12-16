@@ -2,3 +2,5 @@
 User-agent: *
 Disallow: /mcp
 Disallow: /api/
+
+Sitemap: https://shortlist-resume-mcp.shortlist-resume.workers.dev/sitemap.xml

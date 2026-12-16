@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import React from "react";
 import { EDITOR_URL, LANDING_ORIGIN } from "./site";
-import { MAX_MOVE_URL, MOVED_IN_KEY, MOVED_KEY, landingRoute, moveAway, movePayload, moveUrl, readMoveHash, receiveMove, takeMove } from "./move";
+import { MAX_MOVE_URL, MOVED_IN_KEY, MOVED_KEY, answerMove, backupFiles, clearOldCopy, forwardRoute, moveAway, movePayload, moveUrl, oldPath, pendingMove, readMoveHash, receiveMove, takeMove } from "./move";
 import { INDEX_KEY, keyFor, loadIndex, saveIndex } from "./resume/library";
 import { STORAGE_KEY, emptyResume, loadResume, saveResume } from "./resume/model";
 import { JOBS_KEY, loadJobs } from "./resume/jobs";
@@ -28,18 +28,68 @@ const PAGES = `${LANDING_ORIGIN}/shortlist-resume/`;
 
 beforeEach(() => localStorage.clear());
 
-describe("GitHub Pages is the landing page, the editor is on Cloudflare", () => {
-  it("sends share links and new visitors on, and moves people with resumes here", () => {
+describe("GitHub Pages forwards to the one home, and carries saved resumes along", () => {
+  it("sends share links and visitors with nothing saved on, and offers the rest their resumes", () => {
     const storage = memory();
-    expect(landingRoute(at(`${EDITOR_URL}#r=abc`), storage)).toBeNull();
-    expect(landingRoute(at("http://localhost:4173/"), storage)).toBeNull();
-    expect(landingRoute(at(`${PAGES}#r=abc`), storage)).toBe(`${EDITOR_URL}#r=abc`);
-    expect(landingRoute(at(PAGES), storage)).toBe(`${PAGES}welcome/`);
+    expect(forwardRoute(at(`${EDITOR_URL}#r=abc`), storage)).toBeNull();
+    expect(forwardRoute(at("http://localhost:4173/"), storage)).toBeNull();
+    expect(forwardRoute(at(`${PAGES}#r=abc`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}#r=abc` });
+    // Nothing saved: the same page on the home address (the old pages keep their paths).
+    expect(forwardRoute(at(PAGES), storage)).toEqual({ to: "go", url: EDITOR_URL });
+    expect(forwardRoute(at(`${PAGES}welcome/`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}welcome/` });
+    expect(forwardRoute(at(`${PAGES}welcome/privacy.html?x=1`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}welcome/privacy.html?x=1` });
+    expect(forwardRoute(at(`${PAGES}index.html`), storage)).toEqual({ to: "go", url: EDITOR_URL });
+    // Resumes saved here: carried over, and offered again on every later visit.
     saveResume(named("Ada"), storage);
-    expect(landingRoute(at(PAGES), storage)).toBe("move");
-    expect(landingRoute(at(`${PAGES}#r=abc`), storage)).toBe(`${EDITOR_URL}#r=abc`);
-    storage.setItem(MOVED_KEY, "1");
-    expect(landingRoute(at(PAGES), storage)).toBe(EDITOR_URL);
+    expect(forwardRoute(at(PAGES), storage)).toEqual({ to: "move" });
+    expect(forwardRoute(at(`${PAGES}welcome/`), storage)).toEqual({ to: "move" });
+    expect(forwardRoute(at(`${PAGES}#r=abc`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}#r=abc` });
+    storage.setItem(MOVED_KEY, "2026-12-16T10:00:00.000Z");
+    expect(forwardRoute(at(PAGES), storage)).toEqual({ to: "ask" });
+  });
+
+  it("forwards someone who only opened the old editor, even after the empty resume was saved", () => {
+    const storage = memory();
+    storage.setItem(MOVED_KEY, "2026-12-16T10:00:00.000Z");
+    saveIndex({ active: "main", items: [{ id: "main", name: "" }] }, storage);
+    saveResume(emptyResume(), storage);
+    storage.setItem(JOBS_KEY, "[]");
+    expect(forwardRoute(at(PAGES), storage)).toEqual({ to: "go", url: EDITOR_URL });
+  });
+
+  it("sends the same id for the same old copy, so a resume edited at home is not brought back", () => {
+    const old = memory();
+    saveResume(named("Grace"), old);
+    const first = movePayload(old);
+    expect(movePayload(old).id).toBe(first.id);
+    const home = memory();
+    expect(receiveMove(first, home)).toMatchObject({ resumes: 1 });
+    expect(receiveMove(movePayload(old), home)).toEqual({ resumes: 0, jobs: 0 });
+    expect(loadIndex(home).items).toHaveLength(1);
+    saveResume(named("Grace B"), old);
+    expect(movePayload(old).id).not.toBe(first.id);
+  });
+
+  it("deletes only the old copy of the work, on request", () => {
+    const storage = memory();
+    const keys = new Map();
+    const real = { ...storage, get length() { return keys.size; }, key: (i) => [...keys.keys()][i], setItem: (k, v) => keys.set(k, v), getItem: (k) => keys.get(k) ?? null, removeItem: (k) => keys.delete(k) };
+    for (const k of ["resumes:index", "resume:v2", "resume:v2:b2", "jobs:v1", "shortlist:moved", "shortlist:review:b2", "shortlist:theme", "something:else"]) real.setItem(k, "x");
+    expect(clearOldCopy(real)).toBe(6);
+    expect([...keys.keys()].sort()).toEqual(["shortlist:theme", "something:else"]);
+    expect(oldPath("/shortlist-resume/welcome/index.html")).toBe("welcome/");
+    expect(oldPath("/shortlist-resume/")).toBe("");
+    expect(oldPath("/")).toBe("");
+  });
+
+  it("makes one backup file per written resume, for people with too many to carry", () => {
+    const pages = memory();
+    saveResume(named("Ada"), pages);
+    pages.setItem(INDEX_KEY, JSON.stringify({ active: "main", items: [{ id: "main", name: "" }, { id: "b2", name: "Other" }] }));
+    saveResume(named("Grace"), pages, keyFor("b2"));
+    const files = backupFiles(pages);
+    expect(files.map((f) => f.filename)).toEqual(["1-ada.json", "2-other.json"]);
+    expect(JSON.parse(files[1].text).resume.info.name).toBe("Grace");
   });
 
   // GitHub Pages: "Mine" (Ada, open), Grace unnamed, and an empty one; one application.
@@ -86,7 +136,7 @@ describe("GitHub Pages is the landing page, the editor is on Cloudflare", () => 
     const win = { location: { replace: (to) => (win.went = to) } };
     expect(await moveAway(win, pages)).toBe(true);
     expect(win.went.startsWith(`${EDITOR_URL}#move=`)).toBe(true);
-    expect(pages.getItem(MOVED_KEY)).toBe("1");
+    expect(Date.parse(pages.getItem(MOVED_KEY))).toBeGreaterThan(0);
     expect(loadResume(pages).info.name).toBe("Ada"); // nothing deleted here
   });
 
@@ -147,10 +197,30 @@ describe("GitHub Pages is the landing page, the editor is on Cloudflare", () => 
     expect(loadIndex(editor).items[0].name).toBe("Ada (imported)");
   });
 
-  it("the landing page script sends its editor links to the same address, with the same test", () => {
-    const html = readFileSync(resolve(__dirname, "../welcome/page.js"), "utf8");
-    expect(html).toContain(`a.href = "${EDITOR_URL}?start"`); // the editor opens on its Start screen (ui/start.js)
-    expect(html).toContain(`location.origin !== "${LANDING_ORIGIN}"`);
-    for (const key of [MOVED_KEY, INDEX_KEY, STORAGE_KEY]) expect(html).toContain(`"${key}"`);
+  it("asks before adding a move that came with no sign of who sent it", async () => {
+    const url = await moveUrl(pagesWithResumes(), "m5");
+    const editor = memory();
+    await takeMove(editorAt(url, ""), editor);
+    expect(loadIndex(editor).items).toHaveLength(1); // nothing yet
+    expect(pendingMove()).toEqual({ resumes: 2 });
+    expect(answerMove(true, editor)).toEqual({ resumes: 2, jobs: 1 });
+    expect(pendingMove()).toBeNull();
+    expect(loadIndex(editor).items.map((i) => loadResume(editor, keyFor(i.id)).info.name)).toEqual(["Ada", "Grace"]);
+    // Saying no adds nothing, and the question is gone.
+    await takeMove(editorAt(await moveUrl(pagesWithResumes(), "m6"), ""), memory());
+    expect(pendingMove()).toEqual({ resumes: 2 });
+    expect(answerMove(false, memory())).toBeNull();
+    expect(pendingMove()).toBeNull();
+  });
+
+  it("the forwarding page and the editor agree on one address", () => {
+    const forward = readFileSync(resolve(__dirname, "../forward/forward.js"), "utf8");
+    expect(forward).toContain("../src/site.js");
+    for (const page of ["index.html", "404.html", "welcome/index.html", "welcome/privacy.html"]) {
+      const html = readFileSync(resolve(__dirname, "../forward", page), "utf8");
+      expect(html).toContain("forward.js");
+      expect(html).toContain("noscript");
+    }
+    expect(EDITOR_URL.startsWith("https://")).toBe(true);
   });
 });
