@@ -26,8 +26,8 @@ export default defineLook({
     ["#1c1c24", "#d03050"],
   ],
   size: 13.7,
-  css: `--l-pad: 56px;
+  css: `--l-sec: 11px; --l-bul: 2px; --l-hd: 5px; --l-ent: 9px; line-height: 1.36; --l-pad: 56px;
   .r-name { font-size: calc(52px * var(--l-nm)); font-weight: 700; letter-spacing: -0.04em; }
   .r-role { font-size: 17px; font-weight: 600; color: var(--r-secondary); }
-  .r-heading { border-block-end: 0; padding-block-end: 15px; margin-block-end: calc(var(--l-hd) + 2px); font-size: 17px; background: linear-gradient(var(--l-ink), var(--l-ink)) 0 100% / 100% 1px no-repeat, repeating-linear-gradient(to right, var(--l-ink) 0 1px, transparent 1px 48px) 0 100% / 100% 10px no-repeat, repeating-linear-gradient(to right, var(--l-ink) 0 1px, transparent 1px 8px) 0 100% / 100% 5px no-repeat; }`,
+  .r-heading { border-block-end: 0; padding-block-end: 13px; margin-block-end: calc(var(--l-hd) + 2px); font-size: 17px; background: linear-gradient(var(--l-ink), var(--l-ink)) 0 100% / 100% 1px no-repeat, repeating-linear-gradient(to right, var(--l-ink) 0 1px, transparent 1px 48px) 0 100% / 100% 10px no-repeat, repeating-linear-gradient(to right, var(--l-ink) 0 1px, transparent 1px 8px) 0 100% / 100% 5px no-repeat; }`,
 });
