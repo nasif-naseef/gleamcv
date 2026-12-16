@@ -6,16 +6,16 @@ export default defineLook({
   tier: "safe",
   fits: ["care","first-job","formal"],
   summary: "Small capital section names, and a left column for skills and education.",
-  head: "plain",
-  body: "side-start",
+  head: "compact",
+  body: "side-end",
   section: "caps",
   entry: "stack",
   tags: "run",
   bullet: "dot",
   pairs: [
-    ["Source Serif 4","Atkinson Hyperlegible"],
     ["IBM Plex Sans","IBM Plex Sans"],
     ["Archivo","Newsreader"],
+    ["Source Serif 4","Atkinson Hyperlegible"],
   ],
   colours: [
     ["#005459","#1d7074"],
@@ -27,7 +27,7 @@ export default defineLook({
   ],
   size: 13.8,
   css: `--l-pad: 56px;
-  --l-side: 178px;
+  --l-side: 206px;
   .r-name { font-size: calc(40px * var(--l-nm)); }
   .r-heading { font-size: 12.8px; }`,
 });

@@ -6,7 +6,7 @@ export default defineLook({
   tier: "safe",
   fits: ["next-job","formal","tech"],
   summary: "A bar beside the name, underlined section names and the date under each job title.",
-  head: "bar",
+  head: "headline",
   body: "one",
   section: "rule-under",
   entry: "date-under",
@@ -26,7 +26,8 @@ export default defineLook({
     ["#005d8b","#04729e"],
   ],
   size: 13.8,
-  css: `--l-pad: 58px;
+  css: `--l-sec: 17px; --l-ent: 10px; --l-hd: 7px; --l-bul: 2px; line-height: 1.38;
+  --l-pad: 58px;
   .r-name { font-size: calc(36px * var(--l-nm)); }
   .r-heading { font-size: 14.5px; }`,
 });

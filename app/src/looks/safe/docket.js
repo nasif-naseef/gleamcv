@@ -10,7 +10,7 @@ export default defineLook({
   body: "one",
   section: "caps",
   entry: "dates-start",
-  tags: "columns",
+  tags: "run",
   bullet: "dash",
   pairs: [
     ["IBM Plex Serif","IBM Plex Serif"],
@@ -26,8 +26,9 @@ export default defineLook({
     ["#542a57","#704672"],
   ],
   size: 13.8,
-  css: `--l-pad: 60px;
-  .r-zoom { grid-template-columns: minmax(0, 1fr) 215px; column-gap: 32px; }
+  css: `--l-sec: 20px; --l-ent: 11px; --l-hd: 8px; --l-bul: 2px; line-height: 1.42;
+  --l-pad: 52px;
+  .r-zoom { grid-template-columns: minmax(0, 1fr) 190px; column-gap: 28px; }
   .r-heading { font-size: 12.8px; font-weight: 700; }
-  .r-name { font-weight: 600; }`,
+  .r-name { font-weight: 600; overflow-wrap: normal; }`,
 });

@@ -6,7 +6,7 @@ export default defineLook({
   tier: "safe",
   fits: ["long-career","next-job","tech"],
   summary: "A small compact head with plain section names, so the dates column does the work.",
-  head: "compact",
+  head: "lead-line",
   body: "one",
   section: "plain",
   entry: "dates-start",
@@ -26,8 +26,10 @@ export default defineLook({
     ["#1d4e2b","#3c6a46"],
   ],
   size: 13.8,
-  css: `--l-pad: 56px;
-  --l-date: 150px;
+  css: `--l-sec: 20px; --l-ent: 11px; --l-hd: 8px; --l-bul: 2px;
+  --l-pad: 52px;
+  --l-date: 118px;
   .r-heading { font-size: 15px; }
+  .r-name { font-size: calc(36px * var(--l-nm)); }
   .r-dates { font-size: 0.92em; }`,
 });

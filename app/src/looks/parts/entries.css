@@ -21,6 +21,8 @@
   .r-dates { grid-column: 1; grid-row: 1; white-space: normal; font-weight: 600; color: var(--r-primary); }
   .r-item-title { grid-column: 2; grid-row: 1; }
   .r-items > article > :not(.r-item-head) { grid-column: 2; }
+  /* An entry with no dates (a project, a certificate) uses the whole width: no empty gutter. */
+  .r-items > article:not(:has(.r-dates)) :is(.r-item-title, .r-item-head ~ *) { grid-column: 1 / -1; }
 }
 
 /* route: dates at the start, and a line with a stop for each entry joining them like a route. */

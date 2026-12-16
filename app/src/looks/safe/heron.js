@@ -27,7 +27,7 @@ export default defineLook({
   ],
   size: 13.8,
   css: `--l-pad: 56px;
-  --l-side: 185px;
+  --l-side: 206px;
   .r-zoom { grid-template-columns: minmax(0, 1fr) 205px; column-gap: 30px; }
   .r-heading { font-size: 14.5px; }`,
 });

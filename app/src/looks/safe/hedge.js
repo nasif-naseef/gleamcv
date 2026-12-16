@@ -6,7 +6,7 @@ export default defineLook({
   tier: "safe",
   fits: ["first-job","next-job","tech"],
   summary: "A bar beside the name, plain section names and jobs divided by hairlines.",
-  head: "bar",
+  head: "tint",
   body: "one",
   section: "plain",
   entry: "rule",
@@ -26,7 +26,8 @@ export default defineLook({
     ["#542a57","#704672"],
   ],
   size: 13.8,
-  css: `--l-pad: 60px;
+  css: `--l-sec: 17px; --l-ent: 10px; --l-hd: 7px; --l-bul: 2px;
+  --l-pad: 60px;
   .r-name { font-size: calc(38px * var(--l-nm)); }
   .r-heading { font-size: 15px; }`,
 });

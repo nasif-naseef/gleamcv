@@ -15,7 +15,7 @@
 // margins, a heading alone at the foot of a page, a blank page, a page that stops
 // well short of its foot, text missing or out of order or with no spaces between
 // words, a font printed as Type 3 glyphs (a faked bold), body text under 9.5pt, and a
-// page count that differs from the editor preview's. Exit code 1 when anything is found.
+// page count that differs from the editor preview's, and a short resume (Maya, Lena) that needs a second page. Exit code 1 when anything is found.
 import { writeFile } from "node:fs/promises";
 import { openHarness } from "./server.mjs";
 import { parseArgs } from "./args.mjs";
@@ -23,6 +23,8 @@ import { fonts, pageCount, rawText, words } from "./pdf.mjs";
 import { checkPrint } from "./checks.mjs";
 import { lookTheme } from "./style.mjs";
 
+const ONE_PAGE = ["pm", "student"];
+const FIRST_SIX = ["quiet", "masthead", "band", "margin", "route", "headline"];
 const QUICK_CASES = ["twelve-jobs", "long-name", "arabic"];
 
 export async function printCheck(argv = process.argv.slice(2), harness) {
@@ -58,6 +60,9 @@ export async function printCheck(argv = process.argv.slice(2), harness) {
             const [pages, raw, count, embedded] = await Promise.all([words(pdf), rawText(pdf), pageCount(pdf), fonts(pdf)]);
             const problems = checkPrint({ pages, raw, leaves, fonts: embedded, previewPages: previewPages === count ? count : previewPages, rtl: resume.theme.language === "ar" || resume.theme.language === "he" || resume.theme.language === "fa" });
             if (pages.length !== count) problems.push({ kind: "page count", detail: "poppler's two page counts differ" });
+            // The two shorter people must fit one page on both papers (a spill of a line or two means the
+            // template's own spacing is too loose). The first six predate this rule and are left out.
+            if (ONE_PAGE.includes(sc.id) && count > 1 && !FIRST_SIX.includes(look.id)) problems.push({ kind: "one page", detail: `${sc.id} needs ${count} pages` });
             for (const p of problems) report.push({ id: look.id, paper, scenario: sc.id, pages: count, ...p });
             found += problems.length;
           })().finally(() => queue.delete(job));

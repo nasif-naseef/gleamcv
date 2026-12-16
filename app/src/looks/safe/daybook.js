@@ -13,9 +13,9 @@ export default defineLook({
   tags: "run",
   bullet: "dot",
   pairs: [
-    ["Atkinson Hyperlegible","Atkinson Hyperlegible"],
     ["IBM Plex Sans","IBM Plex Serif"],
     ["Work Sans","Work Sans"],
+    ["Atkinson Hyperlegible","Atkinson Hyperlegible"],
   ],
   colours: [
     ["#005459","#1d7074"],

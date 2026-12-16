@@ -11,7 +11,7 @@ export default defineLook({
   section: "rule-under",
   entry: "compact-row",
   tags: "dots",
-  bullet: "plain",
+  bullet: "dash",
   pairs: [
     ["IBM Plex Sans","IBM Plex Sans"],
     ["Archivo","Atkinson Hyperlegible"],
