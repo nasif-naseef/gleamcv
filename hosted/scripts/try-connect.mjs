@@ -1,0 +1,98 @@
+// Tries "Connect your AI" on the deployed editor the way a person would, with
+// a real MCP client as the agent: node hosted/scripts/try-connect.mjs <url> <out-dir>
+// Opens a fictional resume in the editor in Chrome, starts a live session from
+// the button, connects to the personal address with the MCP SDK's client, edits
+// the resume as an agent, checks the open page shows the edit to keep or undo,
+// then ends the session. Writes screenshots and connect-report.md to out-dir.
+// Needs Chrome (as try-live.mjs does) and the root npm install.
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { launchBrowser } from "../../engine/lib/browser.js";
+
+const base = (process.argv[2] || "").replace(/\/+$/, "");
+const out = process.argv[3] || "try-connect-out";
+if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(base + "/")) {
+  console.error("Usage: node hosted/scripts/try-connect.mjs https://<worker address> [out-dir]");
+  process.exit(2);
+}
+await mkdir(out, { recursive: true });
+const lines = ["# Connect your AI, tried on the live editor", "", `Address: ${base}/`, ""];
+let failed = false;
+const check = (cond, what) => {
+  lines.push(`- ${cond ? "ok" : "FAILED"}: ${what}`);
+  console.log(`${cond ? "ok" : "FAILED"} - ${what}`);
+  if (!cond) failed = true;
+  return cond;
+};
+
+// A fictional resume, opened in the editor from a share link.
+let id = 0;
+const rpc = async (method, params) => {
+  const res = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, ...(params ? { params } : {}) }),
+  });
+  return (await res.json()).result;
+};
+const tool = async (name, args) => JSON.parse((await rpc("tools/call", { name, arguments: args })).content[0].text);
+const example = await tool("example_resume", { mode: "professional" });
+const { url: shareUrl } = await tool("share_link", { resume: example });
+const person = example.resume.info.name;
+
+const browser = await launchBrowser();
+const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+const shot = (name) => page.screenshot({ path: join(out, name) });
+try {
+  await page.goto(shareUrl, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: /make a copy to edit/i }).click();
+  await page.waitForSelector('input[autocomplete="name"]');
+  check((await page.inputValue('input[autocomplete="name"]')) === person, `the editor opens ${person}'s resume from a share link`);
+
+  await page.getByRole("button", { name: /connect your ai/i }).click();
+  await page.getByRole("button", { name: /start a live session/i }).click();
+  const address = page.getByLabel(/your personal connector address/i);
+  await address.waitFor();
+  const mcp = await address.inputValue();
+  check(new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/mcp/s/[A-Za-z0-9_-]{43}$`).test(mcp), "Start gives a personal MCP address on this server");
+  await page.getByText(/^Live:/).waitFor();
+  check(true, "the page is live");
+  await shot("1-connect-dialog.png");
+  await page.getByRole("button", { name: "Close" }).click();
+
+  // The agent.
+  const client = new Client({ name: "shortlist-try-connect", version: "1" });
+  await client.connect(new StreamableHTTPClientTransport(new URL(mcp)));
+  const { tools } = await client.listTools();
+  check(tools.some((t) => t.name === "get_resume") && tools.some((t) => t.name === "update_resume"), `the agent sees ${tools.length} tools, get_resume and update_resume among them`);
+  const read = JSON.parse((await client.callTool({ name: "get_resume", arguments: {} })).content[0].text);
+  check(read.resume.info.name === person, "get_resume reads the resume open on the page");
+  const subtitle = "Senior Data Analyst · SQL, dbt and Looker";
+  const edited = { ...read.resume, info: { ...read.resume.info, subtitle } };
+  const saved = JSON.parse((await client.callTool({ name: "update_resume", arguments: { resume: edited, version: read.version } })).content[0].text);
+  check(saved.ok && saved.pageOpen, "update_resume saves and the page is open");
+
+  await page.getByRole("region", { name: /to review/i }).waitFor({ timeout: 10000 });
+  check(true, "the open page shows the agent's edit to keep or undo");
+  check((await page.locator(".preview-pane").innerText()).includes(subtitle), "the preview shows the new title");
+  await shot("2-agent-edit-on-the-page.png");
+
+  // The person keeps it; the page's state goes back to the session.
+  await page.getByRole("button", { name: /^keep all$/i }).click().catch(() => {});
+  await page.getByRole("button", { name: /ai connected/i }).click();
+  await page.getByRole("button", { name: /end session/i }).click();
+  await page.getByRole("button", { name: /start a live session/i }).waitFor();
+  const after = await client.callTool({ name: "get_resume", arguments: {} });
+  check(after.isError && /has ended/.test(after.content[0].text), "after End, the personal address stops working");
+  await client.close();
+} catch (error) {
+  check(false, `stopped: ${error.message.split("\n")[0]}`);
+  await shot("error.png").catch(() => {});
+} finally {
+  await browser.close();
+}
+await writeFile(join(out, "connect-report.md"), `${lines.join("\n")}\n`);
+if (failed) process.exit(1);
+console.log("Connect your AI works on the live editor.");

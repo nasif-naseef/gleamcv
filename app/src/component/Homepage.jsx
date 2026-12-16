@@ -28,6 +28,8 @@ import { getMode } from "../resume/modes";
 import { paperFor, pageStyle } from "../resume/paper";
 import { getTemplate, inSideColumn } from "../resume/templates";
 import UndoToast from "./UndoToast";
+import LiveDialog from "./LiveDialog";
+import { useLiveAvailable, useLiveSession } from "../resume/live";
 import ReviewChanges from "./review/ReviewChanges";
 import { ReviewContext } from "./review/ReviewContext";
 import { changedPlaces, diffResumes, revertAll, revertChange } from "../resume/review";
@@ -176,6 +178,10 @@ function Workspace({ storageKey, resumeId, library }) {
   const { resume } = store;
   const [chosen, setSection] = useState("info");
   const review = useReview(resumeId, store, setSection);
+  // "Connect your AI": an agent's edits arrive as changes to keep or undo.
+  const liveInfo = useLiveAvailable();
+  const live = useLiveSession({ key: storageKey, resume, onAgentEdit: review.applyAgentEdit });
+  const [connecting, setConnecting] = useState(false);
   const [view, setView] = useState("edit"); // small screens show one pane at a time
   const [doc, setDoc] = useState("resume");
   const isLetter = doc === "letter";
@@ -325,7 +331,10 @@ function Workspace({ storageKey, resumeId, library }) {
         onConfirmClear={confirmClear}
         onPrint={print}
         canPrint={!empty}
+        onConnect={liveInfo || live.mcp ? () => setConnecting(true) : null}
+        liveOn={live.status === "live"}
       />
+      {connecting && <LiveDialog live={{ ...liveInfo, ...live }} onClose={() => setConnecting(false)} />}
       {isJobs ? (
         <main className="workspace workspace-jobs">
           <h1 className="visually-hidden">Job applications</h1>
@@ -542,7 +551,17 @@ function useReview(id, store, setSection) {
     [resume, replaceResume]
   );
   const dismissUndone = useCallback(() => setUndone(null), []);
+  // An edit from a connected agent: review it against the resume as it was
+  // before the agent's first unreviewed change.
+  const applyAgentEdit = useCallback(
+    (next) => {
+      setState((s) => s ?? { before: resume, kept: [] });
+      replaceResume(next);
+    },
+    [resume, replaceResume]
+  );
   return {
+    applyAgentEdit,
     places: useMemo(() => changedPlaces(changes), [changes]),
     undone,
     dismissUndone,

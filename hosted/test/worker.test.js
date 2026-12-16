@@ -28,8 +28,8 @@ const call = async (name, args = {}) => {
 };
 
 describe("hosted MCP worker", () => {
-  it("exports only the handler from the main module (workerd refuses other exports)", () => {
-    expect(Object.keys(main)).toEqual(["default"]);
+  it("exports only the handler and the Durable Object class from the main module (workerd refuses other exports)", () => {
+    expect(Object.keys(main).sort()).toEqual(["LiveSession", "default"]);
   });
 
   it("tells a browser that opens /mcp what the server is", async () => {
