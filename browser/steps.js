@@ -1,6 +1,9 @@
 // What a person does, as small steps the tests share. Each waits for what it needs to see
 // (never a fixed pause), so a slow machine makes a test slower, not flaky.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect } from "vitest";
+import { ROOT } from "./site.js";
 
 export const section = (page, name) => page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name });
 export const stage = (page) => page.getByRole("region", { name: "Your page" });
@@ -20,7 +23,7 @@ export const activeResume = async (page) => {
 export async function seed(context, resume, key = "resume:v2") {
   await context.addInitScript(
     ([k, v]) => {
-      if (!sessionStorage.getItem("seeded")) {
+      if (location.protocol === "https:" && window.top === window && !sessionStorage.getItem("seeded")) {
         localStorage.setItem(k, v);
         sessionStorage.setItem("seeded", "1");
       }
@@ -57,5 +60,61 @@ export async function tool(page, name) {
     await page.locator("#phone-menu").getByRole("button", { name, exact: true }).click();
   } else {
     await page.locator(".bar-right").getByRole("button", { name, exact: true }).click();
+  }
+}
+
+// The engine's example resumes (engine/examples/<mode>.json hold a backup file; this is the resume in it).
+export const example = (mode = "professional") => JSON.parse(readFileSync(join(ROOT, "engine/examples", `${mode}.json`), "utf8")).resume;
+
+// ---- printing ----
+// Headless Chrome has no print window, so the page's print call is caught: the editor prints through
+// a hidden frame (react-to-print), and `print()` on that frame is replaced to keep what it would
+// have printed. `printedPdf` then prints exactly that document to a PDF, with the page's own print
+// styles. Call `catchPrint` on the context before any page opens.
+export const catchPrint = (context) =>
+  context.addInitScript(() => {
+    if (window.top !== window) return;
+    const own = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "contentWindow");
+    Object.defineProperty(HTMLIFrameElement.prototype, "contentWindow", {
+      configurable: true,
+      get() {
+        const w = own.get.call(this);
+        try {
+          if (w && !w.__caught) {
+            w.__caught = true;
+            w.print = () => {
+              window.__printed = { html: w.document.documentElement.outerHTML, title: w.document.title };
+            };
+          }
+        } catch {
+          // A frame from elsewhere: leave it alone.
+        }
+        return w;
+      },
+    });
+  });
+
+// Check, then save: the top bar's Save as PDF opens the check, the panel's button prints.
+export async function saveAsPdf(page) {
+  await tool(page, "Save as PDF");
+  await page.getByRole("main", { name: "Editor" }).getByRole("button", { name: "Save as PDF" }).click();
+  await page.waitForFunction(() => window.__printed, null, { timeout: 15_000 });
+  return page.evaluate(() => window.__printed);
+}
+
+export async function printedPdf(context, origin, printed) {
+  const sheet = await context.newPage();
+  try {
+    await sheet.goto(`${origin}/robots.txt`);
+    await sheet.evaluate((html) => {
+      document.open();
+      document.write(html);
+      document.close();
+    }, printed.html);
+    await sheet.evaluate(() => document.fonts.ready);
+    await sheet.waitForLoadState("load");
+    return await sheet.pdf({ preferCSSPageSize: true, printBackground: true });
+  } finally {
+    await sheet.close();
   }
 }

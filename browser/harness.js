@@ -18,7 +18,7 @@ export async function visitor(env, { size = "desktop", reducedMotion = "no-prefe
   context.setDefaultTimeout(10_000);
   const problems = [];
   const watch = (page) => {
-    page.on("pageerror", (e) => problems.push(`script error: ${e.message}`));
+    page.on("pageerror", (e) => problems.push(`script error: ${e.message} (${page.url()})`));
     page.on("console", (m) => {
       if (m.type() !== "error") return;
       const text = m.text();
