@@ -21,7 +21,7 @@ import { INDEX_KEY, backupFile, createResume, deleteResumeWithUndo, describe, im
 import { isLetterEmpty, isResumeEmpty, loadResume } from "../resume/model";
 
 // "Jane Doe (copy)": a duplicate is named after what it was copied from.
-const copyName = (index, from) => `${describe(index.items.find((i) => i.id === from)).title} (copy)`;
+const copyName = (index, from, onScreen) => `${describe(index.items.find((i) => i.id === from), window.localStorage, onScreen).title} (copy)`;
 
 // The list of resumes and which one is open. The editor under it is keyed by
 // the open resume, so every switch, delete and undo starts from storage.
@@ -45,7 +45,14 @@ function useLibrary(lock) {
     () => ({
       index,
       open: (id) => setIndex((i) => ({ ...i, active: id })),
-      create: (from) => setIndex(createResume(index, from ? { from, name: copyName(index, from) } : {})),
+      // Returns false when there was no room for a copy. `onScreen`: the resume on screen, for a
+      // copy made while the last write failed and the stored copy is behind.
+      create: (from, onScreen) => {
+        const next = createResume(index, from ? { from, name: copyName(index, from, onScreen), resume: onScreen } : {});
+        if (next === index) return false;
+        setIndex(next);
+        return true;
+      },
       rename: (id, name) => setIndex((i) => renameResume(i, id, name)),
       remove: (id) => {
         const result = deleteResumeWithUndo(index, id);
@@ -160,10 +167,12 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   });
   // The backup is of what is on screen, not of the last copy that reached
   // storage (which is older when the device is full).
+  const [backedUp, setBackedUp] = useState(null); // the version of the resume the last backup file held
   const backupNow = useCallback(() => {
     const { filename, text } = library.backup(id, resume);
     downloadText(filename, text);
     backup.mark();
+    setBackedUp(resume);
   }, [library, id, resume, backup]);
 
   // A number that goes up a moment after the last edit has been kept: the logo shows it.
@@ -306,6 +315,8 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
       lastBackup: backup.at,
       backupLine: backup.line,
       backupNow,
+      // Whether the backup file made last holds what is on screen (an edit after it makes this false).
+      backedUp: backedUp === resume,
       file: fileSave,
     },
   };

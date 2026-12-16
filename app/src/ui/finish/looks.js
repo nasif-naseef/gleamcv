@@ -2,10 +2,9 @@
 // order, the filters, the colours and font pairings a template has, and the
 // dealing for "Surprise me".
 import { LOOKS } from "../../looks";
-import { FACES, faceOf } from "../../looks/faces";
-import { headFont } from "../../looks/record";
+import { faceOf } from "../../looks/faces";
 import { DEFAULT_PALETTE } from "../../resume/model";
-import { MODE_TEMPLATES, TEMPLATES, getTemplate } from "../../resume/templates";
+import { TEMPLATES, getTemplate } from "../../resume/templates";
 import { dealStyles } from "../../resume/deal";
 import { templateStyle } from "../../resume/styles";
 import { toOklch } from "../tint";
@@ -149,6 +148,3 @@ export function surprise({ resume, round, today = new Date().toISOString().slice
   const style = templateStyle(entry.id);
   return { code: entry.id, role: "dealt", template: entry.id, label: entry.name, primary, secondary, fontFamily: body, size: style.size, spacing: style.spacing, margins: style.margins, align: style.align };
 }
-
-export const SERIF_NAMES = FACES.filter((f) => f.kind === "serif").map((f) => f.family);
-export { headFont, MODE_TEMPLATES };
