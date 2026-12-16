@@ -28,7 +28,7 @@ import { getMode } from "../resume/modes";
 import { paperFor, pageStyle } from "../resume/paper";
 import { getTemplate, inSideColumn } from "../resume/templates";
 import UndoToast from "./UndoToast";
-import MoveBanner from "./MoveBanner";
+import MovedNotice from "./MovedNotice";
 import LiveDialog from "./LiveDialog";
 import { useLiveAvailable, useLiveSession } from "../resume/live";
 import ReviewChanges from "./review/ReviewChanges";
@@ -351,7 +351,7 @@ function Workspace({ storageKey, resumeId, library }) {
         <h1 className="visually-hidden">Resume editor</h1>
         <div className="editor">
           <DocSwitch doc={doc} onChange={setDoc} />
-          <MoveBanner />
+          <MovedNotice />
           <ReviewChanges {...review.panel} />
           {/* On the letter, the mode only sets the look (the letter matches the resume). */}
           <ModeSwitch mode={mode.id} template={resume.theme.template} onChange={changeMode} legend={isLetter ? "Look, matching the resume" : "Resume for"} />

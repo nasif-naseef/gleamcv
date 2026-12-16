@@ -3,9 +3,10 @@
 // 1. A new visitor to the old editor address lands on the landing page, whose
 //    "Open the editor" goes to the editor's address.
 // 2. A share link on GitHub Pages opens on the editor's address.
-// 3. Someone with a resume saved on GitHub Pages gets the move offer; the move
-//    opens the editor in a new tab with that resume in it, and the old address
-//    then opens the new one.
+// 3. Someone with a resume saved on GitHub Pages who opens the old address
+//    lands on the editor's address with that resume in it, once, under its own
+//    name, with one line saying so; a reload doesn't show the line again, and
+//    the old address then opens the new one.
 // Writes screenshots and move-report.md to out-dir. Uses a fictional resume.
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -73,26 +74,30 @@ try {
     const person = "Robin Example-Move";
     await page.goto(`${pages}welcome/`, { waitUntil: "domcontentloaded" });
     await page.evaluate((name) => {
-      const empty = { info: { name } };
-      localStorage.setItem("resume:v2", JSON.stringify(empty));
+      localStorage.setItem("resume:v2", JSON.stringify({ info: { name } }));
+      localStorage.setItem("resumes:index", JSON.stringify({ active: "main", items: [{ id: "main", name: "" }] }));
     }, person);
-    await page.goto(pages, { waitUntil: "networkidle" });
-    check(page.url() === pages, "with a resume saved there, the old address keeps the editor");
-    const banner = page.getByRole("region", { name: "Shortlist's editor has a new address" });
-    check(await banner.isVisible(), "it offers to move the resumes");
-    await page.screenshot({ path: join(out, "move-2-offer.png") });
-    const [tab] = await Promise.all([context.waitForEvent("page"), banner.getByRole("button", { name: "Move my resumes" }).click()]);
-    await banner.getByText(/Moved 1 resume/).waitFor({ timeout: 30000 });
-    check(true, "the old address says the resume moved");
-    await page.screenshot({ path: join(out, "move-3-moved.png") });
-    await tab.waitForLoadState("networkidle");
-    check(tab.url() === editor, `the new tab is the editor's address (${tab.url()})`);
-    const names = await tab.evaluate(() => JSON.parse(localStorage.getItem("resumes:index") || "{}").items?.map((i) => i.name));
-    check(Array.isArray(names) && names.some((n) => n.includes(person)), `the moved resume is in the editor there (${JSON.stringify(names)})`);
-    await tab.screenshot({ path: join(out, "move-4-editor.png") });
+    await page.goto(pages);
+    await page.waitForURL((url) => url.href.startsWith(editor), { timeout: 30000 });
+    await page.waitForLoadState("networkidle");
+    check(page.url() === editor, `opening the old address goes to the editor's address, which ends up plain (${page.url().slice(0, 70)})`);
+    const items = await page.evaluate(() => JSON.parse(localStorage.getItem("resumes:index") || "{}").items || []);
+    check(items.length === 1, `the editor has exactly one resume (${items.length})`);
+    const names = await page.evaluate(() => {
+      const index = JSON.parse(localStorage.getItem("resumes:index") || "{}");
+      return (index.items || []).map((i) => [i.name, JSON.parse(localStorage.getItem(i.id === "main" ? "resume:v2" : `resume:v2:${i.id}`) || "{}").info?.name]);
+    });
+    check(names.length === 1 && names[0][1] === person && !names[0][0].includes("imported"), `it is the moved resume, under its own name (${JSON.stringify(names)})`);
+    const notice = page.getByRole("status").filter({ hasText: "from Shortlist's old address is here now" });
+    check(await notice.isVisible(), "one line says the resume is here now");
+    await page.screenshot({ path: join(out, "move-2-editor.png") });
+    await page.reload({ waitUntil: "networkidle" });
+    check(!(await notice.isVisible()), "after a reload the line is gone");
     const again = await context.newPage();
     await again.goto(pages, { waitUntil: "networkidle" });
-    check(again.url().startsWith(editor), "after the move, the old address opens the new one");
+    check(again.url() === editor, `the old address now opens the new one, with nothing added (${again.url().slice(0, 70)})`);
+    const count = await again.evaluate(() => JSON.parse(localStorage.getItem("resumes:index") || "{}").items?.length);
+    check(count === 1, `still one resume (${count})`);
     await context.close();
   }
 } catch (error) {
