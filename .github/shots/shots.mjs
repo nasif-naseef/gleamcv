@@ -85,7 +85,7 @@ for (const mode of ["student", "professional", "developer"]) {
 const pro = example("professional");
 const panels = [
   ["theme", async (p) => p.getByRole("button", { name: "Theme", exact: true }).click()],
-  ["gallery", async (p) => p.locator(".tpl-trigger").first().click()],
+  ["gallery", async (p, mobile) => { if (mobile) await p.getByRole("button", { name: "Preview", exact: true }).click(); await p.locator(".tpl-trigger").first().click(); }],
   ["switcher", async (p) => p.getByRole("button", { name: /^Resume: / }).click()],
   ["share", async (p) => { await p.getByRole("button", { name: /^Resume: / }).click(); await p.getByRole("button", { name: /Share by link/ }).click(); }],
   ["letter", async (p) => p.getByRole("button", { name: "Cover letter", exact: true }).click()],
@@ -98,7 +98,7 @@ for (const [name, open] of panels) {
     await step(`${name}-${tag}`, async () => {
       const p = await page(w, h, { seed: pro, mobile });
       await p.goto(base, { waitUntil: "networkidle" });
-      await open(p);
+      await open(p, mobile);
       await shot(p, `${name}-${tag}`);
       await p.context().close();
     });
