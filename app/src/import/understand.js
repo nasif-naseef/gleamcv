@@ -46,6 +46,11 @@ function continues(p, l) {
   if (slack > word + 0.5 * p.size || slack > 0.35 * (p.right - p.x)) return false;
   if (!(p.bullet || p.merged || p.text.length > 40 || (/^\S+$/.test(p.text) && p.text.length >= 20))) return false;
   if (l.x < p.x - 1) return false;
+  // A line that opens with a date range is the header of a job or a school: what follows is not its wrap.
+  if (!p.bullet && !p.merged) {
+    const d = findDates(p.text);
+    if (d && (d.kind === "range" || d.kind === "since") && d.start <= 2) return false;
+  }
   if (headingKind(l.text) || isDateOnly(l.text)) return false;
   // A sentence that ended, then a capital: the next paragraph (or bullet without its mark).
   if (/[.!?]["')\]]?$/.test(p.text) && /^[\p{Lu}\d]/u.test(l.text)) return false;
@@ -109,6 +114,19 @@ function readTop(top, links, bodySize) {
       else cand.push({ ...l, text: p, parts: [p], virtual: true });
     });
   }
+  // A name set in big type in a narrow column wraps onto two or three lines: join them.
+  for (let i = 0; i < Math.min(cand.length, 6) - 1; i++) {
+    const a = cand[i];
+    const b = cand[i + 1];
+    const word = /^\p{Lu}[\p{L}.'’-]*$/u;
+    if (a.virtual || b.virtual || a.bullet || b.bullet || a.col !== b.col || a.parts.length > 1 || b.parts.length > 1) continue;
+    if (Math.abs(a.size - b.size) > 0.6 || a.size < bodySize * 1.15 || (nameLike(a.text) && !/-$/.test(a.text))) continue;
+    if (![...a.text.split(/\s+/), ...b.text.split(/\s+/)].every((w) => word.test(w) || PARTICLE.test(w))) continue;
+    const text = /-$/.test(a.text) ? a.text + b.text : `${a.text} ${b.text}`;
+    if (titleScore(text) > 0 || text.split(/\s+/).length > 5) continue;
+    cand.splice(i, 2, { ...a, text, parts: [text], merged: true });
+    i--;
+  }
   // The name: a short capitalised line, the biggest of the first few, or a title style.
   const firsts = cand.slice(0, 8).filter((l) => !l.bullet && nameLike(l.text));
   const styled = firsts.find((l) => l.style === "heading");
@@ -138,7 +156,6 @@ function readTop(top, links, bodySize) {
     const c = classify(url);
     if (c && c.field !== "contact") note(c.field, c.value);
   }
-  void bodySize;
   return { info, left };
 }
 
@@ -188,6 +205,18 @@ export function understand(doc, { now = () => Date.now() } = {}) {
   });
 
   // blocks: a heading and the lines under it; lines before the first heading, and after a change of column, are loose
+  // Two columns of equal width read as one flow: the second picks up where the first left off.
+  const spanOf = new Map();
+  for (const l of lines) {
+    const key = `${l.page}:${l.col}`;
+    const w = spanOf.get(key) ?? { a: Infinity, b: -Infinity };
+    spanOf.set(key, { a: Math.min(w.a, l.x), b: Math.max(w.b, l.x2) });
+  }
+  const widthOf = (l) => {
+    const w = spanOf.get(`${l.page}:${l.col}`);
+    return w ? w.b - w.a : 0;
+  };
+  const flows = (a, b) => !a.logical && !b.logical && a.page === b.page && Math.min(widthOf(a), widthOf(b)) >= 0.75 * Math.max(widthOf(a), widthOf(b)) && b.col === a.col + 1;
   const blocks = [{ head: null, lines: [], col: lines[0]?.col ?? 0 }];
   let current = blocks[0];
   let prev = null;
@@ -199,6 +228,7 @@ export function understand(doc, { now = () => Date.now() } = {}) {
       // A new page that goes back to an earlier column carries on that column's section.
       const again = l.page !== prev.page ? [...blocks].reverse().find((b) => b.col === l.col && b.head) : null;
       if (again) current = again;
+      else if (current.head && flows(prev, l)) l.cont = true;
       else {
         current = { head: null, lines: [], col: l.col };
         blocks.push(current);

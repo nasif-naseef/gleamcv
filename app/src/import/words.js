@@ -33,7 +33,7 @@ const COURSE = new RegExp(
   `\\b(?:b\\.?sc|m\\.?sc|b\\.?a|m\\.?a|b\\.?s|m\\.?s|b\\.?eng|m\\.?eng|bsn|llb|llm|mba|phd|ph\\.d|doctorate|bachelor|bachelors|master|masters|diploma|degree|diplom|licence|licenciatura|licenciado|grado|laurea|mestrado|licenciatura|abitur|honours|postgraduate|apprenticeship|certificate|baccalaureat|bac|bts|dut|magister|staatsexamen|bacharelato|mestre|doctorat|doutorado|tesis|thesis|major|minor|studium|studies|opleiding|laurea|specializzazione)\\b`,
   "i"
 );
-export const schoolScore = (text) => (SCHOOL.some((w) => fold(text).includes(w)) ? 1 : 0);
+export const schoolScore = (text) => (SCHOOL.some((w) => fold(text).includes(w)) || /\bhigh\b/i.test(text) ? 1 : 0);
 export const courseScore = (text) => (COURSE.test(fold(text)) ? 1 : 0);
 
 // "London, UK", "Munich, Germany", "80331 München", "Remote". Locations have no field of their own.

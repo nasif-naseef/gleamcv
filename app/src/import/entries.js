@@ -18,7 +18,10 @@ function datesOf(part) {
   const f = findDates(part);
   if (!f) return null;
   if (f.kind === "range" || f.kind === "since") return f;
-  return withoutDate(part, f) === "" ? f : null;
+  if (withoutDate(part, f) === "") return f;
+  // A lone year closing a comma list ("Northside High, 2011") is that entry's date.
+  if (f.kind === "single" && /[,;(]\s*$/.test(part.slice(0, f.start)) && !part.slice(f.end).replace(/[\s)]+/g, "")) return f;
+  return null;
 }
 
 function kindOf(line) {
@@ -49,10 +52,14 @@ const hasDate = (k) => k.kind === "date" || k.kind === "headDate";
 // Splits lines into entries: a header (a title, a company, dates in any order), then a body
 // (bullets and sentences). A new entry starts where a header starts after a body, at a second date,
 // and at a clear gap.
-export function segment(lines, { oneLine = false } = {}) {
+export function segment(lines, { oneLine = false, section = "" } = {}) {
   const kinds = lines.map(kindOf);
   const gaps = lines.map((l) => l.gap).filter((g) => g > 0.8 && g < 3);
   const normal = median(gaps) || 1.4;
+  // When each entry's first line carries its date, the entries start at their dates; the lines under
+  // a header that already says its title and employer are the description, bullet mark or not.
+  const firstKind = kinds.find((k) => k.kind !== "tablehead" && k.kind !== "bullet" && k.kind !== "text");
+  const dateLeads = !oneLine && (section === "experience" || section === "volunteering") && Boolean(firstKind) && hasDate(firstKind) && kinds.filter(hasDate).length >= 1;
   const entries = [];
   let cur = null;
   const open = () => {
@@ -70,9 +77,30 @@ export function segment(lines, { oneLine = false } = {}) {
       return;
     }
     const dated = hasDate(k);
+    // The first line of a column that carries on from the one before.
+    if (l.cont && cur && !dated) {
+      cur.body.push(l);
+      return;
+    }
+    // A plain line indented under its header is the description, with or without a bullet mark.
+    if (!dated && cur && cur.head.length && !l.logical && l.x > cur.head[0].x + 0.7 * (l.size || 10) && cur.head.every((h) => !h.logical) && cur.head[0].parts.length === 1 && !isDateOnly(cur.head[0].parts[0])) {
+      cur.body.push(l);
+      return;
+    }
     const breakGap = !l.logical && l.gap > normal * 1.5 + 0.25;
     if (!cur) open();
-    else if (cur.body.length) {
+    else if (dateLeads && !dated) {
+      const need = splitPieces(headPieces(cur.head, cur.kinds).pieces, section).length < 2;
+      if (need && !cur.body.length) {
+        cur.head.push(l);
+        cur.kinds.push(k);
+      } else if (!cur.body.length && looksLikeLocation(l.text) && !cur.location && !breakGap) {
+        cur.location = true;
+        cur.head.push(l);
+        cur.kinds.push(k);
+      } else cur.body.push(l);
+      return;
+    } else if (cur.body.length) {
       if (dated || (short(l) && (lookDate(i) || breakGap || cur.body.every((b) => b.bullet)))) open();
       else {
         cur.body.push(l);
@@ -113,9 +141,22 @@ function headPieces(head, kinds) {
 }
 
 const SPLIT = /\s+[|·•]\s+|\s+[–—-]\s+|\s+@\s+|\s+(?:at|bei|chez)\s+/i;
+const SPLIT_SCHOOL = /\s+[|·•]\s+|\s+[–—-]\s+|\s+@\s+/;
+const AT = /\s+(?:at|bei|chez)\s+/i;
+// In a school line "at" is often part of a name ("University of Texas at Dallas"): it splits only
+// between a course and a school.
+function splitSchool(p) {
+  return p.split(SPLIT_SCHOOL).flatMap((q) => {
+    const m = AT.exec(q);
+    if (!m) return [q];
+    const a = q.slice(0, m.index);
+    const b = q.slice(m.index + m[0].length);
+    return (courseScore(a) && schoolScore(b)) || (schoolScore(a) && courseScore(b) && !schoolScore(b)) ? [a, b] : [q];
+  });
+}
 function splitPieces(pieces, section) {
-  let out = pieces.flatMap((p) => p.split(SPLIT).map(tidy).filter(Boolean));
-  if (out.length === 1 && /, /.test(out[0]) && !looksLikeLocation(out[0])) {
+  let out = pieces.flatMap((p) => (section === "education" ? splitSchool(p) : p.split(SPLIT)).map(tidy).filter(Boolean));
+  if (out.length === 1 && /, /.test(out[0]) && (!looksLikeLocation(out[0]) || (section === "education" && (schoolScore(out[0]) || courseScore(out[0]))))) {
     const at = out[0].indexOf(", ");
     const a = out[0].slice(0, at);
     const b = out[0].slice(at + 2);
@@ -180,7 +221,7 @@ const isUrl = (t) => classify(t)?.field === "portfolio" || /^https?:\/\//i.test(
 export function parseEntries(block, section, { companyFirst = false } = {}) {
   const out = [];
   const left = [];
-  for (const e of segment(block, { oneLine: section === "projects" || section === "certificates" })) {
+  for (const e of segment(block, { oneLine: section === "projects" || section === "certificates", section })) {
     const { pieces: raw, found } = headPieces(e.head, e.kinds);
     const pieces = splitPieces(raw, section);
     const body = lines(e.body);
@@ -198,7 +239,7 @@ export function parseEntries(block, section, { companyFirst = false } = {}) {
       for (const t of w.rest) left.push({ text: t, where: `${section === "experience" ? "Experience" : "Volunteering"}: ${label}` });
     } else if (section === "education") {
       const items = pieces;
-      const school = best(items, schoolScore);
+      const school = best(items, (p) => (schoolScore(p) && !courseScore(p) ? 2 : schoolScore(p)));
       const course = best(items.filter((p) => p !== school), courseScore);
       const free = items.filter((p) => p !== school && p !== course);
       const s = school ?? free.shift() ?? "";

@@ -61,7 +61,7 @@ export function toSegments(rows) {
 
 // Looks for an empty vertical band (a gutter) with real text on both sides.
 // Returns its centre x, or null.
-function gutter(segments, from, to, minSide) {
+function gutter(segments, from, to, minSide, relaxed = false) {
   const width = Math.ceil(to - from);
   if (width < 120) return null;
   const rows = new Map();
@@ -109,7 +109,15 @@ function gutter(segments, from, to, minSide) {
       const b = from + run.start + run.width;
       const left = new Set(segments.filter((s) => s.x2 <= a + 1).map((s) => s.row)).size;
       const right = new Set(segments.filter((s) => s.x >= b - 1).map((s) => s.row)).size;
-      if (left >= minSide && right >= minSide && (!best || bandWidth > best.width)) best = { width: bandWidth, at: (a + b) / 2 };
+      if (left >= minSide && right >= minSide && (!best || bandWidth > best.width)) {
+        // With few rows on the short side, only real text counts as a column: not a run of
+        // right-aligned dates or places.
+        const small = left < right ? segments.filter((s) => s.x2 <= a + 1) : segments.filter((s) => s.x >= b - 1);
+        const text = small.filter((s) => !isDateOnly(s.text));
+        const lengths = text.map((s) => s.text.length).sort((p, q) => p - q);
+        const ok = !relaxed || (Math.min(left, right) >= 4 && text.length >= 0.7 * small.length && (lengths[Math.floor(lengths.length / 2)] ?? 0) >= 15 && Math.min(left, right) >= 0.3 * Math.max(left, right));
+        if (ok) best = { width: bandWidth, at: (a + b) / 2 };
+      }
     }
   }
   return best ? best.at : null;
@@ -118,7 +126,8 @@ function gutter(segments, from, to, minSide) {
 // Split points (x) across the page: none for one column, one for two, two for three.
 export function columnSplits(segments, from, to, depth = 0) {
   const rowsCount = new Set(segments.map((s) => s.row)).size;
-  const at = gutter(segments, from, to, Math.max(8, Math.ceil(0.2 * rowsCount)));
+  let at = gutter(segments, from, to, Math.max(8, Math.ceil(0.2 * rowsCount)));
+  if (at === null && depth === 0) at = gutter(segments, from, to, 4, true);
   if (at === null || depth >= 2) return [];
   const left = segments.filter((s) => s.x2 <= at);
   const right = segments.filter((s) => s.x >= at);

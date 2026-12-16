@@ -2,6 +2,7 @@ import { LIMITS } from "./limits.js";
 import { problems } from "./errors.js";
 import { openZip, isZip } from "./zip.js";
 import { BULLET } from "./layout.js";
+import { headingKind } from "./headings.js";
 
 // A Word file is a zip whose main part is word/document.xml. We read the
 // paragraphs, tables and text boxes from that XML with the browser's own XML
@@ -115,6 +116,15 @@ export async function readDocx(bytes) {
       }
     };
     walk(p);
+    // A soft line break that carries on in lower case is a wrapped sentence, not a new line.
+    for (let i = lines.length - 1; i > 0; i--) {
+      const prev = lines[i - 1].join("").trim();
+      const next = lines[i][0]?.trim() ?? "";
+      if (lines[i - 1].length === 1 && prev && /^\p{Ll}/u.test(next) && !/[.!?:;]$/.test(prev)) {
+        lines[i - 1] = [`${prev} ${lines[i].join("\t")}`];
+        lines.splice(i, 1);
+      }
+    }
     return { lines, boxes, bold: any && bold, size };
   }
 
@@ -175,6 +185,22 @@ export async function readDocx(bytes) {
     const rows = kids(t, "tr").map((tr) => kids(tr, "tc"));
     const widest = Math.max(0, ...rows.map((r) => r.length));
     const paragraphsIn = (cell) => kids(cell, "p").length + kids(cell, "tbl").length * 3;
+    // A template with the heading in the left cell and its content in the right one: each row reads
+    // across (heading, then content), so the headings stay above what they head.
+    const labelOf = (r) => {
+      const cell = r[0];
+      const ps = cell ? kids(cell, "p") : [];
+      return ps.length === 1 && !kids(cell, "tbl").length ? headingKind(paragraph(ps[0], depth).lines.flat().join(" ").replace(/\s+/g, " ").trim()) : null;
+    };
+    const labelled = rows.filter((r) => r.length >= 2 && labelOf(r)).length;
+    if (labelled && (labelled >= 2 || labelled === rows.length)) {
+      for (const r of rows) {
+        const before = column;
+        for (const c of r) block(c, depth + 1);
+        column = before;
+      }
+      return;
+    }
     // A page layout in a table (a sidebar next to the main text): a few rows of big cells.
     // Those read column by column. A table of short cells reads row by row.
     const layout = widest >= 2 && rows.length <= 3 && rows.some((r) => r.some((c) => paragraphsIn(c) >= 4));
