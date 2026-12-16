@@ -27,7 +27,7 @@ export default function Stage() {
   // part could look like until they have written it. Look, Check and Import show the whole
   // sample while the resume is still empty, so a look can be judged on a page. Only on screen:
   // see write/example.js.
-  const examples = (writing || app.view === "start" || (app.empty && SAMPLE_VIEWS.includes(app.view))) && !app.isLetter;
+  const examples = (writing || app.view === "start" || (app.empty && !app.importing && SAMPLE_VIEWS.includes(app.view))) && !app.isLetter;
   const shown = useMemo(() => {
     const base = app.peek ?? resume;
     return examples ? withExample(base) : base;
@@ -155,7 +155,7 @@ export default function Stage() {
           {app.empty && !sampled && (
             <div className="sheet-empty">
               <strong>{letter ? "Your letter starts here" : "Your page starts here"}</strong>
-              <span>{letter ? "Your name and contacts come from the resume." : "It fills in as you write."}</span>
+              <span>{letter ? "Your name and contacts come from the resume." : app.importing ? "Each part appears here when you check it." : "It fills in as you write."}</span>
             </div>
           )}
         </Paper>

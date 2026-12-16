@@ -153,6 +153,8 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   // A resume to show on the page in place of the real one while a choice is hovered or
   // focused (Start shows each audience's template). Never saved; null when not peeking.
   const [peek, setPeek] = useState(null);
+  // True while an old resume is being checked part by part (Import): the page then shows only what was confirmed.
+  const [importing, setImporting] = useState(false);
   const name = resume.info.name.trim();
   const paper = paperFor(resume);
   const documentTitle = isLetter ? `${name || "Cover"} – cover letter` : name || "Resume";
@@ -331,6 +333,8 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     previewRef,
     peek,
     setPeek,
+    importing,
+    setImporting,
     paper,
     pages,
     setPages,

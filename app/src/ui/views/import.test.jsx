@@ -108,4 +108,44 @@ describe("bringing in an old resume", () => {
     await choose(big);
     expect(await screen.findByText(/too big/)).toBeTruthy();
   });
+
+  const TEXT = "Maya Okafor\nProduct Manager\nmaya.okafor@example.com | London, UK\n\nExperience\nSenior Product Manager    Apr 2022 - Present\nLedgerline\n- Own invoicing for business customers.\n\nProduct Manager    Jun 2019 - Mar 2022\nTillpoint\n- Launched onboarding.\n\nEducation\nBSc Economics    2014 - 2017\nUniversity of Leeds\n";
+
+  it("reads a .txt file the same way, with no dead end", async () => {
+    mount({ initial: { view: "import" } });
+    await choose(new File([TEXT], "maya.txt", { type: "text/plain" }));
+    expect(await screen.findByRole("heading", { name: "Here\u2019s what we found" })).toBeTruthy();
+    expect(screen.getByLabelText("Your name")).toHaveValue("Maya Okafor");
+    expect(screen.getByText(/From maya\.txt, read on this device/)).toBeTruthy();
+  });
+
+  it("offers to paste the text instead, and reads it on this device", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "import" } });
+    await user.click(await screen.findByRole("button", { name: "Paste the text instead" }));
+    const box = screen.getByLabelText("Your resume text");
+    expect(screen.getByRole("button", { name: "Read this text" })).toBeDisabled();
+    await user.click(box);
+    await user.paste(TEXT);
+    await user.click(screen.getByRole("button", { name: "Read this text" }));
+    expect(await screen.findByRole("heading", { name: "Here\u2019s what we found" })).toBeTruthy();
+    expect(screen.getByText(/From the text you pasted/)).toBeTruthy();
+    expect(screen.getByLabelText("Your name")).toHaveValue("Maya Okafor");
+  });
+
+  it("shows a ticked list of the checked parts above, and the page behind holds only what was confirmed, never the faint example", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "import" } });
+    // Before a file: the faint example page.
+    await waitFor(() => expect(document.querySelectorAll(".stage [data-sample]").length).toBeGreaterThan(0));
+    await choose(new File([TEXT], "maya.txt", { type: "text/plain" }));
+    await screen.findByLabelText("Your name");
+    await waitFor(() => expect(document.querySelectorAll(".stage [data-sample]")).toHaveLength(0));
+    expect(document.querySelector(".stage .sheet-empty")).toHaveTextContent(/Each part appears here/);
+    await user.click(screen.getByRole("button", { name: /Looks right/ }));
+    await waitFor(() => expect(document.querySelector(".stage .resume h1").textContent).toContain("Maya Okafor"));
+    expect(screen.getByRole("button", { name: /Name and contact.*checked/i })).toBeTruthy();
+    expect(document.querySelector(".stage .resume").textContent).not.toContain("Ledgerline");
+    expect(document.querySelectorAll(".stage [data-sample]")).toHaveLength(0);
+  });
 });

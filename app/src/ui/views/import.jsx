@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../context";
-import { Button, ListRow, Notice, Rows, Subheading, TextButton } from "../controls";
+import { Area, Button, ListRow, Notice, Rows, Subheading, TextButton } from "../controls";
 import { Icon } from "../icons";
 import { isResumeEmpty } from "../../resume/model";
 import { clearDraft, labelOf, loadDraft, makeDraft, nextTodo, pageOf, partState, progress, saveDraft, stateOf, stepsOf, withState } from "../../import/draft";
@@ -12,7 +12,7 @@ import "./import.css";
 // one part at a time; the page on the right builds up as parts are confirmed, in a new resume, so nothing
 // already written is changed. Leaving half way keeps the progress (see import/draft.js).
 
-const ACCEPT = ".pdf,.docx,.zip,.csv,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,text/csv,application/json";
+const ACCEPT = ".pdf,.docx,.txt,.zip,.csv,.json,text/plain,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip,text/csv,application/json";
 
 // When the page already has writing, a new resume is made for the import. That swaps the whole editor
 // for the new resume's, so the file we read waits here to be picked up by the screen that comes next.
@@ -26,9 +26,11 @@ const kindLine = {
   linkedin: "read on this device",
 };
 
-function Choose({ onPick, error, resume }) {
+function Choose({ onPick, onPaste, error, resume }) {
   const input = useRef(null);
   const [over, setOver] = useState(false);
+  const [pasting, setPasting] = useState(false);
+  const [text, setText] = useState("");
   const pick = (list) => {
     const files = [...(list ?? [])];
     if (files.length) onPick(files);
@@ -72,11 +74,26 @@ function Choose({ onPick, error, resume }) {
         </Button>
         <p>Or drop it here.</p>
       </div>
+      {pasting ? (
+        <div className="import-paste">
+          <Area label="Your resume text" hint="Paste it here. It is read on this device and goes nowhere else." formatting={false} rows={6} value={text} onChange={setText} placeholder={"Maya Okafor\nExperience\nSenior Product Manager  Apr 2022 - Present"} data-field="paste" />
+          <div className="import-actions">
+            <Button variant="solid" disabled={!text.trim()} onClick={() => onPaste(text)}>
+              Read this text
+            </Button>
+            <TextButton onClick={() => setPasting(false)}>Choose a file instead</TextButton>
+          </div>
+        </div>
+      ) : (
+        <TextButton icon="file" className="import-paste-link" onClick={() => setPasting(true)}>
+          Paste the text instead
+        </TextButton>
+      )}
       <div>
         <Subheading>What we can read</Subheading>
         <ul className="import-kinds">
           <li><b>A PDF</b> of your resume, or LinkedIn's Save to PDF.</li>
-          <li><b>A Word file</b> (.docx).</li>
+          <li><b>A Word file</b> (.docx), or <b>a text file</b> (.txt).</li>
           <li><b>LinkedIn's data export</b>: the zip, or its .csv files together. On LinkedIn, open Settings, then Data privacy, then Get a copy of your data.</li>
           <li><b>A GleamCV backup</b> or a PDF printed by GleamCV opens as it was.</li>
         </ul>
@@ -95,6 +112,7 @@ export default function View() {
   const [phase, setPhase] = useState("choose");
   const [error, setError] = useState(null);
   const heading = useRef(null);
+  const { setImporting } = app;
   const lastStep = useRef(null);
 
   // A file read for a new resume is picked up here, once the new resume is open.
@@ -108,6 +126,14 @@ export default function View() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // While parts are being checked the page is the person's own, however little of it is confirmed yet:
+  // the faint example would look like part of their file.
+  const checking = Boolean(draft);
+  useEffect(() => {
+    setImporting(checking);
+    return () => setImporting(false);
+  }, [checking, setImporting]);
+
   // What is confirmed so far is what the page shows, and it is kept as it changes.
   useEffect(() => {
     if (!draft?.touched) return;
@@ -116,18 +142,21 @@ export default function View() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft]);
 
+  // `source` is the files that were chosen, or { text } that was pasted.
   const begin = useCallback(
-    async (files) => {
+    async (source) => {
       setError(null);
       setPhase("reading");
       try {
+        const pasted = !Array.isArray(source);
+        const files = pasted ? [{ name: "pasted text", size: source.text.length }] : source;
         const total = files.reduce((n, f) => n + f.size, 0);
-        const { readFiles, understand } = await import("../../import");
+        const { readFiles, readText, understand } = await import("../../import");
         if (files.some((f) => f.size > 20 * 1024 * 1024) || total > 40 * 1024 * 1024) {
           const { problems } = await import("../../import/errors.js");
           throw problems.tooBig(20 * 1024 * 1024);
         }
-        const read = await readFiles(await Promise.all(files.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))));
+        const read = pasted ? readText(source.text) : await readFiles(await Promise.all(files.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }))));
         if (read.kind === "backup") {
           // One of our own files opens as it was.
           app.library.restore(JSON.stringify({ format: "shortlist", version: 1, name: read.name, resume: read.resume }));
@@ -217,7 +246,7 @@ export default function View() {
   if (!draft) {
     return (
       <ViewFrame title="Bring in an old resume" dock={false}>
-        <Choose onPick={begin} error={error} resume={!isResumeEmpty(app.resume)} />
+        <Choose onPick={begin} onPaste={(text) => begin({ text })} error={error} resume={!isResumeEmpty(app.resume)} />
       </ViewFrame>
     );
   }
@@ -238,7 +267,7 @@ export default function View() {
       next={{ label: step?.tail ? "Finish" : "Looks right", icon: "check", onClick: () => settle("done") }}
     >
       <p className="lede view-lede">
-        From {draft.kind === "linkedin" ? "your LinkedIn export" : draft.file}, read on this device. Check each part before it goes on your page.
+        From {draft.kind === "linkedin" ? "your LinkedIn export" : draft.file === "pasted text" ? "the text you pasted" : draft.file}, read on this device. Check each part before it goes on your page.
       </p>
       {draft.note === "headings" && (
         <Notice tone="warn" title="We didn’t recognise the headings in this file.">

@@ -167,3 +167,15 @@
     border-color: ButtonText;
   }
 }
+.import-paste {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.import-paste .import-actions .text-btn {
+  margin-inline-start: 0;
+}
+.import-paste-link {
+  justify-self: start;
+}
