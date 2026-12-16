@@ -251,18 +251,43 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: site
-      # Renaming the repository ends https://nasif-naseef.github.io/shortlist-resume/
-      # for this publish; docs/release-0.2.0.md and docs/old-pages-address/ say how that path keeps forwarding.
-      - name: Publish build-forward/ to gh-pages
+      # Before the repository is renamed the forwarder goes to this repository's
+      # gh-pages branch. Renaming the repository ends the Pages address
+      # https://nasif-naseef.github.io/shortlist-resume/ (GitHub does not redirect
+      # project sites), so after it the forwarder goes to a user site instead: set the
+      # repository variable FORWARDER_REPO to nasif-naseef/nasif-naseef.github.io and
+      # the secret FORWARDER_TOKEN (a fine-grained token with Contents: write on that
+      # one repository). docs/old-pages-address/README.md has the steps and their order.
+      - name: Publish the forwarder
         env:
           GH_TOKEN: ${{ github.token }}
+          FORWARDER_REPO: ${{ vars.FORWARDER_REPO }}
+          FORWARDER_TOKEN: ${{ secrets.FORWARDER_TOKEN }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # -t: include dotfiles (.nojekyll).
-          npx gh-pages -d build-forward -t \
-            -m "Forward $(git rev-parse --short HEAD)" \
-            -r "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$FORWARDER_REPO" ]; then
+            # -t: include dotfiles (.nojekyll).
+            npx gh-pages -d build-forward -t \
+              -m "Forward $(git rev-parse --short HEAD)" \
+              -r "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          else
+            test -n "$FORWARDER_TOKEN" || { echo "::error::FORWARDER_REPO is set but the FORWARDER_TOKEN secret is not."; exit 1; }
+            node scripts/old-pages-site.js "$RUNNER_TEMP/site"
+            git clone --depth 1 "https://x-access-token:${FORWARDER_TOKEN}@github.com/${FORWARDER_REPO}.git" "$RUNNER_TEMP/user-site"
+            cd "$RUNNER_TEMP/user-site"
+            # Only what belongs to the forwarder is replaced; the rest of that site is left alone.
+            rm -rf shortlist-resume
+            cp -r "$RUNNER_TEMP/site/shortlist-resume" shortlist-resume
+            cp "$RUNNER_TEMP/site/404.html" 404.html
+            [ -f index.html ] || cp "$RUNNER_TEMP/site/index.html" index.html
+            touch .nojekyll
+            git add -A
+            if git diff --cached --quiet; then echo "The forwarder is already up to date."; else
+              git commit -qm "Forward ${SHA::7}"
+              git push -q origin HEAD
+            fi
+          fi
       - name: Check the published pages forward
         run: |
           for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
