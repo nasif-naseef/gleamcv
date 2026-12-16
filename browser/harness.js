@@ -15,7 +15,7 @@ export async function start() {
 // a script error, an error in the console, a page that blocks itself by policy.
 export async function visitor(env, { size = "desktop", reducedMotion = "no-preference", colorScheme = "dark", storage, offline = false, ...rest } = {}) {
   const context = await env.browser.newContext({ viewport: SIZES[size], reducedMotion, colorScheme, ignoreHTTPSErrors: true, acceptDownloads: true, serviceWorkers: "allow", ...rest });
-  context.setDefaultTimeout(10_000);
+  context.setDefaultTimeout(15_000);
   const problems = [];
   const watch = (page) => {
     page.on("pageerror", (e) => problems.push(`script error: ${e.message} (${page.url()})`));

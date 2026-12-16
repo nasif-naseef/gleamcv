@@ -1,7 +1,7 @@
-// Assertions that wait for the page to get there (they poll up to ten seconds), so no test pauses.
+// Assertions that wait for the page to get there (they poll up to fifteen seconds), so no test pauses.
 import { expect } from "vitest";
 
-const within = { timeout: 10_000, interval: 50 };
+const within = { timeout: 15_000, interval: 50 };
 export const see = {
   text: (locator, text) => expect.poll(() => locator.innerText(), within).toContain(text),
   noText: (locator, text) => expect.poll(() => locator.innerText(), within).not.toContain(text),

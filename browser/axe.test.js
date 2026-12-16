@@ -59,7 +59,7 @@ describe.each(["desktop", "phone"])("axe, %s", (size) => {
       await showView(page, view, title);
       for (const scheme of SCHEMES) {
         await page.emulateMedia({ colorScheme: scheme });
-        await expect.poll(() => page.evaluate(() => document.documentElement.dataset.theme ?? "") , { timeout: 5000 }).not.toBe("sentinel");
+        await expect.poll(() => page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches)).toBe(scheme === "dark");
         for (const f of await findings(page)) bad.push(`${view} (${scheme}): ${f}`);
       }
     }

@@ -148,7 +148,9 @@ export async function tabTo(page, match, { limit = 60, back = false } = {}) {
   const stops = [];
   for (let i = 0; i < limit; i++) {
     await page.keyboard.press(back ? "Shift+Tab" : "Tab");
-    const now = await expect.poll(() => focusState(page), { timeout: 5000 }).toSatisfy((s) => !s.lost) .then(() => focusState(page));
+    // After a key press focus may take a moment to land; a stop that stays lost is reported by the caller.
+    await expect.poll(async () => !(await focusState(page)).lost).toBe(true);
+    const now = await focusState(page);
     stops.push(now);
     if (!now.lost && (typeof match === "string" ? now.name === match : match.test(now.name))) return stops;
   }
