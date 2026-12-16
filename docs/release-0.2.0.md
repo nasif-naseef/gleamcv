@@ -9,7 +9,7 @@ Order matters. The repository is renamed before the npm release (npm's provenanc
 - The home moves from the Worker's address to the free Pages address. The Pages project serves the app's build as static files; only `/mcp`, `/mcp/*`, `/api/*` and `/.well-known/*` run code, which hands the request (WebSockets included) to the existing Worker `shortlist-resume-mcp` through a service binding. The Worker keeps the Durable Object, the limits and the checks (`hosted/README.md`, "How a request gets to the Worker").
 - The Worker's own address keeps `/mcp` and `/api` for connectors already set up there, and now serves forwarding pages for everything else.
 - The old GitHub Pages address forwards too. Saved resumes at either old address are carried over by the tested move (`app/src/move.js`), and someone who moved once already reaches the newest home in one step, with no doubles.
-- Storage keys, the backup id `shortlist`, share links, `.shortlist/` folders, `SHORTLIST_*` settings and the `shortlist-resume` command keep working (`app/src/rename.test.js` lists every use of the old name).
+- Storage keys, backup files, share links, history folders in a resume folder, the old environment settings and the `shortlist-resume` command keep working (`app/src/rename.test.js` lists every use of the old name).
 
 ## 0. What was checked before this day
 
