@@ -149,7 +149,7 @@ describe("GitHub Pages is the landing page, the editor is on Cloudflare", () => 
 
   it("the landing page sends its editor links to the same address, with the same test", () => {
     const html = readFileSync(resolve(__dirname, "../welcome/index.html"), "utf8");
-    expect(html).toContain(`a.href = "${EDITOR_URL}"`);
+    expect(html).toContain(`a.href = "${EDITOR_URL}?start"`); // the editor opens on its Start screen (ui/start.js)
     expect(html).toContain(`location.origin !== "${LANDING_ORIGIN}"`);
     for (const key of [MOVED_KEY, INDEX_KEY, STORAGE_KEY]) expect(html).toContain(`"${key}"`);
   });

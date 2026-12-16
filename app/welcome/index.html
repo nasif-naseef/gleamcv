@@ -457,10 +457,15 @@
 </footer>
 
 <script>
-// On GitHub Pages, "Open the editor" goes to the editor's own address, unless
-// resumes saved here still need moving (the same test as hasResumesHere in
-// app/src/move.js): then the editor here offers to move them.
+// "Open the editor" opens the editor's Start screen (/?start): a first visit to
+// the editor's root comes back here. On GitHub Pages it goes to the editor's own
+// address, unless resumes saved here still need moving (the same test as
+// hasResumesHere in app/src/move.js): then the editor here offers to move them.
 (function () {
+  var links = document.querySelectorAll('a[href="../"]');
+  links.forEach(function (a) {
+    a.href = "../?start";
+  });
   if (location.origin !== "https://nasif-naseef.github.io") return;
   var waiting = false;
   try {
@@ -468,8 +473,8 @@
     waiting = !s.getItem("shortlist:moved") && (s.getItem("resumes:index") !== null || s.getItem("resume:v2") !== null);
   } catch (e) {}
   if (waiting) return;
-  document.querySelectorAll('a[href="../"]').forEach(function (a) {
-    a.href = "https://shortlist-resume-mcp.shortlist-resume.workers.dev/";
+  links.forEach(function (a) {
+    a.href = "https://shortlist-resume-mcp.shortlist-resume.workers.dev/?start";
   });
 })();
 </script>
