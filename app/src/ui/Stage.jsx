@@ -10,6 +10,7 @@ import ResumePreview from "../component/preview/ResumePreview";
 import CoverLetter from "../component/preview/CoverLetter";
 import "./paper.css";
 
+const SAMPLE_VIEWS = ["look", "check", "import"];
 const TYPING_MS = 1400;
 // How far from the top of the stage the section being edited rests.
 const offset = () => (window.matchMedia?.(SHEET_QUERY).matches ? 96 : 170);
@@ -23,8 +24,10 @@ export default function Stage() {
   const resume = app.resume;
   const writing = isWriteView(app.view);
   // While someone writes (or chooses what the resume is for) the page shows what each
-  // part could look like until they have written it. Only on screen: see write/example.js.
-  const examples = (writing || app.view === "start") && !app.isLetter;
+  // part could look like until they have written it. Look, Check and Import show the whole
+  // sample while the resume is still empty, so a look can be judged on a page. Only on screen:
+  // see write/example.js.
+  const examples = (writing || app.view === "start" || (app.empty && SAMPLE_VIEWS.includes(app.view))) && !app.isLetter;
   const shown = useMemo(() => {
     const base = app.peek ?? resume;
     return examples ? withExample(base) : base;
@@ -83,10 +86,14 @@ export default function Stage() {
   if (!scroller.current) scroller.current = spring((y) => stage.current && (stage.current.scrollTop = y), { response: 0.6 });
 
   // Scrolls the page to that part when the section changes (not on every keystroke).
+  // A resume that has just opened starts at the top of its page, whichever section it opens on.
+  const opened = useRef(true);
   useEffect(() => {
     const el = stage.current;
     const root = previewRef.current;
-    if (!el || !root || !group) return;
+    const justOpened = opened.current;
+    opened.current = false;
+    if (!el || !root || !group || justOpened) return;
     const [first] = findSections(root, resume, group);
     // Nothing of this section on the page yet: leave the page where it is.
     if (!first && group !== "about") return;

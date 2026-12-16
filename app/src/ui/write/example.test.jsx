@@ -1,11 +1,11 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyResume } from "../../resume/model";
 import { toPlainText } from "../../resume/plaintext";
-import { mount } from "../testing";
+import { mount, seed } from "../testing";
 import { MARK, exampleFor, exampleParts, exampleResume, isExample, isExampleText, withExample } from "./example";
 
 beforeEach(() => {
@@ -104,11 +104,47 @@ describe("the faint example on the page", () => {
     expect(saved.experience.every((e) => !e.company)).toBe(true);
   });
 
-  it("is not on Look, Check or the letter, so those pages are the real page", async () => {
+  it("shows the whole faint page on Look, Check and Import while the resume is empty, and never on the letter", async () => {
+    for (const view of ["look", "check", "import"]) {
+      localStorage.clear();
+      const { unmount } = mount({ initial: { view } });
+      await waitFor(() => expect(samples().length).toBeGreaterThan(3));
+      expect(document.querySelector(".stage .resume h1").textContent).toContain("Maya Okafor");
+      expect(document.querySelector(".sheet-empty")).toBeNull();
+      expect(localStorage.length).toBe(0);
+      unmount();
+    }
+    mount({ initial: { view: "letter" } });
+    await screen.findByRole("heading", { level: 1 });
+    expect(samples()).toHaveLength(0);
+  });
+
+  it("restyles the faint page on Look when another colour is chosen", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "look" } });
+    await waitFor(() => expect(samples().length).toBeGreaterThan(3));
+    const before = document.querySelector(".stage .resume").getAttribute("style");
+    await user.click(screen.getAllByRole("radio", { name: /colour|blue|green|red|teal|violet|orange|amber|rose/i })[3] ?? screen.getAllByRole("radio")[3]);
+    expect(samples().length).toBeGreaterThan(3);
+    expect(document.querySelector(".stage .resume").getAttribute("style")).not.toBe(before);
+  });
+
+  it("is not on Look or Check once the person has written something of their own", async () => {
+    seed();
     mount({ initial: { view: "look" } });
     await screen.findByRole("heading", { name: /look/i });
     expect(samples()).toHaveLength(0);
-    expect(document.querySelector(".stage .resume").textContent).not.toContain("Maya");
+  });
+
+  it("disappears from the whole page once there is a name and one real entry", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/about" } });
+    await screen.findByRole("heading", { name: /who are you/i });
+    await user.type(screen.getByLabelText("Your name"), "Sam Lee");
+    expect(samples().length).toBeGreaterThan(0);
+    await user.click(within(screen.getByRole("navigation", { name: "Sections" })).getByRole("button", { name: "Experience" }));
+    await user.type(await screen.findByLabelText("Job title"), "Barista");
+    await waitFor(() => expect(samples()).toHaveLength(0));
   });
 
   it("is left out of print and out of the page count", () => {

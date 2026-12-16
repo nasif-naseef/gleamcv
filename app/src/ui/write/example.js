@@ -11,7 +11,7 @@
 // For the look package's small pictures: `exampleResume(mode)` is a whole
 // sample resume, and `isExample(resume, part)` says whether a part would still
 // show the sample.
-import { emptyResume, hasText } from "../../resume/model";
+import { ENTRY_SECTIONS, emptyResume, hasText } from "../../resume/model";
 import { getMode } from "../../resume/modes";
 
 // U+2063 INVISIBLE SEPARATOR: zero width, and not whitespace, so trim() keeps it.
@@ -148,7 +148,14 @@ export function isExample(resume, part) {
   return section === "skills" ? list.length === 0 : !list.some((entry) => hasText({ ...entry, roles: undefined }) || (entry.roles ?? []).some(hasText));
 }
 
-export const exampleParts = (resume) => PARTS.filter((part) => isExample(resume, part));
+// Whether the page is the person's own: there is a name and at least one real entry. From then on no
+// sample shows anywhere, so nobody mistakes grey sample text beside their own words for their own.
+export function isEstablished(resume) {
+  if (!(resume.info?.name ?? "").trim()) return false;
+  return ENTRY_SECTIONS.some((section) => (resume[section] ?? []).some((entry) => hasText({ ...entry, roles: undefined }) || (entry.roles ?? []).some(hasText)));
+}
+
+export const exampleParts = (resume) => (isEstablished(resume) ? [] : PARTS.filter((part) => isExample(resume, part)));
 
 const mark = (text) => (text ? MARK + text.replaceAll("\n", `\n${MARK}`) : text);
 const markEntry = (entry) => Object.fromEntries(Object.entries(entry).map(([k, v]) => [k, typeof v === "string" ? mark(v) : v]));
