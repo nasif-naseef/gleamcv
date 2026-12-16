@@ -22,8 +22,21 @@ import "@fontsource-variable/archivo";
 import "./styles/app.css";
 import App from "./App";
 import { consumeHandoff } from "./resume/library";
+import { landingRoute, listenForMove } from "./move";
 import UpdatePrompt from "./offline/UpdatePrompt";
 import { registerWorker, shouldRegister } from "./offline/register";
+
+// GitHub Pages is the landing page and the editor runs on Cloudflare (move.js):
+// on GitHub Pages, a share link or a visit with no resumes here goes on from
+// here. On Cloudflare, a tab opened to receive moved resumes asks for them.
+let elsewhere = null;
+try {
+  elsewhere = landingRoute(window.location, window.localStorage);
+  listenForMove();
+} catch {
+  // No storage (a locked-down browser): stay on this page.
+}
+if (elsewhere) window.location.replace(elsewhere);
 
 // A resume handed over by `shortlist-resume open` (see library.js). Runs before
 // the first render, outside StrictMode, so it imports exactly once.
@@ -35,11 +48,13 @@ if (window.__SHORTLIST_IMPORT__) {
   }
 }
 
-createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+if (!elsewhere) {
+  createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <App />
+    </React.StrictMode>
+  );
+}
 
 // Offline support: the public build only (see app/src/offline/register.js).
 if (

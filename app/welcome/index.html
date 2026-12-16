@@ -300,16 +300,33 @@
       </div>
       <div class="footer__group">
         <p class="footer__label" id="f-project">Project</p>
-        <ul aria-labelledby="f-project"><li><a href="#faq">Questions</a></li><li><a href="#agents">AI assistants</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li></ul>
+        <ul aria-labelledby="f-project"><li><a href="#faq">Questions</a></li><li><a href="#agents">AI assistants</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li><li><a href="privacy.html">Privacy</a></li></ul>
       </div>
     </nav>
     <div class="footer__legal">
-      <span>© 2026 Shortlist</span>
+      <span>© 2026 Shortlist · <a href="privacy.html">Privacy</a></span>
       <span>GitHub is a trademark of its owner.</span>
     </div>
   </div>
 </footer>
 
+<script>
+// On GitHub Pages, "Open the editor" goes to the editor's own address, unless
+// resumes saved here still need moving (the same test as hasResumesHere in
+// app/src/move.js): then the editor here offers to move them.
+(function () {
+  if (location.origin !== "https://nasif-naseef.github.io") return;
+  var waiting = false;
+  try {
+    var s = localStorage;
+    waiting = !s.getItem("shortlist:moved") && (s.getItem("resumes:index") !== null || s.getItem("resume:v2") !== null);
+  } catch (e) {}
+  if (waiting) return;
+  document.querySelectorAll('a[href="../"]').forEach(function (a) {
+    a.href = "https://shortlist-resume-mcp.naseef771.workers.dev/";
+  });
+})();
+</script>
 <script type="module" src="page.js"></script>
 </body>
 </html>

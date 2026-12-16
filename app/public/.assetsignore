@@ -1,4 +1,0 @@
-# Not served by the Cloudflare Worker (hosted/wrangler.jsonc): the Worker serves
-# the app for unknown paths itself (not_found_handling), so this file is only
-# for hosts that read it.
-_redirects

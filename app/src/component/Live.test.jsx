@@ -1,0 +1,135 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import App from "../App";
+import { resetLiveProbe } from "../resume/live";
+
+const ID = "a".repeat(43);
+const MCP = `https://shortlist.example/mcp/s/${ID}`;
+let sockets;
+let requests;
+
+class FakeSocket {
+  constructor(url) {
+    this.url = url;
+    this.sent = [];
+    this.listeners = {};
+    this.readyState = 0;
+    sockets.push(this);
+  }
+  addEventListener(type, fn) {
+    (this.listeners[type] ??= []).push(fn);
+  }
+  emit(type, event = {}) {
+    for (const fn of this.listeners[type] ?? []) fn(event);
+  }
+  open() {
+    this.readyState = 1;
+    this.emit("open");
+  }
+  receive(message) {
+    this.emit("message", { data: JSON.stringify(message) });
+  }
+  send(text) {
+    this.sent.push(JSON.parse(text));
+  }
+  close() {
+    this.readyState = 3;
+  }
+}
+
+function serve({ live = true } = {}) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url, init = {}) => {
+      const method = init.method || "GET";
+      requests.push({ url: String(url), method, body: init.body });
+      if (!live) return new Response("Not found", { status: 404 });
+      if (method === "GET") return Response.json({ live: true, idleMinutes: 30, maxHours: 12 });
+      if (method === "POST") return Response.json({ id: ID, mcp: MCP, idleMinutes: 30, maxHours: 12 });
+      return Response.json({ ok: true });
+    })
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+  resetLiveProbe();
+  sockets = [];
+  requests = [];
+  vi.stubGlobal("WebSocket", FakeSocket);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const nameInput = () => document.querySelector('input[autocomplete="name"]');
+
+async function startSession(user) {
+  await user.click(await screen.findByRole("button", { name: /connect your ai/i }));
+  await user.click(screen.getByRole("button", { name: /start a live session/i }));
+  await vi.waitFor(() => expect(sockets).toHaveLength(1));
+  act(() => sockets[0].open());
+  return sockets[0];
+}
+
+test("no button where the server offers no live sessions", async () => {
+  serve({ live: false });
+  render(<App />);
+  await vi.waitFor(() => expect(requests.some((r) => r.url.endsWith("/api/live"))).toBe(true));
+  expect(screen.queryByRole("button", { name: /connect your ai/i })).toBeNull();
+});
+
+test("starts a session with the open resume and shows the personal address and the privacy note", async () => {
+  serve();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(nameInput(), "Ada Lovelace");
+  await startSession(user);
+  const post = requests.find((r) => r.method === "POST");
+  expect(JSON.parse(post.body).resume.info.name).toBe("Ada Lovelace");
+  expect(sockets[0].url).toBe(new URL(`api/live/${ID}`, document.baseURI).href.replace(/^http/, "ws"));
+  expect(screen.getByDisplayValue(MCP)).toBeInTheDocument();
+  expect(screen.getByText(/claude mcp add --transport http shortlist/)).toBeInTheDocument();
+  expect(screen.getByRole("note")).toHaveTextContent(/kept on Shortlist's server.*deleted when you press End, 30 minutes after you close this page, or after 12 hours/);
+  expect(screen.getByRole("button", { name: /ai connected/i })).toBeInTheDocument();
+});
+
+test("an agent's edit shows up as a change to keep or undo", async () => {
+  serve();
+  const user = userEvent.setup();
+  render(<App />);
+  await user.type(nameInput(), "Ada Byron");
+  const ws = await startSession(user);
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  const current = JSON.parse(requests.find((r) => r.method === "POST").body).resume;
+  act(() => ws.receive({ type: "resume", by: "agent", version: 3, resume: { ...current, info: { ...current.info, name: "Ada Lovelace" } } }));
+  expect(nameInput()).toHaveValue("Ada Lovelace");
+  expect(await screen.findByRole("region", { name: /to review/i })).toBeInTheDocument();
+  // Applying the agent's edit sends nothing back.
+  await new Promise((r) => setTimeout(r, 900));
+  expect(ws.sent).toHaveLength(0);
+});
+
+test("typing on the page goes to the session, batched", async () => {
+  serve();
+  const user = userEvent.setup();
+  render(<App />);
+  const ws = await startSession(user);
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  await user.type(nameInput(), "Grace");
+  await vi.waitFor(() => expect(ws.sent.length).toBeGreaterThan(0), { timeout: 2000 });
+  expect(ws.sent.length).toBeLessThan(3);
+  expect(ws.sent.at(-1)).toMatchObject({ type: "update", resume: { info: { name: "Grace" } } });
+});
+
+test("End deletes the session; an ended session says so", async () => {
+  serve();
+  const user = userEvent.setup();
+  render(<App />);
+  const ws = await startSession(user);
+  await user.click(screen.getByRole("button", { name: /end session/i }));
+  expect(requests.some((r) => r.method === "DELETE" && r.url.endsWith(`/api/live/${ID}`))).toBe(true);
+  expect(screen.getByRole("button", { name: /start a live session/i })).toBeInTheDocument();
+  expect(sessionStorage.length).toBe(0);
+  expect(ws.readyState).toBe(3);
+});

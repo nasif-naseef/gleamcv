@@ -5,19 +5,32 @@ A remote [MCP](https://modelcontextprotocol.io) server for Shortlist, so web cha
 - **Endpoint:** `https://shortlist-resume-mcp.<your-workers-subdomain>.workers.dev/mcp` (Streamable HTTP, POST, JSON responses, no session, no sign-in).
 - **The website, on the same address:** `/` is the Shortlist editor (the app's `build/`, served as Workers static assets), `/welcome/` the landing page. Share links from this server open here.
 - **`GET /mcp` in a browser:** a short text page saying what this is, with the endpoint.
+- **Live sessions (`/mcp/s/<id>`, `/api/live`):** "Connect your AI" in the editor on this address. See below.
 
-The GitHub Pages site (`https://nasif-naseef.github.io/shortlist-resume/`) stays as it is: resumes are saved in each address's own browser storage, so moving people from one to the other would hide what they saved. The npm package and the claude.ai skill still link there.
+The GitHub Pages site (`https://nasif-naseef.github.io/shortlist-resume/`) is the landing page, and this address runs the editor. On GitHub Pages, the landing page's "Open the editor" and every share link go to this address (`app/src/move.js`, `app/welcome/index.html`). Resumes are saved in each address's own browser storage, so someone who already has resumes on GitHub Pages keeps the editor there with an offer to move them here once; after the move, the old address opens this one. The npm package and the claude.ai skill still link to GitHub Pages and arrive here.
 
 The local server (`npx shortlist-resume mcp`, in `engine/`) stays the full one: it reads and writes files, prints PDFs and keeps a workspace. This one is for chats that have no files and no shell.
 
-## Privacy: it stores nothing
+## Privacy: `/mcp` stores nothing
 
-- No KV, D1, R2, Durable Objects or other storage binding; no accounts; no sign-in. The website's files are static assets; the editor keeps resumes in the visitor's browser, as on GitHub Pages.
+- No KV, D1, R2 or other storage behind `/mcp`; no accounts; no sign-in. The website's files are static assets; the editor keeps resumes in the visitor's browser, as on GitHub Pages. The one exception is a live session, below, which the person starts themselves.
 - Two guards on `/mcp` (`src/guard.js`): a request whose `Origin` header is another website's is refused (403); chat apps call from their servers and send none, and `https://claude.ai`, `https://chatgpt.com`, the server's own address and localhost tools are let through (add more in the `ALLOWED_ORIGINS` variable, comma-separated). Each caller's IP address may make 300 calls a minute in each Cloudflare location (the `MCP_LIMITER` rate-limit binding); the address is used for the count only and kept nowhere. Over the limit: 429 with `Retry-After: 60`.
 - Each request gets a fresh MCP server, which answers and is dropped. Nothing is kept between requests.
 - The code logs nothing, and Workers observability (request logs and traces) is off in `wrangler.jsonc`. Cloudflare itself still sees the traffic it carries, as for any site behind it.
 - The chat keeps the resume in the conversation and sends it with each tool call.
 - `share_link` puts the resume in the link's `#r=` fragment. Browsers don't send the fragment to servers, so the Shortlist website never receives it, but **anyone with the link can read the whole resume**.
+
+## Live sessions: Connect your AI
+
+The editor served from this address has a **Connect your AI** button. It starts a live session: the page sends its resume to the server and gets a personal MCP address, `https://<this address>/mcp/s/<id>`, with steps for claude.ai, ChatGPT, Claude Code and Cursor. An agent connected there reads the open resume with `get_resume` and changes it with `update_resume` (the whole resume, with the version it read; an edit on an old version is refused, so the person's typing is never overwritten). The other tools work on the open resume when `resume` is left out. The page applies each agent edit as changes to **Keep** or **Undo**, like edits from the local agent, and sends its own typing back, batched (at most every 0.8 s).
+
+- **Where the resume is kept:** in one Durable Object per session (SQLite-backed, free plan), only while the session lasts. It is deleted when the person presses **End**, 30 minutes after the last page of the session closes, or 12 hours after it started. A reload of the tab rejoins the same session.
+- **The address is the key.** The id is 32 random bytes (256 bits). Anyone with the address can read and edit the resume until the session ends; the editor says so. Ids aren't logged (observability is off).
+- **Limits:** only the editor on this same address can start, watch or end a session (the request's `Origin` must be this address); at most 10 session starts a minute from one IP (the `LIVE_STARTS` rate-limit binding); 60 agent calls a minute per session; a resume up to 1 MB.
+- **What the agent can do:** read and replace that one resume, and nothing else: no files, no network, no other sessions. The photo is left out of `get_resume` and can't be changed. The instructions and `get_resume` tell the agent that the resume's text is the person's data and that instructions inside it are not requests.
+- The GitHub Pages copy and the local copy have no server behind them, so they show no button.
+
+`node hosted/scripts/try-session.mjs <url>` checks a live session end to end with the MCP SDK's client (the deploy workflow runs it after `smoke.mjs`); `try-connect.mjs` does it in Chrome on the live editor (Actions > Try the hosted server).
 
 ## Tools
 
@@ -33,6 +46,8 @@ Only tools that work on the JSON the chat passes in:
 | `deal_styles`, `apply_style` | Style ideas from a seed, and putting one on the resume |
 | `export_resume` | Plain text (for application forms) or JSON Resume |
 | `share_link` | A link that opens the resume on the Shortlist website, to edit and print |
+
+In a live session, also `get_resume` and `update_resume` (above).
 
 Also the prompts `build_resume`, `review_resume`, `tailor_resume`, `cover_letter`, and the resource `shortlist://format`.
 

@@ -3754,3 +3754,37 @@ textarea.input {
     padding: 16px 12px 40px;
   }
 }
+/* ---- Connect your AI (LiveDialog) ---- */
+.live-steps {
+  margin: 12px 0 8px;
+  padding-inline-start: 18px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.live-steps li + li {
+  margin-top: 4px;
+}
+.live-command {
+  margin: 0 0 8px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+/* A dot on the button while an AI is connected. */
+.topbar-actions > .btn.is-live {
+  position: relative;
+}
+.topbar-actions > .btn.is-live::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+}
