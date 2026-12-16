@@ -84,7 +84,6 @@ export default function Shell() {
         >
           Skip to the editor
         </a>
-        <Stage />
         <LeftBar menuOpen={menu.open} onMenu={menu.toggle} follow={lens} />
         <RightBar follow={lens} />
         <PhoneMenu open={menu.open} onClose={menu.close} />
@@ -94,6 +93,8 @@ export default function Shell() {
           </Suspense>
         </Panel>
         <SectionBar hidden={!dock} follow={followWith} />
+        {/* After the editor in the page, so the keyboard reaches the editor first (it sits behind the bars on screen). */}
+        <Stage />
         <Banners />
         <div className="toast-region" role="status" aria-live="polite">
           <Toast item={app.toasts.undo} label="undo" />
