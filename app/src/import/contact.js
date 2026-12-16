@@ -50,7 +50,10 @@ export function pieces(line) {
 // Several details run together in one piece ("Title a@b.com +34 91 555 01 23 Valencia, España"): cut around the
 // email and the phone number, keeping every word.
 const PHONE_IN = /(?:\+|\()?\d[\d\s().\/-]{6,}\d/;
+const TRAILING_LINK = /^(.*?\S)\s+((?:https?:\/\/|www\.)\S+|(?:[a-z0-9-]+\.)?(?:github|linkedin)\.com\/\S+)$/i;
 function explode(piece) {
+  const link = TRAILING_LINK.exec(piece);
+  if (link) return [link[1], link[2]];
   const email = EMAIL.exec(piece);
   if (!email || piece.trim() === email[0]) return [piece];
   const parts = [piece.slice(0, email.index), email[0], piece.slice(email.index + email[0].length)].flatMap((p) => {

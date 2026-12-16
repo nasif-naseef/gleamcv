@@ -62,7 +62,7 @@ async function kit(size) {
 const done = async (k) => ({ bytes: new Uint8Array(await k.pdf.save()), pages: k.pages.length });
 
 // A column cursor that starts a new page when it runs out of room.
-function flow(k, { x, width, top = 50, bottom = 790, size = 10, lead = 1.38, bullet = "•", footer = false }) {
+function flow(k, { x, width, top = 50, bottom = 790, size = 10, lead = 1.38, bullet = "•", hang: hangBy = 0, footer = false }) {
   const f = { y: top, x, width, top };
   f.need = (h) => {
     if (f.y + h > bottom) {
@@ -82,9 +82,9 @@ function flow(k, { x, width, top = 50, bottom = 790, size = 10, lead = 1.38, bul
   };
   f.bullet = (text, o = {}) => {
     const s = o.size ?? size;
-    const lines = k.wrap(text, s, f.width - (bullet ? 14 : 0));
+    const lines = k.wrap(text, s, f.width - (bullet ? 14 : hangBy));
     f.need(s * lead * lines.length);
-    const hang = bullet ? 14 : 0;
+    const hang = bullet ? 14 : hangBy;
     if (bullet) k.text(f.x + 2, f.y, bullet, { size: s });
     for (const l of lines) f.line(l, { x: f.x + hang, size: s });
   };
@@ -99,7 +99,7 @@ export async function onecolumn(p, o = {}) {
   const c = prepare(p, o);
   const k = await kit();
   const size = o.size ?? 10;
-  const f = flow(k, { x: 50, width: 495, size, bullet: o.bullet ?? "•" });
+  const f = flow(k, { x: 50, width: 495, size, bullet: o.bullet ?? "•", hang: o.hang ?? 0 });
   const heading = (t) => {
     f.gap(8);
     f.line(o.caps ? t.toUpperCase() : t, { bold: true, size: size + 2, gray: 0.15 });
@@ -226,6 +226,38 @@ export async function twocolumn(p, o = {}) {
   }
   head(right, c.h.languages);
   for (const [a, b] of p.languages) right.line(`${a} (${b})`);
+  return { ...(await done(k)), truth: c.truth };
+}
+
+// Two equal columns that flow: the experience starts in the left one and runs on at the top of the
+// right one, the way a browser prints CSS columns. Bullets are shapes, so no mark is in the text.
+export async function flowing(p, o = {}) {
+  const c = prepare(p, o);
+  const k = await kit();
+  const top = flow(k, { x: 40, width: 515, top: 40, size: 10 });
+  top.line(p.name, { size: 24, bold: true });
+  top.line(p.title, { size: 12, gray: 0.3 });
+  top.line([p.email, p.phone, p.location].join("  ·  "), { gray: 0.3 });
+  const left = flow(k, { x: 40, width: 250, top: 100, bullet: "", hang: 12 });
+  const right = flow(k, { x: 315, width: 240, top: 100, bullet: "", hang: 12 });
+  let cur = left;
+  const room = (n) => {
+    if (cur === left && left.y + n > o.cut) cur = right;
+  };
+  const head = (t) => { room(30); cur.gap(8); cur.line(t.toUpperCase(), { bold: true, size: 11 }); cur.gap(2); };
+  head(c.h.experience);
+  for (const j of c.jobs) {
+    room(36);
+    cur.gap(3);
+    cur.line(j.title, { bold: true });
+    cur.line(j.company, { gray: 0.25 });
+    cur.line(j.range, { size: 9, gray: 0.4 });
+    for (const b of j.bullets) { room(28); cur.bullet(b); }
+  }
+  head(c.h.education);
+  for (const e of c.education) { cur.line(e.school, { bold: true }); cur.line(e.course, { gray: 0.25 }); cur.line(e.range, { size: 9, gray: 0.4 }); }
+  head(c.h.skills);
+  cur.para(p.skills.join(", "));
   return { ...(await done(k)), truth: c.truth };
 }
 

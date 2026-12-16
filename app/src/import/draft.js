@@ -18,6 +18,7 @@ export function makeDraft(result, { file = "", base }) {
     file,
     kind: result.kind,
     language: result.language,
+    note: result.note ?? null,
     base,
     parts: result.parts.map((p) => ({ ...clone(p), state: "todo", ...(p.entries && { entries: p.entries.map((e) => ({ ...clone(e), state: "todo" })) }) })),
     unplaced: result.unplaced.map((u) => ({ ...u, keep: false })),

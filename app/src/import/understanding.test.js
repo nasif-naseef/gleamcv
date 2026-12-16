@@ -168,3 +168,46 @@ describe("making the resume", () => {
     expect(resume.custom.find((c) => c.title === "Other").entries[0].desc).toBe("Open to relocation");
   });
 });
+
+describe("files that are laid out in ways that used to confuse the reader", () => {
+  const read = (...lines) => applyParts(emptyResume(), understand(doc(...lines)).parts);
+
+  it("keeps 'at' inside a school name and reads a lone year after a comma as the date", () => {
+    const r = read("Dmitri Vasquez", "dmitri@example.org", "Education", "BSc Computer Engineering, University of Texas at Dallas, 2014 - 2018", "High School Diploma, Northside High, 2011");
+    expect(r.education[0]).toMatchObject({ school: "University of Texas at Dallas", course: "BSc Computer Engineering", from: "2014", to: "2018" });
+    expect(r.education[1]).toMatchObject({ school: "Northside High", course: "High School Diploma", from: "2011" });
+  });
+
+  it("joins a name that wrapped onto two lines in a narrow column", () => {
+    const big = { size: 22, logical: false, right: 150, x2: 150, col: 0 };
+    const r = read(line("Marlene", big), line("Okonkwo-", big), line("Brandt", big), line("Senior Data Engineer", { size: 12, logical: false }), line("marlene@example.org", { logical: false }), "Experience");
+    expect(r.info.name).toBe("Marlene Okonkwo-Brandt");
+    expect(r.info.subtitle).toBe("Senior Data Engineer");
+  });
+
+  it("reads plain lines under a dated header as the description, not as the employer", () => {
+    const r = read("Hana Moreau", "hana@example.org", "Experience", "Chef de projet, Nuage Studio 2020 - 2024", "Piloté la refonte du portail clients", "Mené une équipe de six personnes");
+    expect(r.experience[0]).toMatchObject({ postname: "Chef de projet", company: "Nuage Studio", from: "2020", to: "2024" });
+    expect(r.experience[0].expdesc).toContain("Piloté la refonte du portail clients");
+    expect(r.experience).toHaveLength(1);
+  });
+
+  it("reads a list of jobs with no heading as experience, and says it was a guess", () => {
+    const result = understand(doc("Oskar Brandvold", "oskar@example.org", "Welder with fifteen years in shipyards.", "Lead Welder 2012 - 2024", "Havnegata Skipsverft", "Certified in three weld procedures", "Foreman 2005 - 2012", "Nordic Yard AS"));
+    const exp = part(result, "experience");
+    expect(exp.entries[0].fields).toMatchObject({ postname: "Lead Welder", company: "Havnegata Skipsverft", from: "2012", to: "2024" });
+    expect(exp.sure).not.toBe("high");
+    expect(result.unplaced).toEqual([]);
+  });
+
+  it("says so when no heading is known (a language it does not read) and keeps every line", () => {
+    const result = understand(doc("Tomasz Wieczorek", "tomasz@example.org", "DOŚWIADCZENIE ZAWODOWE", "Kierownik projektu 2018 - obecnie", "Baltic Wharf Sp. z o.o.", "WYKSZTAŁCENIE", "Magister zarządzania 2009 - 2014", "Uniwersytet Gdański", "UMIEJĘTNOŚCI", "Scrum, Jira"));
+    expect(result.note).toBe("headings");
+    expect(result.unplaced.map((u) => u.text)).toContain("DOŚWIADCZENIE ZAWODOWE");
+    expect(part(result, "summary")).toBeUndefined();
+  });
+
+  it("takes contact icons off the line and splits a web address from the place before it", () => {
+    expect(pieces({ parts: ["lena@example.org | +31 6 1234 5678 | Utrecht github.com/lena-demo"] })).toContain("github.com/lena-demo");
+  });
+});

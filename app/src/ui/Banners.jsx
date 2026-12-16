@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "./context";
 import { useChrome } from "./chrome";
 import { Button, Notice } from "./controls";
+import { loadDraft } from "../import/draft.js";
 
 // Things that need saying and cannot wait: storage blocked, another tab saved
 // a newer copy, the file the resume saves to needs a nudge, the device is
@@ -113,6 +114,24 @@ export function Banners() {
         }
       >
         {file.error ? `${file.error[0].toUpperCase()}${file.error.slice(1)}. ` : ""}Your resume is still saved on this device.
+      </Notice>
+    );
+  }
+
+  // An old resume brought in only part way: the saved progress is still here, so say how to pick it up.
+  if (app.view !== "import" && loadDraft(app.id)) {
+    items.push(
+      <Notice
+        key="import-draft"
+        title="You were part way through bringing in an old resume"
+        onClose={() => hide("import-draft")}
+        action={
+          <Button variant="solid" onClick={() => app.go("import")}>
+            Pick up where you left off
+          </Button>
+        }
+      >
+        What you checked is already on the page. The rest is kept on this device.
       </Notice>
     );
   }

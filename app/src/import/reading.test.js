@@ -157,6 +157,15 @@ describe("csv and zip", () => {
     await expect(openZip(big).read("word/document.xml")).rejects.toMatchObject({ code: "too-complex" });
   });
 
+  it("refuses a Word file nested thousands deep at once, before the XML reader sees it", async () => {
+    const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+    const body = `<w:tbl><w:tr><w:tc>`.repeat(12000) + `<w:p/>` + `</w:tc></w:tr></w:tbl>`.repeat(12000);
+    const bytes = zipSync({ "word/document.xml": strToU8(`<?xml version="1.0"?><w:document ${NS}><w:body>${body}</w:body></w:document>`) });
+    const t0 = Date.now();
+    await expect(read("deep.docx", bytes)).rejects.toMatchObject({ code: "too-complex" });
+    expect(Date.now() - t0).toBeLessThan(3000);
+  });
+
   it("refuses too many entries and a size claim above the cap", async () => {
     const many = zipSync(Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`f${i}.txt`, strToU8("x")])));
     expect(() => openZip(many)).toThrow(/too large or too complicated/);

@@ -45,6 +45,22 @@ export async function plain(p, o = {}) {
   return { bytes: await pack(out), truth };
 }
 
+// A Word template with each heading in the left cell of a table row and its content in the right one.
+export async function labelTable(p, o = {}) {
+  const c = prepare(p, o);
+  const para = (text, bold = false) => new Paragraph({ children: [run(text, { bold })] });
+  const row = (label, content) => new TableRow({ children: [cell([para(label, true)], 2000), cell(content, 7000)] });
+  const jobs = c.jobs.flatMap((j) => [para(j.title, true), para(`${j.company} | ${j.range}`), ...bullets(j.bullets)]);
+  const schools = c.education.flatMap((e) => [para(e.course), para(`${e.school} | ${e.range}`)]);
+  const out = [
+    para(p.name, true),
+    para(p.title),
+    para([p.email, p.phone, p.location].join(" | ")),
+    new Table({ width: { size: 9000, type: WidthType.DXA }, rows: [row(c.h.experience, jobs), row(c.h.education, schools), row(c.h.skills, [para(p.skills.join(", "))])] }),
+  ];
+  return { bytes: await pack(out), truth: c.truth };
+}
+
 // A Word template that lays the page out as a table: a sidebar cell and a main cell.
 export async function sidebarTable(p, o = {}) {
   const c = prepare(p, o);

@@ -240,6 +240,11 @@ export default function View() {
       <p className="lede view-lede">
         From {draft.kind === "linkedin" ? "your LinkedIn export" : draft.file}, read on this device. Check each part before it goes on your page.
       </p>
+      {draft.note === "headings" && (
+        <Notice tone="warn" title="We didn’t recognise the headings in this file.">
+          It may be written in a language we don’t read yet. Every line is kept: the last step lists them, and you can tick the ones you want on your page.
+        </Notice>
+      )}
       {finished.length > 0 && (
         <Rows>
           {finished.map((p) => (

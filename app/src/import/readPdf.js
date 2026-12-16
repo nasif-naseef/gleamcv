@@ -20,6 +20,20 @@ function pdfProblem(error) {
   return problems.damaged("PDF");
 }
 
+// Some PDFs hand over Arabic as shaped letters in screen order (right to left, drawn left to right) and
+// Chinese or Japanese characters as their "radical" look-alikes. Put them back to ordinary text; a number
+// or a Latin word inside keeps its own direction.
+const SHAPED = /[\uFB50-\uFDFF\uFE70-\uFEFF]/;
+export function logicalText(str) {
+  if (!SHAPED.test(str) && !/[\u2E80-\u2FDF]/.test(str)) return str;
+  let out = str.replace(/[\uFB50-\uFDFF\uFE70-\uFEFF\u2E80-\u2FDF]/gu, (c) => c.normalize("NFKC"));
+  if (SHAPED.test(str)) {
+    const runs = out.split(/([A-Za-z0-9][A-Za-z0-9 .,:/@+-]*[A-Za-z0-9]|[A-Za-z0-9])/);
+    out = runs.map((r, i) => (i % 2 ? r : [...r].reverse().join(""))).reverse().join("");
+  }
+  return out;
+}
+
 // Text with positions out of a PDF, then lines. `load` is for tests (Node's build of pdf.js).
 export async function readPdf(bytes, { load = loadPdfjs, now = () => Date.now() } = {}) {
   const started = now();
@@ -54,7 +68,7 @@ export async function readPdf(bytes, { load = loadPdfjs, now = () => Date.now() 
         chars += item.str.length;
         if (chars > LIMITS.chars) throw problems.tooComplex();
         const [a, b, , , e, f] = item.transform;
-        items.push({ str: item.str, x: e - x0, y: y1 - f, w: item.width, h: item.height || Math.hypot(a, b) });
+        items.push({ str: logicalText(item.str), x: e - x0, y: y1 - f, w: item.width, h: item.height || Math.hypot(a, b) });
       }
       pages.push({ width: x1 - x0, items });
       try {

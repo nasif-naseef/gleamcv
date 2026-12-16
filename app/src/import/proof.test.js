@@ -17,7 +17,7 @@ const FLOOR = {
   "pdf-one-column-portuguese-stacked": 1, "pdf-one-column-dutch-centred": 1, "pdf-one-column-italian-years-only": 1, "pdf-one-column-dash-bullets": 1,
   "pdf-sidebar-english": 1, "pdf-sidebar-german": 1, "pdf-two-columns-spanish": 1, "pdf-date-column-dutch": 1, "pdf-table-french": 1, "pdf-table-english": 1,
   "pdf-linkedin-save-to-pdf": 1, "pdf-linkedin-save-to-pdf-two": 1, "pdf-odd-dates": 1, "pdf-two-languages": 1, "pdf-three-pages": 1,
-  "pdf-no-bullet-marks": 1, "pdf-small-print-spanish": 1,
+  "pdf-no-bullet-marks": 1, "pdf-no-bullet-marks-indented": 1, "pdf-no-bullet-marks-dates-inline": 1, "pdf-two-flowing-columns": 1, "docx-label-table": 1, "pdf-small-print-spanish": 1,
   "docx-styles": 1, "docx-styles-german": 1, "docx-plain": 1, "docx-plain-english-two": 1, "docx-sidebar-table": 1, "docx-date-table": 1,
   "linkedin-zip": 1, "linkedin-zip-spanish": 1, "linkedin-csv-files": 1,
 };

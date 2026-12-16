@@ -17,6 +17,13 @@ const attr = (el, name) => el?.getAttribute(`w:${name}`) ?? el?.getAttribute(nam
 function parseXml(text) {
   // A document type could define entities that unfold into gigabytes; Word never writes one.
   if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw problems.damaged("Word file");
+  // The XML reader is not interruptible: a file nested thousands deep is refused before it is handed over.
+  let depth = 0;
+  for (const tag of text.matchAll(/<(\/?)[^\s>/!?][^>]*?(\/?)>/g)) {
+    if (tag[2]) continue;
+    depth += tag[1] ? -1 : 1;
+    if (depth > 120) throw problems.tooComplex();
+  }
   const doc = new DOMParser().parseFromString(text, "application/xml");
   if (doc.getElementsByTagName("parsererror").length) throw problems.damaged("Word file");
   return doc;

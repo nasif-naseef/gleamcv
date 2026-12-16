@@ -78,12 +78,12 @@ export function segment(lines, { oneLine = false, section = "" } = {}) {
     }
     const dated = hasDate(k);
     // The first line of a column that carries on from the one before.
-    if (l.cont && cur && !dated) {
+    if (l.cont && cur && !dated && !lookDate(i)) {
       cur.body.push(l);
       return;
     }
     // A plain line indented under its header is the description, with or without a bullet mark.
-    if (!dated && cur && cur.head.length && !l.logical && l.x > cur.head[0].x + 0.7 * (l.size || 10) && cur.head.every((h) => !h.logical) && cur.head[0].parts.length === 1 && !isDateOnly(cur.head[0].parts[0])) {
+    if (!dated && cur && cur.head.length && !l.logical && l.col === cur.head[0].col && l.page === cur.head[0].page && l.x > cur.head[0].x + 0.7 * (l.size || 10) && cur.head.every((h) => !h.logical) && cur.head[0].parts.length === 1 && !isDateOnly(cur.head[0].parts[0])) {
       cur.body.push(l);
       return;
     }

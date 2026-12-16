@@ -68,6 +68,20 @@ describe("bringing in an old resume", () => {
     expect(screen.getByRole("heading", { name: "Here’s what we found" })).toBeTruthy();
   });
 
+  it("offers a way back to the unchecked parts after a reload, from the normal editor", async () => {
+    const first = mount({ initial: { view: "import" } });
+    await choose(zipFile());
+    await screen.findByLabelText("Your name");
+    await userEvent.click(screen.getByRole("button", { name: /Looks right/ }));
+    await waitFor(() => expect(screen.getByText(/1 of \d+ checked/)).toBeTruthy());
+    first.unmount();
+    // The page now has writing, so the app opens the editor; the saved progress is offered there.
+    mount({ initial: { view: "write" } });
+    await userEvent.click(await screen.findByRole("button", { name: "Pick up where you left off" }));
+    expect(await screen.findByText(/1 of \d+ checked/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Pick up where you left off" })).toBeNull();
+  });
+
   it("brings it in as a new resume when the page already has writing", async () => {
     seed();
     mount({ initial: { view: "import" } });

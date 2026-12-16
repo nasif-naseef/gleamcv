@@ -10,6 +10,10 @@
 import { isDateOnly } from "./dates.js";
 import { headingKind } from "./headings.js";
 
+// Pictures drawn as letters beside contact details (an envelope, a telephone, a house, a pin).
+const ICONS = /[\u2709\u260E\u260F\u2706\u2302\u26B2\u2315\u{1F300}-\u{1FAFF}\uFE0F]/gu;
+export const withoutIcons = (text) => text.replace(ICONS, " | ").replace(/^\s*\|\s*/, "").replace(/(?:\s*\|\s*)+$/, "").replace(/(?:\s*\|\s*){2,}/g, " | ");
+
 export const BULLET = /^[\s]*[•●○◦▪■□▫‣⁃∙·▶►➢➤✓✔★*–—-][\s]+/u;
 const BULLET_ALONE = /^[•●○◦▪■□▫‣⁃∙·▶►➢➤✓✔★*–—-]$/u;
 const PAGE_NUMBER = /^(?:(?:page|seite|página|pagina|sida)\s+)?\d{1,2}(?:\s*(?:\/|of|von|de|di|sur)\s*\d{1,2})?$|^[-–—]\s*\d{1,2}\s*[-–—]$/i;
@@ -55,7 +59,7 @@ export function toSegments(rows) {
       }
     }
   }
-  for (const s of segments) s.text = s.text.replace(/\s+/g, " ").trim();
+  for (const s of segments) s.text = withoutIcons(s.text.replace(/\s+/g, " ")).trim();
   return segments.filter((s) => s.text);
 }
 

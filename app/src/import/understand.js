@@ -4,7 +4,7 @@ import { LANGUAGES, headingKind } from "./headings.js";
 import { classify, isNoise, looksLikeAddress, pieces } from "./contact.js";
 import { parseEntries, worst } from "./entries.js";
 import { languageEntries, tags } from "./skills.js";
-import { titleScore } from "./words.js";
+import { companyScore, titleScore } from "./words.js";
 import { fromLinkedinTables } from "./fromLinkedin.js";
 import { TITLES, blankInfo } from "./parts.js";
 
@@ -85,7 +85,7 @@ const nameLike = (text) => {
   return words.every((w) => /^\p{Lu}[\p{L}.'’-]*$/u.test(w) || PARTICLE.test(w));
 };
 
-function readTop(top, links, bodySize) {
+function readTop(top, links, bodySize, { strict = false } = {}) {
   const info = blankInfo();
   const left = [];
   const cand = [];
@@ -110,7 +110,7 @@ function readTop(top, links, bodySize) {
       const c = found[i];
       if (c) {
         if (!note(c.field, c.value)) left.push({ text: p, where: "Contact details" });
-      } else if (ps.length > 1 && looksLikeAddress(p) && !info.address) info.address = p;
+      } else if (ps.length > 1 && !info.address && (looksLikeAddress(p) || (found.some(Boolean) && /^\p{Lu}[\p{L}.'-]+(?: \p{Lu}[\p{L}.'-]+){0,2}$/u.test(p) && !titleScore(p)))) info.address = p;
       else cand.push({ ...l, text: p, parts: [p], virtual: true });
     });
   }
@@ -136,7 +136,7 @@ function readTop(top, links, bodySize) {
   const unused = new Set(cand.filter((l) => l !== nameLine));
   // The headline: the first short line after the name that is not a place.
   const subtitle = after.find((l) => !l.bullet && l.text.length <= 90 && l.text.split(/\s+/).length <= 12 && !/[.!?]$/.test(l.text) && !(looksLikeAddress(l.text) && !titleScore(l.text)));
-  if (subtitle && (titleScore(subtitle.text) > 0 || (subtitle === after[0] && !subtitle.virtual))) {
+  if (subtitle && (titleScore(subtitle.text) > 0 || (subtitle === after[0] && !subtitle.virtual && !(strict && caps(subtitle.text))))) {
     info.subtitle = subtitle.text;
     unused.delete(subtitle);
   }
@@ -148,7 +148,8 @@ function readTop(top, links, bodySize) {
   }
   const summary = [];
   for (const l of cand.filter((x) => unused.has(x))) {
-    if (l.text.split(/\s+/).length >= 8 || /[.!?]$/.test(l.text) || (l.bullet && summary.length)) summary.push(l.text);
+    const abbreviation = companyScore(l.text) > 0 && l.text.split(/\s+/).length <= 6;
+    if (l.text.split(/\s+/).length >= 8 || (/[.!?]$/.test(l.text) && !abbreviation) || (l.bullet && summary.length)) summary.push(l.text);
     else left.push({ text: l.text, where: "The top of the page" });
   }
   info.userdesc = summary.join("\n");
@@ -216,7 +217,7 @@ export function understand(doc, { now = () => Date.now() } = {}) {
     const w = spanOf.get(`${l.page}:${l.col}`);
     return w ? w.b - w.a : 0;
   };
-  const flows = (a, b) => !a.logical && !b.logical && a.page === b.page && Math.min(widthOf(a), widthOf(b)) >= 0.75 * Math.max(widthOf(a), widthOf(b)) && b.col === a.col + 1;
+  const flows = (a, b) => !a.logical && !b.logical && a.page === b.page && Math.min(widthOf(a), widthOf(b)) >= 0.6 * Math.max(widthOf(a), widthOf(b)) && b.col === a.col + 1;
   const blocks = [{ head: null, lines: [], col: lines[0]?.col ?? 0 }];
   let current = blocks[0];
   let prev = null;
@@ -257,9 +258,23 @@ export function understand(doc, { now = () => Date.now() } = {}) {
   }
   if (now() - started > LIMITS.parseMs) throw new Error("slow");
 
+  // No heading we know at all. With dated lines it is probably a list of jobs without a heading: read
+  // it as that, and say so. Without them (a language we do not read) keep every line and say that.
+  let note = null;
+  let guessedExperience = false;
+  if (!bySection.size && !customs.length && top.length >= 6) {
+    const at = top.findIndex((l, i) => i >= 1 && l.parts.length >= 1 && !l.bullet && l.text.length <= 90 && l.parts.some((p) => { const d = findDates(p); return d && (d.kind === "range" || d.kind === "since"); }));
+    const shoutedHeadings = top.filter((l) => !l.bullet && l.parts.length === 1 && l.text.split(/\s+/).length <= 4 && caps(l.text) && !isDateOnly(l.text) && !classify(l.text)).length;
+    if (at > 0 && shoutedHeadings < 2) {
+      bySection.set("experience", [{ head: { text: "" }, lines: top.slice(at) }]);
+      top.splice(at);
+      guessedExperience = true;
+    } else note = "headings";
+  }
+
   const parts = [];
   const info = blankInfo();
-  const topRead = readTop(top, doc.links ?? [], bodySize);
+  const topRead = readTop(top, doc.links ?? [], bodySize, { strict: Boolean(note) });
   Object.assign(info, topRead.info);
   left.push(...topRead.left);
   for (const b of bySection.get("contact") ?? []) left.push(...readContactBlock(b.lines, info));
@@ -295,6 +310,7 @@ export function understand(doc, { now = () => Date.now() } = {}) {
     if (entries.length) parts.push({ id: `custom-${parts.length}`, title: b.head.text, heading: b.head.text, sure: "low", custom: true, entries });
   }
 
+  if (guessedExperience) for (const p of parts) if (p.id === "experience") p.sure = worst([p.sure, "medium"]);
   const language = Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0];
-  return { kind: doc.kind, language: LANGUAGES.includes(language) ? language : "en", parts, unplaced: left.filter((x) => x.text) };
+  return { kind: doc.kind, language: LANGUAGES.includes(language) ? language : "en", parts, unplaced: left.filter((x) => x.text), ...(note && { note }) };
 }
