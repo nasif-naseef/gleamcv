@@ -76,7 +76,9 @@ try {
 
   await page.getByRole("region", { name: /to review/i }).waitFor({ timeout: 10000 });
   check(true, "the open page shows the agent's edit to keep or undo");
-  check((await page.locator(".preview-pane").innerText()).includes(subtitle), "the preview shows the new title");
+  // innerText follows the template's CSS, which may set the title in capitals.
+  const preview = (await page.locator(".preview-pane").innerText()).toLowerCase();
+  check(preview.includes(subtitle.toLowerCase()), "the preview shows the new title");
   await shot("2-agent-edit-on-the-page.png");
 
   // The person keeps it; the page's state goes back to the session.
