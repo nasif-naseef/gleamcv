@@ -1,21 +1,21 @@
 import { defineLook } from "../record";
 
 export default defineLook({
-  id: "paper",
-  name: "Paper",
+  id: "pebble",
+  name: "Pebble",
   tier: "middle",
-  fits: ["formal","care"],
-  summary: "A centred name above a tinted column of skills, with large quiet headings over the work.",
-  head: "centred",
-  body: "tint",
-  section: "big",
-  entry: "stack",
+  fits: ["creative","first-job"],
+  summary: "A round portrait and name on top, then two columns split by a hairline, with soft lined headings.",
+  head: "photo-start",
+  body: "split",
+  section: "lined",
+  entry: "rule",
   tags: "run",
   bullet: "dot",
   pairs: [
-    ["Newsreader", "Newsreader"],
+    ["Fraunces", "Instrument Sans"],
     ["Libre Franklin", "Source Serif 4"],
-    ["Instrument Serif", "Work Sans"],
+    ["Mona Sans", "Atkinson Hyperlegible"],
   ],
   colours: [
     ["#00437f", "#2766a1"],
