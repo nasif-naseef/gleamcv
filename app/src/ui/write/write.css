@@ -315,7 +315,15 @@
 /* What an AI changed, until it is kept or undone (Changes to review). */
 .field-changed {
   display: inline-block;
-  margin-block: 4px 0;
+  margin-block-start: 6px;
+}
+.field[data-changed] > .input {
+  border-color: var(--acc-ink);
+}
+@media (forced-colors: active) {
+  .field[data-changed] > .input {
+    border-color: Highlight;
+  }
 }
 .tags-changed {
   display: flex;

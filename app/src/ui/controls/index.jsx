@@ -36,13 +36,15 @@ function Labelled({ id, label, hint, error, changed, children }) {
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
-      {changed && <span className="tag field-changed">Changed by your AI</span>}
       {hint && (
         <p className="field-hint" id={`${id}-hint`}>
           {hint}
         </p>
       )}
       {children}
+      {changed && <span className="tag field-changed" id={`${id}-changed`}>
+          Changed by your AI
+        </span>}
       {error && (
         <p className="field-error" id={`${id}-error`} role="alert">
           {error}
@@ -52,7 +54,7 @@ function Labelled({ id, label, hint, error, changed, children }) {
   );
 }
 
-const describedBy = (id, hint, error, extra) => [hint && `${id}-hint`, error && `${id}-error`, extra].filter(Boolean).join(" ") || undefined;
+const describedBy = (id, hint, error, extra, changed) => [hint && `${id}-hint`, changed && `${id}-changed`, error && `${id}-error`, extra].filter(Boolean).join(" ") || undefined;
 
 // Prose is spellchecked; links, emails and numbers are not.
 const spellsOk = (type) => ["text", "search"].includes(type);
@@ -69,7 +71,7 @@ export function Field({ label, hint, error, changed, value, onChange, type = "te
         value={value}
         spellCheck={spellsOk(type)}
         onChange={(e) => onChange(e.target.value)}
-        aria-describedby={describedBy(id, hint, error)}
+        aria-describedby={describedBy(id, hint, error, null, changed)}
         aria-invalid={error ? true : undefined}
         dir="auto"
         {...rest}
@@ -123,7 +125,7 @@ export function Area({ label, hint, error, changed, value, onChange, formatting 
         spellCheck
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
-        aria-describedby={describedBy(id, hint, error, formatting ? `${id}-keys` : null)}
+        aria-describedby={describedBy(id, hint, error, formatting ? `${id}-keys` : null, changed)}
         aria-keyshortcuts={formatting ? "Control+B Control+I Control+K" : undefined}
         aria-invalid={error ? true : undefined}
         dir="auto"

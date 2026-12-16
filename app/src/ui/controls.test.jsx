@@ -45,7 +45,7 @@ describe("panel controls", () => {
 
   it("a field and a text area say when an AI changed them, outside the label", () => {
     render(<Field label="Email" changed value="" onChange={() => {}} />);
-    expect(screen.getByLabelText("Email")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription("Changed by your AI");
     expect(screen.getByText("Changed by your AI")).toBeInTheDocument();
   });
 
