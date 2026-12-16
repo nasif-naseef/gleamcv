@@ -7,15 +7,25 @@
 // template (the other parts at their quietest); "head=all" draws every head.
 import { LOOKS } from "../index";
 import { PARTS, partIds } from "../parts";
+import { LEGACY_IDS, TEMPLATES } from "../../resume/templates";
+import { templateStyle } from "../../resume/styles";
+
+// An old template, shaped like a record so the same tools can draw it:
+// `--legacy` (all of them) or `--ids boxed`.
+const legacyLook = (id) => {
+  const { primary, secondary, fontFamily } = templateStyle(id);
+  return { id, name: TEMPLATES[id].label, tier: "legacy", colours: [[primary, secondary]], pairs: [[fontFamily, fontFamily]] };
+};
 
 export function selectLooks(args = {}) {
-  let list = LOOKS;
+  let list = args.legacy ? LEGACY_IDS.map(legacyLook) : LOOKS;
   if (args.tier) list = list.filter((l) => l.tier === args.tier);
   if (args.ids) {
     const ids = String(args.ids).split(",");
-    const unknown = ids.filter((id) => !LOOKS.some((l) => l.id === id));
+    const find = (id) => LOOKS.find((l) => l.id === id) ?? (LEGACY_IDS.includes(id) ? legacyLook(id) : undefined);
+    const unknown = ids.filter((id) => !find(id));
     if (unknown.length) throw new Error(`Unknown template id: ${unknown.join(", ")}`);
-    list = ids.map((id) => LOOKS.find((l) => l.id === id));
+    list = ids.map(find);
   }
   return list;
 }

@@ -2,6 +2,7 @@
 // per part), the heading face, and a size class for a long name. Old templates
 // get nothing here, so their markup is exactly what it was.
 import { faceStack, headFont } from "./record";
+import { wordSpacing } from "./faces";
 import { fontStack } from "../resume/model";
 
 // A name this long cannot be set at head size in one line; the parts shrink it.
@@ -19,7 +20,8 @@ export function lookRoot(template, theme, name, { letter = false } = {}) {
     // An old world's second font: data-headfont, as before (it was data-head).
     return { className: "", attrs: { "data-headfont": template.head ? "" : undefined }, vars: { "--r-head": template.head ? fontStack(template.head, theme.language) : undefined } };
   }
-  const head = fontStack(headFont(look, theme.fontFamily), theme.language);
+  const headFace = headFont(look, theme.fontFamily);
+  const head = fontStack(headFace, theme.language);
   return {
     className: " resume--look",
     attrs: {
@@ -28,7 +30,9 @@ export function lookRoot(template, theme, name, { letter = false } = {}) {
       "data-name": nameSize(name),
       ...(letter ? {} : { "data-body": look.body, "data-section": look.section, "data-entry": look.entry, "data-tags": look.tags, "data-bullet": look.bullet }),
     },
-    vars: { "--r-head": head },
+    // Word-spacing that keeps the gaps wide enough for text to be read back with
+    // spaces (faces.js wordSpacing); headings are tracked tighter, so they get more.
+    vars: { "--r-head": head, "--l-ws": `${wordSpacing(theme.fontFamily)}em`, "--l-wsh": `${wordSpacing(headFace, -0.036)}em` },
   };
 }
 export { faceStack };

@@ -29,6 +29,8 @@
   text-wrap: pretty;
   /* Proportional figures in running text; dates and numbers in columns stay tabular. */
   font-variant-numeric: normal;
+  /* Gaps wide enough that the PDF's text reads with spaces (faces.js wordSpacing). */
+  word-spacing: var(--l-ws, 0em);
 }
 .resume--look .r-dates { font-variant-numeric: tabular-nums; }
 .resume--look[data-name="long"] { --l-nm: 0.78; }
@@ -47,7 +49,7 @@
 .resume--look .r-items { display: flex; flex-direction: column; gap: var(--l-ent); }
 
 /* Names and headings take the pair's heading face; everything else the body face. */
-.resume--look :is(.r-name, .r-heading) { font-family: var(--r-head); }
+.resume--look :is(.r-name, .r-heading) { font-family: var(--r-head); word-spacing: var(--l-wsh, 0em); }
 .resume--look .r-name { color: var(--l-ink); overflow-wrap: anywhere; }
 .resume--look .r-role { color: var(--r-primary); font-weight: 500; }
 .resume--look .r-summary { color: var(--l-ink); }

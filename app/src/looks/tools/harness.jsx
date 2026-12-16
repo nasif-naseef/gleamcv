@@ -90,4 +90,16 @@ window.__draw = async ({ resume, paper = "a4", letter = false }) => {
   await document.fonts.ready;
   return { pages: Number(document.querySelector(".paper-frame")?.dataset.pages ?? 1) };
 };
+// The visible text of the drawn resume, one entry per heading, paragraph and
+// list item, in markup order: what the PDF's text should contain, in that order.
+window.__leaves = () =>
+  [...document.querySelectorAll(".sheet .resume h1, .sheet .resume h2, .sheet .resume h3, .sheet .resume p, .sheet .resume li")]
+    .map((el) => {
+      // Text nodes joined by a space, so two spans side by side ("German" "Native") read as two words.
+      const parts = [];
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest(".r-bm, style") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      while (walk.nextNode()) parts.push(walk.currentNode.nodeValue);
+      return { text: parts.join(" ").replace(/\s+/g, " ").trim(), heading: el.matches("h2.r-heading"), col: el.closest(".r-side") ? "side" : "main" };
+    })
+    .filter((l) => l.text);
 window.__ready = true;

@@ -60,10 +60,20 @@
 }
 .resume--look[data-section="big"] .r-heading::before { content: ""; flex: none; inline-size: 8px; block-size: 8px; background: var(--r-secondary); }
 
-/* box: a thin outline round the whole section, the name sitting on its top edge. */
+/* box: a thin outline round the whole section, the name sitting on its top edge.
+   The outline is drawn as background lines, so the name stays in the normal flow: a name pulled up
+   with a negative margin could be left alone at the foot of a page. */
 .resume--look[data-section="box"] {
-  .r-section { padding: 18px 18px 14px; border: 1px solid var(--l-rule); border-radius: 3px; }
+  --l-box: linear-gradient(var(--l-rule), var(--l-rule));
+  .r-section {
+    padding: 0 18px 14px;
+    background:
+      var(--l-box) 0 10px / 100% 1px no-repeat,
+      var(--l-box) 0 100% / 100% 1px no-repeat,
+      var(--l-box) 0 10px / 1px 100% no-repeat,
+      var(--l-box) 100% 10px / 1px 100% no-repeat;
+  }
   .r-heading {
-    display: block; inline-size: max-content; max-inline-size: 100%; margin-block: -27px var(--l-hd); margin-inline: -4px 0; padding-inline: 8px; background: #fff; font-size: 14px; font-weight: 700; line-height: 1.5;
+    display: block; inline-size: max-content; max-inline-size: 100%; margin-block: 0 calc(var(--l-hd) + 8px); margin-inline: -4px 0; padding-inline: 8px; background: #fff; font-size: 14px; font-weight: 700; line-height: 1.5;
   }
 }
