@@ -6,5 +6,11 @@ import atlas from "./atlas";
 import bench from "./bench";
 import binder from "./binder";
 import birch from "./birch";
+import brief from "./brief";
+import cedar from "./cedar";
+import chapter from "./chapter";
+import column from "./column";
+import compass from "./compass";
+import cloister from "./cloister";
 
-export default [alder, archive, atlas, bench, binder, birch];
+export default [alder, archive, atlas, bench, binder, birch, brief, cedar, chapter, column, compass, cloister];
