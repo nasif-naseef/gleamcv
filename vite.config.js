@@ -52,8 +52,10 @@ export default defineConfig({
   build: {
     outDir: here("build"),
     emptyOutDir: true,
-    // Two pages: the app (index.html) and the landing page (welcome/index.html).
-    rollupOptions: { input: { app: here("app/index.html"), welcome: here("app/welcome/index.html") } },
+    // Pages: the app (index.html), the landing page (welcome/index.html) and its privacy page.
+    rollupOptions: {
+      input: { app: here("app/index.html"), welcome: here("app/welcome/index.html"), privacy: here("app/welcome/privacy.html") },
+    },
   },
   test: {
     environment: "jsdom",
