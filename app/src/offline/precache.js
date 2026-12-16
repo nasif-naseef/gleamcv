@@ -6,7 +6,7 @@ import { FACES } from "../looks/faces.js";
 
 // Files that are never precached: the worker itself, source maps, notes,
 // host config, and the landing kit's demo media (not used by the page).
-const SKIP = [/^sw\.js$/, /^_headers$/, /\.map$/, /\.md$/, /^_redirects$/, /^robots\.txt$/, /(^|\/)_demo\//, /(^|\/)\./];
+const SKIP = [/^sw\.js$/, /^_headers$/, /\.map$/, /\.md$/, /^_redirects$/, /^robots\.txt$/, /^sitemap\.xml$/, /(^|\/)_demo\//, /(^|\/)\./];
 
 // The static faces the new templates add (looks/faces.js) are not downloaded when the worker installs:
 // there are over a hundred files (about 2 MB), and a person uses a few. The page fetches the ones a
