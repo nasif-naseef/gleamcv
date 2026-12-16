@@ -24,6 +24,7 @@ import {
   applicationsFile,
   followUpDue,
   normalizeJobs,
+  MODE_TEMPLATES,
 } from "../dist/model.js";
 import { changes, parseResumeText } from "./resume-file.js";
 import { resolveReal } from "./guard.js";
@@ -424,8 +425,36 @@ export async function workspaceStatus(dir, { now = new Date() } = {}) {
     .filter((j) => j.followUp || j.days >= FOLLOW_UP_DAYS);
   const files = new Set(resumes.map((r) => r.file));
   const missingResumes = [...new Set(jobs.map((j) => j.resume).filter((f) => f && !files.has(f)))];
-  return { resumes, applications: { total: jobs.length, byStatus }, followUps, missingResumes };
+  return { folder: resolve(dir), resumes, applications: { total: jobs.length, byStatus }, followUps, missingResumes };
 }
 
 // The printed templates an agent can pick from (theme.template).
-export const templateList = () => Object.values(TEMPLATES).map(({ id, label, summary, layout, base }) => ({ id, label, summary, layout, ...(base !== id ? { layout_of: base } : {}) }));
+const templateRow = ({ id, label, summary, layout, base }) => ({ id, label, summary, layout, ...(base !== id ? { layout_of: base } : {}) });
+
+// The templates, shortest first: by default the ones recommended for the audience modes (for
+// one mode when `mode` is given), with the total and how to get the rest. `layout` lists every
+// template on one layout; `all` lists every template. The full list is about 20,000 characters.
+export function templateList({ all = false, layout, mode } = {}) {
+  const everyone = Object.values(TEMPLATES);
+  if (mode !== undefined && !Object.hasOwn(MODE_TEMPLATES, mode)) throw new WorkspaceError(`Unknown mode "${mode}": use ${Object.keys(MODE_TEMPLATES).join(", ")}.`);
+  let chosen;
+  let why;
+  if (all) {
+    chosen = everyone;
+    why = "every template";
+  } else if (layout) {
+    chosen = everyone.filter((t) => t.base === layout || t.layout === layout);
+    if (!chosen.length) throw new WorkspaceError(`Unknown layout "${layout}": use one of ${[...new Set(everyone.map((t) => t.base))].join(", ")}, or a kind: ${[...new Set(everyone.map((t) => t.layout))].join(", ")}.`);
+    why = `the templates on the ${layout} layout`;
+  } else {
+    const ids = mode ? MODE_TEMPLATES[mode] : [...new Set(Object.values(MODE_TEMPLATES).flat())];
+    chosen = ids.map((id) => TEMPLATES[id]).filter(Boolean);
+    why = mode ? `the templates recommended for ${mode}, default first` : "the templates recommended for each mode";
+  }
+  return {
+    total: everyone.length,
+    shown: chosen.length,
+    note: `${why}. ${all ? "" : `${everyone.length} templates in all: pass all: true for every one, or layout to see one family. `}Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.`,
+    templates: chosen.map(templateRow),
+  };
+}

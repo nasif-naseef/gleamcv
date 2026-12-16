@@ -1,6 +1,6 @@
 ---
 name: critique-resume
-description: Reviews a Shortlist resume the way a recruiter and an applicant tracking system would, and returns prioritised findings (P0 to P3) with concrete fixes. Use when the user asks what's wrong with their resume, how it reads, whether it's ready, or for feedback before applying.
+description: Reviews a Shortlist resume the way a recruiter reads it, checks how a parser reads its PDF, and returns prioritised findings (P0 to P3) with concrete fixes. Use when the user asks what's wrong with their resume, how it reads, whether it's ready, or for feedback before applying.
 ---
 
 # Critique a resume
@@ -11,7 +11,8 @@ A useful critique is specific, ranked and fixable. Every finding names the line,
 
 1. **Never invent facts**, including in suggested rewrites. If a fix needs a number, write it as a question ("How many users? …") instead of making one up.
 2. **Don't edit the file during the critique.** Report first; change only what the user accepts.
-3. **Ground it in the printed page**, not just the JSON. Render any PDF you need for reading to a temporary file and delete it afterwards; don't leave files in the user's folder.
+3. **Flag generic lines.** A line made of stock phrases ("results-driven", "passionate", "proven track record", "responsible for") or one that could sit on anyone's resume is a P2: say which words make it generic and ask for the specific fact (a name, a number, what changed). Surveys of employers report distrust of resumes that look machine-written, but that is self-reported; don't quote it as a rule or promise a result.
+4. **Ground it in the printed page**, not just the JSON. Render any PDF you need for reading to a temporary file and delete it afterwards; don't leave files in the user's folder.
 
 ## Steps
 

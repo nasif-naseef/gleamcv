@@ -21,7 +21,7 @@ Download `shortlist-resume.mcpb` from the [latest release](https://github.com/na
 The same skills and tools work in other agent CLIs, with whatever model you run there.
 
 - **Codex:** `codex plugin marketplace add nasif-naseef/shortlist-resume`, then `codex plugin add shortlist@shortlist`.
-- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/shortlist-resume`
+- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/shortlist-resume`. If it stops with "Unsupported file extension for extraction", clone the repository and run `gemini extensions link <the cloned folder>` instead (tried with Gemini CLI 0.72.1).
 - **Any agent that reads skills** (Cursor, Copilot, OpenCode and others): `npx skills add nasif-naseef/shortlist-resume`, plus the MCP server (`npx -y shortlist-resume mcp`) in the agent's MCP settings.
 - **No agent:** use the web app, or the command line: `npx shortlist-resume --help` ([engine/README.md](engine/README.md)).
 

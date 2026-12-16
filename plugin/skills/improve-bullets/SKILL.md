@@ -18,9 +18,10 @@ A strong bullet says what the person did and what changed because of it, with ev
 1. Load the resume. If the user named bullets (or a critique listed them), work on those; otherwise pick the weakest, at most eight: duties with no outcome, vague verbs, no evidence, longer than two lines.
 2. For each, find what's missing: the action, the result, the evidence. Ask for missing facts in **one** message, as a numbered list, so the user answers them together.
 3. Rewrite each as one line, two at most:
-   - Start with a strong, specific verb (built, cut, launched, led, rewrote, negotiated), not "responsible for", "helped", "worked on".
+   - Start with a specific verb the person would use (built, cut, launched, led, rewrote, negotiated), not "responsible for", "helped", "worked on". Keep their own words, names and numbers where they have them.
    - Put the result where it's seen, and the number in digits ("40%", "3,000 requests a second").
    - Use the job ad's words if there's a target and they're true.
+   - Avoid stock phrases ("spearheaded", "leveraged", "results-driven", "proven track record"): they read as written by a tool. Read each rewrite back and ask whether it sounds like the person; if not, make it plainer.
    - Use `**bold**` sparingly, for the one figure that matters most, if at all.
 4. Show a table: before, after, and what you asked or assumed. Apply the ones the user accepts.
 5. Validate the file, then count pages: rewrites often change length.

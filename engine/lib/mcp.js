@@ -36,6 +36,10 @@ import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
 import { REGISTER_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 import { shareLinkFor } from "./share.js";
 import { guardRead, guardWrite } from "./guard.js";
+import { LOCAL_INSTRUCTIONS } from "./guidance.js";
+
+// Writes that are safe to repeat with the same input (the same file results).
+const REPEATABLE = new Set(["save_resume", "apply_style", "fit_to_pages", "render_pdf", "export_resume"]);
 
 const source = {
   path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, JSON Resume, or a PDF that render_pdf printed). Relative to the project folder."),
@@ -81,7 +85,14 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     const { full, rel } = await workspaceFile(cwd, file);
     return { full, rel, beforeWrite: () => keepVersion(cwd, rel, { note }) };
   };
-  const server = new McpServer({ name: "shortlist", title: "Shortlist", version, websiteUrl: SITE_URL });
+  const server = new McpServer({ name: "shortlist", title: "Shortlist", version, websiteUrl: SITE_URL }, { instructions: LOCAL_INSTRUCTIONS });
+  // Every tool says all four hints, so a client never guesses: nothing here deletes anything (a
+  // replaced resume is kept as a version), and nothing reaches beyond this computer.
+  for (const name of ["registerTool"]) {
+    const original = server[name].bind(server);
+    server[name] = (toolName, config, handler) =>
+      original(toolName, { ...config, annotations: { destructiveHint: false, idempotentHint: Boolean(config.annotations?.readOnlyHint) || REPEATABLE.has(toolName), openWorldHint: false, readOnlyHint: false, ...config.annotations } }, handler);
+  }
   const editors = []; // `open_editor` servers, closed with the MCP server
 
   // The MCP App: hosts that support MCP Apps (Claude Desktop) show this page in
@@ -136,7 +147,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Share link",
       description:
-        "A link that opens the resume read-only in the Shortlist web app (with Print and 'Make a copy to edit'). The resume is packed into the link's # fragment, so it is never uploaded; anyone with the link can read it. The photo is left out unless photo is true. Check `safe`: links over 8000 characters may be cut by chat apps and mail.",
+        "A link that opens the resume read-only in the Shortlist web app, with Print and 'Make a copy to edit'. The resume is packed into the link's # fragment, so it is never uploaded; anyone with the link can read it. The photo is left out unless photo is true. `safe` is false for links over 8000 characters, which chat apps and mail may cut.",
       inputSchema: { ...source, photo: z.boolean().default(false).describe("Include the photo (makes the link much longer).") },
       annotations: { readOnlyHint: true },
     },
@@ -203,7 +214,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Deal style ideas",
       description:
-        "Deals a hand of five whole looks from a seed, as the editor's Style ideas do: the look the seed rolls (role dealt), Shortlist's own pick for this resume (pick), two challengers that argue with the dealt look (challenger, each with a verdict) and the plain resume most people send (usual), which every hand keeps as the baseline. Every card has a label, a one-sentence thesis and an honest risk; show all three. Every look prints well and its colours pass contrast for colour-blind readers too. The same seed, round, register and steer deal the same hand. Keep the seed to yourself, as the editor does: never show it or ask for it; offer to deal again, safer or bolder in plain words instead. To re-roll, deal again with round + 1, the codes already shown in exclude (the usual can stay out of it), and register plain, safer or bolder. Put what the person says they want in steer as plain words, e.g. 'warmer, serif, fits on one page', 'navy, two columns' or 'like a ferry timetable'; words the dealer couldn't use come back in unknown. From round 2 the result has ask: put that question to the person. exhausted means every look for that steer has been shown. Put the card they pick on with apply_style, with change if they want it altered.",
+        "Deals a hand of five whole looks from a seed, as the editor's Style ideas do: the look the seed rolls (role dealt), Shortlist's own pick for this resume (pick), two challengers that argue with the dealt look (challenger, each with a verdict) and the plain resume most people send (usual), which every hand keeps as the baseline. Every card has a label, a one-sentence thesis and an honest risk. Every look prints well and its colours pass contrast for colour-blind readers too. The same seed, round, register and steer deal the same hand. For a re-roll, give round + 1, the codes already shown in exclude, and a register of plain, safer or bolder; steer takes plain words ('warmer, serif, fits on one page', 'navy, two columns', 'like a ferry timetable') and the words the dealer could not use come back in unknown. From round 2 the result has an ask; exhausted means every look for that steer has been shown. A card is put on a resume with apply_style.",
       inputSchema: {
         seed: z.string().optional().describe("Any words. Leave out for a new seed, which is returned."),
         round: z.number().int().min(0).default(0).describe("The re-roll count: 0, then 1, 2..."),
@@ -254,8 +265,9 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     },
     tool(async ({ out, letter, paper: size, include_source, tagged, ...args }) => {
       const { resume, name } = await load(args, cwd);
-      const result = await render(resume, { out: await writable(out, ".pdf", "The PDF"), doc: letter ? "letter" : "resume", paper: size, name, source: include_source, tagged });
-      return { ...result, out };
+      const full = await writable(out, ".pdf", "The PDF");
+      const result = await render(resume, { out: full, doc: letter ? "letter" : "resume", paper: size, name, source: include_source, tagged });
+      return { ...result, out, path: full };
     })
   );
 
@@ -297,7 +309,10 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     },
     tool(async ({ format, out, ...args }) => {
       const { resume } = await load(args, cwd);
-      if (out) return { ...(await exportTo(resume, format, await writable(out, EXTENSIONS[format], "The export"))), out };
+      if (out) {
+        const full = await writable(out, EXTENSIONS[format], "The export");
+        return { ...(await exportTo(resume, format, full)), out, path: full };
+      }
       if (format === "docx") throw new Error("A Word file needs out, e.g. cv.docx.");
       const result = await exportAs(resume, format);
       return format === "jsonresume" ? JSON.parse(result) : result;
@@ -410,7 +425,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
       _meta: ui,
       title: "Save a resume",
       description:
-        "Writes a resume to a file in the project folder as a Shortlist backup, which the editor opens. If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. A template change brings that template's own look (colours, font, spacing), reported apart as look. Prefer patch_resume for edits to an existing file.",
+        "Writes a resume to a file in the project folder as a Shortlist backup, which the editor opens. Takes a Shortlist resume or backup, or a JSON Resume object (converted; whatever has no place is listed). If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. A template change brings that template's own look (colours, font, spacing), reported apart as look. Prefer patch_resume for edits to an existing file.",
       inputSchema: {
         file,
         resume: z.record(z.any()).describe("The resume object (or a backup). Read resume_format first."),
@@ -418,7 +433,10 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
         note: z.string().optional().describe("What this save changes, kept with the version it replaces."),
       },
     },
-    uiTool(async ({ file: f, resume, name, note }) => saveResume(cwd, f, resume, { name, note }))
+    uiTool(async ({ file: f, resume, name, note }) => {
+      const saved = await saveResume(cwd, f, resume, { name, note });
+      return { ...saved, path: resolve(cwd, saved.file) };
+    })
   );
 
   registerAppTool(
@@ -452,16 +470,19 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Copy a resume for a job",
       description:
-        "Copies a resume (the master) to resume.<company>-<role>.json for one job and records where it came from, so the master is never edited. Tailor the copy with patch_resume, then check it against the master with compare_resumes.",
+        "Copies a resume (the master) for one job, to a new file named from the company and role (or `file`), and records where it came from, so the master is never edited. Returns the new file's name and path. The copy is edited with patch_resume and checked against the master with compare_resumes.",
       inputSchema: {
         from: z.string().describe("The resume to copy, like resume.json."),
         company: z.string(),
         role: z.string().default(""),
         link: z.string().default("").describe("The job ad's address."),
-        file: z.string().optional().describe("A file name for the copy instead of the default."),
+        file: z.string().optional().describe("A file name for the copy instead of the default, like resume.acme.json."),
       },
     },
-    tool(async (args) => tailorResume(cwd, args))
+    tool(async (args) => {
+      const made = await tailorResume(cwd, args);
+      return { ...made, path: resolve(cwd, made.file) };
+    })
   );
 
   server.registerTool(
@@ -538,10 +559,15 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     "list_templates",
     {
       title: "Templates",
-      description: 'The printed templates: twelve layouts, and the worlds drawn on them (layout_of names a world\'s layout), each with its own colours and fonts. Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.',
+      description: 'The printed templates, with each one\'s layout and description (layout_of names the layout a world is drawn on). By default the ones recommended for the audience modes, with the total; mode narrows that to one mode, layout lists every template on one layout, and all gives every one (about 20,000 characters). Set a template with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.',
+      inputSchema: {
+        mode: z.enum(["student", "professional", "developer"]).optional().describe("The templates recommended for this mode."),
+        layout: z.string().optional().describe("A layout id or kind: every template on it."),
+        all: z.boolean().default(false).describe("Every template."),
+      },
       annotations: { readOnlyHint: true },
     },
-    tool(async () => templateList())
+    tool(async (args) => templateList(args))
   );
 
   // Prompts and the format resource, for apps without the plugin's skills (Claude Desktop).

@@ -72,6 +72,8 @@ describe("hosted MCP worker", () => {
     expect(result.capabilities.prompts).toBeDefined();
     expect(result.capabilities.resources).toBeDefined();
     expect(result.instructions).toMatch(/share_link/);
+    expect(result.instructions).toMatch(/deal_styles/);
+    expect(result.instructions).toMatch(/anyone with the link can read it/);
   });
 
   it("lists only the tools that work on JSON, none that print or touch files", async () => {
@@ -113,6 +115,11 @@ describe("hosted MCP worker", () => {
 
     const text = await rpc("tools/call", { name: "export_resume", arguments: { resume: professional, format: "text" } });
     expect(text.content[0].text).toContain(professional.resume.info.name);
+
+    const short = await call("list_templates", {});
+    expect(short.data.shown).toBeLessThan(short.data.total);
+    const every = await call("list_templates", { all: true });
+    expect(every.data.shown).toBe(every.data.total);
 
     const hand = await call("deal_styles", { seed: "test" });
     const card = Object.values(hand.data).flat().find((c) => c && typeof c === "object" && c.template);

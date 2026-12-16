@@ -296,9 +296,50 @@ describe("the workspace tools", () => {
     const status = (await wsCall("workspace_status")).data;
     expect(status.resumes.map((r) => r.file)).toEqual(["resume.acme-pm.json", "resume.json"]);
     expect(status.applications.byStatus.applied).toBe(1);
-    expect((await wsCall("list_templates")).data.map((t) => t.id)).toContain("classic");
+    expect((await wsCall("list_templates")).data.templates.map((t) => t.id)).toContain("classic");
+    expect(status.folder).toBe(ws);
     expect(await wsCall("save_resume", { file: "../out.json", resume })).toMatchObject({ isError: true });
   });
+});
+
+describe("what an agent is told about the tools", () => {
+  it("gives instructions and all four hints on every tool", async () => {
+    expect(client.getInstructions()).toMatch(/workspace_status/);
+    expect(client.getInstructions()).toMatch(/never invent/);
+    const { tools } = await client.listTools();
+    expect(tools.length).toBeGreaterThan(20);
+    for (const t of tools) {
+      expect(t.annotations, t.name).toMatchObject({ readOnlyHint: expect.any(Boolean), destructiveHint: false, idempotentHint: expect.any(Boolean), openWorldHint: false });
+    }
+    expect(tools.find((t) => t.name === "save_resume").annotations.readOnlyHint).toBe(false);
+    expect(tools.find((t) => t.name === "validate_resume").annotations.readOnlyHint).toBe(true);
+  });
+
+  it("keeps behaviour rules out of the tool descriptions", async () => {
+    const { tools } = await client.listTools();
+    for (const t of tools) expect(t.description, t.name).not.toMatch(/\b(always|keep the seed|put that question|you must|never (show|invent))\b/i);
+  });
+
+  it("lists a short set of templates, and every one on request", async () => {
+    const short = (await call("list_templates")).data;
+    expect(short.shown).toBeLessThan(20);
+    expect(short.total).toBeGreaterThan(100);
+    expect(JSON.stringify(short).length).toBeLessThan(5000);
+    const dev = (await call("list_templates", { mode: "developer" })).data;
+    expect(dev.templates[0].id).toBe("columns");
+    const all = (await call("list_templates", { all: true })).data;
+    expect(all.templates).toHaveLength(all.total);
+    expect((await call("list_templates", { layout: "rail" })).data.templates.every((t) => t.id === "rail" || t.layout_of === "rail")).toBe(true);
+    expect((await call("list_templates", { layout: "nope" })).isError).toBe(true);
+  });
+
+  it("says where files went, as a full path", async () => {
+    const out = join(dir, "where.pdf");
+    const r = await call("render_pdf", { path: "seed.json", out });
+    expect(r.data.path).toBe(out);
+    const t = await call("export_resume", { path: "seed.json", format: "text", out: join(dir, "where.txt") });
+    expect(t.data.path).toBe(join(dir, "where.txt"));
+  }, 60_000);
 });
 
 describe("the MCP prompts and resources", () => {

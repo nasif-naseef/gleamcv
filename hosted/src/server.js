@@ -7,6 +7,7 @@
 // truth for what a valid resume is.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { FACTS_RULE, STYLE_GUIDANCE, SHARE_GUIDANCE } from "../../engine/lib/guidance.js";
 import { formatGuide } from "../../engine/lib/format.js";
 import { EXAMPLE_MODES } from "../../engine/lib/examples.js";
 import { changes, parseResumeText } from "../../engine/lib/resume-file.js";
@@ -31,7 +32,7 @@ export const MAX_BODY = 2_000_000;
 const PRINT_HINT =
   "This server can't print or make a PDF: to print, give the user the link from share_link; it opens the resume on the Shortlist website, where Print saves the PDF and 'Make a copy to edit' opens it in the editor.";
 
-export const INSTRUCTIONS = `Shortlist builds and checks resumes as JSON. Read resume_format (or example_resume) before writing a resume, pass the whole resume object to each tool, and run validate_resume after every edit. Nothing is stored here: keep the resume in the conversation. ${PRINT_HINT} Never invent a fact, number, title or date; ask the user.`;
+export const INSTRUCTIONS = `Shortlist builds and checks resumes as JSON. Read resume_format (or example_resume) before writing a resume, pass the whole resume object to each tool, and run validate_resume after every edit. Nothing is stored here: keep the resume in the conversation. ${PRINT_HINT} ${FACTS_RULE} ${STYLE_GUIDANCE} ${SHARE_GUIDANCE}`;
 
 const resumeGiven = z
   .record(z.string(), z.any())
@@ -134,10 +135,15 @@ export function createServer({ site = SITE_URL, live = null } = {}) {
     {
       title: "Templates",
       description:
-        'The printed templates: twelve layouts, and the worlds drawn on them (layout_of names a world\'s layout), each with its own colours and fonts. Set one in the resume as theme.template = "<id>"; "auto" follows the audience mode.',
+        'The printed templates, with each one\'s layout and description (layout_of names the layout a world is drawn on). By default the ones recommended for the audience modes, with the total; mode narrows that to one mode, layout lists every template on one layout, and all gives every one (about 20,000 characters). Set one in the resume as theme.template = "<id>"; "auto" follows the audience mode.',
+      inputSchema: {
+        mode: z.enum(["student", "professional", "developer"]).optional().describe("The templates recommended for this mode."),
+        layout: z.string().optional().describe("A layout id or kind: every template on it."),
+        all: z.boolean().default(false).describe("Every template."),
+      },
       annotations: readOnly,
     },
-    tool(async () => templateList())
+    tool(async (args) => templateList(args))
   );
 
   const card = z
@@ -159,7 +165,7 @@ export function createServer({ site = SITE_URL, live = null } = {}) {
     {
       title: "Deal style ideas",
       description:
-        "Deals a hand of five whole looks from a seed, as the editor's Style ideas do: the look the seed rolls (role dealt), Shortlist's own pick for this resume (pick), two challengers that argue with the dealt look (challenger, each with a verdict) and the plain resume most people send (usual), which every hand keeps as the baseline. Every card has a label, a one-sentence thesis and an honest risk; show all three. The same seed, round, register and steer deal the same hand. Keep the seed to yourself, as the editor does: never show it or ask for it; offer to deal again, safer or bolder in plain words instead. To re-roll, deal again with round + 1, the codes already shown in exclude, and register plain, safer or bolder. Put what the person wants in steer as plain words, e.g. 'warmer, serif, fits on one page'; words the dealer couldn't use come back in unknown. From round 2 the result has ask: put that question to the person. Put the card they pick on with apply_style.",
+        "Deals a hand of five whole looks from a seed, as the editor's Style ideas do: the look the seed rolls (role dealt), Shortlist's own pick for this resume (pick), two challengers that argue with the dealt look (challenger, each with a verdict) and the plain resume most people send (usual), which every hand keeps as the baseline. Every card has a label, a one-sentence thesis and an honest risk. The same seed, round, register and steer deal the same hand. Words in steer the dealer could not use come back in unknown; from round 2 the result has ask. Put the card the person picks on with apply_style.",
       inputSchema: {
         seed: z.string().optional().describe("Any words. Leave out for a new seed, which is returned."),
         round: z.number().int().min(0).default(0).describe("The re-roll count: 0, then 1, 2..."),
@@ -205,7 +211,7 @@ export function createServer({ site = SITE_URL, live = null } = {}) {
     {
       title: "Share link (open, edit and print)",
       description:
-        "A link that opens the resume on the Shortlist website, read-only, with Print (saves the PDF) and 'Make a copy to edit' (opens it in the editor in the user's browser). Give the user this link whenever they want to see, print, save as PDF or edit the resume. The resume is packed into the link's # fragment, so it is not uploaded to Shortlist, but ANYONE WITH THE LINK CAN READ THE WHOLE RESUME: tell the user that, and don't post it publicly for them. The photo is left out unless photo is true. Check safe: links over 8000 characters may be cut by chat apps and mail.",
+        "A link that opens the resume on the Shortlist website, read-only, with Print (saves the PDF) and 'Make a copy to edit' (opens it in the editor in the user's browser). The resume is packed into the link's # fragment, so it is not uploaded to Shortlist; anyone with the link can read the whole resume. The photo is left out unless photo is true. Check safe: links over 8000 characters may be cut by chat apps and mail.",
       inputSchema: { resume: resumeArg, photo: z.boolean().default(false).describe("Include the photo (makes the link much longer).") },
       annotations: readOnly,
     },
