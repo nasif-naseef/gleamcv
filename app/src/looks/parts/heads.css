@@ -23,18 +23,24 @@
   .r-contacts { justify-content: center; margin-block-start: 8px; }
 }
 
-/* band: a block of the primary colour across the top, name, role and contacts in it. */
+/* band: a block of the primary colour across the top, name, role and contacts in it. It runs to the
+   paper's top edge and both sides. On screen the page pads 48px above the content; in print the first
+   page has no top margin (parts.js pageRule) and pads 3px + 12mm instead, so the band is pulled up by the
+   same amount in both. Everything inside the text-size zoom is divided by it, so the band still reaches
+   the edges at the small and large sizes. */
 .resume--look[data-head="band"] {
   --l-band: color-mix(in srgb, var(--r-primary) 86%, #000);
   --l-band-ink: #fff;
   --l-band-soft: color-mix(in srgb, var(--r-primary) 14%, #fff);
+  --l-bleed-x: calc(var(--r-pad-x) / var(--r-zoom, 1));
+  --l-bleed-y: calc(48px / var(--r-zoom, 1));
   header, .r-contacts {
-    margin-inline: calc(-1 * var(--r-pad-x));
-    padding-inline: var(--r-pad-x);
+    margin-inline: calc(-1 * var(--l-bleed-x));
+    padding-inline: var(--l-bleed-x);
     background: var(--l-band);
     color: var(--l-band-ink);
   }
-  header { padding-block: 38px 30px; }
+  header { margin-block-start: calc(-1 * var(--l-bleed-y)); padding-block: calc(var(--l-bleed-y) + 4px) 30px; }
   header:has(+ .r-contacts) { padding-block-end: 12px; }
   .r-contacts { margin-block-start: 0; padding-block: 0 28px; color: var(--l-band-soft); }
   .r-name { color: var(--l-band-ink); font-size: calc(46px * var(--l-nm)); font-weight: 700; line-height: 1; letter-spacing: -0.035em; }
@@ -42,6 +48,11 @@
   .r-summary { color: var(--l-band-ink); }
   .r-contacts a { color: var(--l-band-soft); }
   .r-photo { border-radius: 50%; box-shadow: 0 0 0 3px color-mix(in srgb, #fff 80%, transparent); }
+}
+/* In print and in the page counter the page pads 3px, and 12mm is the margin the first page does not have. */
+.resume--look[data-head="band"].is-measuring { --l-bleed-y: calc(12mm / var(--r-zoom, 1) + 3px / var(--r-zoom, 1)); }
+@media print {
+  .resume--look[data-head="band"] { padding-block-start: calc(3px + 12mm); --l-bleed-y: calc((3px + 12mm) / var(--r-zoom, 1)); }
 }
 
 /* headline: the name does the work; everything else stays small and exact. */
@@ -51,6 +62,13 @@
   .r-summary { max-inline-size: 72ch; font-size: 1.07em; line-height: 1.46; }
   .r-contacts { margin-block-start: 16px; padding-block-start: 13px; border-block-start: 7px solid var(--r-secondary); color: var(--l-ink); font-weight: 600; }
   .r-photo { border-radius: 0; }
+}
+/* A name of 17 to 24 letters (Grace Adeyemi-Clarke) would wrap at its hyphen at full size. */
+.resume--look[data-head="headline"][data-name="mid"] { --l-nm: 0.8; }
+/* Arabic letters reach higher and lower than the line box: more room, and no tracking (it breaks joined letters). */
+.resume--look[data-head="headline"][dir="rtl"] {
+  .r-name { line-height: 1.2; letter-spacing: 0; margin-inline-start: 0; }
+  .r-role { margin-block-start: 18px; }
 }
 
 /* split: the name and summary on the left, the contacts stacked on the right. */

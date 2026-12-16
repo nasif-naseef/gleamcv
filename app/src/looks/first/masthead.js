@@ -10,7 +10,7 @@ export default defineLook({
   body: "one",
   section: "lined",
   entry: "stack",
-  tags: "dots",
+  tags: "run",
   bullet: "dot",
   pairs: [
     ["Source Serif 4", "Source Serif 4"],

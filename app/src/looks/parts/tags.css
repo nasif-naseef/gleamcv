@@ -9,11 +9,15 @@
 /* run: words in a row with space between. */
 .resume--look[data-tags="run"] .r-skills { gap: 3px 22px; }
 
-/* dots: words in a row divided by small dots. */
+/* dots: words in a row divided by small dots. The dot belongs to the start of each word, and each word
+   is pulled left over the gap before it; the row clips what hangs outside it. So the first word on every
+   line (the line wraps) loses its dot and no line ends on one. It needs left-aligned words: in a centred
+   row a wrapped line's first dot would show, so a centred template sets its tags as `run`. */
 .resume--look[data-tags="dots"] {
-  .r-skills { gap: 3px 0; }
-  .r-skill { display: inline-flex; align-items: center; }
-  .r-skill:not(:last-child)::after { content: ""; inline-size: 3px; block-size: 3px; margin-inline: 10px; border-radius: 50%; background: var(--r-secondary); }
+  --l-dot: 23px; /* the dot and the space round it */
+  .r-skills { gap: 3px var(--l-dot); overflow: hidden; }
+  .r-skill { display: flex; align-items: center; margin-inline-start: calc(-1 * var(--l-dot)); }
+  .r-skill::before { content: ""; flex: none; inline-size: 3px; block-size: 3px; margin-inline: 10px; border-radius: 50%; background: var(--r-secondary); }
 }
 
 /* tinted: small tinted tiles with square corners. */

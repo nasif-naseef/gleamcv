@@ -99,6 +99,12 @@ export const hasSide = (body) => BODIES_WITH_SIDE.includes(body);
 // Bodies where the head moves inside the main column (ResumePreview).
 export const headInMain = (body) => body === "tint" || body === "split";
 
+// Heads that colour the very top of the first page, to the paper's edge. Chrome never paints into a page's
+// margin, so the first page of such a template has no top margin (the page's own padding stands in for
+// it, resumestyling.css and parts/heads.css), and the other pages keep theirs.
+const BLEED_HEADS = ["band"];
+export const pageRule = (look) => (BLEED_HEADS.includes(look.head) ? "@page :first { margin-block-start: 0; }" : "");
+
 // Combinations that do not work, as [what, why, test]. Template records are
 // checked against these (record.js `lookProblems`).
 const NARROW_HEADS = ["plain", "bar", "underbar", "rules", "compact", "photo-start", "lead-line", "centred"];

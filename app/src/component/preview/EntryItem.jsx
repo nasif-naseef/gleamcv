@@ -10,8 +10,10 @@ import Typed from "./Typed";
 function EntryItem({ className, title, link, from, to, org, metaLabel, meta, desc, bullets = false }) {
   const dates = [from, to].filter(Boolean).join(" – ");
   const lines = bullets ? bulletLines(desc) : [];
+  // Nothing but a description: a note. The new templates set it apart from the entry above (base.css).
+  const bare = !title && !org && !dates && !meta && !(link && safeHref(link));
   return (
-    <article className={className}>
+    <article className={[className, bare && "r-bare"].filter(Boolean).join(" ") || undefined}>
       <div className="r-item-head">
         {(title || (link && safeHref(link))) && (
           <h3 className="r-item-title">

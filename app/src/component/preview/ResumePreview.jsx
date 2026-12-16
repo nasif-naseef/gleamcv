@@ -12,9 +12,11 @@ import { fontStack, hasText, isCustom, startsNewPage, visibleSections } from "..
 import { renderInline } from "../../resume/inline";
 import { hasOwnText, headOf, languageHead, present } from "../../resume/entries";
 import Typed, { RtlPage } from "./Typed";
+import { pageContent, usePage } from "./Paper";
+import { paperFor } from "../../resume/paper";
 import { direction, strings } from "../../resume/i18n";
 import { lookRoot } from "../../looks/attrs";
-import { headInMain } from "../../looks/parts";
+import { headInMain, pageRule } from "../../looks/parts";
 import { scopeFinish } from "../../looks/scope";
 
 export const TEXT_SIZE = { small: 0.93, medium: 1, large: 1.07 };
@@ -161,6 +163,11 @@ function ResumePreview({ resume, ref }) {
   const root = lookRoot(template, theme, info.name);
   const look = template.look;
   const finish = look ? scopeFinish(look.id, look.css) : "";
+  const zoom = TEXT_SIZE[theme.size] ?? 1;
+  const page = look ? pageRule(look) : "";
+  // A template that fills its pages needs their count and height (outside a Paper, one page of this paper).
+  const paper = paperFor(resume);
+  const sizes = usePage() ?? { pages: 1, content: pageContent(paper), sheet: paper.height };
 
   // The head: name, role, photo and summary, then the contacts. A template
   // whose side column starts at the top keeps the head inside the main column.
@@ -211,12 +218,14 @@ function ResumePreview({ resume, ref }) {
         "--r-primary": theme.primary,
         "--r-secondary": theme.secondary,
         fontFamily: fontStack(theme.fontFamily, theme.language),
+        ...(look ? { "--r-zoom": zoom, "--pages": sizes.pages, "--page-content": `${sizes.content}px`, "--sheet-h": `${sizes.sheet}px` } : {}),
         ...root.vars,
       }}
     >
       {finish && <style>{finish}</style>}
+      {page && <style>{page}</style>}
       {/* Text size scales everything inside the page margins, so each template keeps its proportions. */}
-      <RtlPage value={direction(theme.language) === "rtl"}><div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
+      <RtlPage value={direction(theme.language) === "rtl"}><div className="r-zoom" style={{ zoom }}>
         {!inMain && head}
 
         <div className="r-body">

@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { LOOKS, LOOK_IDS, looksOfTier } from "./index";
 import { FACES, FACE_FAMILIES } from "./faces";
-import { FITS, PARTS, PART_KINDS, TIERS, headInMain, partIds } from "./parts";
+import { FITS, PARTS, PART_KINDS, TIERS, headInMain, pageRule, partIds } from "./parts";
+import { nameSize } from "./attrs";
 import { bodyPoints, defineLook, headFont, lookProblems } from "./record";
 import { lintFinish, scopeFinish } from "./scope";
 import { facesCss } from "./tools/faces-css.mjs";
@@ -18,8 +19,9 @@ const text = (path) => readFileSync(join(ROOT, "app/src", path), "utf8");
 const fontsCss = text("fonts/looks.css");
 
 describe("template records", () => {
+  // One list of every problem in every record, so one bad template does not hide the others.
   it("every record is sound: parts that exist and fit together, fonts, colours, words", () => {
-    for (const look of LOOKS) expect(lookProblems(look), look.id).toEqual([]);
+    expect(LOOKS.flatMap(lookProblems)).toEqual([]);
   });
 
   it("ids and names are unique, and no id was used by an old template", () => {
@@ -104,6 +106,23 @@ describe("parts", () => {
     expect(["one", "rail", "side-end", "side-start"].some(headInMain)).toBe(false);
   });
 
+  it("a head that colours the top of the page gets a first page with no top margin; the others keep theirs", () => {
+    expect(pageRule({ head: "band" })).toBe("@page :first { margin-block-start: 0; }");
+    expect(pageRule({ head: "plain" })).toBe("");
+    expect(LOOKS.filter((l) => pageRule(l)).map((l) => l.head)).toEqual(LOOKS.filter((l) => l.head === "band").map((l) => l.head));
+  });
+
+  it("never lets the browser fake a bold, which prints as Type 3 glyphs without spaces", () => {
+    expect(text("looks/parts/base.css")).toMatch(/\.resume--look \{[^}]*font-synthesis-weight: none/);
+  });
+
+  it("sizes the name by its length, with a middle size only the headline head uses", () => {
+    expect([nameSize("Maya Okafor"), nameSize("Grace Adeyemi-Clarke"), nameSize("x".repeat(28)), nameSize("x".repeat(40))]).toEqual([undefined, "mid", "long", "xlong"]);
+    const heads = text("looks/parts/heads.css");
+    expect(heads.match(/\[data-name="mid"\]/g)).toHaveLength(1);
+    expect(heads).toMatch(/\[data-head="headline"\]\[data-name="mid"\]/);
+  });
+
   it("every fit and tier the records use is a known one", () => {
     for (const l of LOOKS) {
       expect(TIERS).toContain(l.tier);
@@ -144,8 +163,8 @@ describe("finishing CSS", () => {
     expect(bad(".r-name { color: red; ")).toMatch(/not closed/);
   });
 
-  it("every first-six finish passes", () => {
-    for (const l of LOOKS) expect(lintFinish(l.css, { families }), l.id).toEqual([]);
+  it("every template's finish passes", () => {
+    expect(LOOKS.flatMap((l) => lintFinish(l.css, { families }).map((p) => `${l.id}: ${p}`))).toEqual([]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { PAPERS, PRINT_MARGIN_MM } from "../../resume/paper";
 
 // The sheet at 96dpi (paper.js: A4 794 x 1122.5px, Letter 816 x 1056px). These
@@ -16,6 +16,12 @@ export const pageContent = (paper = PAPERS.a4) => paper.height - 2 * PRINT_MARGI
 export const printContent = (paper = PAPERS.a4) => Math.ceil(pageContent(paper));
 export const PAGE_WIDTH = PAPERS.a4.width;
 export const PAGE_CONTENT = pageContent(PAPERS.a4);
+
+// How many pages the resume has and how tall they are, for a page body that fills its pages (looks/parts/
+// bodies.css, tint). ResumePreview puts them on its own root, not on the sheet: react-to-print prints the root alone.
+// `content` is one printed page's height, `sheet` the sheet's on screen. Null outside a Paper.
+export const PageContext = createContext(null);
+export const usePage = () => useContext(PageContext);
 
 // How long typing must pause before the pages are measured again.
 export const MEASURE_DELAY = 150;
@@ -136,6 +142,7 @@ function Paper({ children, onPages, paper = PAPERS.a4 }) {
   const content = pageContent(paper);
   // --page-w and --page-h size the frame, the sheet and the measuring box (app.css).
   const size = { "--page-w": `${paper.width}px`, "--page-h": `${paper.height}px` };
+  const sheetHeight = pages > 1 ? CONTENT_TOP + pages * content + PRINT_MARGIN : paper.height;
   return (
     <div className="paper-frame" ref={frameRef} style={{ height, ...size }} data-pages={pages}>
       <div
@@ -148,7 +155,7 @@ function Paper({ children, onPages, paper = PAPERS.a4 }) {
           minHeight: pages > 1 ? CONTENT_TOP + pages * content + PRINT_MARGIN : undefined,
         }}
       >
-        {children}
+        <PageContext.Provider value={{ pages, content, sheet: sheetHeight }}>{children}</PageContext.Provider>
         {layout.breaks.map((top, i) => (
           <div key={i} className="page-break" style={{ top: CONTENT_TOP + top }} aria-hidden="true">
             <span>Page {i + 2}</span>

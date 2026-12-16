@@ -31,6 +31,9 @@
   font-variant-numeric: normal;
   /* Gaps wide enough that the PDF's text reads with spaces (faces.js wordSpacing). */
   word-spacing: var(--l-ws, 0em);
+  /* A face with no bold (Instrument Serif has only 400) must not be thickened by the browser: a faked
+     bold prints as Type 3 glyphs, and the PDF's text loses its spaces. The face's own weight shows. */
+  font-synthesis-weight: none;
 }
 .resume--look .r-dates { font-variant-numeric: tabular-nums; }
 .resume--look[data-name="long"] { --l-nm: 0.78; }
@@ -74,6 +77,13 @@
 .resume--look :is(.r-desc, .r-summary, .r-bullets, .r-achievements) strong { color: inherit; font-weight: 700; }
 .resume--look .r-lang { font-weight: 600; }
 .resume--look .r-level { color: var(--l-soft); }
+
+/* The invisible bullet that puts a "•" in the PDF's text is an inline box with no real width, not an
+   inline-block: an inline-block lets a long first word wrap away from it, which leaves the bullet alone on a line. */
+.resume--look .r-bm { display: inline; width: auto; font-size: 1px; letter-spacing: -1px; }
+
+/* An entry with no title, company or dates (only a description) is a note, not part of the job above it. */
+.resume--look .r-items > .r-bare:not(:first-child) { padding-block-start: var(--l-ent); border-block-start: 1px solid var(--l-hair); }
 
 /* Right-to-left: the marker margins below use logical properties, so nothing
    else is needed; dates keep their own direction (resumestyling.css). */
