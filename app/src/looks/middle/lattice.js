@@ -5,17 +5,17 @@ export default defineLook({
   name: "Lattice",
   tier: "middle",
   fits: ["formal","academic"],
-  summary: "A newspaper nameplate over boxed sections, each job in a thin outline of its own.",
+  summary: "A newspaper nameplate over boxed sections, with jobs listed plainly inside.",
   head: "rules",
   body: "one",
   section: "box",
-  entry: "outlined",
-  tags: "outline",
+  entry: "stack",
+  tags: "run",
   bullet: "square",
   pairs: [
     ["Source Serif 4", "Source Serif 4"],
     ["Newsreader", "Libre Franklin"],
-    ["Literata", "Literata"],
+    ["Literata", "Newsreader"],
   ],
   colours: [
     ["#365b1e", "#53783e"],
@@ -26,8 +26,10 @@ export default defineLook({
     ["#393f9d", "#535eb9"],
   ],
   size: 13.7,
-  css: `--l-pad: 58px;
-  --l-sec: 20px;
-  --l-ent: 10px;
+  spacing: "compact",
+  css: `--l-pad: 50px;
+  line-height: 1.3;
+  --l-sec: 10px;
+  --l-ent: 6px;
   .r-heading { font-size: 15px; }`,
 });

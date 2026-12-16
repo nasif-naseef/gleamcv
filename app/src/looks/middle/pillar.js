@@ -5,13 +5,13 @@ export default defineLook({
   name: "Pillar",
   tier: "middle",
   fits: ["next-job","creative"],
-  summary: "Name and contacts stand in a column at the left, and headings are solid tabs over a route of jobs.",
-  head: "name-rail",
+  summary: "Each job gets a narrow column for its title and dates, with the story beside it.",
+  head: "plain",
   body: "one",
-  section: "tab",
-  entry: "route",
+  section: "rule-above",
+  entry: "narrow-left",
   tags: "columns",
-  bullet: "diamond",
+  bullet: "dash",
   pairs: [
     ["Archivo", "IBM Plex Serif"],
     ["Work Sans", "Work Sans"],
@@ -26,6 +26,10 @@ export default defineLook({
     ["#0050a2", "#2569b8"],
   ],
   size: 13.7,
-  css: `--l-pad: 56px;
-  --l-rail: 210px;`,
+  spacing: "compact",
+  css: `--l-pad: 50px;
+  line-height: 1.33;
+  --l-sec: 13px;
+  --l-ent: 8px;
+  `,
 });

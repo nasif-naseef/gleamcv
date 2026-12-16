@@ -15,7 +15,7 @@ export default defineLook({
   pairs: [
     ["Libre Franklin", "Libre Franklin"],
     ["Source Serif 4", "IBM Plex Sans"],
-    ["Mona Sans", "Work Sans"],
+    ["Mona Sans", "Mona Sans"],
   ],
   colours: [
     ["#00437f", "#2766a1"],
@@ -26,6 +26,10 @@ export default defineLook({
     ["#7e4b00", "#a16e2b"],
   ],
   size: 13.7,
-  css: `--l-pad: 58px;
+  spacing: "compact",
+  css: `--l-pad: 50px;
+  line-height: 1.3;
+  --l-sec: 15px;
+  --l-ent: 8px;
   --l-gut: 120px;`,
 });

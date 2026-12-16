@@ -5,13 +5,13 @@ export default defineLook({
   name: "Panel",
   tier: "middle",
   fits: ["next-job","formal"],
-  summary: "The head sits on a pale panel, with small capital headings and each job in its own outlined box.",
-  head: "tint",
+  summary: "A name over a short bar, centred headings between lines, and each job's title and dates in a narrow column.",
+  head: "underbar",
   body: "one",
-  section: "caps",
-  entry: "outlined",
-  tags: "outline",
-  bullet: "square",
+  section: "lined",
+  entry: "narrow-left",
+  tags: "run",
+  bullet: "chevron",
   pairs: [
     ["Libre Franklin", "Libre Franklin"],
     ["Source Serif 4", "Atkinson Hyperlegible"],
@@ -26,8 +26,9 @@ export default defineLook({
     ["#343843", "#595d69"],
   ],
   size: 13.7,
+  spacing: "compact",
   css: `--l-pad: 58px;
   --l-sec: 20px;
   --l-ent: 10px;
-  .r-heading { font-size: 13px; letter-spacing: 0.06em; }`,
+  .r-heading { font-size: 17px; }`,
 });

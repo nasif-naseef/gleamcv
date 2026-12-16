@@ -5,10 +5,10 @@ export default defineLook({
   name: "Orbit",
   tier: "middle",
   fits: ["creative","first-job"],
-  summary: "A round portrait beside the name, soft lined headings, and the date on the same line as each job.",
+  summary: "A round portrait beside the name, headings that run into a line, and the date on the same line as each job.",
   head: "photo-start",
   body: "one",
-  section: "lined",
+  section: "run-in",
   entry: "inline",
   tags: "dots",
   bullet: "dot",
@@ -26,5 +26,6 @@ export default defineLook({
     ["#662162", "#894684"],
   ],
   size: 13.7,
-  css: `--l-pad: 58px;`,
+  css: `--l-pad: 58px;
+  .r-heading { font-size: 17px; font-weight: 700; }`,
 });

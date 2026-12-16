@@ -15,7 +15,7 @@ export default defineLook({
   pairs: [
     ["Libre Franklin", "IBM Plex Serif"],
     ["Archivo", "Archivo"],
-    ["Source Serif 4", "Work Sans"],
+    ["Source Serif 4", "Instrument Sans"],
   ],
   colours: [
     ["#15632f", "#3c7f4d"],
@@ -26,6 +26,10 @@ export default defineLook({
     ["#9e2d52", "#b94d6c"],
   ],
   size: 13.7,
-  css: `--l-pad: 60px;
+  spacing: "compact",
+  css: `--l-pad: 50px;
+  line-height: 1.3;
+  --l-sec: 15px;
+  --l-ent: 8px;
   --l-gut: 118px;`,
 });

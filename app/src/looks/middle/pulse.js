@@ -5,11 +5,11 @@ export default defineLook({
   name: "Pulse",
   tier: "middle",
   fits: ["long-career","tech"],
-  summary: "Two hairlines frame the name, with small capital headings and a dated column down the left.",
+  summary: "Two hairlines frame the name, with small capital headings and each job on a single line.",
   head: "rules",
   body: "one",
   section: "caps",
-  entry: "dates-start",
+  entry: "inline",
   tags: "dots",
   bullet: "dash",
   pairs: [

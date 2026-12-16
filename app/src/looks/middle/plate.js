@@ -5,11 +5,11 @@ export default defineLook({
   name: "Plate",
   tier: "middle",
   fits: ["next-job","formal"],
-  summary: "A small name over a tinted column of skills, with boxed headings and each job in an outlined card.",
+  summary: "A small name and role on one line, headings between hairlines, plain jobs with the dates at the end.",
   head: "compact",
-  body: "tint",
-  section: "box",
-  entry: "outlined",
+  body: "one",
+  section: "lined",
+  entry: "stack",
   tags: "run",
   bullet: "chevron",
   pairs: [
@@ -27,6 +27,6 @@ export default defineLook({
   ],
   size: 13.7,
   css: `--l-pad: 54px;
-  --l-sec: 20px;
+  --l-sec: 22px;
   --l-ent: 10px;`,
 });

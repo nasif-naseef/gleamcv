@@ -5,12 +5,12 @@ export default defineLook({
   name: "Joint",
   tier: "middle",
   fits: ["creative","next-job"],
-  summary: "Contacts stacked at the right of the name, headings marked with a short bar.",
+  summary: "Contacts stacked at the right of the name, headings marked with a short bar, skills in plain columns.",
   head: "split",
   body: "one",
   section: "bar",
   entry: "dates-start",
-  tags: "tinted",
+  tags: "columns",
   bullet: "square",
   pairs: [
     ["Archivo", "Archivo"],
@@ -26,5 +26,8 @@ export default defineLook({
     ["#005136", "#297257"],
   ],
   size: 13.7,
-  css: `--l-pad: 58px;`,
+  spacing: "compact",
+  css: `--l-pad: 50px;
+  .r-zoom { grid-template-columns: minmax(0, 1fr) fit-content(46%); column-gap: 32px; }
+  .r-contacts { overflow-wrap: normal; white-space: nowrap; }`,
 });

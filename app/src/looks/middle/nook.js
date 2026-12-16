@@ -5,8 +5,8 @@ export default defineLook({
   name: "Nook",
   tier: "middle",
   fits: ["next-job","care"],
-  summary: "The name sits at the left and the contacts at the right, with a narrow side column of skills before the work.",
-  head: "split",
+  summary: "A plain name, a narrow side column of skills first, and headings that run into a line of text.",
+  head: "plain",
   body: "side-start",
   section: "run-in",
   entry: "date-under",
@@ -26,6 +26,5 @@ export default defineLook({
     ["#005136", "#297257"],
   ],
   size: 13.7,
-  css: `.resume--look[data-look="nook"] .r-zoom { grid-template-columns: minmax(0, 1fr) minmax(0, 0.5fr); column-gap: 32px; }
-  --l-pad: 56px;`,
+  css: `--l-pad: 56px;`,
 });

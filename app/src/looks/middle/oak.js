@@ -5,8 +5,8 @@ export default defineLook({
   name: "Oak",
   tier: "middle",
   fits: ["formal","long-career"],
-  summary: "A centred name over large serif headings and ruled entries, for a steady, traditional page.",
-  head: "centred",
+  summary: "A name and role on one line, large serif headings and ruled entries, for a steady, traditional page.",
+  head: "lead-line",
   body: "one",
   section: "big",
   entry: "rule",
@@ -26,5 +26,6 @@ export default defineLook({
     ["#831826", "#a84348"],
   ],
   size: 13.7,
+  spacing: "compact",
   css: `--l-pad: 60px;`,
 });
