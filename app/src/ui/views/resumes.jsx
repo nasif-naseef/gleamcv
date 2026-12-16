@@ -110,23 +110,27 @@ export default function View() {
         </Notice>
       )}
       <Rows>
-        {items.map(({ item, title, mode, person }) => (
-          <ListRow
-            key={item.id}
-            title={title}
-            detail={`${mode}${person && person !== title ? ` · ${person}` : ""}`}
-            aria-current={item.id === index.active ? "true" : undefined}
-            aria-label={`${title}, ${mode}${item.id === index.active ? ", open now" : ""}`}
-            trailing={item.id === index.active ? <Icon name="check" size={18} /> : null}
-            onClick={() => {
-              if (item.id === index.active) return app.go("write");
-              return guarded(() => {
-                library.open(item.id);
-                app.go("write");
-              })();
-            }}
-          />
-        ))}
+        {items.map(({ item, title, mode, person }) => {
+          // The label names what the row shows, so a voice command can say it as it reads.
+          const detail = `${mode}${person && person !== title ? ` · ${person}` : ""}`;
+          return (
+            <ListRow
+              key={item.id}
+              title={title}
+              detail={detail}
+              aria-current={item.id === index.active ? "true" : undefined}
+              aria-label={`${title}, ${detail}${item.id === index.active ? ", open now" : ""}`}
+              trailing={item.id === index.active ? <Icon name="check" size={18} /> : null}
+              onClick={() => {
+                if (item.id === index.active) return app.go("write");
+                return guarded(() => {
+                  library.open(item.id);
+                  app.go("write");
+                })();
+              }}
+            />
+          );
+        })}
       </Rows>
       <div className="resumes-actions">
         <Button variant="line" icon="plus" onClick={guarded(() => app.newResume())}>

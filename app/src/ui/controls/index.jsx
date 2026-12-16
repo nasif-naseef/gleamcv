@@ -163,6 +163,8 @@ export function ListRow({ title, detail, trailing, expanded, className = "", typ
   return (
     <button type={type} className={`row press ${className}`.trim()} aria-expanded={expanded} {...rest}>
       <b>{title}</b>
+      {/* A space between the two, so the visible words read as one phrase: a label that names the row must contain them. */}
+      {detail && " "}
       {detail && <span>{detail}</span>}
       {trailing ?? (expanded === undefined ? null : <Icon name={expanded ? "up" : "down"} size={18} />)}
     </button>
