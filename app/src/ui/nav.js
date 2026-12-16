@@ -7,7 +7,7 @@ import { DEFAULT_SECTION, isWriteView, resolveView, sectionOf } from "./registry
 //
 // go("look")                      open a screen (focus moves to its heading)
 // go("write")                     back to writing, in the section last used
-// go("write/skills", {}, { focus: "keep" })  keep focus where it is (the section bar)
+// go("write/skills", {}, { focus: "keep" })  keep focus where it is (a click on the page)
 //
 // Moving between screens moves focus to the panel heading (ViewFrame asks
 // consumeFocus() when it mounts) and the shell announces the new title.

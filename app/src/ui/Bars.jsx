@@ -3,6 +3,7 @@ import { useApp } from "./context";
 import { Icon } from "./icons";
 import Mark from "./Mark";
 import { awayFromSite, SITE_URL } from "../site";
+import { isResumeEmpty } from "../resume/model";
 
 // Where the logo goes: the website's own page for first-timers, which on this
 // computer's copy (the CLI's `open`) is the site, since this copy has no landing page.
@@ -11,8 +12,10 @@ const homeHref = () => (awayFromSite(window.location) ? SITE_URL : new URL("welc
 function SavedState({ short }) {
   const app = useApp();
   const ok = app.saveState === "saved";
+  // Nothing written yet means nothing to say: "Saved on this device" over a blank page would not be true.
+  const idle = ok && isResumeEmpty(app.resume);
   return (
-    <span className="saved" data-state={app.saveState} role="status">
+    <span className="saved" data-state={app.saveState} data-idle={idle || undefined} role="status">
       {ok && <Icon name="check" size={17} />}
       <span className="saved-long">{app.savedLine}</span>
       <span className="saved-short" aria-hidden="true">

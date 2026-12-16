@@ -3,6 +3,7 @@ import { useApp } from "./context";
 import { findSections, groupAt } from "./findSection";
 import { isWriteView } from "./registry";
 import { spring } from "./spring";
+import { SHEET_QUERY } from "./layout";
 import Paper from "../component/preview/Paper";
 import ResumePreview from "../component/preview/ResumePreview";
 import CoverLetter from "../component/preview/CoverLetter";
@@ -10,7 +11,7 @@ import "./paper.css";
 
 const TYPING_MS = 1400;
 // How far from the top of the stage the section being edited rests.
-const offset = () => (window.matchMedia?.("(max-width: 820px)").matches ? 96 : 170);
+const offset = () => (window.matchMedia?.(SHEET_QUERY).matches ? 96 : 170);
 
 // The page, on the right. It is the real printed page (the preview is the
 // PDF). While someone writes, the page scrolls to the part they are editing

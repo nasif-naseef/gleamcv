@@ -1,3 +1,5 @@
+import { WIDE_QUERY } from "./layout";
+
 // Bent-light edges for the small bars: near the rim, what is behind the glass
 // is pushed sideways as if the glass were thick. It is an SVG displacement
 // filter with a map drawn for each bar's size, used as the bar's backdrop
@@ -9,11 +11,11 @@ let count = 0;
 
 const wanted = (win) =>
   /Chrome\//.test(win.navigator.userAgent) &&
-  win.matchMedia?.("(min-width: 821px)").matches !== false &&
+  win.matchMedia?.(WIDE_QUERY).matches !== false &&
   !win.matchMedia?.("(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)").matches;
 
 export function applyLens(el, { rim = 18, depth = 36, blur = 12, win = window } = {}) {
-  const query = win.matchMedia?.("(min-width: 821px)");
+  const query = win.matchMedia?.(WIDE_QUERY);
   let host = null;
   let observer = null;
 

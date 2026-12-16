@@ -8,5 +8,6 @@ export const ChromeContext = createContext({
   scrollTo: () => {},
   setDock: () => {},
   setSheet: () => {},
+  raiseSheet: () => {},
 });
 export const useChrome = () => useContext(ChromeContext);

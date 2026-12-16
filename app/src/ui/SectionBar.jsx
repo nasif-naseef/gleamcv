@@ -6,7 +6,7 @@ import { spring } from "./spring";
 // The section bar: About you, Experience, Skills, Education, More. A
 // marker slides behind the one you are on (a spring that can be interrupted,
 // squashing a little with speed). The buttons are plain buttons in tab order;
-// the current one says aria-current. On a phone the bar sits at the top of the
+// the current one says aria-current; choosing one moves focus to the new heading, so the next Tab is its first field. On a phone the bar sits at the top of the
 // sheet and scrolls sideways.
 export default function SectionBar({ hidden = false, follow }) {
   const app = useApp();
@@ -89,7 +89,7 @@ export default function SectionBar({ hidden = false, follow }) {
           ref={(el) => (buttons.current[i] = el)}
           type="button"
           aria-current={i === index ? "page" : undefined}
-          onClick={() => app.go(`write/${section.id}`, {}, { focus: "keep" })}
+          onClick={() => app.go(`write/${section.id}`)}
         >
           {section.title}
         </button>

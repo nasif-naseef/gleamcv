@@ -35,8 +35,10 @@ export default function Shell() {
       scrollTo: (y) => scroll.current && (scroll.current.scrollTop = y),
       setDock,
       setSheet: (name) => sheet.phone && sheet.setStop(name === "full" ? 0 : 1),
+      // A notice that needs seeing lifts a sheet that is down to its handle.
+      raiseSheet: () => sheet.phone && sheet.stop === 2 && sheet.setStop(1),
     }),
-    [foot, sheet.phone, sheet.setStop]
+    [foot, sheet.phone, sheet.stop, sheet.setStop]
   );
 
   // Bent-light edges on the small bars only, never on the editing panel.
@@ -87,7 +89,7 @@ export default function Shell() {
         <LeftBar menuOpen={menu.open} onMenu={menu.toggle} follow={lens} />
         <RightBar follow={lens} />
         <PhoneMenu open={menu.open} onClose={menu.close} />
-        <Panel sheet={sheet} scroll={scroll} setFoot={setFoot} title={title}>
+        <Panel sheet={sheet} scroll={scroll} setFoot={setFoot} title={title} notices={<Banners />}>
           <Suspense fallback={<div className="view view-loading" aria-busy="true"><p className="panel-title display">{title}</p></div>}>
             <View />
           </Suspense>
@@ -95,7 +97,6 @@ export default function Shell() {
         <SectionBar hidden={!dock} follow={followWith} />
         {/* After the editor in the page, so the keyboard reaches the editor first (it sits behind the bars on screen). */}
         <Stage />
-        <Banners />
         <div className="toast-region" role="status" aria-live="polite">
           <Toast item={app.toasts.undo} label="undo" />
           <Toast item={app.toasts.message && { ...app.toasts.message, onDismiss: app.toasts.dismissMessage }} label="message" />

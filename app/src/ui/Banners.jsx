@@ -1,14 +1,24 @@
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "./context";
+import { useChrome } from "./chrome";
 import { Button, Notice } from "./controls";
 
 // Things that need saying and cannot wait: storage blocked, another tab saved
 // a newer copy, the file the resume saves to needs a nudge, the device is
 // full. Each says what happened, what is safe, and what to press.
+//
+// They sit at the top of the panel, never over the page. All can be hidden
+// except the one that asks for a choice (another tab saved a newer copy); the
+// top bar keeps saying what is wrong, and a notice that clears and comes back
+// shows again. On a phone a new notice lifts a low sheet so it is seen.
 export function Banners() {
   const app = useApp();
+  const chrome = useChrome();
+  const [hidden, setHidden] = useState(() => new Set());
   const { safety } = app;
   const file = safety.file;
   const items = [];
+  const hide = (key) => setHidden((set) => new Set(set).add(key));
 
   if (safety.blocked) {
     items.push(
@@ -16,6 +26,7 @@ export function Banners() {
         key="blocked"
         tone="warn"
         title="Your browser is not keeping anything"
+        onClose={() => hide("blocked")}
         action={
           <Button variant="line" onClick={safety.backupNow}>
             Save a backup now
@@ -51,6 +62,7 @@ export function Banners() {
         key="full"
         tone="error"
         title="This device has no room left to save your work"
+        onClose={() => hide("full")}
         action={
           <Button variant="line" onClick={safety.backupNow}>
             Save a backup now
@@ -66,6 +78,7 @@ export function Banners() {
       <Notice
         key="file-allow"
         title={`Keep saving to ${file.name}?`}
+        onClose={() => hide("file-allow")}
         action={
           <div className="notice-actions">
             <Button variant="solid" onClick={file.allow}>
@@ -87,6 +100,7 @@ export function Banners() {
         key="file-failed"
         tone="error"
         title={`Could not save to ${file.name || "the file"}`}
+        onClose={() => hide("file-failed")}
         action={
           <div className="notice-actions">
             <Button variant="solid" onClick={file.retry}>
@@ -102,11 +116,32 @@ export function Banners() {
       </Notice>
     );
   }
-  if (!items.length) return null;
+
+  // A notice that is gone is forgotten, so it shows again if it comes back.
+  const present = items.map((item) => item.key).join("|");
+  useEffect(() => {
+    setHidden((set) => {
+      const keep = new Set([...set].filter((key) => present.split("|").includes(key)));
+      return keep.size === set.size ? set : keep;
+    });
+  }, [present]);
+
+  const shown = items.filter((item) => !hidden.has(item.key));
+  const shownKeys = shown.map((item) => item.key).join("|");
+  const seen = useRef("");
+  const lift = useRef(chrome.raiseSheet);
+  lift.current = chrome.raiseSheet;
+  useEffect(() => {
+    const fresh = shownKeys.split("|").filter(Boolean).some((key) => !seen.current.split("|").includes(key));
+    seen.current = shownKeys;
+    if (fresh) lift.current?.();
+  }, [shownKeys]);
+
+  if (!shown.length) return null;
   return (
     <div className="banners" role="region" aria-label="Notices">
-      {items.map((item) => (
-        <div className="banner glass" key={item.key}>
+      {shown.map((item) => (
+        <div className="banner" key={item.key}>
           {item}
         </div>
       ))}

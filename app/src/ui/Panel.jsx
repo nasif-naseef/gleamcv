@@ -3,7 +3,7 @@ import { SHEET_NAMES } from "./sheet";
 // The left panel (a sheet on a phone). It holds one view at a time; the
 // footer is filled by that view through ViewFrame. The handle is only there
 // on a phone: drag it, or use the arrow keys, to pick one of three heights.
-export default function Panel({ sheet, scroll, setFoot, children }) {
+export default function Panel({ sheet, scroll, setFoot, notices, children }) {
   return (
     <main className="panel glass" id="panel" aria-label="Editor" ref={sheet.follow}>
       <button
@@ -18,6 +18,7 @@ export default function Panel({ sheet, scroll, setFoot, children }) {
         aria-valuetext={SHEET_NAMES[sheet.stop]}
         {...sheet.handle}
       />
+      {notices}
       <div className="panel-scroll" ref={scroll}>
         {children}
       </div>

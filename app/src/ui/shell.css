@@ -59,8 +59,8 @@
 .bar-left {
   left: 24px;
   width: 444px;
-  padding: 0 8px 0 13px;
-  gap: 8px;
+  padding: 0 12px 0 12px;
+  gap: 5px;
 }
 .bar-right {
   right: 24px;
@@ -70,7 +70,7 @@
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-height: 44px;
   border-radius: 12px;
   color: var(--ink);
@@ -78,18 +78,20 @@
   flex: none;
 }
 .brand-name {
-  font-size: 17.5px;
+  font-size: 16.5px;
   font-weight: 640;
-  font-stretch: 108%;
+  font-stretch: 106%;
   letter-spacing: -0.015em;
 }
 .who {
   display: flex;
   align-items: center;
   gap: 5px;
-  min-width: 0;
+  /* The name gives way to the status line only down to here. */
+  min-width: 9.4rem;
+  flex: 0 1 auto;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 6px 0 8px;
   border-radius: 12px;
   font-weight: 560;
   color: var(--ink2);
@@ -108,11 +110,23 @@
   margin-inline-start: auto;
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex: none;
-  font-size: 14px;
+  gap: 5px;
+  /* Long lines ("Not saving: changed in another tab") wrap to two instead of crushing the name. */
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.2;
   font-weight: 500;
   color: var(--ink2);
+}
+.saved svg {
+  flex: none;
+}
+.saved[data-state="saved"] {
+  white-space: nowrap;
+}
+.saved[data-idle] > * {
+  display: none;
 }
 .saved[data-state="stale"],
 .saved[data-state="memory"],
@@ -289,27 +303,19 @@
   will-change: transform, width;
 }
 
-/* ---- notices that need saying ---- */
+/* ---- notices that need saying ----
+   At the top of the panel (never over the page), above what is being written. */
 .banners {
-  position: fixed;
-  z-index: 8;
-  left: 516px;
-  right: 40px;
-  top: 92px;
+  flex: none;
   display: grid;
-  gap: 10px;
-  justify-items: center;
-  pointer-events: none;
-}
-.banner {
-  width: min(560px, 100%);
-  padding: 4px;
-  --r: 22px;
-  pointer-events: auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 14px 14px 0;
+  max-height: 48%;
+  overflow: auto;
 }
 .banner .notice {
-  background: transparent;
-  border-color: transparent;
+  background: var(--field);
 }
 .notice-actions {
   grid-column: 2;
@@ -350,7 +356,7 @@
 }
 
 /* ---- a phone ---- */
-@media (max-width: 820px) {
+@media (max-width: 1000px), (max-height: 500px) {
   .stage {
     padding: 78px 12px 60vh;
   }
@@ -367,6 +373,10 @@
   }
   .brand-name {
     display: none;
+  }
+  .brand {
+    min-width: 44px;
+    justify-content: center;
   }
   .saved-long {
     display: none;
@@ -451,25 +461,38 @@
     padding: 0 15px;
     border-radius: 15px;
   }
+  /* The section bar floats over the top of the sheet; notices start under it. */
   .banners {
-    left: 12px;
-    right: 12px;
-    top: 66px;
+    margin-top: 56px;
+    padding: 4px 12px 0;
+    max-height: 40%;
+  }
+  .shell[data-dock="off"] .banners {
+    margin-top: 0;
+  }
+  .shell[data-dock] .banners + .panel-scroll {
+    margin-top: 0;
   }
   .stage {
     padding-top: 74px;
   }
 }
-@media (max-width: 820px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 1000px) and (prefers-reduced-motion: no-preference), (max-height: 500px) and (prefers-reduced-motion: no-preference) {
   .panel,
   .dock {
     will-change: transform;
   }
 }
 /* A screen too short for the section bar to share a column with the panel. */
-@media (min-width: 821px) and (max-height: 640px) {
+@media (min-width: 1001px) and (min-height: 501px) and (max-height: 640px) {
   .panel {
     bottom: 100px;
+  }
+}
+/* On a wide screen the toast stands above the section bar, not on it. */
+@media (min-width: 1001px) and (min-height: 501px) {
+  .shell[data-dock=""] .toast-region {
+    bottom: 108px;
   }
 }
 @media print {
