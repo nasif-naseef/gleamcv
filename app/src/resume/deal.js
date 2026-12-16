@@ -19,7 +19,7 @@ import { MINIMUM, legible, parseColor, worstContrastOnWhite } from "./contrast";
 import { restyle, templateStyle } from "./styles";
 
 export const REGISTERS = [
-  { id: "plain", label: "Same again" },
+  { id: "plain", label: "Deal again" },
   { id: "safer", label: "Safer" },
   { id: "bolder", label: "Bolder" },
 ];

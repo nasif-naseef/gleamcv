@@ -2,27 +2,14 @@ import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import ResumePreview from "./preview/ResumePreview";
 import { REGISTERS, applyCard, changeCard, dealStyles, newSeed } from "../resume/deal";
 
-const RECENT_KEY = "style-seeds:v1";
-const ROLE_NAMES = { dealt: "Dealt from your seed", pick: "Shortlist's pick", challenger: "Challenger", usual: "Always here" };
+const ROLE_NAMES = { dealt: "Dealt for you", pick: "Shortlist's pick", challenger: "Challenger", usual: "Always here" };
 // Words the "what's missing" chips add to the steer.
 const MISSING = ["warmer", "cooler", "serif", "sans", "two columns", "one column", "fits on one page", "bolder", "quieter"];
 
-function readRecent() {
-  try {
-    const list = JSON.parse(localStorage.getItem(RECENT_KEY));
-    return Array.isArray(list) ? list.filter((s) => typeof s === "string").slice(0, 6) : [];
-  } catch {
-    return [];
-  }
-}
-function remember(seed) {
-  try {
-    localStorage.setItem(RECENT_KEY, JSON.stringify([seed, ...readRecent().filter((s) => s !== seed)].slice(0, 6)));
-  } catch {
-    /* storage full or blocked: recent seeds are a convenience */
-  }
-}
-// A seed in the address (?seed=calm-river-12) is dealt first, so a hand can be shared.
+// The seed stays out of sight, as in impeccable: people see the cards and the
+// re-roll buttons, never the key behind them. A ?seed= in the address (a link
+// an AI assistant or an older Shortlist made) is still dealt first, then taken
+// out of the address.
 function seedFromAddress() {
   try {
     return new URLSearchParams(window.location.search).get("seed")?.slice(0, 60) || null;
@@ -30,13 +17,14 @@ function seedFromAddress() {
     return null;
   }
 }
-function putSeedInAddress(seed) {
+function clearSeedFromAddress() {
   try {
     const url = new URL(window.location.href);
-    url.searchParams.set("seed", seed);
+    if (!url.searchParams.has("seed")) return;
+    url.searchParams.delete("seed");
     window.history.replaceState(window.history.state, "", url);
   } catch {
-    /* no history (tests, file pages): the seed still works here */
+    /* no history (tests, file pages): nothing to clear */
   }
 }
 
@@ -95,29 +83,27 @@ function IdeaCard({ resume, card, onUse }) {
   );
 }
 
-// Style ideas (deal.js): a seed deals a hand of five whole looks: the seed's
-// own roll, Shortlist's pick, two challengers and the usual. Re-roll the same,
+// Style ideas (deal.js): a hidden seed deals a hand of five whole looks: the
+// dealt look, Shortlist's pick, two challengers and the usual. Deal again,
 // safer or bolder, steer with plain words, and take a card as it is or with a
 // change. Nothing shown comes back on a re-roll; after two, the hand asks
-// what's missing. The seed is plain words, so the same hand can be dealt again,
-// shared in the address, or dealt by an AI assistant.
+// what's missing.
 function StyleIdeas({ resume, onApply }) {
   const id = useId();
   const steerRef = useRef(null);
   const [seed, setSeed] = useState(() => seedFromAddress() ?? newSeed());
+  useEffect(clearSeedFromAddress, []);
   const [round, setRound] = useState(0);
   const [register, setRegister] = useState("plain");
   const [steer, setSteer] = useState("");
   const [dealtSteer, setDealtSteer] = useState("");
   const [seen, setSeen] = useState([]);
-  const [recent, setRecent] = useState(readRecent);
   const hand = useMemo(
     () => dealStyles({ seed, round, register, steer: dealtSteer, exclude: seen, mode: resume.mode }),
     // `seen` changes only with `round`, so the hand on screen stays put until then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [seed, round, register, dealtSteer, resume.mode]
   );
-  useEffect(() => putSeedInAddress(seed), [seed]);
 
   const reroll = (next) => {
     setSeen((s) => [...s, ...hand.cards.filter((c) => c.role !== "usual").map((c) => c.code)]);
@@ -131,11 +117,7 @@ function StyleIdeas({ resume, onApply }) {
     setSeen([]);
     setRegister("plain");
   };
-  const use = (card) => {
-    remember(seed);
-    setRecent(readRecent());
-    onApply(card);
-  };
+  const use = (card) => onApply(card);
   const addWord = (word) => {
     setSteer((s) => (s.trim() ? `${s.trim().replace(/,$/, "")}, ${word}` : word));
     steerRef.current?.focus();
@@ -147,22 +129,8 @@ function StyleIdeas({ resume, onApply }) {
         Style ideas
       </h3>
       <p className="tpl-ideas-note">
-        A seed deals five looks: its own roll, our pick, two that argue with it, and the usual. The same seed always deals the same hand.
+        Five looks dealt for you: one at random, our pick, two that argue with it, and the usual. Deal again for a fresh hand, or lean it safer or bolder.
       </p>
-      <div className="tpl-ideas-tools">
-        <label className="tpl-ideas-seed">
-          <span>Seed</span>
-          <input className="input" value={seed} spellCheck={false} list={`${id}-recent`} onChange={(e) => fresh(e.target.value)} />
-          <datalist id={`${id}-recent`}>
-            {recent.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
-        </label>
-        <button type="button" className="btn btn-ghost" onClick={() => fresh(newSeed())}>
-          New seed
-        </button>
-      </div>
       {hand.ask && (
         <div className="tpl-ideas-ask" role="status">
           <p>{hand.ask}</p>
@@ -176,9 +144,12 @@ function StyleIdeas({ resume, onApply }) {
         </div>
       )}
       {hand.exhausted && (
-        <p className="tpl-ideas-note" role="status">
-          That's every look for this steer. Clear the steer or try a new seed.
-        </p>
+        <div className="tpl-ideas-ask" role="status">
+          <p>That's every look for this steer. Clear the steer, or start over with a fresh hand.</p>
+          <button type="button" className="btn btn-ghost" onClick={() => fresh(newSeed())}>
+            Start over
+          </button>
+        </div>
       )}
       <div className="tpl-grid">
         {hand.cards.map((card) => (

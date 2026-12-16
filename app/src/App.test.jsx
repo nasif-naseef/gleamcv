@@ -953,16 +953,18 @@ test("each template wears its own look, and your changes stay with the template 
   expect(preview().style.fontFamily).toMatch(/Source Serif/);
 });
 
-test("style ideas deal a hand from a seed, re-roll it, steer it, and apply a card with a change", async () => {
+test("style ideas deal a hand, re-roll it, steer it, and apply a card with a change", async () => {
   const user = userEvent.setup();
+  window.history.replaceState(null, "", "/?seed=calm-harbour-12");
   render(<App />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   await user.click(screen.getByRole("button", { name: /Change template/ }));
   const gallery = screen.getByRole("dialog", { name: "Choose a template" });
   const ideas = within(gallery).getByRole("region", { name: "Style ideas" });
-  const seed = within(ideas).getByLabelText("Seed");
-  await user.clear(seed);
-  await user.type(seed, "calm-harbour-12");
+  // The seed is dealt from the address, then kept out of sight.
+  expect(within(ideas).queryByLabelText("Seed")).toBeNull();
+  expect(ideas).not.toHaveTextContent(/seed/i);
+  expect(window.location.search).toBe("");
   const cards = () => within(ideas).getAllByRole("article");
   const names = () => cards().map((c) => c.querySelector(".tpl-card-name").textContent);
   const first = names();
@@ -972,7 +974,7 @@ test("style ideas deal a hand from a seed, re-roll it, steer it, and apply a car
   for (const c of cards()) expect(c.querySelector(".tpl-idea-risk").textContent).toMatch(/\.$/);
 
   // A re-roll repeats nothing shown but the usual.
-  await user.click(within(ideas).getByRole("button", { name: "Same again" }));
+  await user.click(within(ideas).getByRole("button", { name: "Deal again" }));
   const second = names();
   for (const n of second.slice(0, 4)) expect(first.slice(0, 4)).not.toContain(n);
 

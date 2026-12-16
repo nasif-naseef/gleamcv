@@ -3256,9 +3256,8 @@ textarea.input {
   max-width: 100%;
 }
 /* The gallery's own fields stand alone, outside a field cell, so each one draws
-   its own edge: otherwise the seed reads as plain text, not a box to type in. */
+   its own edge: otherwise a field reads as plain text, not a box to type in. */
 .tpl-search .input,
-.tpl-ideas-seed .input,
 .tpl-ideas-steer .input,
 .tpl-idea-change .input {
   min-height: 36px;
@@ -3313,28 +3312,11 @@ textarea.input {
   font-weight: var(--label-weight);
   color: var(--ink-2);
 }
-/* Style ideas: a seed, then the hand (see the end of this file). */
+/* Style ideas: the hand, then the re-roll (see the end of this file). */
 .tpl-ideas-note {
   margin: -6px 0 12px;
   font-size: 13px;
   color: var(--ink-3);
-}
-.tpl-ideas-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.tpl-ideas-seed {
-  display: grid;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--ink-2);
-}
-.tpl-ideas-seed .input {
-  width: 15em;
-  font-family: var(--font-meta);
 }
 .tpl-nudges {
   display: flex;
