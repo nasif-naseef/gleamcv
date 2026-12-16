@@ -4,18 +4,18 @@ export default defineLook({
   id: "pivot",
   name: "Pivot",
   tier: "middle",
-  fits: ["tech","next-job"],
-  summary: "A small name on top, then two columns split by a hairline, with accent bars on the headings.",
-  head: "compact",
+  fits: ["tech", "next-job"],
+  summary: "A very large plain name with a pale column of facts and solid blocks for section names.",
+  head: "plain",
   body: "split",
-  section: "bar",
+  section: "tab",
   entry: "stack",
   tags: "run",
   bullet: "chevron",
   pairs: [
-    ["Instrument Sans", "Instrument Sans"],
-    ["Literata", "Work Sans"],
-    ["Mona Sans", "Source Serif 4"],
+    ["Space Grotesk", "Instrument Sans"],
+    ["Mona Sans", "Work Sans"],
+    ["Archivo", "Literata"],
   ],
   colours: [
     ["#365b1e", "#53783e"],
@@ -25,6 +25,9 @@ export default defineLook({
     ["#343843", "#595d69"],
     ["#393f9d", "#535eb9"],
   ],
-  size: 13.7,
-  css: `--l-pad: 56px;`,
+  size: 15,
+  css: `--l-size: 15px; line-height: 1.64; --l-pad: 52px; --l-side: 204px; --l-sec: 42px; --l-ent: 30px;
+  .r-name { font-size: calc(74px * var(--l-nm)); font-weight: 500; letter-spacing: -0.03em; }
+  .r-role { font-size: 21px; }
+  .r-heading { font-size: 14.5px; }`,
 });

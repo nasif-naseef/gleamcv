@@ -4,18 +4,18 @@ export default defineLook({
   id: "notch",
   name: "Notch",
   tier: "middle",
-  fits: ["next-job","tech"],
-  summary: "Name and role share one line; the work sits beside a tinted column of skills and education.",
+  fits: ["next-job", "tech"],
+  summary: "A thick coloured edge over the name, with the role at the far end, and entries set beside narrow titles.",
   head: "lead-line",
-  body: "tint",
-  section: "rule-under",
-  entry: "stack",
-  tags: "ruled",
+  body: "one",
+  section: "bar",
+  entry: "narrow-left",
+  tags: "columns",
   bullet: "chevron",
   pairs: [
-    ["Space Grotesk", "Space Grotesk"],
-    ["IBM Plex Sans", "IBM Plex Sans"],
-    ["Mona Sans", "Instrument Sans"],
+    ["Fraunces", "Source Serif 4"],
+    ["Newsreader", "Libre Franklin"],
+    ["EB Garamond", "Instrument Sans"],
   ],
   colours: [
     ["#7e4b00", "#a16e2b"],
@@ -25,6 +25,10 @@ export default defineLook({
     ["#334a62", "#546b84"],
     ["#005d8b", "#04729e"],
   ],
-  size: 13.7,
-  css: `--l-pad: 56px;`,
+  size: 13.8,
+  css: `line-height: 1.4; --l-pad: 54px; --l-sec: 16px; --l-ent: 11px;
+  .r-header { border-block-start: 12px solid var(--r-primary); padding-block-start: 12px; }
+  .r-name { font-size: calc(50px * var(--l-nm)); font-weight: 600; }
+  .r-role { font-size: 18px; }
+  .r-heading { font-size: 17px; }`,
 });

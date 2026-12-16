@@ -4,18 +4,18 @@ export default defineLook({
   id: "prism",
   name: "Prism",
   tier: "middle",
-  fits: ["tech","creative"],
-  summary: "A bar beside the name, a plain side column, and headings that run into a line of text.",
+  fits: ["tech", "creative"],
+  summary: "A tall bar beside a heavy name, solid section tabs, and a dotted line joining each job.",
   head: "bar",
-  body: "split",
-  section: "run-in",
-  entry: "rule",
-  tags: "run",
+  body: "one",
+  section: "tab",
+  entry: "route",
+  tags: "dots",
   bullet: "diamond",
   pairs: [
-    ["Instrument Sans", "Instrument Sans"],
-    ["Archivo", "Literata"],
-    ["Source Serif 4", "Libre Franklin"],
+    ["Archivo", "Instrument Sans"],
+    ["Mona Sans", "Literata"],
+    ["Space Grotesk", "Work Sans"],
   ],
   colours: [
     ["#365b1e", "#53783e"],
@@ -25,6 +25,9 @@ export default defineLook({
     ["#343843", "#595d69"],
     ["#393f9d", "#535eb9"],
   ],
-  size: 13.7,
-  css: `--l-pad: 56px;`,
+  size: 13.8,
+  css: `line-height: 1.4; --l-pad: 52px; --l-sec: 12px; --l-ent: 8px;
+  .r-name { font-size: calc(48px * var(--l-nm)); font-weight: 800; letter-spacing: -0.045em; }
+  .r-role { font-size: 20px; }
+  .r-heading { font-size: 15px; }`,
 });

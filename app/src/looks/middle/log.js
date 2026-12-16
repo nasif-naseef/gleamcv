@@ -5,10 +5,10 @@ export default defineLook({
   name: "Log",
   tier: "middle",
   fits: ["formal","long-career"],
-  summary: "A small name and one line for each job, dates, title and employer side by side.",
+  summary: "A small name, heavy rules between sections, and one line for each job: dates, title and employer.",
   head: "compact",
   body: "one",
-  section: "caps",
+  section: "rule-above",
   entry: "compact-row",
   tags: "ruled",
   bullet: "dash",
@@ -26,10 +26,11 @@ export default defineLook({
     ["#343843", "#595d69"],
   ],
   size: 13.7,
-  css: `--l-pad: 50px;
-  line-height: 1.33;
-  --l-sec: 15px;
-  --l-ent: 8px;
+  css: `--l-pad: 44px;
+  --l-ent: 3px;
+  line-height: 1.26; --l-bul: 1px; --l-hd: 6px;
+  --l-sec: 9px;
   --l-date: 150px;
-  .r-heading { font-size: 13px; letter-spacing: 0.06em; }`,
+  .r-section { border-block-start: 3px solid var(--r-primary); padding-block-start: 8px; }
+  .r-heading { font-size: 15px; }`,
 });

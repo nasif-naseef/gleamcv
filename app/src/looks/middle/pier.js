@@ -4,18 +4,18 @@ export default defineLook({
   id: "pier",
   name: "Pier",
   tier: "middle",
-  fits: ["first-job","care"],
-  summary: "Two hairlines frame the name, a narrow side column comes first, and every job is ruled off.",
+  fits: ["first-job", "care"],
+  summary: "A nameplate between two rules, then facts in a narrow column at the end with heavy rules over each part.",
   head: "rules",
-  body: "side-start",
+  body: "side-end",
   section: "run-in",
   entry: "rule",
-  tags: "run",
+  tags: "list",
   bullet: "dot",
   pairs: [
     ["EB Garamond", "Source Serif 4"],
-    ["Work Sans", "Instrument Sans"],
-    ["Literata", "Archivo"],
+    ["Newsreader", "Instrument Sans"],
+    ["Fraunces", "Libre Franklin"],
   ],
   colours: [
     ["#9e2d52", "#b94d6c"],
@@ -25,6 +25,8 @@ export default defineLook({
     ["#393f9d", "#535eb9"],
     ["#334a62", "#546b84"],
   ],
-  size: 13.7,
-  css: `--l-pad: 58px;`,
+  size: 13.8,
+  css: `--l-sec: 7px; line-height: 1.27; --l-pad: 44px; --l-ent: 5px; --l-size: 13.8px; .r-name { font-size: calc(54px * var(--l-nm)); }
+  .r-side { background: var(--l-tint); padding: 4px 16px 16px; }
+  .r-side .r-section { padding-block-start: 10px; border-block-start: 5px solid var(--r-secondary); }`,
 });

@@ -4,18 +4,18 @@ export default defineLook({
   id: "needle",
   name: "Needle",
   tier: "middle",
-  fits: ["first-job","next-job"],
-  summary: "Section names in a narrow left rail, each marked with a thick accent bar.",
-  head: "plain",
+  fits: ["first-job", "next-job"],
+  summary: "Large ink section names in a left rail with a heavy rule over each, and the name and role on one line.",
+  head: "lead-line",
   body: "rail",
-  section: "bar",
+  section: "big",
   entry: "stack",
   tags: "run",
   bullet: "square",
   pairs: [
-    ["Work Sans", "Work Sans"],
-    ["Archivo", "Instrument Sans"],
     ["Libre Franklin", "Libre Franklin"],
+    ["Mona Sans", "Source Serif 4"],
+    ["Archivo", "Work Sans"],
   ],
   colours: [
     ["#005136", "#297257"],
@@ -25,6 +25,9 @@ export default defineLook({
     ["#15632f", "#3c7f4d"],
     ["#00437f", "#2766a1"],
   ],
-  size: 13.7,
-  css: `--l-pad: 60px;`,
+  size: 13.8,
+  css: `line-height: 1.42; --l-pad: 52px; --l-rail: 168px; --l-railgap: 26px; --l-sec: 16px; --l-ent: 11px;
+  .r-name { font-size: calc(52px * var(--l-nm)); font-weight: 800; letter-spacing: -0.04em; }
+  .r-section { padding-block-start: 14px; border-block-start: 4px solid var(--l-ink); }
+  .r-heading { font-size: 20px; }`,
 });

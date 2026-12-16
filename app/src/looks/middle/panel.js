@@ -4,8 +4,8 @@ export default defineLook({
   id: "panel",
   name: "Panel",
   tier: "middle",
-  fits: ["next-job","formal"],
-  summary: "A name over a short bar, centred headings between lines, and each job's title and dates in a narrow column.",
+  fits: ["next-job", "formal"],
+  summary: "A heavy name over a framed page, with jobs in a narrow column beside their story.",
   head: "underbar",
   body: "one",
   section: "lined",
@@ -14,8 +14,8 @@ export default defineLook({
   bullet: "chevron",
   pairs: [
     ["Libre Franklin", "Libre Franklin"],
-    ["Source Serif 4", "Atkinson Hyperlegible"],
-    ["Mona Sans", "Instrument Sans"],
+    ["Fraunces", "Instrument Sans"],
+    ["Archivo", "Source Serif 4"],
   ],
   colours: [
     ["#0050a2", "#2569b8"],
@@ -25,10 +25,9 @@ export default defineLook({
     ["#662162", "#894684"],
     ["#343843", "#595d69"],
   ],
-  size: 13.7,
-  spacing: "compact",
-  css: `--l-pad: 58px;
-  --l-sec: 20px;
-  --l-ent: 10px;
-  .r-heading { font-size: 17px; }`,
+  size: 13.8,
+  css: `--l-size: 13.8px; --l-pad: 50px; --l-sec: 10px; --l-ent: 7px; line-height: 1.34;
+  .r-name { font-size: calc(48px * var(--l-nm)); font-weight: 800; letter-spacing: -0.04em; }
+  .r-body { border: 3px solid var(--r-primary); padding: 12px 22px 14px; }
+  .r-heading { font-size: 16px; }`,
 });

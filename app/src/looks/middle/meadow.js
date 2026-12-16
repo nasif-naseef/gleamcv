@@ -4,18 +4,18 @@ export default defineLook({
   id: "meadow",
   name: "Meadow",
   tier: "middle",
-  fits: ["care","formal"],
-  summary: "A centred head and soft lined headings, with a quiet side column for short lists.",
+  fits: ["care", "formal"],
+  summary: "A very large light name, centred, over a double rule; entries in a narrow column beside their story.",
   head: "centred",
-  body: "side-end",
-  section: "lined",
-  entry: "date-under",
-  tags: "list",
+  body: "one",
+  section: "run-in",
+  entry: "narrow-left",
+  tags: "columns",
   bullet: "dot",
   pairs: [
-    ["Literata", "Literata"],
-    ["Source Serif 4", "Atkinson Hyperlegible"],
-    ["Fraunces", "Libre Franklin"],
+    ["Instrument Serif", "Instrument Sans"],
+    ["Fraunces", "Source Serif 4"],
+    ["Newsreader", "Work Sans"],
   ],
   colours: [
     ["#005d8b", "#04729e"],
@@ -25,6 +25,10 @@ export default defineLook({
     ["#973023", "#b24e40"],
     ["#15632f", "#3c7f4d"],
   ],
-  size: 13.7,
-  css: `--l-pad: 58px;`,
+  size: 13.8,
+  css: `line-height: 1.4; --l-pad: 58px; --l-sec: 14px; --l-ent: 9px; 
+  .r-name { font-size: calc(52px * var(--l-nm)); font-weight: 400; color: var(--r-primary); letter-spacing: -0.03em; }
+  .r-role { font-size: 18px; letter-spacing: 0.01em; }
+  .r-contacts { padding-block: 12px; margin-block-start: 12px; border-block: 1px solid var(--l-ink); border-block-end: 4px double var(--l-ink); }
+  .r-heading { font-size: 18px; }`,
 });
