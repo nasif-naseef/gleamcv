@@ -35,6 +35,14 @@ describe("ATS analysis (on given text)", () => {
     expect(statusOf(analyze(resume, { ...base, pages: [cleanText(resume)] }), "dates")).toBeUndefined();
   });
 
+  it("takes the end-of-role word as the page's language writes it, whole or short", () => {
+    const arabic = { ...resume, theme: { ...resume.theme, language: "ar" } };
+    for (const to of ["الآن", "حتى الآن", "Present"]) {
+      const edited = { ...arabic, experience: arabic.experience.map((e, i) => (i === 0 ? { ...e, to } : e)) };
+      expect(statusOf(analyze(edited, { ...base, pages: [cleanText(edited)] }), "dates")).toBeUndefined();
+    }
+  });
+
   it("warns when something comes before the name", () => {
     const pages = [`Page 1 of 2\n${cleanText(resume)}`];
     expect(statusOf(analyze(resume, { ...base, pages }), "name-first")).toBe("warn");

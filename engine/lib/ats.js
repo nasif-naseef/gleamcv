@@ -60,15 +60,18 @@ export function expectedContent(resume) {
 
 // Dates a parser can't place. Date finders look for a four-digit year, so
 // "03/22", "'22" or "Summer" alone are read as nothing. The end of a role
-// ("Present", or its translation) is a word on purpose and isn't flagged.
+// ("Present", or its translation) is a word on purpose and isn't flagged,
+// also as the last word of a longer translation ("الآن" for "حتى الآن").
 const YEAR = /(?:^|\D)(?:19|20)\d{2}(?!\d)/;
 export function undatedDates(resume) {
   const t = strings(resume.theme.language);
+  const present = flat(t.end("Present"));
+  const isPresent = (d) => flat(d) === present || present.endsWith(` ${flat(d)}`);
   const found = [];
   for (const s of expectedContent(resume)) {
     if (s.tags) continue;
     for (const e of s.entries) {
-      for (const d of e.dates) if (!YEAR.test(d) && d !== t.end("Present")) found.push(`${s.heading}: "${d}" (${e.title})`);
+      for (const d of e.dates) if (!YEAR.test(d) && !isPresent(d)) found.push(`${s.heading}: "${d}" (${e.title})`);
     }
   }
   return found;

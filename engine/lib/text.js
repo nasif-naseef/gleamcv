@@ -54,16 +54,24 @@ export function readLine(items) {
     pieces.at(-1).push(item);
     last = { x, end: Math.max(continues ? last.end : -Infinity, x + item.width) };
   }
-  return pieces
-    .map((piece) => {
-      // pdf.js has already reordered an item with right-to-left text in it;
-      // reordering it again gives the item back as drawn.
-      const drawn = piece.map((item) => (hasRtl(item.str) ? reorder(item.str, item.dir === "rtl") : item.str));
-      if (!hasRtl(drawn.join(""))) return drawn.join("");
-      const kept = drawn.filter((str, i) => !(/^\s+$/.test(str) && piece[i].width < 0.2 * sizeOf(piece[i]))).join("");
-      return unshape(toLogical(kept, looksRtl(kept)));
-    })
-    .join("");
+  const texts = pieces.map((piece) => {
+    // pdf.js has already reordered an item with right-to-left text in it;
+    // reordering it again gives the item back as drawn.
+    const drawn = piece.map((item) => (hasRtl(item.str) ? reorder(item.str, item.dir === "rtl") : item.str));
+    if (!hasRtl(drawn.join(""))) return drawn.join("");
+    const kept = drawn.filter((str, i) => !(/^\s+$/.test(str) && piece[i].width < 0.2 * sizeOf(piece[i]))).join("");
+    return unshape(toLogical(kept, looksRtl(kept)));
+  });
+  // Separate pieces are separate pieces of text (a heading, a title, a date,
+  // a skill, an email): on a line with Arabic or Hebrew, where pdf.js adds no
+  // space between them, keep them apart with one.
+  const apart = texts.some(hasRtl);
+  return (
+    texts
+      .reduce((line, text) => (apart && line && !/\s$/.test(line) && !/^\s/.test(text) ? `${line} ${text}` : line + text), "")
+      // A vowel mark belongs to the letter before it, never after a space.
+      .replace(/\s+(?=\p{Mn})/gu, "")
+  );
 }
 
 // Returns { pages: [text of page 1, ...] }. Lines are joined with "\n".

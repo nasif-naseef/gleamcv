@@ -232,7 +232,7 @@ await step("Style ideas", async () => {
 await step("Templates", async () => {
   const list = await call("list_templates", {});
   check(Array.isArray(list) && list.length >= 12, `list_templates lists ${list.length} templates`);
-  const twoCol = list.find((t) => !t.layout_of && /column|side/i.test(t.summary ?? ""));
+  const twoCol = list.find((t) => t.id === "sidebar") ?? list.find((t) => /two|panel|narrow (left|right) column/i.test(t.summary ?? ""));
   if (twoCol) looks.push(["daniel-two-column", `Two-column template: ${twoCol.label ?? twoCol.id} (${twoCol.id})`, { ...daniel, theme: { ...daniel.theme, template: twoCol.id } }]);
 });
 

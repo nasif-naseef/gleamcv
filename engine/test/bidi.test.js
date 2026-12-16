@@ -70,6 +70,19 @@ describe("a printed line of text items", () => {
   it("keeps separate pieces of a line in the order they were drawn", () => {
     // A title on the right of a right-to-left page, then a word on the left.
     const items = [item("Workshop Assistant", 399.1, 90, "ltr"), item("ﻦ", 45, 5), item("ﻵ", 50, 6), item("ا", 56, 2.5)];
-    expect(readLine(items)).toBe("Workshop Assistantالآن");
+    expect(readLine(items)).toBe("Workshop Assistant الآن");
+  });
+});
+
+// A whole Arabic resume as the Shortlist site printed it from a share link
+// (fixtures/arabic-resume.pdf, Tajawal, a fictional person).
+describe("text of a printed Arabic resume", () => {
+  it("keeps headings, titles, dates and skills apart, and vowel marks on their words", async () => {
+    const { pages } = await extractText(await readFile(new URL("./fixtures/arabic-resume.pdf", import.meta.url)));
+    const text = pages.join("\n");
+    expect(text).toContain("الخبرة المهنية مهندسة برمجيات أولى 2022 – الآن");
+    expect(text).toContain("layla.haddad@example.com +971 4 555 0199 دبي، الإمارات github.com/layla-example");
+    expect(text).toContain("المهارات JavaScript React Node.js PostgreSQL تصميم واجهات");
+    expect(text).toContain("قدت فريقاً من خمسة مهندسين");
   });
 });
