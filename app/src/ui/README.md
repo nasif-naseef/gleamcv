@@ -51,10 +51,29 @@ Nothing is written until there is something to keep: `useResume`, `useJobs` and 
 
 `start.js` decides a visit: share link, CLI hand-off, `#move=` and a live session open the editor; anything saved (a resume, a list of resumes or the oldest one-key-per-field format) opens writing; `/?start` opens the Start view; a first visit to the root goes to `welcome/` (on this computer's copy there is no landing page, so Start opens).
 
+## The writing screens (`write/`)
+
+- `views/start.jsx`, `write-about|experience|skills|education|projects|more.jsx` and `letter.jsx` are thin; the parts are in `write/`. `WriteFrame` takes its heading from `write/guidance.js` for the resume's audience.
+- **The bar follows the audience** (`registry.js` `sectionsFor(mode)`): About you, then the places in the order that audience's page prints them, then More. Projects have a place of their own for students and tech (`sections.js` `hasProjectsPlace`); for everyone else Projects are in More. `write/projects` is a view for all audiences, so a click on the page always lands somewhere.
+- `guidance.js`: per audience, a question, one line of help, and for the hard parts (`summary`, `points`, `projectText`, `highlights`, `achievements`, `letter`) two examples. `guide(key, mode)`. Examples are read-only: `Examples.jsx` has no buttons.
+- `Entries.jsx` is the list of cards for any entry section (open one, add, move, remove, with focus kept); `EntrySection.jsx` has each section's fields; `Tags.jsx` is the add-one-at-a-time list; `AskAi.jsx` and `askAi.js` are "Ask your AI about this" (copies a prompt with only that part; with a live session on it says what to ask instead); `photoNote.js` words the photo note by region, each claim sourced in a code comment.
+- **Peek**: `app.peek` / `app.setPeek(resume)` shows another resume on the page without saving it (Start uses it for each audience's template). `Stage` draws `app.peek ?? app.resume`.
+- A card with words but no title says what it prints under (`Entries.jsx` `titleHint`; the page itself does print it, `resume/entries.js`).
+
+### The faint example (`write/example.js`)
+
+Sample text per audience, shown on the page for every part the person has not written (name, headline, summary, contact, experience, skills, education, and projects for students and tech). For the look package's small pictures:
+
+- `exampleResume(mode, base?)` a whole sample resume (plain text, no mark); `exampleFor(mode)` the parts.
+- `isExample(resume, part)` is true while that part would still show the sample; `exampleParts(resume)` lists them; `PARTS` names them.
+- `withExample(resume)` is the copy to draw: sample strings start with an invisible mark (`MARK`, U+2063) so the page can find them. **Draw it only; never save, print, send or count it.**
+
+How it stays out of everything else: only `Stage` calls `withExample`, and only on Start and the writing screens (not Look, Check or the letter). `Stage` then marks the sample elements `data-sample` and `aria-hidden` (the page says in a hidden note, linked from the page's region, that the grey text is an example) and makes their links inert. Storage, backups, text, Word, JSON Resume, share links and the live session all read the real resume, which never holds a sample. `print.css` hides `[data-sample]`; `Paper.jsx` hides it in the clone it measures pages with. `write/example.test.jsx` tests each.
+
 ## For the next packages
 
 - The page (package B) should mark each section with `data-section="<id>"`; `findSection.js` prefers it and otherwise finds headings by text.
-- The engine still clicks `.doc-switch button` "Cover letter" to print a letter and waits for `.page-count`. The letter is now the `letter` view; update `engine/lib/render.js` to open it (`.page-count` is kept in `Stage.jsx`).
+- The engine prints the letter by pushing the history entry `nav.js` keeps (`{ shortlist: { view: "letter" } }`) and sending popstate (`engine/lib/render.js`; `write/letter.test.jsx` guards the shape). Keep `.page-count` in `Stage.jsx`.
 - The landing page's "Open the editor" links go to `/?start` (a first visit to the editor's root comes back to the landing page); keep that when the landing page is rebuilt (`move.test.jsx` guards it).
-- Still to do in other packages, on purpose: the faint example page on Start and in empty sections (package D; the plan says part by part, in grey, never saved or printed), every stub view, the saved view's file-saving and backup controls (`useApp().safety` has them), `DESIGN.md` (it describes the earlier look), and the engine tests that wait for the old interface (the letter print test clicks `.doc-switch`; two `open` tests wait for `input[autocomplete=name]` and the old review buttons).
+- Still to do in other packages, on purpose: every other stub view, the saved view's file-saving and backup controls (`useApp().safety` has them), `DESIGN.md` (it describes the earlier look), and the engine `open` test that waits for the old review buttons (`engine/test/render.test.js`, "shows what changed").
 - Print is `print.css`, loaded last: only `.stage` prints. Keep it last.

@@ -6,6 +6,13 @@ Each released version starts with a few plain sentences before its first heading
 
 ## Unreleased
 
+### Writing screens
+- Start asks "What is this resume for?" and shows each choice's template and example on the page as you hover or focus it. The top bar shows only light or dark there.
+- Every part you have not written yet shows grey example text on the page, different for each audience. It is never saved, printed, downloaded, shared, sent to your AI or counted in the page length.
+- About you has a note on when to leave a photo off. Each section has a question, a line of help and, for the hard parts, two examples to read. "Ask your AI about this" sits by the summary and each job's points: it copies a prompt that holds only that part and tells your AI to use only the facts you give it.
+- More starts with "Add a section", then lists your sections, their order, and what the resume is for. Projects have their own place in the bar for students and tech.
+- A job, school or project with no title says what it will print under. Ctrl+B, I and K keep Ctrl+Z working. Focus stays put after adding, moving and deleting.
+
 ### Hosted server and website
 - The site sends security headers: a content policy with no inline scripts (the landing page's two inline scripts moved to files), no framing by other sites, no content sniffing and no referrer. GitHub Pages gets the same policy in a meta tag. The server's own answers carry them too. Checked in Chrome with the policy on: photo upload, Letter paper, the share QR code and its download, and the landing page.
 - A live session ends 30 minutes after its page closes, whatever an agent does: only the page keeps it alive. A session whose page never opened ends after two minutes.

@@ -12,7 +12,8 @@ export default function WriteFrame({ section, lede, children }) {
   const mode = app.resume.mode;
   const bar = sectionsFor(mode);
   const at = bar.findIndex((s) => s.id === section);
-  const next = bar[at + 1];
+  // A part that has no place on this audience's bar (Projects for a professional) is reached from More, and goes back there.
+  const next = at === -1 ? bar[bar.length - 1] : bar[at + 1];
   return (
     <ViewFrame
       title={questionFor(section, mode) || bar[at]?.question || ""}
