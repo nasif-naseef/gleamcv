@@ -8,7 +8,8 @@ import { setting } from "./env.js";
 
 export class NoBrowserError extends Error {}
 
-export async function launchBrowser() {
+// `extra` is passed to Playwright's launch (the browser tests add Chrome flags).
+export async function launchBrowser(extra = {}) {
   const { chromium } = await import("playwright-core"); // loaded when a browser is needed
   const tried = [];
   const attempts = [];
@@ -17,7 +18,7 @@ export async function launchBrowser() {
   attempts.push(["Playwright's Chromium", {}], ["Google Chrome", { channel: "chrome" }], ["Microsoft Edge", { channel: "msedge" }]);
   for (const [label, options] of attempts) {
     try {
-      const browser = await chromium.launch({ headless: true, ...options });
+      const browser = await chromium.launch({ headless: true, ...options, ...extra });
       browser.source = label; // which of the attempts worked, for `doctor`
       return browser;
     } catch (error) {

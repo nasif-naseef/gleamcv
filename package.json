@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:engine": "npm run build && node engine/scripts/build.js",
+    "test:browser": "npm run build && vitest run --config browser/vitest.config.js",
     "test:engine": "npm run build:engine && npm test --workspace engine",
     "test:hosted": "npm test --prefix hosted",
     "build:mcpb": "npm run build:engine && node engine/scripts/build-mcpb.js",
