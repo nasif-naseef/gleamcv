@@ -118,10 +118,15 @@
 }
 .two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
-.two > * {
+/* A long word in one field must never widen the panel: every grid track below
+   is minmax(0, 1fr) and its items may shrink. */
+.two > *,
+.rows > *,
+.choices > *,
+.field {
   min-width: 0;
 }
 @media (forced-colors: active) {
@@ -134,6 +139,7 @@
 /* ---- choices and rows ---- */
 .choices {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 9px;
 }
 .choice {
@@ -164,6 +170,7 @@
 }
 .rows {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 .row {
@@ -194,6 +201,7 @@
 }
 .row svg {
   margin-inline-start: auto;
+  flex: none;
 }
 .row:hover {
   background: var(--sel);
@@ -312,7 +320,7 @@
 /* ---- notice ---- */
 .notice {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 12px;
   align-items: start;
   padding: 14px 16px;
@@ -337,6 +345,7 @@
 .notice b {
   display: block;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .notice p {
   color: var(--ink2);
@@ -348,6 +357,19 @@
 .notice > .text-btn {
   grid-column: 2;
   justify-self: start;
+}
+.notice[data-closable] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.notice-x {
+  grid-column: 3;
+  grid-row: 1;
+  margin: -10px -10px -14px 0;
+}
+.notice[data-closable] > .notice-actions,
+.notice[data-closable] > .btn,
+.notice[data-closable] > .text-btn {
+  grid-column: 2 / -1;
 }
 
 /* ---- text ---- */
@@ -377,7 +399,7 @@
   opacity: 0.5;
 }
 
-@media (max-width: 820px) {
+@media (max-width: 1000px), (max-height: 500px) {
   .input {
     font-size: 16px;
   }

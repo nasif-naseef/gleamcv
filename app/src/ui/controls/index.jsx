@@ -218,14 +218,20 @@ export function ColourDots({ label, colours, value, onPick }) {
 }
 
 // Something worth saying: tone is "info", "warn" or "error". `action` is a node (a Button).
-export function Notice({ tone = "info", title, children, action, live = false, className = "" }) {
+// `onClose` adds a small button that hides it.
+export function Notice({ tone = "info", title, children, action, onClose, live = false, className = "" }) {
   return (
-    <div className={`notice ${className}`.trim()} data-tone={tone} role={tone === "error" ? "alert" : live ? "status" : undefined}>
+    <div className={`notice ${className}`.trim()} data-tone={tone} data-closable={onClose ? "" : undefined} role={tone === "error" ? "alert" : live ? "status" : undefined}>
       <Icon name={tone === "info" ? "info" : tone === "warn" ? "info" : "x"} size={20} />
       <div className="notice-body">
         {title && <b>{title}</b>}
         {children && <p>{children}</p>}
       </div>
+      {onClose && (
+        <button type="button" className="icon-btn notice-x press" aria-label="Hide this message" onClick={onClose}>
+          <Icon name="x" size={18} />
+        </button>
+      )}
       {action}
     </div>
   );

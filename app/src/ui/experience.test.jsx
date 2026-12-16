@@ -12,7 +12,8 @@ afterEach(() => vi.restoreAllMocks());
 const saved = () => JSON.parse(localStorage.getItem("resume:v2"));
 const preview = () => within(document.querySelector(".resume"));
 const rows = () => [...document.querySelectorAll("[data-entry]")];
-const rowNames = () => rows().map((r) => r.querySelector("button").textContent);
+// The open job shows its form (the name is its Job title); the others are rows.
+const rowNames = () => rows().map((r) => r.querySelector('[data-field="postname"]')?.value ?? r.querySelector("button").textContent);
 const openRow = async (user, name) => user.click(screen.getByRole("button", { name: new RegExp(name) }));
 const ready = () => screen.findByRole("heading", { name: /made a difference/i });
 
@@ -128,12 +129,42 @@ describe("Experience", () => {
     const toggle = screen.getByRole("switch", { name: "I still work here" });
     await user.click(toggle);
     expect(screen.getByLabelText("Ended")).toHaveValue("Present");
-    expect(screen.getByLabelText("Ended")).toBeDisabled();
+    expect(screen.getByLabelText("Ended")).toBeEnabled();
     expect(saved().experience[1].to).toBe("Present");
     expect(preview().getAllByText(/Present/).length).toBeGreaterThan(1);
     await user.click(toggle);
     expect(screen.getByLabelText("Ended")).toHaveValue("");
     expect(saved().experience[1].to).toBe("");
+  });
+
+  it("opening another job from the keyboard moves focus to that job's first field", async () => {
+    seed();
+    const user = userEvent.setup();
+    mount();
+    await ready();
+    screen.getByRole("button", { name: /Product Manager, Tillpoint/ }).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.getByLabelText("Job title")).toHaveValue("Product Manager"));
+    expect(screen.getByLabelText("Job title")).toHaveFocus();
+    expect(screen.getAllByRole("button", { name: /Senior Product Manager, Ledgerline/ })).toHaveLength(1); // the first job is a row again
+  });
+
+  it("keeps focus in the Ended field while the word Present is typed, and the switch follows", async () => {
+    seed();
+    const user = userEvent.setup();
+    mount();
+    await ready();
+    await openRow(user, "Product Manager, Tillpoint");
+    const ended = screen.getByLabelText("Ended");
+    await user.clear(ended);
+    await user.type(ended, "Present");
+    expect(ended).toHaveFocus();
+    expect(ended).toBeEnabled();
+    expect(screen.getByRole("switch", { name: "I still work here" })).toBeChecked();
+    expect(saved().experience[1].to).toBe("Present");
+    await user.type(ended, "ly"); // carrying on turns the switch off again
+    expect(ended).toHaveFocus();
+    expect(screen.getByRole("switch", { name: "I still work here" })).not.toBeChecked();
   });
 
   it("recognises a typed Present as still working here", async () => {

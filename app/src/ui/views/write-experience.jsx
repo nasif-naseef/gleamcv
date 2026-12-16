@@ -17,14 +17,16 @@ const isPresent = (to) => to.trim().toLowerCase() === PRESENT.toLowerCase();
 const label = (entry) => entry.postname.trim() || "New job";
 
 // The two dates of a job or an earlier role. "I still work here" turns the end
-// date into Present and locks it; turning it off clears it.
+// date into Present; turning it off clears it. The field stays editable (and
+// keeps focus) so typing the word works as well as the switch; typing anything
+// else turns the switch off.
 function Dates({ entry, onChange, prefix = "" }) {
   const current = isPresent(entry.to);
   return (
     <>
       <TwoUp>
         <Field label="Started" placeholder="Apr 2022" value={entry.from} onChange={(v) => onChange("from", v)} data-field={`${prefix}from`} />
-        <Field label="Ended" placeholder="Mar 2024" value={current ? PRESENT : entry.to} disabled={current} onChange={(v) => onChange("to", v)} data-field={`${prefix}to`} />
+        <Field label="Ended" placeholder="Mar 2024" value={entry.to} onChange={(v) => onChange("to", v)} data-field={`${prefix}to`} />
       </TwoUp>
       <Switch label="I still work here" checked={current} onChange={(on) => onChange("to", on ? PRESENT : "")} />
     </>
@@ -101,7 +103,13 @@ export default function View() {
   const entry = entries[at];
   const change = (field, value) => app.updateEntry("experience", at, field, value);
 
-  const select = (index) => setOpen(index === at ? -1 : index);
+  // One job is open at a time and shows its form where its row would be; the
+  // others are rows. Choosing a row opens that job (and closes the one open).
+  // The row that was pressed is gone, so from the keyboard focus goes to the open job's first field.
+  const select = (index, e) => {
+    if (fromKeyboard(e)) pending.current = { focus: () => list.current.querySelector("[data-entry][data-open] input")?.focus() };
+    setOpen(index);
+  };
 
   const add = () => {
     pending.current = { focus: () => list.current.querySelector("[data-entry][data-open] input")?.focus() };
@@ -112,7 +120,7 @@ export default function View() {
   const remove = (index, e) => {
     const el = list.current.querySelectorAll("[data-entry]")[index];
     const commit = () => {
-      pending.current = { focus: () => list.current.querySelectorAll("[data-entry]")[Math.min(index, entries.length - 2)]?.querySelector("button")?.focus() };
+      pending.current = { focus: () => list.current.querySelectorAll("[data-entry]")[Math.min(index, entries.length - 2)]?.querySelector("input, button")?.focus() };
       app.removeEntry("experience", index);
       setOpen(Math.max(0, Math.min(index, entries.length - 2)));
     };
@@ -155,23 +163,27 @@ export default function View() {
       <ul className="entries" ref={list}>
           {entries.map((item, index) => {
             const isOpen = index === at;
+            const changed = app.review.places.has(`experience.${index}`);
             return (
-              <li key={index} className="entry" data-entry data-open={isOpen || undefined} data-changed={app.review.places.has(`experience.${index}`) || undefined}>
-                <ListRow
-                  title={label(item)}
-                  detail={item.company.trim()}
-                  expanded={isOpen}
-                  aria-label={`${label(item)}${item.company.trim() ? `, ${item.company.trim()}` : ""}`}
-                  trailing={
-                    <>
-                      {app.review.places.has(`experience.${index}`) && <span className="tag">Changed by your AI</span>}
-                      <Icon name={isOpen ? "up" : "down"} size={18} />
-                    </>
-                  }
-                  onClick={() => select(index)}
-                />
+              <li key={index} className="entry" data-entry data-open={isOpen || undefined} data-changed={changed || undefined}>
+                {!isOpen && (
+                  <ListRow
+                    title={label(item)}
+                    detail={item.company.trim()}
+                    expanded={false}
+                    aria-label={`${label(item)}${item.company.trim() ? `, ${item.company.trim()}` : ""}`}
+                    trailing={
+                      <>
+                        {changed && <span className="tag">Changed by your AI</span>}
+                        <Icon name="down" size={18} />
+                      </>
+                    }
+                    onClick={(e) => select(index, e)}
+                  />
+                )}
                 {isOpen && (
-                  <div className="entry-body">
+                  <div className="entry-body" role="group" aria-label={`Job ${index + 1} of ${entries.length}`}>
+                    {changed && <span className="tag">Changed by your AI</span>}
                     <TwoUp>
                       <Field label="Job title" placeholder="Senior Product Manager" value={item.postname} onChange={(v) => change("postname", v)} data-field="postname" />
                       <Field label="Company" placeholder="Ledgerline" value={item.company} onChange={(v) => change("company", v)} data-field="company" />

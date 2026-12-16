@@ -1,18 +1,23 @@
 /* Experience: a short list of jobs; the open one shows its form. */
 .entries {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+}
+.entry {
+  min-width: 0;
 }
 .entry[data-open] {
   padding-bottom: 6px;
 }
-.entry[data-open] > .row {
-  background: var(--sel);
-}
 .entry-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  padding: 18px 2px 8px;
+  padding: 0 2px 8px;
+}
+.entry-body > .tag {
+  justify-self: start;
 }
 .entry-tools {
   display: flex;
@@ -26,10 +31,14 @@
 }
 .roles {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .role {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  min-inline-size: 0; /* a fieldset is as wide as its content unless told otherwise */
   gap: 14px;
   margin: 0;
   padding: 14px 14px 8px;
