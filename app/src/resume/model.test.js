@@ -462,4 +462,38 @@ describe("hostile and oversized files", async () => {
     expect(normalizeResume({ info: { photourl: photo } }).info.photourl).toBe(photo);
     expect(normalizeResume({ info: { photourl: "data:image/png;base64," + "A".repeat(LIMITS.photo) } }).info.photourl).toBe("");
   });
+
+  // Each line of a description is a list item on the page. 20,000 characters of "a\n" made 10,000
+  // of them in one field, and a share link of 1,700 characters froze the reader's tab for a minute.
+  describe("lines", () => {
+    const lines = (n) => Array.from({ length: n }, (_, i) => `line ${i}`).join("\n");
+    const count = (text) => text.split("\n").length;
+    const hostile = () => ({
+      experience: Array.from({ length: 32 }, () => ({ postname: "Dev", expdesc: "a\n".repeat(10000) })),
+      letter: { body: "p\n\n".repeat(7000) },
+    });
+
+    it("cuts the 10,000-line field to the limit, and the resume to its total, in well under a second", () => {
+      const t = performance.now();
+      const r = normalizeResume(hostile());
+      expect(performance.now() - t).toBeLessThan(1000);
+      for (const e of r.experience) expect(count(e.expdesc)).toBeLessThanOrEqual(LIMITS.lines);
+      expect(count(r.letter.body)).toBeLessThanOrEqual(LIMITS.lines);
+      const all = JSON.stringify(r).split("\\n").length;
+      expect(all).toBeLessThanOrEqual(LIMITS.resumeLines + 500);
+    });
+
+    it("never cuts a long real resume", () => {
+      const e = { postname: "Dev", expdesc: lines(20) };
+      const raw = { experience: Array.from({ length: 12 }, () => e), projects: Array.from({ length: 12 }, () => ({ name: "p", desc: lines(15) })), letter: { body: lines(60) } };
+      const r = normalizeResume(raw);
+      expect(r.experience.map((x) => x.expdesc)).toEqual(raw.experience.map((x) => x.expdesc));
+      expect(r.projects[11].desc).toBe(lines(15));
+      expect(r.letter.body).toBe(lines(60));
+    });
+
+    it("keeps the first lines, not the last", () => {
+      expect(normalizeResume({ experience: [{ expdesc: lines(500) }] }).experience[0].expdesc.startsWith("line 0\nline 1\n")).toBe(true);
+    });
+  });
 });

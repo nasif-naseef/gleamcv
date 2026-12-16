@@ -19,6 +19,15 @@ describe("share links", () => {
     expect((await decodeShare(payload)).dropped).toBeGreaterThan(0);
   });
 
+  it("says so when lines were cut from a field", async () => {
+    const r = sample();
+    const raw = JSON.stringify({ ...r, experience: [{ postname: "Dev", expdesc: "a\n".repeat(5000) }] });
+    const payload = "0" + btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const shared = await decodeShare(payload);
+    expect(shared.dropped).toBeGreaterThan(0);
+    expect(shared.resume.experience[0].expdesc.split("\n").length).toBeLessThan(500);
+  });
+
   it("round-trips a resume through the fragment, without the photo by default", async () => {
     const payload = await encodeShare({ resume: sample(), name: "Mine" });
     expect(payload).toMatch(/^[01][A-Za-z0-9_-]+$/);
