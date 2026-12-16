@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blankPages, checkPrint, lines, loneHeading, outsideMargins, overlaps, readingOrder } from "./checks.mjs";
+import { blankPages, checkPrint, gapAtFoot, lines, loneHeading, outsideMargins, overlaps, readingOrder } from "./checks.mjs";
 
 const w = (text, x0, y0, x1 = x0 + text.length * 6, y1 = y0 + 12) => ({ text, x0, y0, x1, y1 });
 const page = (words, n = 1) => ({ n, width: 595, height: 842, words });
@@ -32,6 +32,15 @@ describe("print checks", () => {
 
   it("finds a blank page", () => {
     expect(blankPages([page([w("a", 1, 1)], 1), page([w("Hello", 60, 60), w("world", 100, 60), w("again", 140, 60)], 2)])).toHaveLength(1);
+  });
+
+  it("finds a page that stops far short of the foot while more follows", () => {
+    const short = { ...page([w("Maya", 60, 100)], 1), height: 842 };
+    const full = { ...page([w("Skills", 60, 790)], 1), height: 842 };
+    const last = { ...page([w("End", 60, 100)], 2), height: 842 };
+    expect(gapAtFoot([short, last])).toHaveLength(1);
+    expect(gapAtFoot([full, last])).toEqual([]);
+    expect(gapAtFoot([short])).toEqual([]);
   });
 
   it("reads the text back in order, with spaces", () => {

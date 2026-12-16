@@ -35,7 +35,7 @@ Draw any of them on a plain page with `npm run looks:sheet -- --part <kind>=<id>
 - **Real spaces.** Chrome writes no space characters into a PDF, only gaps. Each face's gap is measured in `faces.js` and `word-spacing` raises it to 0.27em, so text tools read words, not "MayaOkafor". New faces need a measured `space`.
 - **Type.** Static faces only (17 of them in `faces.js`, each with a licence in `app/src/fonts`). A weight the face lacks falls back to the nearest one. IBM Plex Sans, IBM Plex Serif and Atkinson keep the weights the old templates load, so the old ones print as before. Body text is never under 9.5pt.
 - **Colour.** Primary text 4.5:1 on paper, accent marks 3:1, and the same on any tint, band or tab the template uses (`contrast.js`). The six pairs are all checked.
-- **Pagination.** A heading is never alone at the foot of a page, an entry does not split, and the preview counts the same pages as the PDF.
+- **Pagination.** A heading is never alone at the foot of a page, an entry does not split, a page does not stop far short of its foot while more follows, and the preview counts the same pages as the PDF. In the rail body a name sits beside its content in a grid row, so it has no `break-after: avoid` (on a grid item that means "avoid a break after the whole row" and the page then has nowhere to break).
 
 Avoid: pills, skill bars or stars, an icon on every contact line, a full page of colour, everything centred, and capitals with tracking as the only idea.
 
@@ -51,7 +51,7 @@ All run from the repository root and need Chrome or Chromium (`SHORTLIST_CHROME=
 
 - `npm test`: records, parts, contrast, look-alikes by parts, fit, the print-check logic.
 - `npm run looks:sheet`: pictures of page one, with four people, and every page of the long one.
-- `npm run looks:print`: the print check. `--quick` (four people), `--part section=all`, `--json report.json`. Exit 1 on a problem.
+- `npm run looks:print`: the print check (overlap, margins, lone heading, blank page, a gap at the foot, order, spaces, page count). `--quick` (four people), `--part section=all`, `--json report.json`. Exit 1 on a problem.
 - `npm run looks:fit`: pads a resume until it spills onto a second page and checks `fitToPage` and the printed page count.
 - `npm run looks:alike`: closest pairs by picture. `--top 15`, `--min 12`.
 - `npm run looks:faces`: rewrites `app/src/fonts/looks.css` from `faces.js`. `--check` fails if it is stale.

@@ -116,11 +116,21 @@ export function readingOrder(raw, leaves, { rtl = false } = {}) {
 
 // All the checks for one printed resume. `pdfPages` is the PDF's own count;
 // `previewPages` the editor preview's. Returns a list of { kind, detail }.
+// A page that stops well short of the foot while more follows: something big was pushed whole to the
+// next page (a column that will not split under a tall head did this). `margin` is the 12mm print margin in points.
+export function gapAtFoot(pages, { margin = 34, max = 0.3 } = {}) {
+  return pages.slice(0, -1).flatMap((p) => {
+    const free = (p.height - margin - Math.max(0, ...p.words.map((w) => w.y1))) / (p.height - 2 * margin);
+    return free > max ? [`page ${p.n} stops ${Math.round(free * 100)}% of the page short of the foot`] : [];
+  });
+}
+
 export function checkPrint({ pages, raw, leaves, previewPages, rtl = false }) {
   const out = [];
   const add = (kind, list) => list.slice(0, 4).forEach((detail) => out.push({ kind, detail }));
   if (previewPages !== pages.length) add("page count", [`the preview says ${previewPages} pages, the PDF has ${pages.length}`]);
   add("blank page", blankPages(pages));
+  add("gap at the foot", gapAtFoot(pages));
   for (const page of pages) {
     add("overlap", overlaps(page));
     add("outside the margins", outsideMargins(page));

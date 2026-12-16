@@ -79,7 +79,11 @@
    else is needed; dates keep their own direction (resumestyling.css). */
 
 /* A heading never stays alone at the foot of a page: the browser keeps it
-   with the first lines of what follows. */
-.resume--look .r-heading { break-after: avoid; }
-.resume--look .r-content > :first-child { break-before: avoid; }
+   with the first lines of what follows. Not in the rail body: there the name and the content are side by
+   side in one grid row, and "avoid" on a grid item means "avoid" before or after the whole row. With that
+   on every section the page had no good place to break and moved everything under the head to the next
+   page. (A name beside its content cannot be left alone anyway.) */
+.resume--look:not([data-body="rail"]) .r-heading { break-after: avoid; }
+.resume--look:not([data-body="rail"]) .r-content > :first-child { break-before: avoid; }
+.resume--look[data-body="rail"] .r-heading { break-after: auto; }
 .resume--look .r-items > article { break-inside: avoid; }

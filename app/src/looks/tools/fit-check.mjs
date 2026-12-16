@@ -6,10 +6,12 @@
 // A resume is padded with bullet lines until it just spills onto a second page (and then three
 // lines further). fitToPage must answer with a change that takes a page off, as the preview counts
 // it, and the printed PDF must then have the same, shorter, page count. It also lists every
-// template where nothing allowed was enough, which is not an error.
+// template where nothing allowed was enough, which is not an error. The resume as it first spills over
+// is also printed and checked for a first page that stops short of the foot.
 import { openHarness } from "./server.mjs";
 import { parseArgs } from "./args.mjs";
-import { pageCount } from "./pdf.mjs";
+import { pageCount, words } from "./pdf.mjs";
+import { gapAtFoot } from "./checks.mjs";
 
 const LINES = [
   "Rewrote the intake form so a request takes two steps instead of five",
@@ -51,6 +53,8 @@ export async function fitCheck(argv = process.argv.slice(2), harness) {
           }
           job.expdesc = [...lines, ...Array.from({ length: tipped + extra }, (_, i) => LINES[i % LINES.length])].join("\n");
           const before = (await harness.draw(resume, { paper })).pages;
+          // The page that has just tipped over must still fill its first page (a column that would not split once left it empty).
+          for (const gap of gapAtFoot(await words(await harness.pdf()))) problems.push(`${tag}: ${gap}`);
           const change = await harness.tool("fit", resume, paper);
           if (!change) {
             none.push(tag);
