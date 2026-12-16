@@ -6,6 +6,17 @@ Each released version starts with a few plain sentences before its first heading
 
 ## Unreleased
 
+## 0.1.2 (2026-12-16)
+
+This release fixes problems that could spoil a resume or lose work, so please update.
+
+- Resumes longer than one page no longer print text on top of other text.
+- Opening someone else's resume file or link no longer contacts any website named inside it.
+- When the browser runs out of room, your latest changes are kept on screen and you are asked to save a backup file.
+- A live session with Claude or ChatGPT survives a short loss of connection, and keeps what you typed meanwhile.
+
+It also adds Arabic, Hebrew and Persian resumes, a Shortlist skill for claude.ai, and a hosted server so web chats can work on your resume without installing anything.
+
 ### Web app
 - A resume that runs onto a second page no longer prints text on top of other text, in the browser's PDF or the engine's. Page counts and one-page PDFs are unchanged.
 - Opening a share link, backup or agent file no longer makes the page (or the engine, when it prints) fetch a picture from the web address the file names. A photo is kept only when it is an embedded picture (png, jpeg, webp or gif), and a theme colour only when the app reads it (hex or `rgb()`); the template's own colour shows instead, and `validate` lists each one it cleared as a changed value.
