@@ -69,3 +69,14 @@ jobs:
           test -n "$URL" || { echo "::error::wrangler gave no deployment URL"; exit 1; }
           sleep 10
           node hosted/scripts/smoke.mjs "$URL"
+      # A deploy that fails its live check goes back to the version before it.
+      - name: Roll back if the live check failed
+        if: failure() && steps.deploy.outcome == 'success'
+        working-directory: hosted
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: |
+          npx wrangler rollback --yes --message "Live check failed after deploy ${GITHUB_SHA::7}"
+          echo "::error title=Rolled back::The new version failed the live check, so the previous version is live again."

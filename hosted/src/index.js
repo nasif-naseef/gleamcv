@@ -6,6 +6,7 @@
 // logged or stored.
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { MAX_BODY, VERSION, createServer } from "./server.js";
+import { originAllowed, overLimit } from "./guard.js";
 
 // Only the default export: workerd refuses other named exports from the main module.
 
@@ -37,8 +38,17 @@ Source and setup: https://github.com/nasif-naseef/shortlist-resume/tree/main/hos
 const wantsPage = (request) =>
   (request.method === "GET" || request.method === "HEAD") && !(request.headers.get("accept") || "").includes("text/event-stream");
 
-async function handleMcp(request, origin) {
+const rpcError = (status, message, headers = {}) =>
+  Response.json({ jsonrpc: "2.0", error: { code: -32000, message }, id: null }, { status, headers });
+
+async function handleMcp(request, env, origin) {
   if (wantsPage(request)) return text(infoPage(origin));
+  if (!originAllowed(request.headers.get("origin"), origin, env?.ALLOWED_ORIGINS)) {
+    return rpcError(403, "Origin not allowed: this server takes requests from chat apps' servers, not from other websites.");
+  }
+  if (await overLimit(env, request)) {
+    return rpcError(429, "Too many requests from this address. Wait a minute and try again.", { "Retry-After": "60" });
+  }
   // Stateless: no standalone SSE stream (GET) and no session to end (DELETE).
   if (request.method !== "POST") {
     return Response.json(
@@ -66,7 +76,7 @@ async function handleMcp(request, origin) {
 export default {
   async fetch(request, env = {}) {
     const url = new URL(request.url);
-    if (url.pathname === "/mcp") return handleMcp(request, url.origin);
+    if (url.pathname === "/mcp") return handleMcp(request, env, url.origin);
     // Everything else is the website. Cloudflare serves the files that exist
     // before this code runs (wrangler.jsonc, run_worker_first); this is for
     // paths that reach the Worker anyway, and for tests without the assets.

@@ -15,3 +15,9 @@ PRODUCT.md is local-first (no server, no account). This server keeps to that as 
 - **Its own package.** `hosted/package.json` and lockfile keep wrangler (with its workerd binary) out of the root install; `npm run test:hosted` runs the tests, CI has a `hosted` job that also runs `wrangler deploy --dry-run`. zod 4 here (the SDK accepts 3.25 or 4) because zod 3.25.x has an open high-severity advisory.
 - **Deploy** with `cloudflare/wrangler-action@v4` on pushes to main that touch hosted/ or a bundled module, and by hand. Without the two secrets the job prints a notice and skips, so forks and the current repo stay green.
 - **Main module exports only the handler.** workerd refuses any other named export from the Worker's main module (found by running it in `wrangler dev`); a test guards it.
+
+## 2026-12-16: origin check, rate limit, rollback
+
+- **Origin check** (`hosted/src/guard.js`), as the Streamable HTTP spec requires: no Origin (server-to-server chat apps) passes; a browser Origin passes only if it is the server's own, claude.ai, chatgpt.com, chat.openai.com, localhost, or listed in `ALLOWED_ORIGINS`. Everything else gets 403 before any work.
+- **Rate limit:** the Workers rate-limit binding `MCP_LIMITER`, 300 calls per 60 s per IP address per Cloudflare location. One chat makes a few calls a minute; claude.ai and ChatGPT call from shared addresses, so the limit stays high. It can't protect the 100,000-a-day allowance on its own (one address at the limit would still use it up in about six hours); that needs the Workers Paid plan, which is the owner's call.
+- **Rollback:** deploy-hosted.yml runs `wrangler rollback` when the live check after a deploy fails.
