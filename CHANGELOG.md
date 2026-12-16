@@ -19,6 +19,12 @@ Each released version starts with a few plain sentences before its first heading
 - Live sessions: typing is sent at once and then at a limited pace, and an agent's edit that arrives while typing is unsent is merged field by field, so typing is never overwritten or listed as the agent's change.
 - Changing what a resume is for keeps a custom section order; a message offers the new audience's order and can be undone. The toast's Undo stays 15 seconds after a keyboard action and announces Ctrl+Z.
 
+### Web app
+- Bring in an old resume: a PDF, a Word file (.docx), LinkedIn's data export (the zip or its .csv files) or LinkedIn's "Save to PDF" are read on the device (nothing is sent anywhere), understood in English, German, French, Spanish, Portuguese, Dutch and Italian, and checked one part at a time before they go on a new page. Every line that cannot be placed is kept and shown under "We weren't sure where this goes". Scanned, password-protected, oversized and wrong-type files get a plain message, and a crafted file is refused within a time cap (Word files nested thousands deep are refused before the XML reader sees them). The freeze from a crafted PDF in the code that looks for our attachment is fixed.
+- A half-finished import is offered again after a reload: a notice at the top of the panel says how to pick it up.
+- A file with no headings we know says so and keeps every line. A list of jobs with no heading is read as experience and marked "give it a close look".
+- Better reading of Word templates with the heading in the left cell of a table, PDFs with no bullet marks (Chrome's "Save as PDF"), two flowing columns, names that wrap in a narrow sidebar, school lines such as "University of Texas at Dallas, 2014", plain description lines under a job, contact icons and Arabic text.
+
 ### Hosted server and website
 - The site sends security headers: a content policy with no inline scripts (the landing page's two inline scripts moved to files), no framing by other sites, no content sniffing and no referrer. GitHub Pages gets the same policy in a meta tag. The server's own answers carry them too. Checked in Chrome with the policy on: photo upload, Letter paper, the share QR code and its download, and the landing page.
 - A live session ends 30 minutes after its page closes, whatever an agent does: only the page keeps it alive. A session whose page never opened ends after two minutes.

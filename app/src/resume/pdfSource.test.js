@@ -56,3 +56,22 @@ describe("sourceFromPdf", () => {
     await expect(sourceFromPdf(await pdf({ attach: huge }))).rejects.toThrow(NO_SOURCE_MESSAGE);
   });
 });
+
+describe("a crafted PDF", () => {
+  it("does not freeze the search for our attachment (page-12)", async () => {
+    // 100,000 markers, none with a stream: the search used to be quadratic.
+    const marker = "1 0 obj << /Type /EmbeddedFile >> endobj\n";
+    const body = new TextEncoder().encode(`%PDF-1.7\n${marker.repeat(100000)}%%EOF`);
+    const started = performance.now();
+    await expect(sourceFromPdf(body)).rejects.toThrow(NO_SOURCE_MESSAGE);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it("still finds ours when other embedded files come first", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    await doc.attach(new TextEncoder().encode("hello"), "notes.txt", { mimeType: "text/plain" });
+    await doc.attach(new TextEncoder().encode(backup()), SOURCE_NAME, { mimeType: "application/json", afRelationship: "Source" });
+    expect(await sourceFromPdf(await doc.save({ useObjectStreams: false }))).toBe(backup());
+  });
+});

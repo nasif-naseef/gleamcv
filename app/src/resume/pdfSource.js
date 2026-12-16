@@ -9,6 +9,7 @@ import { BACKUP_FORMAT } from "./library.js";
 
 export const SOURCE_NAME = "shortlist-resume.json";
 export const MAX_PDF_BYTES = 20 * 1024 * 1024; // a resume PDF is far smaller
+export const MAX_MARKERS = 16; // embedded-file objects examined in one PDF
 export const MAX_SOURCE_BYTES = 2 * 1024 * 1024; // the backup itself, after inflating
 
 export const NO_SOURCE_MESSAGE =
@@ -51,12 +52,17 @@ function* embeddedStreams(bytes) {
   const text = new TextDecoder("latin1").decode(bytes);
   const marker = /\/Type\s*\/EmbeddedFile\b/g;
   let m;
+  // A hostile file can hold hundreds of thousands of markers, and each one makes
+  // the searches below walk far ahead. Ours is one object, so only the first few
+  // markers are looked at: the time is bounded however the file is made.
+  let looked = 0;
   while ((m = marker.exec(text))) {
+    if (++looked > MAX_MARKERS) return;
     const dictStart = text.lastIndexOf(" obj", m.index);
     const streamAt = text.indexOf("stream", m.index);
     if (streamAt < 0) return;
-    const between = text.slice(m.index, streamAt);
-    if (between.includes("endobj")) continue;
+    const objectEnd = text.indexOf("endobj", m.index);
+    if (objectEnd >= 0 && objectEnd < streamAt) continue;
     const dict = text.slice(dictStart < 0 ? m.index : dictStart, streamAt);
     let start = streamAt + "stream".length;
     if (text[start] === "\r") start++;
