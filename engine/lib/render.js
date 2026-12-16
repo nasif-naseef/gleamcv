@@ -41,8 +41,11 @@ async function withLoadedApp(resume, { doc = "resume" } = {}, fn) {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     // A missing font or stylesheet would silently change the layout: fail instead.
+    // /api/ is the hosted editor's optional server (live sessions), which this
+    // local copy doesn't have: the app asks, gets a 404 and goes on without it.
     page.on("response", (response) => {
-      if (response.status() >= 400) errors.push(`${response.status()} for ${new URL(response.url()).pathname}`);
+      const { pathname } = new URL(response.url());
+      if (response.status() >= 400 && !pathname.startsWith("/api/")) errors.push(`${response.status()} for ${pathname}`);
     });
     page.on("requestfailed", (request) => errors.push(`couldn't load ${new URL(request.url()).pathname}`));
     await page.goto(server.url);
