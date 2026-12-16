@@ -15,7 +15,6 @@ import {
   startsNewPage,
   sectionOrder,
   isLetterEmpty,
-  normalizeResume,
 } from "./model";
 import { getMode } from "./modes";
 import { browserPaper } from "./paper";
