@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "../context";
 import { Icon } from "../icons";
-import { Notice, TextButton } from "../controls";
+import { Button, Notice, TextButton } from "../controls";
 import ViewFrame from "../ViewFrame";
 import FitNote from "../finish/FitNote";
 import { useCheck } from "../finish/useCheck";
@@ -10,8 +10,11 @@ import { countWords } from "../finish/useFit";
 import { fontsReady } from "../finish/fonts";
 import "../finish/check.css";
 
+export const NOTHING_TO_SAVE = "There is nothing on your page yet. Add your name and one job or school, then save.";
+
 // "Two things to fix first", "A few questions first", "Ready to save".
-function headline(faults, hints) {
+function headline(faults, hints, empty) {
+  if (empty) return "Nothing to save yet";
   if (faults) return `${countWords(faults)} ${faults === 1 ? "thing" : "things"} to fix first`;
   if (hints) return "Ready to save. A few questions first?";
   return "Ready to save";
@@ -48,11 +51,17 @@ export default function View() {
   const [saving, setSaving] = useState(false);
 
   // The last note the list can make: the page itself, read as text.
-  const lines = [...fine];
-  if (page.ok === true) lines.push("The text on your page can be read as text");
+  // An empty page has nothing to be good about, so there is no list of ticks for it.
+  const lines = app.empty ? [] : [...fine];
+  if (!app.empty && page.ok === true) lines.push("The text on your page can be read as text");
 
   const save = async () => {
-    if (app.empty || saving) return;
+    if (saving) return;
+    // The button stays at full strength so it can say why it will not print a blank sheet.
+    if (app.empty) {
+      app.toast(NOTHING_TO_SAVE);
+      return;
+    }
     setSaving(true);
     try {
       await fontsReady();
@@ -69,8 +78,12 @@ export default function View() {
   }, []);
 
   return (
-    <ViewFrame title={headline(faults.length, hints.length)} dock={false} sheet="half" className="check-view" note={<FitNote />} next={{ label: "Save as PDF", icon: "save", onClick: save, disabled: app.empty }}>
-      {app.empty && <Notice>Your page is empty. Write something first, then save it.</Notice>}
+    <ViewFrame title={headline(faults.length, hints.length, app.empty)} dock={false} sheet="half" className="check-view" note={<FitNote />} next={{ label: "Save as PDF", icon: "save", onClick: save }}>
+      {app.empty && (
+        <Notice title="Your page is empty" action={<Button variant="line" onClick={() => app.go("write")}>Start writing</Button>}>
+          Add your name and one job or school first. The checks and the PDF need something on the page.
+        </Notice>
+      )}
       {faults.length > 0 && (
         <ol className="check-list" aria-label="Things to fix">
           {faults.map((f, i) => (

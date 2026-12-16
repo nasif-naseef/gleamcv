@@ -340,7 +340,8 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     setPages,
     isLetter,
     empty,
-    print,
+    // A blank sheet is never printed: say why instead.
+    print: () => (empty ? toast("There is nothing on your page yet. Add your name and one job or school, then save.") : print()),
     savePdf: () => nav.go("check"),
     // messages
     toast,

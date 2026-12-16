@@ -86,4 +86,27 @@ describe("Saved", () => {
     expect(screen.getByText(/Last backup: never/)).toBeInTheDocument();
     await act(async () => {});
   });
+
+  it("has no Good to go list for an empty page, and Save as PDF explains instead of printing a blank sheet", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "check" } });
+    await screen.findByText(/.+/, { selector: "[data-panel-heading]" });
+    expect(screen.getByText("Your page is empty")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Good to go" })).toBeNull();
+    expect(screen.queryByText(/can be read as text/)).toBeNull();
+    const save = within(screen.getByRole("main")).getByRole("button", { name: "Save as PDF" });
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(printed).not.toHaveBeenCalled();
+    expect(await screen.findByText(/nothing on your page yet/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).not.toMatch(/Ready to save/);
+  });
+
+  it("does not print a blank sheet from the Saved screen either", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "saved" } });
+    await user.click(await screen.findByRole("button", { name: "Save as PDF again" }));
+    expect(printed).not.toHaveBeenCalled();
+    expect(await screen.findByText(/nothing on your page yet/i)).toBeInTheDocument();
+  });
 });

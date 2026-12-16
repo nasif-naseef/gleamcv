@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { usePhoneSheet } from "./sheet";
 import { spring } from "./spring";
@@ -149,7 +149,8 @@ describe("the sheet in the editor", () => {
     await screen.findByRole("heading", { name: "What is this resume for?" });
     expect(panelY()).toBe("0px"); // Start stays tall
     await act(async () => fireEvent.click(await screen.findByRole("button", { name: /My next job/ })));
-    expect(panelY()).toBe("320px");
+    await screen.findByRole("navigation", { name: "Sections" });
+    await waitFor(() => expect(panelY()).toBe("320px"));
   });
 
   it("keeps a height the person chose when moving between sections", async () => {
