@@ -291,7 +291,7 @@ for (const [slug, label, resume] of looks) {
     const name = resume.info.name;
     check(all.includes(name), `${label}: the PDF opens and reads back, ${pages} page(s)`, `${bar?.trim()}`);
     if (resume.theme?.language === "ar") {
-      check(all.includes("مهندسة برمجيات") && all.includes("شركة الواحة للمدفوعات"), `${label}: Arabic reads back in reading order`, all.split("\n").slice(0, 4).join(" | "));
+      check(all.includes("مهندسة برمجيات") && all.includes("شركة الواحة للمدفوعات") && all.includes("2019 – 2022"), `${label}: Arabic reads back in reading order`, all.split("\n").slice(0, 4).join(" | "));
     }
     const ats = analyze(normalizeResume(resume), { pages: text, fonts, pageCount: pages });
     const bad = ats.checks.filter((c) => c.status === "fail");
