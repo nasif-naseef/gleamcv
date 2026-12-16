@@ -42,7 +42,7 @@ describe("Changes to review", () => {
     mount({ initial: { view: "review" } });
     const panel = await screen.findByRole("region", { name: /to review/i });
     expect(within(panel).getByText("About you › name changed")).toBeTruthy();
-    await user.click(within(panel).getByRole("button", { name: /undo: profile › name/i }));
+    await user.click(within(panel).getByRole("button", { name: /undo: about you › name/i }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Maya Old"));
     expect(await screen.findByText(/Nothing to review/)).toBeTruthy();
   });
