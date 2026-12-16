@@ -3,13 +3,16 @@
 A remote [MCP](https://modelcontextprotocol.io) server for Shortlist, so web chats (claude.ai, ChatGPT) can use it as a connector with nothing installed. It runs on Cloudflare Workers (free plan) as `shortlist-resume-mcp`.
 
 - **Endpoint:** `https://shortlist-resume-mcp.<your-workers-subdomain>.workers.dev/mcp` (Streamable HTTP, POST, JSON responses, no session, no sign-in).
-- **`GET /`:** a short text page saying what this is, with the endpoint and a link to the site.
+- **The website, on the same address:** `/` is the Shortlist editor (the app's `build/`, served as Workers static assets), `/welcome/` the landing page. Share links from this server open here.
+- **`GET /mcp` in a browser:** a short text page saying what this is, with the endpoint.
+
+The GitHub Pages site (`https://nasif-naseef.github.io/shortlist-resume/`) stays as it is: resumes are saved in each address's own browser storage, so moving people from one to the other would hide what they saved. The npm package and the claude.ai skill still link there.
 
 The local server (`npx shortlist-resume mcp`, in `engine/`) stays the full one: it reads and writes files, prints PDFs and keeps a workspace. This one is for chats that have no files and no shell.
 
 ## Privacy: it stores nothing
 
-- No KV, D1, R2, Durable Objects or other storage binding; no accounts; no sign-in.
+- No KV, D1, R2, Durable Objects or other storage binding; no accounts; no sign-in. The website's files are static assets; the editor keeps resumes in the visitor's browser, as on GitHub Pages.
 - Each request gets a fresh MCP server, which answers and is dropped. Nothing is kept between requests.
 - The code logs nothing, and Workers observability (request logs and traces) is off in `wrangler.jsonc`. Cloudflare itself still sees the traffic it carries, as for any site behind it.
 - The chat keeps the resume in the conversation and sends it with each tool call.
@@ -49,6 +52,7 @@ npm ci --prefix hosted
 npm run test:hosted                 # vitest, calls the Worker's fetch handler directly
 node hosted/scripts/smoke.mjs <url> # checks a deployed copy end to end (the deploy workflow runs it)
 node hosted/scripts/try-live.mjs <url> out  # tries every tool like a web chat, prints each look from its share link and reads the PDFs back (needs Chrome and npm run build:engine; Actions > Try the hosted server runs it)
+npm run build                       # the website the Worker serves (build/); needed before dev, check and deploy
 npm run dev --prefix hosted         # wrangler dev: the Worker in local workerd at http://localhost:8787
 npm run check --prefix hosted       # wrangler deploy --dry-run --outdir dist: bundles, deploys nothing
 ```
@@ -57,7 +61,7 @@ npm run check --prefix hosted       # wrangler deploy --dry-run --outdir dist: b
 
 ## Deploy
 
-`.github/workflows/deploy-hosted.yml` deploys on a push to `main` that touches `hosted/` or a module it bundles, and on demand (workflow_dispatch). It uses `cloudflare/wrangler-action@v4` with two repository secrets; without them the job prints a notice and skips.
+`.github/workflows/deploy-hosted.yml` builds the app (`npm run build`, for the website) and deploys on every push to `main`, and on demand (workflow_dispatch). It uses `cloudflare/wrangler-action@v4` with two repository secrets; without them the job prints a notice and skips.
 
 1. A Cloudflare account (free plan is enough). If it has never used Workers, open **Workers & Pages** once and pick the account's `workers.dev` subdomain: in CI, Wrangler won't create one and the first deploy fails with "You need to register a workers.dev subdomain before publishing to workers.dev".
 2. An account API token for Workers: the **Edit Cloudflare Workers** template works; the minimum is **Account > Workers Scripts > Edit** on that account (no zone permission is needed, since there are no routes). With Cloudflare's newer Workers roles, the first deploy (which creates the Worker) needs **Admin** at the Workers product scope, and later deploys need **Editor** on this Worker.

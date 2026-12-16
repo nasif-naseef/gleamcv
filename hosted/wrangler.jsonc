@@ -1,5 +1,6 @@
-// The hosted Shortlist MCP server on Cloudflare Workers (free plan).
-// No bindings: no KV, D1, R2, Durable Objects or Browser Rendering. Nothing is stored.
+// The hosted Shortlist MCP server and the Shortlist website, on one Cloudflare
+// Worker (free plan). No storage bindings: no KV, D1, R2, Durable Objects or
+// Browser Rendering. Nothing is stored.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "shortlist-resume-mcp",
@@ -12,6 +13,15 @@
   // npm package. Here it comes straight from the app's sources instead.
   "alias": { "../dist/model.js": "../engine/scripts/model-entry.js" },
   "workers_dev": true,
+  // The website: the app's build (npm run build at the repo root makes ../build).
+  // Cloudflare serves its files without running the Worker; unknown paths get
+  // the app's index.html. /mcp always reaches the Worker.
+  "assets": {
+    "directory": "../build",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/mcp", "/mcp/*", "/api/*"]
+  },
   // No request logs or traces are kept.
   "observability": { "enabled": false }
 }

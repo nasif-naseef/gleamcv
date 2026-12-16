@@ -32,17 +32,27 @@ describe("hosted MCP worker", () => {
     expect(Object.keys(main)).toEqual(["default"]);
   });
 
-  it("serves a plain text page at /", async () => {
-    const response = await worker.fetch(new Request(`${ORIGIN}/`));
+  it("tells a browser that opens /mcp what the server is", async () => {
+    const response = await worker.fetch(new Request(`${ORIGIN}/mcp`, { headers: { accept: "text/html" } }));
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toMatch(/^text\/plain/);
     const body = await response.text();
-    expect(body).toContain(`${ORIGIN}/mcp`);
-    expect(body).toContain("https://nasif-naseef.github.io/shortlist-resume/");
+    expect(body).toContain(`Endpoint: ${ORIGIN}/mcp`);
+    expect(body).toContain(`builder: ${ORIGIN}/`);
     expect(body).toMatch(/stores nothing/);
   });
 
-  it("answers 404 elsewhere and 405 to GET /mcp", async () => {
+  it("hands every other path to the website's files", async () => {
+    const ASSETS = { fetch: async (request) => new Response(`site ${new URL(request.url).pathname}`) };
+    for (const path of ["/", "/welcome/", "/anything"]) {
+      const response = await worker.fetch(new Request(`${ORIGIN}${path}`), { ASSETS });
+      expect(await response.text()).toBe(`site ${path}`);
+    }
+    // Without the files (as here, in tests) / still says what this is.
+    expect(await (await worker.fetch(new Request(`${ORIGIN}/`))).text()).toContain(`${ORIGIN}/mcp`);
+  });
+
+  it("answers 404 elsewhere without the files and 405 to an event-stream GET /mcp", async () => {
     expect((await worker.fetch(new Request(`${ORIGIN}/nope`))).status).toBe(404);
     const get = await worker.fetch(new Request(`${ORIGIN}/mcp`, { headers: { accept: "text/event-stream" } }));
     expect(get.status).toBe(405);
@@ -88,9 +98,9 @@ describe("hosted MCP worker", () => {
     expect(empty.isError).toBe(true);
   });
 
-  it("makes a share link that opens on the site and decodes to the same resume", async () => {
+  it("makes a share link that opens on this same address and decodes to the same resume", async () => {
     const { data } = await call("share_link", { resume: professional });
-    expect(data.url.startsWith("https://nasif-naseef.github.io/shortlist-resume/#r=")).toBe(true);
+    expect(data.url.startsWith(`${ORIGIN}/#r=`)).toBe(true);
     expect(data.safe).toBe(true);
     expect(data.note).toMatch(/Anyone with the link/);
     const decoded = await decodeShare(data.url.split("#r=")[1]);
