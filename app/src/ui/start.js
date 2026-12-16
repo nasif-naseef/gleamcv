@@ -2,6 +2,7 @@ import { INDEX_KEY } from "../resume/library";
 import { STORAGE_KEY, migrateLegacyStorage } from "../resume/model";
 import { awayFromSite } from "../site";
 import { readShareHash } from "../resume/share";
+import { pendingMove } from "../move";
 
 // Where a visit begins.
 //
@@ -37,7 +38,7 @@ const hasLiveSession = (session) =>
 
 // Returns { to: "write" | "start" | "landing", url? }.
 export function startRoute({ location = window.location, storage = window.localStorage, session = window.sessionStorage, handoff = window.__SHORTLIST_IMPORT__ } = {}) {
-  if (handoff || readShareHash(location.hash) !== null || /^#move=/.test(location.hash) || hasLiveSession(session)) return { to: "write" };
+  if (handoff || readShareHash(location.hash) !== null || /^#move=/.test(location.hash) || hasLiveSession(session) || pendingMove()) return { to: "write" };
   if (hasSavedWork(storage)) return { to: "write" };
   if (new URLSearchParams(location.search).has("start") || awayFromSite(location)) return { to: "start" };
   return { to: "landing", url: new URL(LANDING, location.href).href };

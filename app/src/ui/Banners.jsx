@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "./context";
 import { useChrome } from "./chrome";
 import { Button, Notice } from "./controls";
+import { answerMove, pendingMove } from "../move";
 
 // Things that need saying and cannot wait: storage blocked, another tab saved
 // a newer copy, the file the resume saves to needs a nudge, the device is
@@ -18,8 +19,37 @@ export function Banners() {
   const { safety } = app;
   const file = safety.file;
   const items = [];
+  // Resumes arrived from the old address with no sign of who sent them: ask before adding.
+  const [asked, setAsked] = useState(false);
+  const ask = asked ? null : pendingMove();
   const hide = (key) => setHidden((set) => new Set(set).add(key));
 
+  if (ask) {
+    const many = ask.resumes === 1 ? "1 resume" : `${ask.resumes} resumes`;
+    const answer = (yes) => {
+      answerMove(yes);
+      setAsked(true);
+      if (yes) window.location.reload();
+    };
+    items.push(
+      <Notice
+        key="moved-ask"
+        title={`Add ${many} from Shortlist's old address?`}
+        action={
+          <div className="notice-actions">
+            <Button variant="solid" onClick={() => answer(true)}>
+              Add them
+            </Button>
+            <Button variant="line" onClick={() => answer(false)}>
+              No thanks
+            </Button>
+          </div>
+        }
+      >
+        Your browser did not say where they came from, so nothing was added yet. They are added as new resumes and never replace one.
+      </Notice>
+    );
+  }
   if (safety.blocked) {
     items.push(
       <Notice

@@ -126,7 +126,7 @@ describe("the bars and the page", () => {
     mount();
     await opened("made a difference");
     // jsdom's address is localhost: this computer's copy.
-    expect(screen.getByRole("link", { name: "Shortlist, home" }).getAttribute("href")).toMatch(/^https:\/\/.*\/shortlist-resume\/$/);
+    expect(screen.getByRole("link", { name: "Shortlist, home" }).getAttribute("href")).toMatch(/^https:\/\/.*\/welcome\/$/);
   });
 
   it("gives the page's scrolling area a keyboard stop, named for what it is", async () => {

@@ -1,17 +1,28 @@
-name: Deploy website (GitHub Pages)
+name: Forward GitHub Pages to the home address
 
-# Builds the web app and publishes build/ to the gh-pages branch, which GitHub
-# Pages serves at https://nasif-naseef.github.io/shortlist-resume/. Runs on
-# every merge to main that changes the app. To roll back, Run workflow by hand
-# with an older commit in "commit": that commit's build goes live.
+# Shortlist's home is the Cloudflare address (app/src/site.js): the landing page,
+# the editor, the MCP server and live sessions are deployed by deploy-hosted.yml.
+# GitHub Pages (https://nasif-naseef.github.io/shortlist-resume/) only forwards
+# to it. This workflow builds the forwarding pages (npm run build:forward,
+# app/forward/) and publishes them to the gh-pages branch. The pages carry saved
+# resumes to the home address first (app/src/move.js), keep share links working,
+# and replace the old offline copy with a kill-switch service worker.
+#
+# It runs when a file the forwarding pages are made of changes. To roll back,
+# Run workflow by hand with an older commit in "commit": that commit's pages go
+# live. It never touches the Cloudflare site.
 on:
   push:
     branches: [main]
     paths:
-      - "app/**"
+      - "app/forward/**"
+      - "app/src/move.js"
+      - "app/src/site.js"
+      - "app/src/resume/**"
+      - "app/src/offline/precache.js"
+      - "vite.forward.config.js"
       - "package.json"
       - "package-lock.json"
-      - "vite.config.js"
       - ".github/workflows/deploy-site.yml"
   workflow_dispatch:
     inputs:
@@ -38,14 +49,27 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - name: Publish build/ to gh-pages
+      # The move code is the part that must not break: its tests run first.
+      - run: npx vitest run app/src/move.test.jsx app/src/ui/start.test.js
+      - run: npm run build:forward
+      - name: Publish build-forward/ to gh-pages
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          npx gh-pages -d build \
-            -m "Deploy $(git rev-parse --short HEAD)" \
+          # -t: include dotfiles (.nojekyll).
+          npx gh-pages -d build-forward -t \
+            -m "Forward $(git rev-parse --short HEAD)" \
             -r "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+      - name: Check the published pages forward
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS https://nasif-naseef.github.io/shortlist-resume/ | grep -q "Shortlist has a new address"; then
+              echo "The forwarding page is live."
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::GitHub Pages is not serving the forwarding page after 3 minutes. Run this workflow with the previous commit to roll back."
+          exit 1

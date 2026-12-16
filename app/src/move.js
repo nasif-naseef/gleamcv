@@ -1,23 +1,30 @@
-// GitHub Pages is the landing page; the editor runs on the Cloudflare address
-// (EDITOR_URL), beside the MCP server and live sessions. Resumes are kept in
-// each address's own browser storage, so the first time someone with resumes
-// opens the editor on GitHub Pages, it carries them over by itself:
+// The Cloudflare address (EDITOR_URL) is Shortlist's one home: the landing page,
+// the editor, the MCP server and live sessions. GitHub Pages only forwards to
+// it (app/forward/). Resumes are kept in each address's own browser storage, so
+// a person who saved resumes on GitHub Pages has them carried over:
 //
-// GitHub Pages packs its resumes and job applications into the fragment of
-// EDITOR_URL#move=... (deflated, base64url; a fragment never reaches a
-// server), marks itself as moved and goes there in the same tab. The editor
-// accepts the fragment only when the page that sent it is GitHub Pages
-// (document.referrer), adds what it doesn't already have under the same names,
-// drops the fragment from the address and shows one line saying the resumes
-// are here. Later visits to GitHub Pages go straight to the editor.
+// The forwarding page on GitHub Pages packs the resumes and job applications
+// into the fragment of EDITOR_URL#move=... (deflated, base64url; a fragment
+// never reaches a server), stamps itself as "sent" and goes there in the same
+// tab. The editor accepts the fragment when the page that sent it is GitHub
+// Pages (document.referrer), adds what it doesn't already have under the same
+// names, drops the fragment from the address and shows one line saying the
+// resumes are here. With no referrer (a browser setting or an extension strips
+// it) it cannot tell who sent the fragment, so it asks first.
+//
+// Nothing here decides the move is done: the resumes stay on GitHub Pages
+// until the person deletes that copy, and the forwarding page offers them
+// again every time (adding is safe: what is already there is skipped). That
+// is how a move that failed on the way (the editor was down, storage was full,
+// the referrer was empty) is never lost.
 import { EDITOR_URL, LANDING_ORIGIN } from "./site";
-import { INDEX_KEY, MAIN_ID, deleteResume, keyFor, loadIndex, parseBackup, saveIndex } from "./resume/library";
+import { INDEX_KEY, MAIN_ID, backupFile, deleteResume, keyFor, loadIndex, parseBackup, saveIndex } from "./resume/library";
 import { STORAGE_KEY, isResumeEmpty, loadResume, normalizeResume, saveResume } from "./resume/model";
-import { loadJobs, mergeJobs, normalizeJobs, saveJobs } from "./resume/jobs";
+import { JOBS_KEY, loadJobs, mergeJobs, normalizeJobs, saveJobs } from "./resume/jobs";
 import { collect, fromBase64Url, through, toBase64Url } from "./resume/share";
 
 export const EDITOR_ORIGIN = new URL(EDITOR_URL).origin;
-// On GitHub Pages: set once the resumes have gone, so visits go to EDITOR_URL.
+// On GitHub Pages: the time the resumes were last sent. A stamp, not a decision: see above.
 export const MOVED_KEY = "shortlist:moved";
 // On the editor: the moves already taken in, so a repeated one adds nothing.
 export const MOVED_IN_KEY = "shortlist:moved-in";
@@ -28,21 +35,32 @@ const MAX_MOVE_JSON = 20_000_000;
 // Browsers keep addresses of a few megabytes; past this, the editor stays here.
 export const MAX_MOVE_URL = 1_500_000;
 
-// welcome/index.html repeats this test in a few lines of its own: keep them the same.
-export const hasResumesHere = (storage) =>
-  !storage.getItem(MOVED_KEY) && (storage.getItem(INDEX_KEY) !== null || storage.getItem(STORAGE_KEY) !== null);
+// Resumes saved in this browser (on GitHub Pages: the ones to carry over).
+export const hasResumesHere = (storage) => storage.getItem(INDEX_KEY) !== null || storage.getItem(STORAGE_KEY) !== null;
 
 const isShareHash = (hash) => /^#r=/.test(hash || "");
 
-// Where a visit to the editor on GitHub Pages goes: a share link opens on the
-// editor's address; with resumes here, "move" (see moveUrl); after a move, the
-// editor's address; with nothing here, the landing page. Elsewhere, null: stay.
-export function landingRoute(location, storage) {
+// The path of an old GitHub Pages address after the project folder: "" for the
+// root, "welcome/" and "welcome/privacy.html" for the pages. The forwarding
+// pages sit at the same paths (and 404.html answers every other one).
+export function oldPath(pathname) {
+  const at = pathname.indexOf("/shortlist-resume/");
+  return at < 0 ? "" : pathname.slice(at + "/shortlist-resume/".length).replace(/^index\.html$/, "").replace(/(^|\/)index\.html$/, "$1");
+}
+
+// What the forwarding page on GitHub Pages does with this visit:
+//   { to: "go", url }     straight to the same page on the home address (a share
+//                         link keeps its #r=; nothing saved here)
+//   { to: "move" }        resumes here, never sent: carry them over (moveAway)
+//   { to: "ask" }         resumes here that were sent before: show the choices
+//                         (open again, save a file, delete the old copy)
+// Anywhere else (the home address itself, a local copy) null: this is not a forwarder.
+export function forwardRoute(location, storage) {
   if (location.origin !== LANDING_ORIGIN) return null;
-  if (isShareHash(location.hash)) return EDITOR_URL + location.hash;
-  if (storage.getItem(MOVED_KEY)) return EDITOR_URL;
-  if (hasResumesHere(storage)) return "move";
-  return new URL("welcome/", location.href).href;
+  const rest = oldPath(location.pathname);
+  if (isShareHash(location.hash)) return { to: "go", url: EDITOR_URL + location.hash };
+  if (!hasResumesHere(storage)) return { to: "go", url: EDITOR_URL + rest + (location.search || "") };
+  return { to: storage.getItem(MOVED_KEY) ? "ask" : "move" };
 }
 
 // ---- packing (the same encoding as share links, see resume/share.js) ----
@@ -70,9 +88,37 @@ export async function moveUrl(storage, id) {
 export async function moveAway(win = window, storage = win.localStorage) {
   const url = await moveUrl(storage);
   if (!url) return false;
-  storage.setItem(MOVED_KEY, "1");
+  storage.setItem(MOVED_KEY, new Date().toISOString());
   win.location.replace(url);
   return true;
+}
+
+// Every key that holds a person's work here: the list, each resume, the
+// applications, each change review and the "sent" stamp. Not the theme.
+export const isOldCopyKey = (key) =>
+  key === INDEX_KEY || key === STORAGE_KEY || key === MOVED_KEY || key === JOBS_KEY || key.startsWith(`${STORAGE_KEY}:`) || key.startsWith("shortlist:review:");
+
+// "Delete the old copy" on GitHub Pages. Returns how many keys it removed.
+export function clearOldCopy(storage) {
+  const keys = [];
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key && isOldCopyKey(key)) keys.push(key);
+  }
+  keys.forEach((key) => storage.removeItem(key));
+  return keys.length;
+}
+
+// One backup file per resume, for the person whose resumes are too many to carry in an address.
+export function backupFiles(storage) {
+  const index = loadIndex(storage);
+  return index.items
+    .map((item) => ({ item, resume: loadResume(storage, keyFor(item.id)) }))
+    .filter(({ resume }) => !isResumeEmpty(resume))
+    .map(({ item, resume }, i) => {
+      const file = backupFile(item.id, item.name, storage, resume);
+      return { ...file, filename: `${i + 1}-${file.filename}` };
+    });
 }
 
 export async function readMoveHash(hash) {
@@ -131,11 +177,25 @@ function dropBlankMain(index, storage) {
   return deleteResume(index, MAIN_ID, storage);
 }
 
+// A move that arrived with no sign of who sent it: kept in memory, shown as a
+// question (ui/Banners.jsx), and added only if the person says yes.
+let pending = null;
+export const pendingMove = () => (pending ? { resumes: pending.payload.resumes.length } : null);
+export function answerMove(accept, storage = window.localStorage) {
+  const waiting = pending;
+  pending = null;
+  if (!accept || !waiting) return null;
+  const moved = receiveMove(waiting.payload, storage);
+  if (moved && (moved.resumes || moved.jobs)) notice = moved;
+  return moved;
+}
+
 // Run on the editor before the app renders. Takes in a move that GitHub Pages
 // sent, and once tidies what the earlier two-tab move left: a blank first
 // resume beside the moved ones, and " (imported)" after their names.
 export async function takeMove(win = window, storage = win.localStorage) {
   notice = null;
+  pending = null;
   if (win.location.origin !== EDITOR_ORIGIN) return;
   if (win.location.hash.startsWith(MOVE_PREFIX)) {
     const hash = win.location.hash;
@@ -144,15 +204,18 @@ export async function takeMove(win = window, storage = win.localStorage) {
     try {
       from = new URL(win.document.referrer).origin;
     } catch {
-      // No referrer: not from GitHub Pages.
+      // No referrer: it may be GitHub Pages with the referrer stripped.
     }
-    if (from === LANDING_ORIGIN) {
-      try {
-        const moved = receiveMove(await readMoveHash(hash), storage);
+    try {
+      const payload = await readMoveHash(hash);
+      if (from === LANDING_ORIGIN) {
+        const moved = receiveMove(payload, storage);
         if (moved && (moved.resumes || moved.jobs)) notice = moved;
-      } catch {
-        // A damaged move: the resumes are still on GitHub Pages.
+      } else if (!from && payload && Array.isArray(payload.resumes) && payload.resumes.length) {
+        pending = { payload };
       }
+    } catch {
+      // A damaged move: the resumes are still on GitHub Pages.
     }
   }
   if (storage.getItem(MOVED_IN_KEY) && !storage.getItem(TIDIED_KEY)) {
@@ -176,5 +239,5 @@ export function movedNotice() {
   if (!notice) return null;
   const { resumes, jobs } = notice;
   const things = [resumes && (resumes === 1 ? "Your resume" : "Your resumes"), jobs && (resumes ? "job applications" : "Your job applications")].filter(Boolean);
-  return `${things.join(" and ")} from Shortlist's old address ${resumes === 1 && !jobs ? "is" : "are"} here now.`;
+  return `${things.join(" and ")} from Shortlist's old address ${resumes === 1 && !jobs ? "is" : "are"} here now. A copy stays at the old address until you delete it there.`;
 }

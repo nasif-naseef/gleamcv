@@ -20,7 +20,7 @@ import "@fontsource-variable/archivo";
 import "./ui/toast.css";
 import App from "./App";
 import { consumeHandoff } from "./resume/library";
-import { landingRoute, moveAway, takeMove } from "./move";
+import { takeMove } from "./move";
 import UpdatePrompt from "./offline/UpdatePrompt";
 import { registerWorker, shouldRegister } from "./offline/register";
 import { installStorageFallback } from "./ui/safety/storage";
@@ -30,22 +30,15 @@ import { startRoute } from "./ui/start";
 // A browser that blocks storage still gets a working editor, on memory (the page says so).
 const { blocked } = installStorageFallback();
 
-// GitHub Pages is the landing page and the editor runs on Cloudflare (move.js):
-// on GitHub Pages, a share link, a visit with no resumes here or a visit after
-// the move goes on from here, and a visit with resumes here takes them along.
-// On Cloudflare, resumes that GitHub Pages sent are added before the editor shows.
+// Shortlist's one home is this address; GitHub Pages only forwards to it
+// (app/forward/). Resumes that GitHub Pages sent are added before the editor shows.
 async function route() {
-  let elsewhere = null;
   try {
-    elsewhere = landingRoute(window.location, window.localStorage);
-    if (elsewhere === "move") return await moveAway();
     await takeMove();
   } catch {
-    // No storage (a locked-down browser): stay on this page.
-    return false;
+    // No storage (a locked-down browser): carry on without.
   }
-  if (elsewhere) window.location.replace(elsewhere);
-  return Boolean(elsewhere);
+  return false;
 }
 
 route().then((leaving) => {
