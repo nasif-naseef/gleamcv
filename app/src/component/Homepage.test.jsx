@@ -773,6 +773,8 @@ test("the headline under the name keeps its own style, not an earlier role's", (
 
 test("a template is chosen separately from the mode and stays when the mode changes", async () => {
   const user = userEvent.setup();
+  // A resume saved before audience templates says "auto": it still prints what its mode always printed.
+  localStorage.setItem("resume:v2", JSON.stringify({ theme: { template: "auto" } }));
   render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   // Professional prints the label rail by default.
@@ -804,6 +806,8 @@ test("a template is chosen separately from the mode and stays when the mode chan
 
 test("the gallery's many looks can be searched and filtered, and a world prints on its layout", async () => {
   const user = userEvent.setup();
+  // A resume saved before audience templates says "auto": it still prints what its mode always printed.
+  localStorage.setItem("resume:v2", JSON.stringify({ theme: { template: "auto" } }));
   render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   await user.click(screen.getByRole("button", { name: /Label rail.*Change template/ }));
@@ -831,6 +835,8 @@ test("the gallery's many looks can be searched and filtered, and a world prints 
 
 test("each template wears its own look, and your changes stay with the template you made them in", async () => {
   const user = userEvent.setup();
+  // A resume saved before audience templates says "auto": it still prints what its mode always printed.
+  localStorage.setItem("resume:v2", JSON.stringify({ theme: { template: "auto" } }));
   render(<Homepage />);
   await user.type(screen.getByLabelText("Name"), "Jane");
   const pick = async (from, to) => {

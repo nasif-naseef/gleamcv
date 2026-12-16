@@ -1,0 +1,66 @@
+/* Page bodies: how the sections sit on the page. data-body on the page root.
+   one         a single column
+   rail        section names in a left rail, the content beside them
+   side-end    main column, then a narrow side column at the inline end
+   side-start  the same, with the side column at the inline start
+   tint        the head and main column, and a tinted side column that starts at the top
+   split       the head and main column, and a plain side column that starts at the top,
+               divided from the main column by a hairline
+   The side column comes after the main column in the markup, so a parser
+   reads the experience first; its place on the page is only a grid order.
+   For tint and split the head moves inside the main column (see ResumePreview). */
+.resume--look { --l-side: 196px; --l-colgap: 48px; }
+.resume--look .r-headblock { display: block; }
+
+.resume--look[data-body="one"] .r-body { display: block; }
+
+.resume--look[data-body="rail"] {
+  .r-section { display: grid; grid-template-columns: var(--l-rail) minmax(0, 1fr); column-gap: var(--l-railgap); align-items: start; }
+  .r-section > .r-heading { grid-column: 1; }
+  .r-section > .r-content { grid-column: 2; }
+  .r-section > .r-heading { padding-block-start: 1px; }
+}
+
+.resume--look:is([data-body="side-end"], [data-body="side-start"], [data-body="tint"], [data-body="split"]) {
+  .r-body { display: grid; grid-template-columns: minmax(0, 1fr) var(--l-side); column-gap: var(--l-colgap); align-items: start; }
+  .r-main { grid-column: 1; grid-row: 1; }
+  .r-side { grid-column: 2; grid-row: 1; }
+  /* In the narrow column every section stacks: names above content. */
+  .r-side .r-section { display: block; }
+  .r-side .r-section > .r-content { grid-column: auto; }
+}
+.resume--look[data-body="side-start"] {
+  .r-body { grid-template-columns: var(--l-side) minmax(0, 1fr); }
+  .r-main { grid-column: 2; }
+  .r-side { grid-column: 1; }
+}
+/* tint: the strip of colour runs down every page, behind the side column and the margin beside it. It is
+   the page's own background, so a short page and the last page of a long one have it full height. On
+   screen it is inset by the page margins (48px above, 12mm below) like the printed page's; in print
+   it fills each page's whole area, which needs the page count (Paper sets --pages) because a box
+   ends where its content does. */
+.resume--look[data-body="tint"] {
+  --l-to: right;
+  --l-strip: calc(var(--r-pad-x) + (var(--l-side) + 24px) * var(--r-zoom, 1));
+  background: linear-gradient(to var(--l-to), transparent calc(100% - var(--l-strip)), var(--l-tint) 0) 0 48px / 100% calc(100% - 48px - 12mm) no-repeat;
+  min-height: var(--sheet-h, 0px);
+  .r-body { align-items: stretch; margin-block-start: 0; }
+  .r-side { padding-block-start: 26px; }
+  .r-main { padding-block-start: 0; }
+}
+.resume--look[data-body="tint"][dir="rtl"] { --l-to: left; }
+.resume--look[data-body="tint"].is-measuring { min-height: 0; background: none; }
+@media print {
+  .resume--look[data-body="tint"] {
+    background-position: 0 0;
+    background-size: auto;
+    background-repeat: repeat;
+    min-height: calc(var(--pages, 1) * var(--page-content, 0px));
+  }
+}
+.resume--look[data-body="split"] {
+  .r-body { margin-block-start: 0; }
+  .r-side { padding-inline-start: calc(var(--l-colgap) / 2); border-inline-start: 1px solid var(--l-rule); margin-inline-start: calc(var(--l-colgap) / -2); }
+}
+/* Heads that sit above the columns need a gap before them. */
+.resume--look:is([data-body="side-end"], [data-body="side-start"]) .r-body { margin-block-start: var(--l-sec); }

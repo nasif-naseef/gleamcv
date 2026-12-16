@@ -2,6 +2,7 @@ import { describe, test, it, expect, beforeEach } from "vitest";
 import {
   STORAGE_KEY,
   emptyResume,
+  normalizeResume,
   blankEntry,
   isResumeEmpty,
   loadResume,
@@ -14,10 +15,10 @@ import {
   startsNewPage,
   sectionOrder,
   isLetterEmpty,
-  normalizeResume,
 } from "./model";
 import { getMode } from "./modes";
 import { browserPaper } from "./paper";
+import { newResume } from "./styles";
 
 beforeEach(() => localStorage.clear());
 
@@ -110,13 +111,20 @@ describe("save / load", () => {
     expect(loadResume()).toEqual(r);
   });
 
-  test("returns an empty resume when nothing is stored", () => {
-    expect(loadResume()).toEqual(emptyResume(browserPaper()));
+  test("returns a new resume, on its audience's template, when nothing is stored", () => {
+    expect(loadResume()).toEqual(newResume(browserPaper()));
+  });
+
+  test("a saved resume that says auto keeps auto, and an empty one still normalises to auto", () => {
+    expect(loadResume().theme.template).toBe("quiet");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ info: { name: "Jane" }, theme: { template: "auto" } }));
+    expect(loadResume().theme.template).toBe("auto");
+    expect(normalizeResume({}).theme.template).toBe("auto");
   });
 
   test("returns an empty resume when stored JSON is corrupt", () => {
     localStorage.setItem(STORAGE_KEY, "{not json");
-    expect(loadResume()).toEqual(emptyResume(browserPaper()));
+    expect(loadResume()).toEqual(newResume(browserPaper()));
   });
 
   test("fills in fields missing from stored data", () => {

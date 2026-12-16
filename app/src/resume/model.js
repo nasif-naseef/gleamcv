@@ -3,7 +3,7 @@
 
 import { DEFAULT_MODE, MODES } from "./modes";
 import { TEMPLATE_IDS, getTemplate, inSideColumn } from "./templates";
-import { STYLE_KEYS, normalizeStyles, resetStyle, restyle } from "./styles";
+import { STYLE_KEYS, newResume, normalizeStyles, resetStyle, restyle } from "./styles";
 import { browserPaper } from "./paper";
 import { parseColor } from "./contrast";
 
@@ -179,7 +179,7 @@ export function emptyResume(paper) {
   return restyle(resume);
 }
 
-const hasText = (obj) =>
+export const hasText = (obj) =>
   Object.values(obj).some((v) => (typeof v === "string" ? v.trim() !== "" : Array.isArray(v) && v.some((x) => isObject(x) && hasText(x))));
 
 export const isLetterEmpty = (resume) => !hasText(resume.letter);
@@ -416,7 +416,7 @@ export function loadResume(storage = window.localStorage, key = STORAGE_KEY) {
     const parsed = parseJSON(stored);
     if (parsed !== undefined) return normalize(parsed);
   }
-  return (key === STORAGE_KEY && migrateLegacyStorage(storage)) || emptyResume(browserPaper());
+  return (key === STORAGE_KEY && migrateLegacyStorage(storage)) || newResume(browserPaper());
 }
 
 // Returns false instead of throwing when storage is full or unavailable,

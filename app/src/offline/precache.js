@@ -2,12 +2,19 @@
 // docs/plans/2026-12-07-competitor-scan.md, "Works offline: versioning plan").
 // Pure functions, so the precache list and the worker text are unit-tested.
 import { createHash } from "node:crypto";
+import { FACES } from "../looks/faces.js";
 
 // Files that are never precached: the worker itself, source maps, notes,
 // host config, and the landing kit's demo media (not used by the page).
 const SKIP = [/^sw\.js$/, /^_headers$/, /\.map$/, /\.md$/, /^_redirects$/, /^robots\.txt$/, /(^|\/)_demo\//, /(^|\/)\./];
 
-export const shouldPrecache = (path) => !SKIP.some((pattern) => pattern.test(path));
+// The static faces the new templates add (looks/faces.js) are not downloaded when the worker installs:
+// there are over a hundred files (about 2 MB), and a person uses a few. The page fetches the ones a
+// template needs when it first draws with it, and the worker keeps each for next time (see "fetch" below),
+// so install stays no heavier than before. A file name is "<package>-<subset>-<weight>-<style>-<hash>.woff2".
+const OPTIONAL_FACE = new RegExp(`^assets/(?:${FACES.filter((f) => !f.bundled).map((f) => f.pkg).join("|")})-(?:[a-z]+-)+?\\d{3}-(?:normal|italic)-[^/]+\\.woff2$`);
+
+export const shouldPrecache = (path) => !SKIP.some((pattern) => pattern.test(path)) && !OPTIONAL_FACE.test(path);
 
 // files: [{ path: "assets/app-x.js", content: Buffer|string }], paths relative
 // to the build folder with "/" separators. The version is a hash of every

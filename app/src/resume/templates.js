@@ -18,6 +18,7 @@
 // it always has. A person's changes are kept per template, over this look.
 
 import { WORLDS } from "./worlds";
+import { LOOKS } from "../looks";
 
 // In a two-column template, these sections go in the narrow side column.
 const SIDE = ["skills", "education", "certificates", "achievements", "languages", "interests", "references"];
@@ -112,16 +113,57 @@ export const TEMPLATES = {
 // The twelve layouts above, then the worlds (worlds.js): named looks, each on
 // one of the layouts (`base`) with its own colours and fonts. A layout's base
 // is itself, so `base` always names the CSS that draws the page.
+//
+// These twelve layouts and their worlds are the LEGACY templates: they keep
+// their ids, their CSS and their exact print output, so every saved resume,
+// share link and backup that names one prints as it always did. They are left
+// out of the gallery (GALLERY_IDS); a resume that uses one keeps it.
+//
+// The new templates (looks/) come after them. A new template is a record of
+// parts (looks/record.js), drawn by looks/parts.css instead of a layout's CSS;
+// its own id is its `base`, and `look` holds the record. They are the gallery.
 export const LAYOUT_IDS = Object.keys(TEMPLATES);
 for (const id of LAYOUT_IDS) TEMPLATES[id].base = id;
 for (const w of WORLDS) {
   const { layout, side } = TEMPLATES[w.base];
   TEMPLATES[w.id] = { ...w, layout, ...(side ? { side } : {}) };
 }
+export const LEGACY_IDS = Object.keys(TEMPLATES);
+for (const id of LEGACY_IDS) TEMPLATES[id].legacy = true;
+
+for (const look of LOOKS) {
+  if (TEMPLATES[look.id]) throw new Error(`Template id "${look.id}" is already taken.`);
+  const [primary, secondary] = look.colours[0];
+  TEMPLATES[look.id] = {
+    id: look.id,
+    label: look.name,
+    name: look.name,
+    tier: look.tier,
+    fits: look.fits,
+    summary: look.summary,
+    layout: look.layout,
+    ...(look.side ? { side: look.side } : {}),
+    base: look.id,
+    legacy: false,
+    look,
+    // The look it starts with: its first colours and first font pairing.
+    style: { primary, secondary, fontFamily: look.pairs[0][1], size: "medium", spacing: look.spacing, margins: look.margins },
+  };
+}
 
 export const TEMPLATE_IDS = Object.keys(TEMPLATES);
+// What the gallery offers: the new templates, in their order.
+export const GALLERY_IDS = LOOKS.map((l) => l.id);
+export const isLegacy = (id) => TEMPLATES[id]?.legacy === true;
 
-// A few templates picked for each audience mode; the first is the default.
+// The new template a brand-new resume starts with, by audience (the Start
+// screen's three answers). "auto" on a resume saved earlier does NOT use
+// these: it means what it always meant (MODE_TEMPLATES below).
+export const AUDIENCE_LOOKS = { student: "band", professional: "quiet", developer: "margin" };
+export const lookForAudience = (mode) => AUDIENCE_LOOKS[mode] ?? AUDIENCE_LOOKS.professional;
+
+// A few legacy templates picked for each audience mode; the first is what
+// "auto" prints, as it always has.
 export const MODE_TEMPLATES = {
   student: ["card", "timetable", "boxed", "banner", "classic", "rail"],
   professional: ["rail", "classic", "accent", "label", "ledger", "timetable", "steno"],

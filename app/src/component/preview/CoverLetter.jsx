@@ -1,5 +1,7 @@
 import "../../fonts/rtl.css";
+import "../../fonts/looks.css";
 import "../resumestyling.css";
+import "../../looks/parts.css";
 import ContactList from "./ContactList";
 import NameText from "./NameText";
 import { getMode } from "../../resume/modes";
@@ -9,6 +11,8 @@ import { TEXT_SIZE } from "./ResumePreview";
 import Typed, { RtlPage } from "./Typed";
 import { direction, strings } from "../../resume/i18n";
 import { fontStack } from "../../resume/model";
+import { lookRoot } from "../../looks/attrs";
+import { scopeFinish } from "../../looks/scope";
 
 export const todayLong = (lang) =>
   new Date().toLocaleDateString(lang, { day: "numeric", month: "long", year: "numeric" });
@@ -23,25 +27,28 @@ function CoverLetter({ resume, ref }) {
   const t = strings(theme.language);
   const paragraphs = letter.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const hasBody = paragraphs.length > 0;
+  const root = lookRoot(template, theme, info.name, { letter: true });
+  const finish = template.look ? scopeFinish(template.look.id, template.look.css) : "";
   const to = [letter.recipient, letter.company, letter.address].map((v) => v.trim()).filter(Boolean);
 
   return (
     <div
-      className={`resume resume--${template.base} letter`}
+      className={`resume resume--${template.base}${root.className} letter`}
       lang={theme.language}
       dir={direction(theme.language)}
       data-align={theme.align}
       data-margins={theme.margins}
       data-spacing={theme.spacing}
-      data-head={template.head ? "" : undefined}
+      {...root.attrs}
       ref={ref}
       style={{
         "--r-primary": theme.primary,
         "--r-secondary": theme.secondary,
         fontFamily: fontStack(theme.fontFamily, theme.language),
-        "--r-head": template.head ? fontStack(template.head, theme.language) : undefined,
+        ...root.vars,
       }}
     >
+      {finish && <style>{finish}</style>}
       <RtlPage value={direction(theme.language) === "rtl"}><div className="r-zoom" style={{ zoom: TEXT_SIZE[theme.size] ?? 1 }}>
         {(info.name || info.subtitle) && (
           <header>

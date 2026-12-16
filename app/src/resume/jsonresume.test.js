@@ -246,3 +246,25 @@ describe("JSON Resume out and back", () => {
     expect(resume.jsonResume.profiles).toHaveLength(2);
   });
 });
+
+describe("entries typed without a title", () => {
+  it("exports a job that has a company but no title, and skips a blank card", () => {
+    const r = normalizeResume({
+      experience: [
+        { postname: "", company: "Acme", from: "2020", to: "2022", expdesc: "-30% load time\n- Shipped it" },
+        { postname: "", company: "", from: "", to: "", expdesc: "" },
+      ],
+      education: [{ school: "", course: "Maths", from: "", to: "", ach: "" }],
+    });
+    const json = toJsonResume(r);
+    expect(json.work).toEqual([{ name: "Acme", startDate: "2020", endDate: "2022", highlights: ["-30% load time", "Shipped it"] }]);
+    expect(json.education).toEqual([{ area: "Maths" }]);
+  });
+
+  // Every field of a JSON Resume work item is optional, so a card with only a description is kept as
+  // { highlights } (no null name or position), and a reader of the file loses no text.
+  it("keeps a card that is only a description as a work item with highlights alone", () => {
+    const r = normalizeResume({ experience: [{ postname: "Analyst", company: "Northbank", expdesc: "Built reports" }, { postname: "", company: "", from: "", to: "", expdesc: "A note with nothing else" }] });
+    expect(toJsonResume(r).work).toEqual([{ name: "Northbank", position: "Analyst", highlights: ["Built reports"] }, { highlights: ["A note with nothing else"] }]);
+  });
+});

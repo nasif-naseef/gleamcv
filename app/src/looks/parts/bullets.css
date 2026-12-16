@@ -1,0 +1,39 @@
+/* Bullets: the mark before each line of an entry or achievement. data-bullet
+   on the page root. The mark is drawn by an empty ::before; the real "•" for
+   parsers is the invisible .r-bm in the markup. */
+.resume--look .r-bullets li::before,
+.resume--look .r-achievements li::before { background: var(--r-secondary); }
+
+/* dash: a short hairline dash. */
+.resume--look[data-bullet="dash"] :is(.r-bullets, .r-achievements) li::before {
+  margin-inline-start: -16px; margin-block-start: 0.7em; inline-size: 6px; block-size: 1.5px;
+}
+
+/* dot: a small round dot. */
+.resume--look[data-bullet="dot"] :is(.r-bullets, .r-achievements) li::before {
+  margin-inline-start: -14px; margin-block-start: 0.6em; inline-size: 5px; block-size: 5px; border-radius: 50%;
+}
+
+/* square: a small solid square. */
+.resume--look[data-bullet="square"] :is(.r-bullets, .r-achievements) li::before {
+  margin-inline-start: -14px; margin-block-start: 0.62em; inline-size: 5px; block-size: 5px;
+}
+
+/* chevron: a thin arrow head pointing the way the line reads. */
+.resume--look[data-bullet="chevron"] :is(.r-bullets, .r-achievements) li::before {
+  margin-inline-start: -15px; margin-block-start: 0.58em; inline-size: 5px; block-size: 5px; background: none;
+  border-inline-end: 1.5px solid var(--r-secondary); border-block-end: 1.5px solid var(--r-secondary); transform: rotate(-45deg);
+}
+.resume--look[data-bullet="chevron"][dir="rtl"] :is(.r-bullets, .r-achievements) li::before { transform: rotate(135deg); }
+
+/* diamond: a small turned square. */
+.resume--look[data-bullet="diamond"] :is(.r-bullets, .r-achievements) li::before {
+  margin-inline-start: -14px; margin-block-start: 0.6em; inline-size: 5px; block-size: 5px; transform: rotate(45deg);
+}
+
+/* plain: no mark; the lines sit flush and are told apart by their spacing. */
+.resume--look[data-bullet="plain"] {
+  :is(.r-bullets, .r-achievements) { padding-inline-start: 0; }
+  :is(.r-bullets, .r-achievements) li::before { content: none; }
+  .r-bullets { gap: calc(var(--l-bul) + 2px); }
+}

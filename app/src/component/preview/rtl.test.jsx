@@ -68,3 +68,19 @@ describe("editor fields", () => {
     expect(getByLabelText("Summary")).toHaveAttribute("dir", "auto");
   });
 });
+
+describe("entries typed without a title", () => {
+  it("print under the company, skip a blank card and keep a minus sign", () => {
+    const r = emptyResume();
+    r.info.name = "Ada";
+    r.experience = [
+      { postname: "", company: "Acme", from: "2020", to: "2022", expdesc: "-30% load time" },
+      { postname: "", company: "", from: "", to: "", expdesc: "" },
+    ];
+    const { container } = render(<ResumePreview resume={r} />);
+    const titles = [...container.querySelectorAll(".r-section .r-item-title")].map((h) => h.textContent);
+    expect(titles).toEqual(["Acme"]);
+    expect(container.querySelectorAll(".r-org")).toHaveLength(0);
+    expect(container.querySelector(".r-bullets li").textContent).toContain("-30% load time");
+  });
+});

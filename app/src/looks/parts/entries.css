@@ -1,0 +1,118 @@
+/* Entry layouts: how one job, school or project is set. data-entry on the page
+   root. An entry is: .r-item-head (title, dates), .r-org, .r-meta, then bullets
+   or a description. The text order in the markup never changes; a layout only
+   moves things on a grid. Dates sit before the organisation in the markup, as
+   in every old template. */
+.resume--look .r-bullets { margin-block-start: 5px; padding-inline-start: 16px; display: flex; flex-direction: column; gap: var(--l-bul); }
+.resume--look .r-achievements { padding-inline-start: 16px; display: flex; flex-direction: column; gap: calc(var(--l-bul) + 2px); }
+.resume--look .r-desc { margin-block-start: 4px; }
+.resume--look .r-meta { margin-block-start: 1px; font-size: 0.94em; }
+.resume--look .r-dates { font-size: 0.97em; }
+.resume--look .r-items > .r-earlier { margin-block-start: 0; }
+
+/* stack: the title with its dates at the end of the line, the organisation under it. */
+.resume--look[data-entry="stack"] .r-item-head { gap: 20px; }
+
+/* dates-start: dates in a column of their own at the start, everything else beside them. */
+.resume--look[data-entry="dates-start"] {
+  --l-date: 134px;
+  .r-items > article { display: grid; grid-template-columns: var(--l-date) minmax(0, 1fr); column-gap: 26px; }
+  .r-item-head { display: contents; }
+  .r-dates { grid-column: 1; grid-row: 1; white-space: normal; font-weight: 600; color: var(--r-primary); }
+  .r-item-title { grid-column: 2; grid-row: 1; }
+  .r-items > article > :not(.r-item-head) { grid-column: 2; }
+}
+
+/* route: dates at the start, and a line with a stop for each entry joining them like a route. */
+.resume--look[data-entry="route"] {
+  --l-date: 138px;
+  --l-track: 34px;
+  .r-items { gap: calc(var(--l-ent) + 8px); }
+  .r-items > article { display: grid; grid-template-columns: var(--l-date) var(--l-track) minmax(0, 1fr); }
+  .r-item-head { display: contents; }
+  .r-dates { grid-column: 1; grid-row: 1; padding-inline-end: 6px; white-space: normal; text-align: end; font-weight: 600; color: var(--r-primary); }
+  .r-item-title { grid-column: 3; grid-row: 1; }
+  .r-items > article > :not(.r-item-head) { grid-column: 3; }
+  .r-items > article::before {
+    content: ""; grid-column: 2; grid-row: 1 / span 8; margin-block-end: calc(-1 * (var(--l-ent) + 8px));
+    background:
+      radial-gradient(circle at 50% 0.82em, #fff 0 3.2px, var(--r-secondary) 3.6px 6px, transparent 6.4px),
+      linear-gradient(var(--l-rule), var(--l-rule)) 50% 1em / 2px 100% no-repeat;
+  }
+  .r-items > article:last-child::before { margin-block-end: 0; background: radial-gradient(circle at 50% 0.82em, #fff 0 3.2px, var(--r-secondary) 3.6px 6px, transparent 6.4px); }
+}
+
+/* inline: title, then organisation after a hairline, then dates at the end; one line. */
+.resume--look[data-entry="inline"] {
+  .r-items > article { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; column-gap: 14px; align-items: baseline; }
+  .r-item-head { display: contents; }
+  .r-item-title { grid-column: 1; grid-row: 1; }
+  .r-org { grid-column: 2; grid-row: 1; padding-inline-start: 14px; border-inline-start: 1px solid var(--l-rule); }
+  .r-dates { grid-column: 3; grid-row: 1; }
+  .r-items > article > :not(.r-item-head, .r-org) { grid-column: 1 / -1; }
+}
+
+/* date-under: the title alone on its line; the organisation and dates together under it. */
+.resume--look[data-entry="date-under"] {
+  .r-items > article { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; }
+  .r-item-head { display: contents; }
+  .r-item-title { grid-column: 1 / -1; grid-row: 1; font-size: 1.04em; }
+  .r-org { grid-column: 1; grid-row: 2; }
+  .r-dates { grid-column: 2; grid-row: 2; margin-inline-start: 12px; padding-inline-start: 12px; border-inline-start: 1px solid var(--l-rule); white-space: normal; }
+  .r-org:not(:first-of-type) { margin: 0; }
+  .r-items > article > :not(.r-item-head, .r-org) { grid-column: 1 / -1; }
+}
+
+/* outlined: each entry in a thin outline of its own. */
+.resume--look[data-entry="outlined"] {
+  .r-items > article { padding: 12px 15px 13px; border: 1px solid var(--l-hair); border-radius: 4px; }
+  .r-item-head { gap: 20px; }
+}
+
+/* rule: entries divided by hairlines, larger titles. */
+.resume--look[data-entry="rule"] {
+  .r-items { gap: 0; }
+  .r-items > article { padding-block: calc(var(--l-ent) - 3px); }
+  .r-items > article:first-child { padding-block-start: 0; }
+  .r-items > article:last-child { padding-block-end: 0; }
+  .r-items > article + article { border-block-start: 1px solid var(--l-hair); }
+  .r-item-title { font-size: 1.1em; }
+}
+
+/* compact-row: dates, title and organisation on one line; the bullets under the title. */
+.resume--look[data-entry="compact-row"] {
+  --l-date: 126px;
+  .r-items { gap: calc(var(--l-ent) - 3px); }
+  .r-items > article { display: grid; grid-template-columns: var(--l-date) auto minmax(0, 1fr); column-gap: 20px; align-items: baseline; }
+  .r-item-head { display: contents; }
+  .r-dates { grid-column: 1; grid-row: 1; white-space: normal; }
+  .r-item-title { grid-column: 2; grid-row: 1; }
+  .r-org { grid-column: 3; grid-row: 1; }
+  .r-items > article > :not(.r-item-head, .r-org) { grid-column: 2 / -1; }
+}
+
+/* narrow-left: title, dates and organisation in a narrow column; the story beside them. */
+.resume--look[data-entry="narrow-left"] {
+  --l-note: 0.3fr;
+  .r-items > article { display: grid; grid-template-columns: minmax(0, var(--l-note)) minmax(0, 1fr); column-gap: 28px; align-items: start; grid-auto-flow: row; }
+  .r-item-head { display: contents; }
+  .r-item-title { grid-column: 1; grid-row: 1; }
+  .r-dates { grid-column: 1; grid-row: 2; white-space: normal; font-size: 0.92em; }
+  .r-org { grid-column: 1; grid-row: 3; font-size: 0.95em; }
+  .r-meta { grid-column: 1; grid-row: 4; }
+  .r-bullets, .r-desc { grid-column: 2; grid-row: 1 / span 4; margin-block-start: 0; }
+}
+
+/* indent: a thin line down the start of each entry, its text set in from it. */
+.resume--look[data-entry="indent"] {
+  .r-items > article { padding-inline-start: 16px; border-inline-start: 2px solid var(--l-rule); }
+}
+
+/* In the narrow side column every layout gives way to the plain stack. */
+.resume--look[data-entry] .r-side .r-items > article { display: block; padding: 0; border: 0; }
+.resume--look[data-entry] .r-side .r-items > article::before { content: none; }
+.resume--look[data-entry] .r-side .r-item-head { display: block; }
+.resume--look[data-entry] .r-side .r-item-title { grid-column: auto; }
+.resume--look[data-entry] .r-side .r-dates { display: block; white-space: normal; text-align: start; color: var(--l-soft); font-weight: 400; }
+.resume--look[data-entry] .r-side .r-org { padding: 0; border: 0; }
+.resume--look[data-entry] .r-side .r-items { gap: calc(var(--l-ent) - 3px); }
