@@ -69,7 +69,7 @@ Writes stay inside the folder and touch only `.json` resume files, `applications
 
 ### Style ideas
 
-`deal_styles` deals looks from a seed, the same hand the editor's Style ideas deal: each card is a template with its own colours, font, text size and spacing, and every colour passes contrast on the white page. The same seed, round and nudges always deal the same cards, so a seed can be shared. Re-roll with `round` + 1 and the codes already shown in `exclude`; steer with nudges (`quieter`, `bolder`, `denser`, `airier`, `warmer`, `cooler`, `serif`, `sans`, `one-column`, `two-column`). `apply_style` puts the picked card on a resume file: its template, with the card's colours, font and spacing kept as changes to that template, which the editor can reset.
+`deal_styles` deals looks from a seed, the same hand the editor's Style ideas deal: each card is a template with its own colours, font, text size and spacing, and every colour passes contrast on the white page. The same seed, round and nudges always deal the same cards. Like the editor, an assistant keeps the seed to itself and offers to deal again, safer or bolder. Re-roll with `round` + 1 and the codes already shown in `exclude`; steer with nudges (`quieter`, `bolder`, `denser`, `airier`, `warmer`, `cooler`, `serif`, `sans`, `one-column`, `two-column`). `apply_style` puts the picked card on a resume file: its template, with the card's colours, font and spacing kept as changes to that template, which the editor can reset.
 
 ## As a library
 
