@@ -107,6 +107,26 @@ describe("tailored copies", () => {
   });
 });
 
+describe("tailored copies for companies in any script", () => {
+  beforeEach(() => saveResume(dir, "resume.json", seed(), { now: NOW }));
+  it("names the file from letters of any script and keeps different roles apart", async () => {
+    const names = {};
+    for (const [company, role] of [["トヨタ自動車", ""], ["Яндекс", ""], ["شركة النور", ""], ["חברת אור", ""], ["شرکت روشنگر", ""], ["Яндекс Go", "Backend"], ["Ørsted", "Ingeniør"], ["Größenwahn Bau", ""], ["NTT データ", ""], ["NTT コミュニケーションズ", ""], ["Acme", "工程师"], ["Acme", "设计师"]]) {
+      names[company + role] = (await tailorResume(dir, { from: "resume.json", company, role }, { now: NOW })).file;
+    }
+    expect(names["Яндекс Go" + "Backend"]).toBe("resume.яндекс-go-backend.json");
+    expect(names["Ørsted" + "Ingeniør"]).toBe("resume.orsted-ingenior.json");
+    expect(names["Größenwahn Bau"]).toBe("resume.grossenwahn-bau.json");
+    expect(new Set(Object.values(names)).size).toBe(12);
+    await expect(tailorResume(dir, { from: "resume.json", company: "Acme", role: "工程师" })).rejects.toThrow(/already exists/);
+  });
+  it("asks for a file name when the company has no letters", async () => {
+    await expect(tailorResume(dir, { from: "resume.json", company: "!!!" })).rejects.toThrow(/file option/);
+    expect((await tailorResume(dir, { from: "resume.json", company: "!!!", file: "resume.x.json" })).file).toBe("resume.x.json");
+    await expect(tailorResume(dir, { from: "resume.json", company: "  " })).rejects.toThrow(/Give the company/);
+  });
+});
+
 describe("applications", () => {
   it("adds, updates without duplicates, and lists by status", async () => {
     const added = await trackApplication(dir, { company: "Acme Corp", role: "Senior PM", status: "applied", resume: "resume.acme.json" }, { now: NOW });

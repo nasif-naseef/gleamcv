@@ -130,6 +130,13 @@ export function toLogical(text, rtl) {
   const chars = [...text];
   const types = chars.map(bidiClass);
   for (let i = 0; i < types.length; i++) if (types[i] === "NSM" || types[i] === "BN") types[i] = i ? types[i - 1] : "ON";
+  // W5: in Hebrew a sign that ends or starts a number (%, $, £) next to one is drawn with it, so "45%"
+  // reads "45%", not "%45". Not after an Arabic letter: there W2 makes the number Arabic-Indic
+  // and the sign stays apart ("%40"), which is how Chrome draws it.
+  if (!types.includes("AL")) {
+    for (let i = 0; i < types.length; i++) if (types[i] === "ET" && types[i + 1] === "EN") types[i] = "EN";
+    for (let i = types.length - 1; i >= 0; i--) if (types[i] === "ET" && types[i - 1] === "EN") types[i] = "EN";
+  }
   const ltr = (t) => t === "L" || t === "EN" || t === "AN";
   const rtlLetter = (t) => t === "R" || t === "AL";
   // Stretches of `inside` characters, with what lies between two of them, but

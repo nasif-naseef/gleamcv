@@ -4,6 +4,7 @@ import { launchBrowser } from "./browser.js";
 import { exampleText } from "./examples.js";
 import { parseResumeText } from "./resume-file.js";
 import { render } from "./render.js";
+import { SCRIPTS, hasSystemFont } from "./scripts.js";
 
 const NODE_MIN = 20;
 
@@ -46,5 +47,16 @@ export async function doctor({ launch = launchBrowser } = {}) {
     }
   }
 
-  return { ok: checks.every((c) => c.status === "pass"), checks };
+  // Fonts for scripts the bundled ones don't cover: optional, so only a note.
+  const missing = [];
+  for (const s of SCRIPTS) if ((await hasSystemFont(s.lang)) === false) missing.push(s);
+  if (missing.length) {
+    checks.push({
+      name: "Fonts",
+      status: "warn",
+      detail: `No font found for ${missing.map((s) => s.name).join(", ")}. A resume in those scripts prints empty boxes here; others print fine.`,
+      fix: `Install ${[...new Set(missing.map((s) => s.fonts))].join(" and ")} if you write in them.`,
+    });
+  }
+  return { ok: checks.every((c) => c.status !== "fail"), checks };
 }

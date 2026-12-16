@@ -178,7 +178,8 @@ try {
     const out = opts.out || `${basename(file, extname(file))}${opts.letter ? "-letter" : ""}.pdf`;
     const result = await lib.render(resume, { out, doc, paper, name, source: !opts["no-source"], tagged: !opts["no-tags"] });
     const warn = result.match ? "" : `\n⚠ The editor's preview shows ${plural(result.previewPages, "page")}; please report this mismatch.`;
-    print(`✔ Wrote ${out} (${plural(result.pages, "page")}, ${result.paper === "letter" ? "US Letter" : "A4"}).${warn}`, { file, doc, ...result });
+    const notes = (result.warnings ?? []).map((w) => `\n⚠ ${w}`).join("");
+    print(`✔ Wrote ${out} (${plural(result.pages, "page")}, ${result.paper === "letter" ? "US Letter" : "A4"}).${warn}${notes}`, { file, doc, ...result });
     if (!result.match) process.exitCode = 1;
   }
 
@@ -277,7 +278,7 @@ try {
     const { doctor } = await import("./lib/doctor.js");
     const result = await doctor();
     const human = result.checks
-      .map((c) => [`${c.status === "pass" ? "✔" : "✖"} ${c.name}: ${c.detail}`, c.fix ? c.fix.replace(/^/gm, "    ") : ""].filter(Boolean).join("\n"))
+      .map((c) => [`${{ pass: "✔", warn: "!" }[c.status] ?? "✖"} ${c.name}: ${c.detail}`, c.fix ? c.fix.replace(/^/gm, "    ") : ""].filter(Boolean).join("\n"))
       .concat(result.ok ? "Ready to print." : "Fix the problems above, then run doctor again.")
       .join("\n");
     print(human, result);

@@ -5,7 +5,7 @@
 // critique skill.
 import { render } from "./render.js";
 import { extractText, listFonts } from "./text.js";
-import { CUSTOM_EDITOR, ENTRY_EDITORS, FONT_OPTIONS, getMode, getTemplate, strings, stripInline, visibleSections, weakColors } from "../dist/model.js";
+import { CUSTOM_EDITOR, ENTRY_EDITORS, FONT_OPTIONS, LANGUAGES, getMode, getTemplate, strings, stripInline, visibleSections, weakColors } from "../dist/model.js";
 
 const ENTRY_DATES = new Set(["experience", "education", "volunteering"]);
 // The line under an entry's title, and its bullets or description, per section.
@@ -77,16 +77,21 @@ export function expectedContent(resume) {
 // "03/22", "'22" or "Summer" alone are read as nothing. The end of a role
 // ("Present", or its translation) is a word on purpose and isn't flagged,
 // also as the last word of a longer translation ("الآن" for "حتى الآن").
-const YEAR = /(?:^|\D)(?:19|20)\d{2}(?!\d)/;
+const YEAR = /(?:^|\D)(?:13|14|19|20|25)\d{2}(?!\d)/; // also Persian (14xx) and Thai (25xx) years
+// The word for "still going" in every page language, and in languages without a translated page:
+// a person who writes in Japanese or Hindi types their own.
+const ONGOING = new Set(
+  [...Object.keys(LANGUAGES).map((l) => strings(l).present), "present", "current", "now", "ongoing", "至今", "现在", "現在", "目前", "今", "현재", "ปัจจุบัน", "वर्तमान", "अब तक", "आज तक", "сейчас", "по настоящее время", "σήμερα", "hoy", "aujourd'hui"].map((w) => flat(w))
+);
 export function undatedDates(resume) {
   const t = strings(resume.theme.language);
   const present = flat(t.end("Present"));
-  const isPresent = (d) => flat(d) === present || present.endsWith(` ${flat(d)}`);
+  const isPresent = (d) => flat(d) === present || present.endsWith(` ${flat(d)}`) || ONGOING.has(flat(d));
   const found = [];
   for (const s of expectedContent(resume)) {
     if (s.tags) continue;
     for (const e of s.entries) {
-      for (const d of e.dates) if (!YEAR.test(d) && !isPresent(d)) found.push(`${s.heading}: "${d}" (${e.title})`);
+      for (const d of e.dates) if (!YEAR.test(flat(d)) && !isPresent(d)) found.push(`${s.heading}: "${d}" (${e.title})`);
     }
   }
   return found;
@@ -115,6 +120,7 @@ export function hiddenLinks(resume) {
   return found;
 }
 
+const SPACE_UNSURE = /[\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}\p{Script=Thai}]/u;
 const check = (id, status, title, detail = "", fix = "") => ({ id, status, title, detail, fix });
 
 // Renders the resume and checks the result.
@@ -122,16 +128,33 @@ export async function atsCheck(resume, options = {}) {
   const rendered = await render(resume);
   const { pages } = await extractText(rendered.pdf);
   const fonts = await listFonts(rendered.pdf);
-  return analyze(resume, { pages, fonts, pageCount: rendered.pages, bytes: rendered.bytes }, options);
+  return analyze(resume, { pages, fonts, pageCount: rendered.pages, bytes: rendered.bytes, warnings: rendered.warnings }, options);
 }
 
 // The checks themselves, on already-extracted text: pure, so each failure can
 // be tested without a browser.
-export function analyze(resume, { pages, fonts, pageCount, bytes }, { keywords = [] } = {}) {
+export function analyze(resume, { pages, fonts, pageCount, bytes, warnings = [] }, { keywords = [] } = {}) {
   const rendered = { pages: pageCount };
   const raw = pages.join("\n");
   const text = flat(raw);
-  const has = (value) => Boolean(value) && text.includes(flat(value));
+  // Indic and Thai scripts are drawn in pieces, so a PDF reader guesses spaces inside words: for
+  // those, compare without spaces at all.
+  const unspaced = text.replace(/\s+/g, "");
+  // Where `want` first occurs in the text from `from`; for those scripts, a space may sit between any two letters.
+  // A Persian half-space (U+200C) is drawn as a gap that readers may report as a space, so such words are loose too.
+  const loose = (raw) => SPACE_UNSURE.test(raw) || /\u200c/.test(String(raw));
+  const find = (value, from = 0) => {
+    const want = flat(value);
+    if (!loose(value)) return text.indexOf(want, from);
+    const letters = [...want.replace(/\s+/g, "")].map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const found = new RegExp(letters.join("\\s*"), "u").exec(text.slice(from));
+    return found ? from + found.index : -1;
+  };
+  const has = (value) => {
+    if (!value) return false;
+    const want = flat(value);
+    return loose(value) ? unspaced.includes(want.replace(/\s+/g, "")) : text.includes(want);
+  };
   const checks = [];
 
   // 1. Unreadable characters: the text layer has glyphs a parser can't map.
@@ -141,6 +164,9 @@ export function analyze(resume, { pages, fonts, pageCount, bytes }, { keywords =
       ? check("characters", "fail", "Unreadable characters in the PDF text", `${broken.length} character(s) can't be read as text.`, "Avoid symbol fonts and pasted special characters.")
       : check("characters", "pass", "All text is readable")
   );
+
+  // 1b. Letters with no font on this machine print as empty boxes, which the text layer can't show.
+  for (const w of warnings) checks.push(check("glyphs", "fail", "Letters printed as empty boxes", w, "Install a font for that script, then check again."));
 
   // 2. Contact details: name and email must be readable; the rest if given.
   const info = resume.info;
@@ -165,7 +191,10 @@ export function analyze(resume, { pages, fonts, pageCount, bytes }, { keywords =
   // 2b. Parsers take the first line of a resume to be the name (OpenResume's,
   //     and most commercial ones). Only a problem is reported.
   const first = raw.split("\n").find((l) => l.trim());
-  if (resume.info.name.trim() && first && !flat(first).includes(flat(resume.info.name))) {
+  const firstFlat = flat(first ?? "");
+  const wantName = flat(resume.info.name);
+  const nameFirst = SPACE_UNSURE.test(wantName) ? firstFlat.replace(/\s+/g, "").includes(wantName.replace(/\s+/g, "")) : firstFlat.includes(wantName);
+  if (resume.info.name.trim() && first && !nameFirst) {
     checks.push(
       check("name-first", "warn", "The name isn't the first line", `The text starts with "${first.trim().slice(0, 60)}".`, "A parser usually reads the first line as the name. Look for a layout or content that prints something above it.")
     );
@@ -261,10 +290,10 @@ export function analyze(resume, { pages, fonts, pageCount, bytes }, { keywords =
   //    its bullets, and its bullets before the next entry.
   const disorder = [];
   for (const s of sections) {
-    let cursor = text.indexOf(flat(s.heading));
+    let cursor = find(s.heading);
     for (const e of s.entries) {
       for (const value of [e.title, ...e.bullets]) {
-        const at = text.indexOf(flat(value), Math.max(cursor, 0));
+        const at = find(value, Math.max(cursor, 0));
         if (at === -1 && has(value)) disorder.push(`${s.heading}: "${stripInline(value).slice(0, 50)}" comes out of order`);
         if (at !== -1) cursor = at;
       }

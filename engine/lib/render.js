@@ -8,6 +8,8 @@ import { launchBrowser } from "./browser.js";
 import { serveApp } from "./server.js";
 import { countPdfPages, pdfPageSize } from "./text.js";
 import { attachSource } from "./source.js";
+import { extractText } from "./text.js";
+import { missingFontNote, scriptsIn, allText } from "./scripts.js";
 import { PAGE_OPTIONS, isLetterEmpty } from "../dist/model.js";
 
 // Thrown for problems the user can act on (no letter, a broken app build).
@@ -110,7 +112,10 @@ export async function render(resume, { out, doc = "resume", paper, source = true
     if (out) await writeFile(out, pdf);
     const printed = await countPdfPages(pdf);
     const pageSize = await pdfPageSize(pdf);
-    const result = { out, pages: printed, previewPages: preview, match: preview === printed, paper: paperOf(resume), pageSize, bytes: pdf.length, source: Boolean(source), tagged: Boolean(tagged) };
+    // A letter with no font prints as an empty box and reads back as an empty glyph.
+    const warnings = [];
+    if (scriptsIn(allText(resume)).length && (await extractText(pdf)).pages.join("").includes("\u0000")) warnings.push(missingFontNote(resume));
+    const result = { out, pages: printed, previewPages: preview, match: preview === printed, paper: paperOf(resume), pageSize, bytes: pdf.length, source: Boolean(source), tagged: Boolean(tagged), ...(warnings.length ? { warnings } : {}) };
     // The PDF itself, for callers that check it further (ats-check); not for printing as JSON.
     Object.defineProperty(result, "pdf", { value: pdf, enumerable: false });
     return result;

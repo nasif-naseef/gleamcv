@@ -276,22 +276,34 @@ export async function restoreVersion(dir, file, version, { now = new Date() } = 
 
 // ---- tailored copies ----
 
+// Letters of any script stay (a company written in Arabic, Chinese or Cyrillic names its file);
+// accents on Latin letters go, and a few letters that don't decompose are spelled out.
+const SPELLED = { ß: "ss", ø: "o", ł: "l", æ: "ae", œ: "oe", đ: "d", ð: "d", þ: "th", ı: "i" };
 const slug = (s) =>
-  String(s ?? "")
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 40);
+  [
+    ...String(s ?? "")
+      .normalize("NFKD")
+      .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+      .toLowerCase()
+      .replace(/[ßøłæœđðþı]/g, (c) => SPELLED[c])
+      .normalize("NFC")
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+      .replace(/^-|-$/g, ""),
+  ]
+    .slice(0, 40)
+    .join("")
+    .replace(/-$/, "");
 
 // Copies a resume for one job, as resume.<company>-<role>.json (or `file`),
 // and records which resume it came from and the job it is for. The master is
 // never changed: tailor the copy.
 export async function tailorResume(dir, { from, company, role, link = "", file } = {}, { now = new Date() } = {}) {
-  if (!slug(company)) throw new WorkspaceError("Give the company the copy is for.");
+  if (!String(company ?? "").trim()) throw new WorkspaceError("Give the company the copy is for.");
   const source = await load(dir, from);
-  const target = file ?? `resume.${[slug(company), slug(role)].filter(Boolean).join("-")}.json`;
+  // A name made only of marks and symbols has no letters to build a file name from: ask for one.
+  const made = [slug(company), slug(role)].filter(Boolean).join("-");
+  if (!file && !made) throw new WorkspaceError("The company has no letters to name the file from. Give the file option, like resume.acme.json.");
+  const target = file ?? `resume.${made}.json`;
   const { full, rel } = resumePath(dir, target);
   await assertReal(dir, full, rel);
   if ((await readText(full)) !== null) throw new WorkspaceError(`${rel} already exists; patch it, or give another file name.`);
