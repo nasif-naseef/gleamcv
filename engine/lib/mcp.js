@@ -332,10 +332,12 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Extract PDF text",
       description: "The text of a PDF in reading order, one string per page: what an applicant tracking system's parser reads. It shows whether anything got lost or scrambled.",
-      inputSchema: { path: z.string().describe("Path to the PDF. Relative to the project folder.") },
+      inputSchema: { path: z.string().describe("Path to the PDF: relative to the project folder, or a full path to a PDF anywhere, such as an old resume in Downloads.") },
       annotations: { readOnlyHint: true },
     },
-    tool(async ({ path }) => extractText(await readable(path)))
+    // A person's old resume is often in Downloads, so a PDF is read from
+    // anywhere. Only its text comes back; a file that isn't a PDF is refused.
+    tool(async ({ path }) => extractText(/\.pdf$/i.test(path) ? resolve(cwd, path) : await readable(path)))
   );
 
   server.registerTool(

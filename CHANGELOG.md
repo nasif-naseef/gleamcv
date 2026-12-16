@@ -22,7 +22,7 @@ Each released version starts with a few plain sentences before its first heading
 - A write can no longer leave the resume folder through a link to a file that does not exist yet, and versions and the index are never written through a `.shortlist` folder that is a link.
 - Every export that overwrites a file (a JSON Resume file, a PDF, Word or text file) keeps the earlier file under `.shortlist/history` first.
 - Overlapping edits no longer lose versions: changes to one folder run one at a time.
-- Tools that read a resume or PDF by path read only inside the resume folder (or `SHORTLIST_OUT_DIR`), as `compare_resumes` does.
+- Tools that read a resume or PDF by path read only inside the resume folder (or `SHORTLIST_OUT_DIR`), as `compare_resumes` does. `pdf_text` still reads a PDF anywhere, so an old resume in Downloads can be brought in.
 - `compare` also flags lines with words the source never uses (a skill, degree or company added in lowercase), a number printed in a different line than in the source, and decimals such as `3,1%` that used to read as `31%`. Chinese and Japanese text compared with itself passes.
 - `match` on a German ad keeps tools that end a sentence (`Erfahrung mit Terraform.`) and drops more ordinary nouns. On an ad mostly in Arabic, Hebrew, Hindi, Thai, Chinese or Japanese it says what it could not read and lists the resume's own skills that the ad mentions.
 - PDFs of Chinese, Japanese, Korean, Hindi and Thai resumes carry their own language tag, and reading a Persian PDF back keeps the half-space (ZWNJ).

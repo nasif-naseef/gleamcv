@@ -117,6 +117,19 @@ describe("writing only where allowed", () => {
     }
   });
 
+  it("reads an old resume PDF from outside the folder, but nothing that isn't a PDF", async () => {
+    await call("render_pdf", { path: "resume.json", out: "old.pdf" });
+    const old = join(outside, "old cv.pdf");
+    writeFileSync(old, readFileSync(join(folder, "old.pdf")));
+    const r = await call("pdf_text", { path: old });
+    expect(r.isError).toBe(false);
+    expect(JSON.stringify(r.data)).toMatch(/Jane Doe/);
+    writeFileSync(join(outside, "fake.pdf"), "SECRET-TOKEN-123");
+    const fake = await call("pdf_text", { path: join(outside, "fake.pdf") });
+    expect(fake.isError).toBe(true);
+    expect(JSON.stringify(fake.data)).not.toMatch(/SECRET-TOKEN/);
+  });
+
   it("allows the one extra output folder, and nothing else", async () => {
     const ok = await call("export_resume", { path: "resume.json", format: "text", out: join(extra, "cv.txt") });
     expect(ok.isError).toBe(false);
