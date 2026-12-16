@@ -2,7 +2,7 @@
 // may be reading text other people wrote, so every write lands inside the
 // resume folder (symlinks resolved) or the one extra folder the person named
 // with SHORTLIST_OUT_DIR. The command line, run by the person, is not guarded.
-import { lstat, mkdir, readFile, realpath } from "node:fs/promises";
+import { lstat, mkdir, readFile, readlink, realpath } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { extname } from "node:path";
 import { parseResumeText } from "./resume-file.js";
@@ -21,13 +21,23 @@ async function real(path) {
 }
 
 // The real path of `path`, whether or not it exists yet: the deepest existing
-// ancestor is resolved through symlinks and the rest is appended.
-export async function resolveReal(path) {
+// ancestor is resolved through symlinks and the rest is appended. A link whose
+// target does not exist yet (a dangling link) is followed too, so a write
+// through it is judged by where it would land.
+export async function resolveReal(path, hops = 0) {
+  if (hops > 40) throw new PathError(`"${path}" has too many links in it.`);
   const rest = [];
   let at = resolve(path);
   for (;;) {
     const found = await real(at);
     if (found !== null) return join(found, ...rest);
+    let link = null;
+    try {
+      link = await readlink(at);
+    } catch {
+      // Not a link (or not there at all): look one folder up.
+    }
+    if (link !== null) return resolveReal(join(resolve(dirname(at), link), ...rest), hops + 1);
     const up = dirname(at);
     if (up === at) return resolve(path);
     rest.unshift(basename(at));
@@ -57,6 +67,12 @@ async function checked(cwd, path, outDir, verb) {
   }
   if (relative(root, full).split(sep)[0] === META_DIR) throw new PathError(`"${name}": the .shortlist folder is Shortlist's own.`);
   return full;
+}
+
+// The allowed folder that holds `full` (a path already checked), or null.
+export async function rootOf(cwd, full, outDir = process.env.SHORTLIST_OUT_DIR) {
+  const resolved = await resolveReal(full);
+  return (await allowedRoots(cwd, outDir)).find((r) => inside(r, resolved)) ?? null;
 }
 
 // A file the person may read with a tool: inside the same folders.
@@ -92,6 +108,7 @@ export async function guardWrite(cwd, path, extension, what, { outDir, overwrite
     } catch {
       // Not JSON at all.
     }
+    // A JSON Resume file (it has `basics`) may be replaced: the caller keeps the old copy first.
     if (isResume && isShortlist) throw new PathError(`"${path}" is already a resume. An export never replaces a resume; choose another file name.`);
   }
   await mkdir(dirname(full), { recursive: true });

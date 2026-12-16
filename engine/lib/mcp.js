@@ -22,6 +22,7 @@ import { compareContent, contentOf, readContent } from "./compare.js";
 import {
   listApplications,
   listVersions,
+  keepFile,
   keepVersion,
   patchResume,
   restoreVersion,
@@ -35,7 +36,7 @@ import {
 import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
 import { REGISTER_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 import { shareLinkFor } from "./share.js";
-import { guardRead, guardWrite } from "./guard.js";
+import { guardRead, guardWrite, rootOf } from "./guard.js";
 import { LOCAL_INSTRUCTIONS } from "./guidance.js";
 
 // Writes that are safe to repeat with the same input (the same file results).
@@ -46,9 +47,10 @@ const source = {
   resume: z.record(z.any()).optional().describe("The resume (or backup) object itself, instead of a path."),
 };
 
-async function load({ path, resume }, cwd) {
+// A resume from a path (read only inside the resume folder, through `readable`) or the object itself.
+async function load({ path, resume }, readable) {
   if (path && resume) throw new Error("Give either path or resume, not both.");
-  if (path) return readResumeFile(resolve(cwd, path));
+  if (path) return readResumeFile(await readable(path));
   if (resume) return parseResumeText(JSON.stringify(resume));
   throw new Error("Give a path to a resume file, or the resume object.");
 }
@@ -78,7 +80,13 @@ const ui = { ui: { resourceUri: PREVIEW_URI } };
 const SITE_URL = "https://nasif-naseef.github.io/shortlist-resume/";
 
 export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir = process.env.SHORTLIST_OUT_DIR } = {}) {
-  const writable = (path, extension, what, options) => guardWrite(cwd, path, extension, what, { outDir, ...options });
+  // A file a tool writes: checked, and an earlier file of that name is kept as a version first.
+  const writable = async (path, extension, what, options) => {
+    const full = await guardWrite(cwd, path, extension, what, { outDir, ...options });
+    const root = await rootOf(cwd, full, outDir);
+    if (root) await keepFile(root, full, { note: `replaced by ${what.toLowerCase()}` });
+    return full;
+  };
   const readable = (path) => guardRead(cwd, path, { outDir });
   // A resume file a tool rewrites in place: inside the workspace, and the version it replaces is kept first.
   const rewritable = async (file, note) => {
@@ -111,7 +119,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     "resume_format",
     {
       title: "Resume file format",
-      description: "The Shortlist resume file format: every field, what it means, and the allowed values. Read it before writing or editing a resume file.",
+      description: "The Shortlist resume file format: every field, what it means, and the allowed values.",
       annotations: { readOnlyHint: true },
     },
     tool(async () => formatGuide())
@@ -132,12 +140,12 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     "validate_resume",
     {
       title: "Validate a resume",
-      description: "Checks a resume file and lists every value the Shortlist app would drop or change (unknown fields, wrong types, unknown options). Run after every edit.",
+      description: "Checks a resume file and lists every value the Shortlist app would drop or change (unknown fields, wrong types, unknown options).",
       inputSchema: source,
       annotations: { readOnlyHint: true },
     },
     tool(async (args) => {
-      const { resume, raw, name, format } = await load(args, cwd);
+      const { resume, raw, name, format } = await load(args, readable);
       return { ok: true, format, name, person: resume.info.name, mode: resume.mode, changes: changes(raw, resume) };
     })
   );
@@ -152,7 +160,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
       annotations: { readOnlyHint: true },
     },
     tool(async ({ photo, ...args }) => {
-      const { resume, name } = await load(args, cwd);
+      const { resume, name } = await load(args, readable);
       return shareLinkFor({ format: "shortlist", version: 1, name, resume }, { photo });
     })
   );
@@ -166,7 +174,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
       annotations: { readOnlyHint: true },
     },
     tool(async ({ letter, paper: size, ...args }) => {
-      const { resume } = await load(args, cwd);
+      const { resume } = await load(args, readable);
       return pages(resume, { doc: letter ? "letter" : "resume", paper: size });
     })
   );
@@ -176,7 +184,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Fit to a page target",
       description:
-        "Fits the resume to a page target by tightening page options only, never the words: line spacing, then side margins, then text size, one notch at a time, counting pages as the editor's preview does. Returns the options to set (theme) and what each step gave. If even the tightest settings don't fit, nothing is changed and fits is false: cut words or sections then. Default target: one page for students, two for the others. With apply and a path, writes the options into that file (only when it fits).",
+        "Fits the resume to a page target by tightening page options only, never the words: line spacing, then side margins, then text size, one notch at a time, counting pages as the editor's preview does. Returns the options to set (theme) and what each step gave. If even the tightest settings don't fit, nothing is changed and fits is false: cut words or sections then. Without a target, it is one page for students and two for the others. With apply and a path, writes the options into that file (only when it fits).",
       inputSchema: {
         ...source,
         pages: z.number().int().min(1).optional().describe("Target page count. Default: the mode's norm."),
@@ -190,7 +198,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
         const { full, beforeWrite } = await rewritable(args.path, "fit to pages");
         return fitFile(full, { pages: target, out: full, paper: size, beforeWrite });
       }
-      const { resume } = await load(args, cwd);
+      const { resume } = await load(args, readable);
       return fit(resume, { pages: target, paper: size });
     })
   );
@@ -243,7 +251,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
         const { full, beforeWrite } = await rewritable(args.path, "apply style");
         return { file: args.path, ...(await applyStyleFile(full, chosen, { change, beforeWrite })) };
       }
-      const { resume } = await load(args, cwd);
+      const { resume } = await load(args, readable);
       return applyStyle(resume, chosen, { change });
     })
   );
@@ -264,7 +272,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
       },
     },
     tool(async ({ out, letter, paper: size, include_source, tagged, ...args }) => {
-      const { resume, name } = await load(args, cwd);
+      const { resume, name } = await load(args, readable);
       const full = await writable(out, ".pdf", "The PDF");
       const result = await render(resume, { out: full, doc: letter ? "letter" : "resume", paper: size, name, source: include_source, tagged });
       return { ...result, out, path: full };
@@ -284,7 +292,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     },
     async ({ letter, ...args }) => {
       try {
-        const { resume } = await load(args, cwd);
+        const { resume } = await load(args, readable);
         const { images, ...result } = await preview(resume, { doc: letter ? "letter" : "resume" });
         const data = { ...(args.path ? { file: args.path } : {}), doc: letter ? "letter" : "resume", ...result };
         // The pictures go in _meta, for the app only: they'd only fill the model's context.
@@ -308,7 +316,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
       },
     },
     tool(async ({ format, out, ...args }) => {
-      const { resume } = await load(args, cwd);
+      const { resume } = await load(args, readable);
       if (out) {
         const full = await writable(out, EXTENSIONS[format], "The export");
         return { ...(await exportTo(resume, format, full)), out, path: full };
@@ -323,11 +331,11 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     "pdf_text",
     {
       title: "Extract PDF text",
-      description: "The text of a PDF in reading order, one string per page: what an applicant tracking system's parser reads. Use it to check that nothing got lost or scrambled.",
+      description: "The text of a PDF in reading order, one string per page: what an applicant tracking system's parser reads. It shows whether anything got lost or scrambled.",
       inputSchema: { path: z.string().describe("Path to the PDF. Relative to the project folder.") },
       annotations: { readOnlyHint: true },
     },
-    tool(async ({ path }) => extractText(resolve(cwd, path)))
+    tool(async ({ path }) => extractText(await readable(path)))
   );
 
   server.registerTool(
@@ -340,7 +348,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
       annotations: { readOnlyHint: true },
     },
     tool(async ({ keywords, ...args }) => {
-      const { resume } = await load(args, cwd);
+      const { resume } = await load(args, readable);
       return atsCheck(resume, { keywords });
     })
   );
@@ -350,12 +358,12 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Match a job ad",
       description:
-        "Lists the names (tools, technologies, acronyms) and repeated words in a job ad, and whether the resume has each one. Use it to see what a tailored resume still lacks. A missing term is advice, not an error: add it only where it is true of the person's work.",
+        "Lists the names (tools, technologies, acronyms) and repeated words in a job ad, and whether the resume has each one. It shows what a tailored resume still lacks. A missing term is advice, not an error; it applies only where it is true of the person's work.",
       inputSchema: { ...source, ad: z.string().describe("The job ad's text.") },
       annotations: { readOnlyHint: true },
     },
     tool(async ({ ad, ...args }) => {
-      const { resume } = await load(args, cwd);
+      const { resume } = await load(args, readable);
       return matchAd(resume, ad);
     })
   );
@@ -365,7 +373,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Compare two versions",
       description:
-        "Compares a source with a target and lists source lines the target doesn't cover, plus numbers and names that appear only in the target. Use it after importing an old CV (source: its PDF or text file; target: the new resume.json) and after tailoring (source: the master; target: the copy), and check every item it lists with the user.",
+        "Compares a source with a target and lists source lines the target doesn't cover, plus numbers, names and lines with new words that appear only in the target, and numbers printed in a different line than in the source. It is used after importing an old CV (source: its PDF or text file; target: the new resume.json) and after tailoring (source: the master; target: the copy). Each item it lists is for the person to confirm.",
       inputSchema: {
         source: z.string().optional().describe("Path to the source: a PDF, a text or Markdown file, or a resume file. Relative to the project folder."),
         sourceText: z.string().optional().describe("The source as plain text, instead of a path (for example a Word document you have read)."),
@@ -412,7 +420,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Workspace status",
       description:
-        "Everything in the project folder: each resume file (person, mode, template, which master a tailored copy came from and the job it is for, its copies, how many earlier versions are kept), applications by status, applications with no change for 10+ days that could use a follow-up, and resume files that applications name but that don't exist. Start here.",
+        "Everything in the project folder: each resume file (person, mode, template, which master a tailored copy came from and the job it is for, its copies, how many earlier versions are kept), applications by status, applications with no change for 10+ days that could use a follow-up, and resume files that applications name but that don't exist..",
       annotations: { readOnlyHint: true },
     },
     tool(async () => workspaceStatus(cwd))
@@ -425,7 +433,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
       _meta: ui,
       title: "Save a resume",
       description:
-        "Writes a resume to a file in the project folder as a Shortlist backup, which the editor opens. Takes a Shortlist resume or backup, or a JSON Resume object (converted; whatever has no place is listed). If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. A template change brings that template's own look (colours, font, spacing), reported apart as look. Prefer patch_resume for edits to an existing file.",
+        "Writes a resume to a file in the project folder as a Shortlist backup, which the editor opens. Takes a Shortlist resume or backup, or a JSON Resume object (converted; whatever has no place is listed). If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. A template change brings that template's own look (colours, font, spacing), reported apart as look. patch_resume changes one part of an existing file.",
       inputSchema: {
         file,
         resume: z.record(z.any()).describe("The resume object (or a backup). Read resume_format first."),

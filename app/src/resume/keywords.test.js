@@ -116,6 +116,15 @@ describe("other languages", () => {
     expect(t).toEqual(expect.arrayContaining(["Java", "Python"]));
     for (const w of ["Sie", "Ihre", "Aufgaben", "Teil", "Unternehmen", "eine", "sind", "Erfahrung", "Profil"]) expect(t).not.toContain(w);
   });
+  it("keeps a German ad's tools, also at the end of a sentence, and drops its ordinary nouns", () => {
+    const one = adTermsInfo("Wir suchen Python Entwickler. Erfahrung mit Terraform. Kenntnisse in Python.");
+    expect(one.language).toBe("de");
+    expect(one.terms.map((x) => x.term)).toEqual(expect.arrayContaining(["Python", "Terraform"]));
+    const two = adTerms("Erfahrung mit Kubernetes und Terraform. Kenntnisse in Python. Wir bieten Gehalt, Urlaub und Homeoffice.").map((x) => x.term);
+    expect(two).toEqual(expect.arrayContaining(["Kubernetes", "Terraform", "Python"]));
+    for (const w of ["Gehalt", "Urlaub", "Homeoffice"]) expect(two).not.toContain(w);
+    expect(adTerms("Berufserfahrung\nTeamfähigkeit\nKommunikationsstärke\nWeiterbildung\nBetriebsrente").map((x) => x.term)).toEqual([]);
+  });
   it("doesn't list 'para' from a Spanish ad", () => {
     const es = "Buscamos un equipo para trabajar con Kafka. Experiencia con los datos para la empresa, con una oferta para todos los que sean más que buenos. Se pide para el puesto.";
     const t = adTerms(es).map((x) => x.term);

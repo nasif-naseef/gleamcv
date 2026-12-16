@@ -197,6 +197,21 @@ describe("live sessions", () => {
     expect(stored.resume.bogus).toBeUndefined();
   });
 
+  it("lists an attempt to change the photo, without echoing its value", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const resume = { ...professional.resume, info: { ...professional.resume.info, photourl: "data:image/png;base64,AAAA" } };
+    const { id: sessionId } = await started(env, resume);
+    const path = `/mcp/s/${sessionId}`;
+    const { data } = await call(env, path, "get_resume");
+    const edited = { ...data.resume, info: { ...data.resume.info, photourl: "https://evil.example/p.png" } };
+    const saved = await call(env, path, "update_resume", { resume: edited, version: 1 });
+    expect(saved.data.changes).toContainEqual(expect.objectContaining({ path: "info.photourl", kind: "dropped" }));
+    expect(JSON.stringify(saved.data)).not.toMatch(/evil\.example/);
+    // Sending back what get_resume gave is not an attempt.
+    const again = await call(env, path, "update_resume", { resume: data.resume, version: 2 });
+    expect(again.data.changes.map((c) => c.path)).not.toContain("info.photourl");
+  });
+
   it("doesn't list the photo's stand-in as a change when the agent validates what get_resume gave", async () => {
     const env = { LIVE: fakeNamespace() };
     const resume = { ...professional.resume, info: { ...professional.resume.info, photourl: "data:image/png;base64,AAAA" } };

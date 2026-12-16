@@ -14,6 +14,18 @@ Each released version starts with a few plain sentences before its first heading
 - Unknown addresses on the website return a real 404 with a small page (they used to return the editor with a 200). `/mcp/` works like `/mcp`. `/.well-known/` paths return 404, except the token ChatGPT's domain check reads (set `OPENAI_APPS_CHALLENGE`). `robots.txt` keeps crawlers off `/mcp` and `/api/`.
 - A live session never gives the photo to the agent through share links or exports, and the tool results say the values are the person's data.
 - The hourly health check no longer says every failure is the free plan's limit.
+- The Worker's config no longer lists `/mcp/` beside `/mcp/*` (wrangler refused it, so the server could not be deployed); a test now checks the rule.
+- In a live session, an agent's attempt to change the photo is listed as dropped (without its value), like any other value that did not stick.
+- Tool descriptions say what a tool does and no longer tell the agent when to run it.
+
+### Local server and command line
+- A write can no longer leave the resume folder through a link to a file that does not exist yet, and versions and the index are never written through a `.shortlist` folder that is a link.
+- Every export that overwrites a file (a JSON Resume file, a PDF, Word or text file) keeps the earlier file under `.shortlist/history` first.
+- Overlapping edits no longer lose versions: changes to one folder run one at a time.
+- Tools that read a resume or PDF by path read only inside the resume folder (or `SHORTLIST_OUT_DIR`), as `compare_resumes` does.
+- `compare` also flags lines with words the source never uses (a skill, degree or company added in lowercase), a number printed in a different line than in the source, and decimals such as `3,1%` that used to read as `31%`. Chinese and Japanese text compared with itself passes.
+- `match` on a German ad keeps tools that end a sentence (`Erfahrung mit Terraform.`) and drops more ordinary nouns. On an ad mostly in Arabic, Hebrew, Hindi, Thai, Chinese or Japanese it says what it could not read and lists the resume's own skills that the ad mentions.
+- PDFs of Chinese, Japanese, Korean, Hindi and Thai resumes carry their own language tag, and reading a Persian PDF back keeps the half-space (ZWNJ).
 
 ### Resume files
 - A resume file, backup or share link is limited to 100 entries per section, 30 roles per experience entry, 300 tags per list, 20 custom sections, 32 colour pairs and 20,000 characters per field (the photo can be 2 million characters); a backup's name is cut at 200 characters. Anything over is dropped and listed by `validate` and the tools. This stops a short link from freezing the page.

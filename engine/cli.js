@@ -242,8 +242,8 @@ try {
     const result = matchAd(resume, readFileSync(target, "utf8"));
     const list = (found) => result.terms.filter((t) => t.found === found).map((t) => t.term).join(", ");
     const human = result.total
-      ? [`${result.found} of ${plural(result.total, "term")} from the ad appear in the resume.`, `Has: ${list(true) || "none"}`, `Lacks: ${list(false) || "none"}`, ...(result.truncated ? [`The ad has ${result.omitted} more terms than are listed here.`] : []), "Add a missing term only where it is true of the person's work."].join("\n")
-      : "No names or repeated words found in the ad. Is it the full text?";
+      ? [`${result.found} of ${plural(result.total, "term")} from the ad appear in the resume.`, `Has: ${list(true) || "none"}`, `Lacks: ${list(false) || "none"}`, ...(result.truncated ? [`The ad has ${result.omitted} more terms than are listed here.`] : []), ...(result.note ? [result.note] : []), "Add a missing term only where it is true of the person's work."].join("\n")
+      : ["No names or repeated words found in the ad. Is it the full text?", ...(result.note ? [result.note] : [])].join("\n");
     print(human, { resume: file, ad: target, ...result });
   }
 
@@ -252,11 +252,13 @@ try {
     const result = await compareFiles(file, target);
     const human = [
       result.ok
-        ? `✔ ${target} covers every line of ${file} that it could judge (${result.source.lines} of ${plural(result.source.total, "line")}; ${result.source.exactChecked} short ones had to match whole) and adds no numbers or names.`
+        ? `✔ ${target} covers every line of ${file} that it could judge (${result.source.lines} of ${plural(result.source.total, "line")}; ${result.source.exactChecked} short ones had to match whole) and adds no numbers, names or new wording.`
         : `${target} against ${file}: ${Math.round(result.coverage * 100)}% of ${plural(result.source.lines, "line")} covered.`,
       ...(result.missing.length ? ["Lines not covered (lost, or reworded beyond recognition):", ...result.missing.map((m) => `  - ${m.line}`)] : []),
       ...(result.newNumbers.length ? [`Numbers only in ${target}: ${result.newNumbers.join(", ")}`] : []),
       ...(result.newNames.length ? [`Names only in ${target}: ${result.newNames.join(", ")}`] : []),
+      ...(result.added.length ? [`Lines with words that are not in ${file}:`, ...result.added.map((a) => `  - ${a.line} (new: ${a.newWords.join(", ")})`)] : []),
+      ...(result.movedNumbers.length ? [`Numbers printed in a different line than in ${file}:`, ...result.movedNumbers.map((a) => `  - ${a.line} (${a.numbers.join(", ")})`)] : []),
       ...(result.ok ? [] : ["Check each one: keep it only if it's true and the user said so."]),
     ].join("\n");
     print(human, { source: file, target, ...result });

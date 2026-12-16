@@ -92,7 +92,7 @@ export function createServer({ site = SITE_URL, live = null } = {}) {
     "resume_format",
     {
       title: "Resume file format",
-      description: "The Shortlist resume format: every field, what it means, and the allowed values. Read it before writing or editing a resume.",
+      description: "The Shortlist resume format: every field, what it means, and the allowed values.",
       annotations: readOnly,
     },
     tool(async () => formatGuide())
@@ -129,7 +129,7 @@ export function createServer({ site = SITE_URL, live = null } = {}) {
     {
       title: "Match a job ad",
       description:
-        "Lists the names (tools, technologies, acronyms) and repeated words in a job ad, and whether the resume has each one. Use it to see what a tailored resume still lacks. A missing term is advice, not an error: add it only where it is true of the person's work.",
+        "Lists the names (tools, technologies, acronyms) and repeated words in a job ad, and whether the resume has each one. It shows what a tailored resume still lacks. A missing term is advice, not an error; it applies only where it is true of the person's work.",
       inputSchema: { resume: resumeArg, ad: z.string().describe("The job ad's text.") },
       annotations: readOnly,
     },
@@ -258,9 +258,14 @@ export function createServer({ site = SITE_URL, live = null } = {}) {
       tool(async ({ resume: given, version }) => {
         const { resume, raw } = loadGiven(given);
         const current = loadGiven((await live.read()).resume).resume;
+        // The photo stays as the person has it. An attempt to change it is listed (without the value), like any dropped value.
+        const sent = raw?.info?.photourl;
+        const photoRefused = typeof sent === "string" && sent !== PHOTO_STAND_IN && sent !== current.info.photourl;
         resume.info.photourl = current.info.photourl;
         const result = await live.write(resume, version);
-        return { ok: true, version: result.version, pageOpen: result.pages > 0, note: DATA_NOTE, changes: changes(raw, resume).filter((c) => c.path !== "info.photourl") };
+        const kept = changes(raw, resume).filter((c) => c.path !== "info.photourl");
+        if (photoRefused) kept.push({ path: "info.photourl", kind: "dropped", note: "The photo can't be changed here; the person's own photo was kept." });
+        return { ok: true, version: result.version, pageOpen: result.pages > 0, note: DATA_NOTE, changes: kept };
       })
     );
   }

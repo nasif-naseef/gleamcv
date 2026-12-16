@@ -9,7 +9,7 @@ import { serveApp } from "./server.js";
 import { countPdfPages, pdfPageSize } from "./text.js";
 import { attachSource } from "./source.js";
 import { extractText } from "./text.js";
-import { missingFontNote, scriptsIn, allText } from "./scripts.js";
+import { missingFontNote, scriptsIn, allText, pdfLanguage } from "./scripts.js";
 import { PAGE_OPTIONS, isLetterEmpty } from "../dist/model.js";
 
 // Thrown for problems the user can act on (no letter, a broken app build).
@@ -105,8 +105,8 @@ export async function render(resume, { out, doc = "resume", paper, source = true
     // prints ("Jane Doe", "Jane Doe – cover letter"), not "Shortlist".
     const person = resume.info.name.trim();
     await page.evaluate((t) => (document.title = t), doc === "letter" ? `${person || "Cover"} – cover letter` : person || "Resume");
-    // The PDF's language is the page's language, not the app's own (English).
-    if (tagged) await page.evaluate((lang) => document.documentElement.setAttribute("lang", lang), resume.theme?.language || "en");
+    // The PDF's language is the page's language, not the app's own (English); for Chinese, Japanese, Korean, Hindi and Thai text, which the page languages don't list, it is read from the text.
+    if (tagged) await page.evaluate((lang) => document.documentElement.setAttribute("lang", lang), pdfLanguage(resume));
     const printedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged });
     const pdf = source ? await attachSource(printedPdf, resume, { name }) : printedPdf;
     if (out) await writeFile(out, pdf);

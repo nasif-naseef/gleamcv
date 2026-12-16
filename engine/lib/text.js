@@ -135,26 +135,40 @@ function applyActualText(items, spans) {
   if (begins !== spans.length) return items;
   let next = 0;
   const stack = [];
-  return items.map((item) => {
+  let before = null; // the last text item seen, where a glyph pdf.js gave no item for belongs
+  return items.flatMap((item) => {
     if (item.type === "beginMarkedContentProps" || item.type === "beginMarkedContent") {
       const actual = item.type === "beginMarkedContentProps" && item.tag === "Span" && item.id == null ? spans[next++] : null;
       stack.push(actual && !RTL_LETTERS.test(actual) ? { actual, used: false } : null);
-      return item;
+      return [item];
     }
     if (item.type === "endMarkedContent") {
-      stack.pop();
-      return item;
+      const closed = stack.pop();
+      // A half-space (ZWNJ, as in Persian "پرداخت‌های") is a glyph with no ink that pdf.js may give no item for:
+      // put one where its span ended.
+      if (closed && !closed.used && before && /^[\u200c\u200d]+$/.test(closed.actual)) {
+        const t = [...before.transform];
+        t[4] += before.width;
+        return [{ str: closed.actual, dir: "ltr", width: 0, height: 0, transform: t, fontName: before.fontName, hasEOL: false }, item];
+      }
+      return [item];
     }
-    if (!("str" in item)) return item;
+    if (!("str" in item)) return [item];
+    if (item.str) before = item;
     const span = [...stack].reverse().find(Boolean);
     // pdf.js puts a space of its own between glyphs that are apart: leave those.
-    if (!span) return item;
-    if (!item.str.trim()) return item;
+    if (!span) return [item];
+    // A half-space (ZWNJ, as in Persian "پرداخت‌های") is a glyph with no ink: pdf.js reads it as nothing or a space.
+    if (!span.used && /^[\u200c\u200d]+$/.test(span.actual)) {
+      span.used = true;
+      return [{ ...item, str: span.actual }];
+    }
+    if (!item.str.trim()) return [item];
     // A space pdf.js put in front of the glyph (a gap before it) stays.
     const lead = item.str.match(/^\s+/)?.[0] ?? "";
     const str = span.used ? lead : lead + span.actual;
     span.used = true;
-    return { ...item, str };
+    return [{ ...item, str }];
   });
 }
 

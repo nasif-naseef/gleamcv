@@ -25,6 +25,21 @@ async function catalog(path) {
 }
 const squash = (pages) => pages.join(" ").replace(/\s+/g, "");
 
+describe("other scripts", () => {
+  it("tags a Chinese resume zh, and reads a Persian half-space back", async () => {
+    const zh = parseResumeText(JSON.stringify({ mode: "professional", info: { name: "王伟", subtitle: "软件工程师", userdesc: "负责公司数据平台的开发和维护工作" }, skills: ["数据分析", "产品策略"] })).resume;
+    const z = join(dir, "zh.pdf");
+    await render(zh, { out: z });
+    expect((await catalog(z)).lang).toBe("zh");
+    const fa = parseResumeText(JSON.stringify({ mode: "professional", theme: { language: "fa" }, info: { name: "علی رضایی", subtitle: "مهندس نرم‌افزار", userdesc: "کاهش پرداخت‌های ناموفق" } })).resume;
+    const f = join(dir, "fa.pdf");
+    await render(fa, { out: f });
+    const text = (await extractText(f)).pages.join("\n");
+    expect(text).toContain("نرم\u200cافزار");
+    expect(text).toContain("پرداخت\u200cهای");
+  });
+});
+
 describe("tagged PDFs", () => {
   it("are the default, with the page language, and keep the attached resume and the same text", async () => {
     const { resume } = await readResumeFile(example);

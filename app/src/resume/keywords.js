@@ -26,7 +26,7 @@ const STOP_EN = `a about above after again all also an and any are as at be beca
    able ability about across add apply based become being best build building business candidate candidates career company across day days deliver develop developing drive each effective empower ensure environment equal etc experience experienced familiarity first full great help high highly ideal including include includes industry join joining knowledge large like looking make many may need new offer one open opportunity part people plus position preferred product products provide required requirements responsibilities role roles skills solid strong support take team teams time using various want well within without work working world year years`;
 // Ordinary words of the other page languages, so an ad in one of them doesn't list them as skills.
 const STOP_BY_LANGUAGE = {
-  de: `aber ab alle als also am an auch auf aus bei beim bereich bereits bieten bis bringen bringst bzw da dann das dass dein deine dem den der des die dies diese diesen dir doch du durch ein eine einem einen einer eines er es für gegen gute guten haben hat ich ihnen ihr ihre ihrer im in ins ist jahre jahren kann können kenntnisse mehr mit mitbringst nach nicht noch nur oder ohne profil sehr sich sie sind so soll sollen suchen über um und uns unser unsere unserem unseren unter von vom vor was wenn wer werden wie wir wird wo zu zum zur zusammenarbeit aufgaben arbeit arbeitszeiten erfahrung entwicklung fähigkeiten flexible mitarbeiter möglichkeit projekte stelle teil unternehmen verantwortung ausbildung studium bewerbung ihnen deiner deinem`,
+  de: `aber ab alle als also am an auch auf aus bei beim bereich bereits bieten bis bringen bringst bzw da dann das dass dein deine dem den der des die dies diese diesen dir doch du durch ein eine einem einen einer eines er es für gegen gute guten haben hat ich ihnen ihr ihre ihrer im in ins ist jahre jahren kann können kenntnisse mehr mit mitbringst nach nicht noch nur oder ohne profil sehr sich sie sind so soll sollen suchen über um und uns unser unsere unserem unseren unter von vom vor was wenn wer werden wie wir wird wo zu zum zur zusammenarbeit aufgaben arbeit arbeitszeiten erfahrung entwicklung fähigkeiten flexible mitarbeiter möglichkeit projekte stelle teil unternehmen verantwortung ausbildung studium bewerbung ihnen deiner deinem gehalt urlaub homeoffice weiterbildung betriebsrente berufserfahrung teamfähigkeit kommunikationsstärke entwickler team kunden`,
   es: `a al algo ante como con contra cual cuando de del desde donde durante el ella ellos en entre era es esta este esto estos experiencia equipo trabajo empresa fue ha han hasta hay la las le les lo los más me mi muy no nos nuestro nuestra o para pero por que se si sin sobre son su sus también tu tus un una uno unos y ya buscamos puesto conocimientos años`,
   fr: `a au aux avec ce ces cette dans de des du elle en entre est et il ils je la le les leur lui mais ne nos notre nous on ou par pas pour qu que qui sa se ses son sont sur tu un une vos votre vous expérience équipe poste entreprise nous recherchons connaissances années`,
   it: `a ai al alla alle anche che chi ci come con cui da dal dei del della delle di e è gli ha i il in la le lo ma nel nella non nostro nostra o per più se si sono su suo tra un una uno esperienza squadra azienda lavoro cerchiamo conoscenze anni`,
@@ -65,6 +65,12 @@ export function adLanguage(text) {
   return best;
 }
 
+// German capitalises every noun, so a capital says nothing there. A capitalised word is a
+// possible tool when it does not look like a German noun: no common noun ending, not a word
+// ads use for jobs and benefits, and not right after an article or an adjective.
+const GERMAN_NOUN_END = /(ung|ungen|heit|keit|schaft|schaften|tät|tion|tionen|sion|ment|ismus|nis|nisse|tum|chen|lein|ling|ik|enz|anz|stärke|fähigkeit|kenntnisse|erfahrung|rente|geld|urlaub|zeit|zeiten|arbeit|bildung|ziele|büro|office|team|leiter|leitung|kraft|kräfte|wickler|wicklerin|ieur|ingenieur|berater|beraterin|inhaber|partner|bereich|stelle|aufgabe|aufgaben|gehalt|lohn|angebot|vorteile|möglichkeiten|projekte|kunden|prozesse|lösungen|anforderungen|voraussetzungen|abschluss|studium|ausbildung|bewerbung|unterlagen|standort|firma|konzern|gruppe|branche|markt|ziel|weg|jahr|jahre|tag|tage|woche|monat|mitarbeiter|mitarbeiterin|kollegen|kollegin|chef|chefin|stunden|vollzeit|teilzeit|zuschuss|zuschüsse|bonus|prämie|events|feier|getränke|obst|parkplatz|zugang|rabatt)$/;
+const GERMAN_DET = new Set("der die das den dem des ein eine einen einem einer eines kein keine keinen unser unsere unserem unseren unserer euer eure dein deine deinen deinem deiner ihr ihre ihren ihrem ihrer mein meine meinen meinem meiner jede jeden jedem jeder jedes viele vielen alle allen einige mehrere weitere weiteren spannende spannenden attraktive attraktiven flexible flexiblen gute guten gutes moderne modernen interessante interessanten abwechslungsreiche abwechslungsreichen verantwortungsvolle verantwortungsvollen eigene eigenen erste ersten zweite neue neuen neues sehr gute".split(" "));
+const GERMAN_VERBS = new Set("suchen bieten nutzen verwenden kennen beherrschen einsetzen arbeiten programmieren entwickeln erstellen betreiben verwalten haben sind mitbringen anwenden verstehen lernen".split(" "));
 const sentenceStart = (text, index) => /(^|[.!?:;•\n]\s*|\s[-–—]\s+|^\s*[-*]\s+)$/.test(text.slice(Math.max(0, index - 6), index));
 
 // Each line: where it starts, and whether it is a short list item and under a
@@ -142,9 +148,13 @@ export function adTermsInfo(rawText, { maxNames = 40, maxWords = 12 } = {}) {
       capital = line.stack || line.run || (line.inline > 0 && m.index > line.start + line.inline) || /^\s*(?:,\s*|\s(?:and|or|und|y|et|e|en|&)\s+)\p{Lu}/u.test(after);
     }
     if (german) {
-      // Every German noun is capitalised, so only a tool in a list ("Java und Python") counts.
-      const before = text.slice(Math.max(0, m.index - 14), m.index);
-      capital = /^\p{Lu}\p{Ll}/u.test(token) && (/(?:,\s*|\s(?:und|oder|&)\s+)\p{Lu}/u.test(after.replace(/^/, " ").replace(/^ /, "")) ? true : /\p{Lu}[\p{L}\p{N}+#.]*(?:,\s*|\s(?:und|oder|&)\s+)$/u.test(before));
+      // Only a tool in a list ("Java und Python") counts at the start of a sentence; elsewhere any capitalised word
+      // that does not look like a German noun does ("Erfahrung mit Terraform.").
+      const isCap = /^\p{Lu}\p{Ll}/u.test(token);
+      const listed = /^\s*(?:,\s*|\s(?:und|oder|&)\s+)\p{Lu}/u.test(after) || /\p{Lu}[\p{L}\p{N}+#.]*(?:,\s*|\s(?:und|oder|&)\s+)$/u.test(text.slice(Math.max(0, m.index - 14), m.index));
+      const prev = (text.slice(Math.max(0, m.index - 30), m.index).match(/([\p{L}]+)[ \t]*$/u) ?? [])[1]?.toLowerCase() ?? "";
+      const nounish = GERMAN_NOUN_END.test(key) || (/(?:e|er|es|em)$/.test(prev) && prev.length > 2) || GERMAN_DET.has(prev) || (/en$/.test(prev) && !GERMAN_VERBS.has(prev) && prev.length > 3 && !/^(?:mit|von|für|bei|aus|zum|zur)$/.test(prev));
+      capital = isCap && !nounish && (!sentenceStart(text, m.index) || line.stack || line.run || line.inline > 0 || listed);
     }
     const entry = found.get(key) ?? { term: token, count: 0, name: false, capital: false, plain: false, first: m.index };
     entry.count += 1;
@@ -176,6 +186,32 @@ export function adTermsInfo(rawText, { maxNames = 40, maxWords = 12 } = {}) {
     omitted,
     language,
   };
+}
+
+// How much of the ad's letters are not Latin: Arabic, Hebrew, Hindi, Thai, Chinese, Japanese and the like.
+// Their words are not capitalised, so a name can't be told from a plain word by spelling.
+export function nonLatinShare(text) {
+  const letters = String(text ?? "").match(/\p{L}/gu) ?? [];
+  if (!letters.length) return 0;
+  return letters.filter((c) => !/\p{Script=Latin}/u.test(c)).length / letters.length;
+}
+export const OTHER_SCRIPT_NOTE =
+  "Most of this ad is not in Latin letters. Its names written in Latin letters (Python, SQL) and its repeated words are checked; a skill the resume lacks and the ad names only in its own script can't be found. The resume's own skills that the ad also mentions are listed.";
+
+// The resume's listed skills that an ad written in another script mentions: the one reliable match there,
+// since the resume's own words are known. Each is a term the resume has.
+export function skillsInAd(adText, resume) {
+  const text = stripPrefixes(adText).toLowerCase();
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(resume?.skills) ? resume.skills : []) {
+    const term = String(raw ?? "").replace(/\*\*|__/g, "").trim();
+    const key = term.toLowerCase();
+    if (term.length < 2 || seen.has(key) || !has(text, term)) continue;
+    seen.add(key);
+    out.push({ term, count: 1, kind: "skill" });
+  }
+  return out;
 }
 
 export const adTerms = (text, options) => adTermsInfo(text, options).terms;

@@ -12,8 +12,8 @@
 // always be undone. Paths come from agents, which may be reading text other
 // people wrote, so a write never leaves the workspace or touches anything but
 // resume files, applications.json and .shortlist/.
-import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { copyFile, mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   APPLICATIONS_FORMAT,
   BACKUP_FORMAT,
@@ -59,6 +59,51 @@ async function assertReal(dir, full, name) {
   if (rel.startsWith("..") || isAbsolute(rel)) throw new WorkspaceError(`"${name}" leads outside the workspace (a link?), so it can't be used.`);
 }
 
+// A path inside .shortlist, checked: if .shortlist (or a folder in it) is a link
+// that leads out of the workspace, nothing is read or written through it.
+async function metaPath(dir, ...parts) {
+  const root = await resolveReal(dir);
+  const meta = join(root, META_DIR);
+  const path = join(dir, META_DIR, ...parts);
+  const real = await resolveReal(path);
+  const rel = relative(meta, real);
+  if ((await resolveReal(join(dir, META_DIR))) !== meta || rel.startsWith("..") || isAbsolute(rel)) {
+    throw new WorkspaceError("The .shortlist folder (or a folder in it) is a link that leads outside the workspace, so versions can't be kept there. Replace it with a real folder.");
+  }
+  return path;
+}
+
+// One change at a time per workspace folder in this process: two calls that
+// overlap would otherwise read the same index and each lose the other's version.
+const locks = new Map();
+function withLock(dir, fn) {
+  const key = resolve(dir);
+  const run = (locks.get(key) ?? Promise.resolve()).then(fn);
+  const tail = run.catch(() => {});
+  locks.set(key, tail);
+  tail.then(() => {
+    if (locks.get(key) === tail) locks.delete(key);
+  });
+  return run;
+}
+
+// Writes `content` (or copies `from`) as a new history file named by time,
+// moving to the next millisecond when that name is taken. Returns the version id.
+async function writeHistory(history, ext, now, { content, from }) {
+  await mkdir(history, { recursive: true });
+  for (let at = now.getTime(); ; at += 1) {
+    const version = stamp(new Date(at));
+    const target = join(history, `${version}${ext}`);
+    try {
+      if (from) await copyFile(from, target, 1); // COPYFILE_EXCL
+      else await writeFile(target, content, { flag: "wx" });
+      return version;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
+}
+
 async function readText(path) {
   try {
     return await readFile(path, "utf8");
@@ -77,7 +122,7 @@ async function writeAtomic(path, text) {
 // ---- the index: lineage and version notes ----
 
 async function loadIndex(dir) {
-  const text = await readText(join(dir, META_DIR, "workspace.json"));
+  const text = await readText(await metaPath(dir, "workspace.json"));
   let data = null;
   try {
     data = text && JSON.parse(text);
@@ -93,8 +138,9 @@ async function loadIndex(dir) {
 }
 
 async function saveIndex(dir, index) {
+  const path = await metaPath(dir, "workspace.json");
   await mkdir(join(dir, META_DIR), { recursive: true });
-  await writeAtomic(join(dir, META_DIR, "workspace.json"), JSON.stringify(index, null, 2) + "\n");
+  await writeAtomic(path, JSON.stringify(index, null, 2) + "\n");
 }
 
 // ---- resumes ----
@@ -113,19 +159,42 @@ function parse(text, label) {
 // Keeps the current text of a workspace resume file as an earlier version
 // (before something overwrites it). Returns the version id, or null when the
 // file doesn't exist yet.
-export async function keepVersion(dir, file, { note = "", now = new Date() } = {}) {
+export const keepVersion = (dir, file, options) => withLock(dir, () => keepVersionNow(dir, file, options));
+
+async function keepVersionNow(dir, file, { note = "", now = new Date() } = {}) {
   const { full, rel } = resumePath(dir, file);
   await assertReal(dir, full, rel);
   const previous = await readText(full);
   if (previous === null) return null;
+  const history = await metaPath(dir, "history", rel);
   const index = await loadIndex(dir);
-  const version = stamp(now);
-  const history = join(dir, META_DIR, "history", rel);
-  await mkdir(history, { recursive: true });
-  await writeFile(join(history, `${version}.json`), previous);
+  const version = await writeHistory(history, ".json", now, { content: previous });
   index.versions[rel] = [{ version, note: String(note) }, ...(index.versions[rel] ?? [])];
   await saveIndex(dir, index);
   return version;
+}
+
+// Keeps an existing file of any kind (a PDF, a Word file, someone's own JSON
+// Resume file) as an earlier version before an export overwrites it. `root` is
+// the folder that holds it (the resume folder or the output folder).
+export function keepFile(root, full, { note = "", now = new Date() } = {}) {
+  return withLock(root, async () => {
+    let info;
+    try {
+      info = await stat(full);
+    } catch (error) {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    }
+    if (!info.isFile()) return null;
+    const rel = relative(await resolveReal(root), await resolveReal(full)).split(sep).join("/");
+    const history = await metaPath(root, "history", rel);
+    const index = await loadIndex(root);
+    const version = await writeHistory(history, extname(rel), now, { from: full });
+    index.versions[rel] = [{ version, note: String(note) }, ...(index.versions[rel] ?? [])];
+    await saveIndex(root, index);
+    return version;
+  });
 }
 
 // A resume file's full path in the workspace, checked (for tools that rewrite a file in place).
@@ -139,12 +208,14 @@ export async function workspaceFile(dir, file) {
 // kept in .shortlist/history with `note`, which says what this save changed.
 // Returns what the app's normaliser dropped or changed, which an agent should
 // read: a value in that list did not stick.
-export async function saveResume(dir, file, resume, { name, note = "", now = new Date() } = {}) {
+export const saveResume = (dir, file, resume, options) => withLock(dir, () => saveResumeNow(dir, file, resume, options));
+
+async function saveResumeNow(dir, file, resume, { name, note = "", now = new Date() } = {}) {
   const { full, rel } = resumePath(dir, file);
   await assertReal(dir, full, rel);
   const parsed = parse(JSON.stringify(resume ?? null), rel);
   const previous = await readText(full);
-  const version = await keepVersion(dir, rel, { note, now });
+  const version = await keepVersionNow(dir, rel, { note, now });
   const keepName = name ?? (parsed.name || (previous !== null ? safeName(previous) : ""));
   await writeAtomic(full, backupText(keepName, parsed.resume, now));
   return { file: rel, person: parsed.resume.info.name, mode: parsed.resume.mode, version, ...splitLook(parsed.raw, parsed.resume) };
@@ -235,12 +306,14 @@ function applyOp(resume, op) {
 
 // Applies operations ({op: "set"|"insert"|"remove", path: "experience[0].postname", value, index})
 // to a resume file, all or none, then saves it with the old version kept.
-export async function patchResume(dir, file, ops, { note = "", now = new Date() } = {}) {
+export function patchResume(dir, file, ops, { note = "", now = new Date() } = {}) {
   if (!Array.isArray(ops) || !ops.length) throw new WorkspaceError("Give a list of operations.");
-  const { rel, resume, name } = await load(dir, file);
-  const draft = structuredClone(resume);
-  for (const op of ops) applyOp(draft, op);
-  return saveResume(dir, rel, draft, { name, note: note || describeOps(ops), now });
+  return withLock(dir, async () => {
+    const { rel, resume, name } = await load(dir, file);
+    const draft = structuredClone(resume);
+    for (const op of ops) applyOp(draft, op);
+    return saveResumeNow(dir, rel, draft, { name, note: note || describeOps(ops), now });
+  });
 }
 
 const describeOps = (ops) => ops.map((o) => `${o.op} ${o.path}`).join(", ");
@@ -252,7 +325,7 @@ export async function listVersions(dir, file) {
   const index = await loadIndex(dir);
   const found = [];
   for (const { version, note } of index.versions[rel] ?? []) {
-    const text = await readText(join(dir, META_DIR, "history", rel, `${version}.json`));
+    const text = await readText(await metaPath(dir, "history", rel, `${version}.json`));
     if (text === null) continue;
     let person = "";
     try {
@@ -266,13 +339,15 @@ export async function listVersions(dir, file) {
 }
 
 // Puts an earlier version back. The current one is kept as a version too.
-export async function restoreVersion(dir, file, version, { now = new Date() } = {}) {
-  const { rel } = resumePath(dir, file);
-  if (!/^[\dT-]+Z$/.test(String(version))) throw new WorkspaceError(`Unknown version "${version}".`);
-  const text = await readText(join(dir, META_DIR, "history", rel, `${version}.json`));
-  if (text === null) throw new WorkspaceError(`No version "${version}" of ${rel}.`);
-  const old = parse(text, `${rel} (${version})`);
-  return saveResume(dir, rel, old.resume, { name: old.name, note: `restored ${version}`, now });
+export function restoreVersion(dir, file, version, { now = new Date() } = {}) {
+  return withLock(dir, async () => {
+    const { rel } = resumePath(dir, file);
+    if (!/^[\dT-]+Z$/.test(String(version))) throw new WorkspaceError(`Unknown version "${version}".`);
+    const text = await readText(await metaPath(dir, "history", rel, `${version}.json`));
+    if (text === null) throw new WorkspaceError(`No version "${version}" of ${rel}.`);
+    const old = parse(text, `${rel} (${version})`);
+    return saveResumeNow(dir, rel, old.resume, { name: old.name, note: `restored ${version}`, now });
+  });
 }
 
 // ---- tailored copies ----
@@ -298,7 +373,9 @@ const slug = (s) =>
 // Copies a resume for one job, as resume.<company>-<role>.json (or `file`),
 // and records which resume it came from and the job it is for. The master is
 // never changed: tailor the copy.
-export async function tailorResume(dir, { from, company, role, link = "", file } = {}, { now = new Date() } = {}) {
+export const tailorResume = (dir, input, options) => withLock(dir, () => tailorResumeNow(dir, input, options));
+
+async function tailorResumeNow(dir, { from, company, role, link = "", file } = {}, { now = new Date() } = {}) {
   if (!String(company ?? "").trim()) throw new WorkspaceError("Give the company the copy is for.");
   const source = await load(dir, from);
   // A name made only of marks and symbols has no letters to build a file name from: ask for one.

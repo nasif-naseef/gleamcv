@@ -45,3 +45,27 @@ export function hasSystemFont(lang) {
     }
   });
 }
+
+// The language code for a PDF's tag: the page language the person chose (theme.language), or, when that is
+// the default English but the text is mostly Chinese, Japanese, Korean, Hindi or Thai (the page languages
+// have no entry for them), the language of that script. Han with any kana is Japanese.
+const TAG_SCRIPTS = [
+  ["ja", /[\p{Script=Hiragana}\p{Script=Katakana}]/gu],
+  ["ko", /\p{Script=Hangul}/gu],
+  ["zh", /\p{Script=Han}/gu],
+  ["hi", /\p{Script=Devanagari}/gu],
+  ["th", /\p{Script=Thai}/gu],
+];
+export function pdfLanguage(resume) {
+  const chosen = resume.theme?.language || "en";
+  if (chosen !== "en") return chosen;
+  // What the page prints, not the look (colours, fonts), the photo or the section order.
+  const { theme, sections, mode, letter, ...content } = resume;
+  const text = allText({ ...content, info: { ...content.info, photourl: "" } });
+  const letters = (text.match(/\p{L}/gu) ?? []).length;
+  if (!letters) return "en";
+  const count = (re) => (text.match(re) ?? []).length;
+  if (count(TAG_SCRIPTS[0][1]) / letters >= 0.1) return "ja";
+  for (const [code, re] of TAG_SCRIPTS.slice(1)) if (count(re) / letters >= 0.3) return code;
+  return "en";
+}

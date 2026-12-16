@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -23,6 +23,15 @@ let dir;
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "shortlist-ws-"));
+});
+
+describe("overlapping changes", () => {
+  it("keeps every version when calls run at the same time", async () => {
+    await saveResume(dir, "resume.json", seed(), { now: NOW });
+    await Promise.all(Array.from({ length: 12 }, (_, i) => patchResume(dir, "resume.json", [{ op: "set", path: "info.name", value: `Name ${i}` }], { now: NOW })));
+    expect(await listVersions(dir, "resume.json")).toHaveLength(12);
+    expect(readdirSync(join(dir, ".shortlist", "history", "resume.json"))).toHaveLength(12);
+  });
 });
 
 describe("saving resumes", () => {

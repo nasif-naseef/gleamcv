@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, existsSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, existsSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -67,6 +67,54 @@ describe("writing only where allowed", () => {
     const viaFile = await call("patch_resume", { file: "alias.json", ops: [{ op: "set", path: "info.name", value: "X" }] });
     expect(viaFile.isError).toBe(true);
     expect(JSON.parse(readFileSync(join(outside, "other.json"), "utf8")).info.name).toBe("Jane Doe");
+  });
+
+  it("refuses a write through a link to a file that doesn't exist yet", async () => {
+    symlinkSync(join(outside, "new.pdf"), join(folder, "dangle.pdf"));
+    const r = await call("render_pdf", { path: "resume.json", out: "dangle.pdf" });
+    expect(r.isError).toBe(true);
+    expect(r.data).toMatch(/outside the resume folder/);
+    expect(existsSync(join(outside, "new.pdf"))).toBe(false);
+  });
+
+  it("keeps the earlier file when an export overwrites someone's own JSON Resume file or a PDF", async () => {
+    writeFileSync(join(folder, "theirs.json"), JSON.stringify({ basics: { name: "Hand Written Person" } }));
+    const r = await call("export_resume", { path: "resume.json", format: "jsonresume", out: "theirs.json" });
+    expect(r.isError).toBe(false);
+    const dir = join(folder, ".shortlist", "history", "theirs.json");
+    const kept = readdirSync(dir);
+    expect(kept).toHaveLength(1);
+    expect(readFileSync(join(dir, kept[0]), "utf8")).toMatch(/Hand Written Person/);
+    writeFileSync(join(folder, "old.txt"), "older text");
+    await call("export_resume", { path: "resume.json", format: "text", out: "old.txt" });
+    const txt = readdirSync(join(folder, ".shortlist", "history", "old.txt"));
+    expect(readFileSync(join(folder, ".shortlist", "history", "old.txt", txt[0]), "utf8")).toBe("older text");
+  });
+
+  it("refuses to keep versions through a .shortlist folder that is a link", async () => {
+    const other = join(root, "ws2");
+    mkdirSync(other);
+    mkdirSync(join(outside, "meta"));
+    writeFileSync(join(other, "resume.json"), readFileSync(join(fixtures, "seed.json")));
+    symlinkSync(join(outside, "meta"), join(other, ".shortlist"));
+    const second = createMcpServer({ cwd: other });
+    const c = new Client({ name: "t", version: "1" });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await Promise.all([second.connect(a), c.connect(b)]);
+    const r = await c.callTool({ name: "patch_resume", arguments: { file: "resume.json", ops: [{ op: "set", path: "info.name", value: "X" }] } });
+    expect(r.isError).toBe(true);
+    expect(readdirSync(join(outside, "meta"))).toEqual([]);
+    await c.close();
+    await second.close();
+  });
+
+  it("reads only inside the folder, so a tool can't echo another file", async () => {
+    writeFileSync(join(outside, "secret.json"), JSON.stringify({ token: "SECRET-TOKEN-123" }));
+    for (const [tool, args] of [["validate_resume", { path: join(outside, "secret.json") }], ["validate_resume", { path: "/etc/passwd" }], ["pdf_text", { path: join(outside, "x.pdf") }]]) {
+      const r = await call(tool, args);
+      expect(r.isError, tool).toBe(true);
+      expect(JSON.stringify(r.data)).not.toMatch(/SECRET-TOKEN|root:/);
+    }
   });
 
   it("allows the one extra output folder, and nothing else", async () => {

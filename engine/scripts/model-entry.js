@@ -30,7 +30,7 @@ export { MODES } from "../../app/src/resume/modes.js";
 export { TEMPLATES, LAYOUT_IDS, MODE_TEMPLATES, getTemplate, inSideColumn } from "../../app/src/resume/templates.js";
 export { fromJsonResume, isJsonResume, toJsonResume } from "../../app/src/resume/jsonresume.js";
 export { weakColors } from "../../app/src/resume/contrast.js";
-export { adTerms, adTermsInfo, matchTerms } from "../../app/src/resume/keywords.js";
+export { adTerms, adTermsInfo, matchTerms, nonLatinShare, OTHER_SCRIPT_NOTE, skillsInAd } from "../../app/src/resume/keywords.js";
 export {
   STATUSES,
   normalizeJobs,
