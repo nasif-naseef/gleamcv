@@ -22,39 +22,45 @@ import "@fontsource-variable/archivo";
 import "./styles/app.css";
 import App from "./App";
 import { consumeHandoff } from "./resume/library";
-import { landingRoute, listenForMove } from "./move";
+import { landingRoute, moveAway, takeMove } from "./move";
 import UpdatePrompt from "./offline/UpdatePrompt";
 import { registerWorker, shouldRegister } from "./offline/register";
 
 // GitHub Pages is the landing page and the editor runs on Cloudflare (move.js):
-// on GitHub Pages, a share link or a visit with no resumes here goes on from
-// here. On Cloudflare, a tab opened to receive moved resumes asks for them.
-let elsewhere = null;
-try {
-  elsewhere = landingRoute(window.location, window.localStorage);
-  listenForMove();
-} catch {
-  // No storage (a locked-down browser): stay on this page.
-}
-if (elsewhere) window.location.replace(elsewhere);
-
-// A resume handed over by `shortlist-resume open` (see library.js). Runs before
-// the first render, outside StrictMode, so it imports exactly once.
-if (window.__SHORTLIST_IMPORT__) {
+// on GitHub Pages, a share link, a visit with no resumes here or a visit after
+// the move goes on from here, and a visit with resumes here takes them along.
+// On Cloudflare, resumes that GitHub Pages sent are added before the editor shows.
+async function route() {
+  let elsewhere = null;
   try {
-    consumeHandoff(window.__SHORTLIST_IMPORT__);
-  } catch (error) {
-    console.error(`Shortlist couldn't open that file: ${error.message}`);
+    elsewhere = landingRoute(window.location, window.localStorage);
+    if (elsewhere === "move") return await moveAway();
+    await takeMove();
+  } catch {
+    // No storage (a locked-down browser): stay on this page.
+    return false;
   }
+  if (elsewhere) window.location.replace(elsewhere);
+  return Boolean(elsewhere);
 }
 
-if (!elsewhere) {
+route().then((leaving) => {
+  if (leaving) return;
+  // A resume handed over by `shortlist-resume open` (see library.js). Runs
+  // before the first render, outside StrictMode, so it imports exactly once.
+  if (window.__SHORTLIST_IMPORT__) {
+    try {
+      consumeHandoff(window.__SHORTLIST_IMPORT__);
+    } catch (error) {
+      console.error(`Shortlist couldn't open that file: ${error.message}`);
+    }
+  }
   createRoot(document.getElementById("root")).render(
     <React.StrictMode>
       <App />
     </React.StrictMode>
   );
-}
+});
 
 // Offline support: the public build only (see app/src/offline/register.js).
 if (

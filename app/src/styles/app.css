@@ -3577,6 +3577,20 @@ textarea.input {
 .tpl-ideas-reroll .tpl-idea-unknown {
   flex-basis: 100%;
 }
+/* ---- After resumes came over from the old address (MovedNotice) ----- */
+.moved-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--rule-strong);
+  border-left: var(--tab-bar) solid var(--signal);
+  border-radius: var(--radius-cell);
+  background: var(--cell);
+  font-size: 14px;
+}
 /* ---- Reviewing an agent's changes (component/review) ---------------- */
 .review {
   margin: 0 0 12px;

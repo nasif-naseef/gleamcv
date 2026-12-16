@@ -30,13 +30,13 @@ const canStream = (kind) => {
   }
 };
 
-function toBase64Url(bytes) {
+export function toBase64Url(bytes) {
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function fromBase64Url(text) {
+export function fromBase64Url(text) {
   if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) throw new ShareError("This share link is damaged: it has characters a link can't hold.");
   const binary = atob(text.replace(/-/g, "+").replace(/_/g, "/"));
   const bytes = new Uint8Array(binary.length);
@@ -45,7 +45,7 @@ function fromBase64Url(text) {
 }
 
 // Reads a stream into bytes, stopping (with an error) past `limit` bytes.
-async function collect(stream, limit) {
+export async function collect(stream, limit) {
   const reader = stream.getReader();
   const chunks = [];
   let size = 0;
@@ -65,7 +65,7 @@ async function collect(stream, limit) {
   return out;
 }
 
-const through = (bytes, transform) =>
+export const through = (bytes, transform) =>
   new ReadableStream({
     start(controller) {
       controller.enqueue(bytes);
