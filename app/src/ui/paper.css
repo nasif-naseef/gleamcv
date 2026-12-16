@@ -1,0 +1,154 @@
+/* The page on the stage: the printed sheet at its real size, scaled down to
+   fit (Paper.jsx), with page breaks marked. This is also what prints, so the
+   print rules at the end hide everything that is not the sheet. */
+.paper-frame {
+  width: 100%;
+  max-width: var(--page-w, 794px);
+  flex: none;
+}
+/* The off-screen clone Paper measures pages with: one column is one printed
+   page. The zero-size clipping box keeps it out of every scroll area. */
+.page-measure-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.page-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--page-w, 794px);
+  column-gap: 0;
+  column-fill: auto;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout style;
+}
+.stage .sheet {
+  position: relative;
+  width: var(--page-w, 794px);
+  min-height: var(--page-h, 1123px);
+  background: #fff;
+  color: #191b20;
+  color-scheme: light;
+  border-radius: 3px;
+  transform-origin: top left;
+  box-shadow: 0 1px 1px rgb(20 24 40 / 0.1), 0 2px 5px rgb(20 24 40 / 0.07), 0 22px 38px -16px var(--shade2), 0 70px 90px -46px var(--shade);
+}
+:root[data-theme="dark"] .stage .sheet {
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4), 0 50px 90px -30px rgb(0 0 0 / 0.8);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .stage .sheet {
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.4), 0 50px 90px -30px rgb(0 0 0 / 0.8);
+  }
+}
+@media (forced-colors: active) {
+  .stage .sheet {
+    outline: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+}
+/* What the page says while it is empty. */
+.sheet-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 48px;
+  text-align: center;
+  color: var(--ink2);
+  font-size: 18px;
+  pointer-events: none;
+}
+.sheet-empty strong {
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 560;
+  font-stretch: 108%;
+  letter-spacing: -0.028em;
+}
+.page-break {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  border-top: 1.5px dashed var(--edge);
+  pointer-events: none;
+}
+.page-break span {
+  position: absolute;
+  inset-inline-end: 0;
+  top: -1px;
+  padding: 3px 10px;
+  background: var(--glass-solid);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 0 0 0 8px;
+}
+
+/* While someone types, the parts of the page they are not editing step back. */
+.stage .resume :is(.r-zoom > header, .r-contacts, .r-section) {
+  transition: opacity 0.45s var(--ease);
+}
+.stage[data-writing][data-typing] .resume :is(.r-zoom > header, .r-contacts, .r-section):not([data-on]) {
+  opacity: 0.55;
+}
+
+/* The browser's own Print (menu, or a shortcut we could not catch) prints the
+   page alone, at full size, on the resume's paper (Stage.jsx adds the @page size). */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 0;
+  }
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .shell {
+    position: static;
+  }
+  .shell > :not(.stage) {
+    display: none !important;
+  }
+  .stage {
+    position: static;
+    display: block;
+    overflow: visible;
+    padding: 0;
+  }
+  .stage-page {
+    display: block;
+    max-width: none;
+  }
+  .paper-frame {
+    height: auto !important;
+    max-width: none;
+  }
+  .stage .sheet {
+    width: auto;
+    min-height: 0 !important;
+    transform: none !important;
+    outline: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .stage .resume :is(.r-zoom > header, .r-contacts, .r-section) {
+    opacity: 1 !important;
+  }
+  .sheet-empty,
+  .page-break,
+  .page-measure-box,
+  .page-count {
+    display: none !important;
+  }
+}

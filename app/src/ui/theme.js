@@ -1,6 +1,8 @@
 // Light or dark. The device decides until a person picks one; the pick is kept
 // in localStorage ("shortlist:theme") and shown as data-theme on <html>, which
 // tokens.css and the room both read. No pick: no attribute.
+import { useCallback, useEffect, useState } from "react";
+
 export const THEME_KEY = "shortlist:theme";
 
 const quiet = (fn, fallback = null) => {
@@ -51,4 +53,31 @@ export function startTheme(root = document.documentElement, storage = window.loc
   const onDevice = () => syncThemeColor(root);
   query?.addEventListener?.("change", onDevice);
   return () => query?.removeEventListener?.("change", onDevice);
+}
+
+// Light or dark for the editor: { scheme, pick, set, toggle }. `scheme` is what
+// shows; `pick` is the person's own choice (null: following the device).
+export function useScheme() {
+  const [pick, setPick] = useState(() => storedScheme());
+  const [device, setDevice] = useState(() => deviceScheme());
+  useEffect(() => {
+    const query = window.matchMedia?.("(prefers-color-scheme: dark)");
+    if (!query) return undefined;
+    const on = () => setDevice(query.matches ? "dark" : "light");
+    query.addEventListener?.("change", on);
+    return () => query.removeEventListener?.("change", on);
+  }, []);
+  const scheme = pick ?? device;
+  const set = useCallback((value) => {
+    setScheme(value);
+    setPick(value);
+  }, []);
+  // The change crosses the screen as a fade where the browser can do it.
+  const toggle = useCallback(() => {
+    const next = scheme === "dark" ? "light" : "dark";
+    const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (document.startViewTransition && !calm) document.startViewTransition(() => set(next));
+    else set(next);
+  }, [scheme, set]);
+  return { scheme, pick, set, toggle };
 }

@@ -1,0 +1,309 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useReactToPrint } from "react-to-print";
+import { AppContext } from "./context";
+import { useNav } from "./nav";
+import { useScheme } from "./theme";
+import { applyTint, tintFor } from "./tint";
+import { useReview } from "./useReview";
+import { removedLabel } from "./sections";
+import { AUDIENCES, audienceFor } from "./audience";
+import { useStaleLock } from "./safety/stale";
+import { useKeepAfterFirstEdit } from "./safety/persist";
+import { downloadText, useBackupDate } from "./safety/backup";
+import { useFileSave } from "./safety/fileSave";
+import { useResume } from "../resume/useResume";
+import { JOBS_KEY, loadJobs, useJobs } from "../resume/jobs";
+import { useLiveAvailable, useLiveSession } from "../resume/live";
+import { getMode } from "../resume/modes";
+import { paperFor, pageStyle } from "../resume/paper";
+import { INDEX_KEY, backupFile, createResume, deleteResumeWithUndo, describe, importResume, jsonResumeFile, keyFor, loadIndex, parseBackup, plainTextFile, renameResume, reviewKey, saveIndex, undeleteResume, wordSource } from "../resume/library";
+import { isLetterEmpty, isResumeEmpty, loadResume } from "../resume/model";
+
+// "Jane Doe (copy)": a duplicate is named after what it was copied from.
+const copyName = (index, from) => `${describe(index.items.find((i) => i.id === from)).title} (copy)`;
+
+// The list of resumes and which one is open. The editor under it is keyed by
+// the open resume, so every switch, delete and undo starts from storage.
+function useLibrary(lock) {
+  const [index, setIndex] = useState(() => loadIndex());
+  const [deleted, setDeleted] = useState(null); // the last deleted resume, for undo
+  const [generation, setGeneration] = useState(0);
+  const dismissDeleted = useCallback(() => setDeleted(null), []);
+  useEffect(() => {
+    if (!lock.locked) saveIndex(index);
+  }, [index, lock.locked]);
+
+  // create and remove write storage, so they run here, once, not inside an
+  // updater (StrictMode calls updaters twice).
+  const library = useMemo(
+    () => ({
+      index,
+      open: (id) => setIndex((i) => ({ ...i, active: id })),
+      create: (from) => setIndex(createResume(index, from ? { from, name: copyName(index, from) } : {})),
+      rename: (id, name) => setIndex((i) => renameResume(i, id, name)),
+      remove: (id) => {
+        const result = deleteResumeWithUndo(index, id);
+        setDeleted(result.deleted);
+        setIndex(result.index);
+        setGeneration((g) => g + 1);
+      },
+      deleted,
+      undoDelete: () => {
+        if (!deleted) return;
+        setIndex(undeleteResume(index, deleted));
+        setDeleted(null);
+        setGeneration((g) => g + 1);
+      },
+      dismissDeleted,
+      // Re-reads the list another tab saved.
+      reload: () => {
+        setIndex(loadIndex());
+        setGeneration((g) => g + 1);
+      },
+      backup: (id) => backupFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
+      jsonResume: (id) => jsonResumeFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
+      plainText: (id) => plainTextFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
+      // The Word writer loads only when it is used, so it stays out of the main bundle.
+      word: async (id) => {
+        const { filename, resume } = wordSource(id, index.items.find((i) => i.id === id)?.name ?? "");
+        const [docx, { docxBlob }] = await Promise.all([import("docx"), import("../resume/docx")]);
+        return { filename, blob: await docxBlob(resume, docx) };
+      },
+      // Throws with a message for the person if the file is not usable.
+      restore: (text) => setIndex(importResume(index, parseBackup(text))),
+      describe: (item) => describe(item),
+    }),
+    [index, deleted, dismissDeleted]
+  );
+  return { library, generation };
+}
+
+let toastKey = 0;
+const toastKeys = new WeakMap();
+const keyOf = (object) => {
+  if (!toastKeys.has(object)) toastKeys.set(object, ++toastKey);
+  return toastKeys.get(object);
+};
+
+// The resume that is open, and everything that belongs to it. Remounted (by
+// key) when the person switches resume, so every piece of state starts fresh
+// from that resume's storage.
+function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
+  const id = library.index.active;
+  const storageKey = keyFor(id);
+  const resumeLock = useStaleLock(storageKey);
+  const jobsLock = useStaleLock(JOBS_KEY);
+  const reviewLock = useStaleLock(reviewKey(id));
+
+  const store = useResume(storageKey, { locked: resumeLock.locked });
+  const jobs = useJobs({ locked: jobsLock.locked });
+  const review = useReview(id, store, { go: nav.go, locked: reviewLock.locked });
+  const { resume } = store;
+
+  // The tab guards read what this tab holds, and load what the other tab saved.
+  resumeLock.bind({
+    current: () => JSON.stringify(store.resume),
+    load: () => store.replaceResume(loadResume(window.localStorage, storageKey)),
+  });
+  jobsLock.bind({ current: () => JSON.stringify(jobs.jobs), load: () => jobs.replaceJobs(loadJobs()) });
+  reviewLock.bind({ current: review.snapshot, load: review.reload });
+  indexLock.bind({ current: () => JSON.stringify(library.index), load: () => library.reload() });
+
+  // "Connect your AI": an agent's edits arrive as changes to keep or undo.
+  const liveInfo = useLiveAvailable();
+  const session = useLiveSession({ key: storageKey, resume, onAgentEdit: review.applyAgentEdit });
+
+  // ---- the page: printing, length, colour ----
+  const isLetter = nav.view === "letter";
+  const previewRef = useRef(null);
+  const [pages, setPages] = useState(1);
+  const name = resume.info.name.trim();
+  const paper = paperFor(resume);
+  const documentTitle = isLetter ? `${name || "Cover"} – cover letter` : name || "Resume";
+  const print = useReactToPrint({ contentRef: previewRef, documentTitle, pageStyle: pageStyle(paper.id) });
+  const empty = isLetter ? isLetterEmpty(resume) : isResumeEmpty(resume);
+  // Ctrl or Cmd+P would print the whole editor; print just the resume instead.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") {
+        e.preventDefault();
+        if (!empty) print();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [empty, print]);
+
+  // The room and the glass take their colour from the resume's.
+  useLayoutEffect(() => {
+    applyTint(tintFor(resume.theme.primary));
+  }, [resume.theme.primary]);
+
+  // ---- keeping work safe ----
+  useKeepAfterFirstEdit(resume, isResumeEmpty);
+  const backup = useBackupDate();
+  const person = library.index.items.find((i) => i.id === id);
+  const fileSave = useFileSave({
+    id,
+    version: resume,
+    read: () => library.backup(id),
+    onWrite: backup.mark,
+  });
+  const backupNow = useCallback(() => {
+    const { filename, text } = library.backup(id);
+    downloadText(filename, text);
+    backup.mark();
+  }, [library, id, backup]);
+
+  // A number that goes up a moment after the last edit has been kept: the logo shows it.
+  const [saveCount, setSaveCount] = useState(0);
+  const opened = useRef(resume);
+  useEffect(() => {
+    if (resume === opened.current || store.saved === false || resumeLock.locked) return undefined;
+    const t = setTimeout(() => setSaveCount((n) => n + 1), 1200);
+    return () => clearTimeout(t);
+  }, [resume, store.saved, resumeLock.locked]);
+
+  // ---- toasts: one undo, and plain messages ----
+  const [message, setMessage] = useState(null);
+  const toast = useCallback((text, action) => setMessage({ key: ++toastKey, text, action }), []);
+  const dismissMessage = useCallback(() => setMessage(null), []);
+  // One undo at a time: a new removal replaces the older undo.
+  const { removed: entryRemoved, dismissUndo: dismissEntry } = store;
+  const { removed: jobRemoved, dismissUndo: dismissJob } = jobs;
+  const { dismissDeleted } = library;
+  const { undone: reviewUndone, dismissUndone } = review;
+  useEffect(() => {
+    if (!entryRemoved) return;
+    dismissJob();
+    dismissDeleted();
+    dismissUndone();
+  }, [entryRemoved, dismissJob, dismissDeleted, dismissUndone]);
+  useEffect(() => {
+    if (!reviewUndone) return;
+    dismissEntry();
+    dismissJob();
+    dismissDeleted();
+  }, [reviewUndone, dismissEntry, dismissJob, dismissDeleted]);
+  useEffect(() => {
+    if (!jobRemoved) return;
+    dismissEntry();
+    dismissDeleted();
+  }, [jobRemoved, dismissEntry, dismissDeleted]);
+  const undo = reviewUndone
+    ? { removed: reviewUndone, onUndo: review.redo, onDismiss: dismissUndone }
+    : entryRemoved
+      ? { removed: entryRemoved, onUndo: store.undoRemove, onDismiss: dismissEntry }
+      : jobRemoved
+        ? { removed: jobRemoved, onUndo: jobs.undoRemove, onDismiss: dismissJob }
+        : { removed: library.deleted, onUndo: library.undoDelete, onDismiss: dismissDeleted };
+  const undoItem = undo.removed
+    ? { key: keyOf(undo.removed), text: undo.removed.label ?? removedLabel(undo.removed.section), action: { label: "Undo", onClick: undo.onUndo }, onDismiss: undo.onDismiss }
+    : null;
+  const undoRef = useRef(null);
+  undoRef.current = undoItem;
+  // Ctrl or Cmd+Z undoes what the toast offers, outside text fields (inside one it is the browser's own).
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.defaultPrevented || e.key.toLowerCase() !== "z" || !(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey) return;
+      if (e.target.closest?.("input, textarea, select, [contenteditable]:not([contenteditable=false])")) return;
+      const item = undoRef.current;
+      if (!item) return;
+      e.preventDefault();
+      item.action.onClick();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // ---- the answer to "What is this resume for?" ----
+  const audience = {
+    mode: resume.mode,
+    label: getMode(resume.mode).label,
+    choice: audienceFor(resume.mode),
+    choices: AUDIENCES,
+    choose: store.setMode,
+  };
+
+  // ---- what the bar says about saving ----
+  const stale = [
+    resumeLock.locked && { what: "resume", lock: resumeLock, text: "This resume was changed in another tab. This tab has stopped saving so nothing is lost." },
+    jobsLock.locked && { what: "jobs", lock: jobsLock, text: "Your job list was changed in another tab. This tab has stopped saving it." },
+    reviewLock.locked && { what: "review", lock: reviewLock, text: "The changes waiting for your review were changed in another tab. This tab has stopped saving them." },
+    indexLock.locked && { what: "resumes", lock: indexLock, text: "Your list of resumes was changed in another tab. This tab has stopped saving it." },
+  ].filter(Boolean);
+  const saveState = stale.length ? "stale" : blocked ? "memory" : store.saved === false || jobs.saved === false ? "failed" : "saved";
+  const savedLine = {
+    saved: "Saved on this device",
+    stale: "Not saving: changed in another tab",
+    memory: "Not kept: this browser is blocking storage",
+    failed: "Not saved: this device is full",
+  }[saveState];
+
+  const app = {
+    // the resume and every editing action (see resume/useResume.js)
+    ...store,
+    id,
+    name: person?.name ?? "",
+    // What the resume is called: its own name, else the person's, else a plain placeholder.
+    resumeTitle: (person?.name ?? "").trim() || resume.info.name.trim() || "Untitled resume",
+    // other state
+    library,
+    jobs,
+    review,
+    live: { ...liveInfo, ...session },
+    liveAvailable: Boolean(liveInfo || session.mcp),
+    audience,
+    theme,
+    // where we are
+    view: nav.view,
+    params: nav.params,
+    section: nav.section,
+    go: nav.go,
+    moves: nav.moves,
+    consumeFocus: nav.consumeFocus,
+    newResume: () => {
+      library.create();
+      nav.go("start");
+    },
+    // the page
+    previewRef,
+    paper,
+    pages,
+    setPages,
+    isLetter,
+    empty,
+    print,
+    savePdf: () => nav.go("check"),
+    // messages
+    toast,
+    toasts: { undo: undoItem, message, dismissMessage },
+    // keeping work safe
+    saveState,
+    savedLine,
+    saveCount,
+    safety: {
+      blocked,
+      stale,
+      lastBackup: backup.at,
+      backupLine: backup.line,
+      backupNow,
+      file: fileSave,
+    },
+  };
+  return <AppContext.Provider value={app}>{children}</AppContext.Provider>;
+}
+
+// The state that does not belong to one resume (where we are, light or dark,
+// the list of resumes), then the open resume under it.
+export default function AppProvider({ initial, blocked = false, children }) {
+  const nav = useNav({ initial: initial?.view ?? "write", params: initial?.params });
+  const theme = useScheme();
+  const indexLock = useStaleLock(INDEX_KEY);
+  const { library, generation } = useLibrary(indexLock);
+  return (
+    <ResumeScope key={`${library.index.active}:${generation}`} nav={nav} theme={theme} library={library} indexLock={indexLock} blocked={blocked}>
+      {children}
+    </ResumeScope>
+  );
+}
