@@ -12,5 +12,10 @@ import ladder from "./ladder";
 import lattice from "./lattice";
 import loop from "./loop";
 import marker from "./marker";
+import mosaic from "./mosaic";
+import mast from "./mast";
+import meadow from "./meadow";
+import notch from "./notch";
+import needle from "./needle";
 
-export default [inset, ink, joint, journal, keel, kite, log, lantern, ladder, lattice, loop, marker];
+export default [inset, ink, joint, journal, keel, kite, log, lantern, ladder, lattice, loop, marker, mosaic, mast, meadow, notch, needle];
