@@ -39,8 +39,8 @@
   html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     margin: 0; background: var(--paper); color: var(--ink);
-    font: 17px/1.6 "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-stretch: 100%; font-kerning: normal; -webkit-font-smoothing: antialiased;
+    font-family: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 17px; line-height: 1.6; font-kerning: normal; -webkit-font-smoothing: antialiased;
   }
   ::selection { background: var(--ink); color: var(--paper); }
   :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
@@ -82,7 +82,7 @@
 <body>
 <main>
   <header>
-    <a class="home" href="./"><svg viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#111216"/><g transform="translate(-16 -12)"><path d="M350 146H184a54 54 0 0 0 0 108h132a54 54 0 0 1 0 108H138" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/><circle cx="410" cy="388" r="30" fill="#fff"/></g></svg>Shortlist</a>
+    <a class="home" href="./"><svg viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#111216"/><g fill="#fff"><rect x="112" y="132" width="288" height="56" rx="28"/><rect x="112" y="228" width="200" height="56" rx="28"/><rect x="112" y="324" width="112" height="56" rx="28"/></g><circle cx="372" cy="352" r="40" fill="#ff5a1f"/></svg>Shortlist</a>
     <h1>Privacy</h1>
     <p class="meta">Last updated 16 December 2026</p>
   </header>

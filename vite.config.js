@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { killSwitchSource, precacheManifest, workerSource } from "./app/src/offline/precache.js";
 import { fileURLToPath } from "node:url";
+import { brokenFontShorthand } from "./app/welcome/fontShorthand.js";
 
 // The web app lives in app/; the rest of the repo is the Claude plugin.
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -30,9 +31,23 @@ const serviceWorker = () => ({
   },
 });
 
+// Fails the build when a landing page comes out with a font shorthand browsers drop
+// (see app/welcome/fontShorthand.js).
+const landingFonts = () => ({
+  name: "landing-fonts",
+  apply: "build",
+  closeBundle() {
+    const dir = `${here("build")}/welcome`;
+    const broken = readdirSync(dir).filter((name) => name.endsWith(".html") && brokenFontShorthand(readFileSync(`${dir}/${name}`, "utf8")));
+    if (broken.length) {
+      throw new Error(`welcome/${broken.join(", welcome/")}: the build wrote a font: shorthand that starts with a percentage, which browsers drop. Use font-family and font-size instead.`);
+    }
+  },
+});
+
 export default defineConfig({
   root: here("app"),
-  plugins: [react(), serviceWorker()],
+  plugins: [react(), landingFonts(), serviceWorker()],
   // Relative asset paths so the build works under the GitHub Pages sub-path.
   base: "./",
   build: {
