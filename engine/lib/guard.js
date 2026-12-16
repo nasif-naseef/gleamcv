@@ -2,7 +2,8 @@
 // may be reading text other people wrote, so every write lands inside the
 // resume folder (symlinks resolved) or the one extra folder the person named
 // with GLEAMCV_OUT_DIR. The command line, run by the person, is not guarded.
-import { lstat, mkdir, readFile, readlink, realpath } from "node:fs/promises";
+// What a tool reads goes to the assistant, and so to its provider: the tools' texts say so.
+import { lstat, mkdir, open, readFile, readlink, realpath, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { extname } from "node:path";
 import { setting } from "./env.js";
@@ -78,6 +79,50 @@ export async function rootOf(cwd, full, outDir = setting("OUT_DIR")) {
 
 // A file the person may read with a tool: inside the same folders.
 export const guardRead = (cwd, path, { outDir } = {}) => checked(cwd, path, outDir, "read");
+
+// A file the person names that may be anywhere (an old resume lives in Downloads): only
+// a real PDF or a real resume file, judged by where its links lead, and never one under a
+// hidden folder such as .ssh or .config. Hidden folders above the resume folder do not count
+// (a project may live under ~/.config), but nothing hidden below it, or outside it, is read.
+// `kind` is "pdf" (a .pdf file that starts like a PDF) or "resume" (a .json file that starts like
+// JSON, or such a PDF). Either must be a plain file under 50 MB.
+export const MAX_NAMED_BYTES = 50 * 1024 * 1024;
+export async function guardNamed(cwd, path, kind, { outDir } = {}) {
+  const name = String(path ?? "");
+  if (!name) throw new PathError("Give a file path.");
+  const full = await resolveReal(resolve(cwd, name));
+  const roots = await allowedRoots(cwd, outDir);
+  const root = roots.find((r) => inside(r, full));
+  const segments = (root ? relative(root, full) : full).split(sep);
+  if (segments.some((part) => part.startsWith(".") && part !== "." && part !== "..")) {
+    throw new PathError(`"${name}" is in a hidden folder, which GleamCV does not open. Copy the file to a folder that is not hidden, such as Downloads.`);
+  }
+  let info;
+  try {
+    info = await stat(full);
+  } catch {
+    throw new PathError(`"${name}" was not found.`);
+  }
+  if (!info.isFile()) throw new PathError(`"${name}" is not a file.`);
+  if (info.size > MAX_NAMED_BYTES) throw new PathError(`"${name}" is too big to be a resume.`);
+  // Judged by the file the path leads to, not its name: the start of the file must look like what it is
+  // called, so a link named cv.pdf or cv.json can't make a tool read some other text (and a parse error
+  // never quotes the start of one).
+  const handle = await open(full, "r");
+  let head;
+  try {
+    const buffer = Buffer.alloc(16);
+    const { bytesRead } = await handle.read(buffer, 0, 16, 0);
+    head = buffer.subarray(0, bytesRead).toString("latin1");
+  } finally {
+    await handle.close();
+  }
+  const ext = extname(full).toLowerCase();
+  const isPdf = ext === ".pdf" && head.startsWith("%PDF-");
+  const isJson = ext === ".json" && /^(?:\xEF\xBB\xBF)?\s*\{/.test(head);
+  if (kind === "pdf" ? !isPdf : !(isPdf || isJson)) throw new PathError(`"${name}" is not ${kind === "pdf" ? "a PDF" : "a resume file (a .json file or a PDF GleamCV printed)"}.`);
+  return full;
+}
 
 // A file a tool may write: inside the folders, with the extension the tool
 // makes, and never the master resume, another resume, or applications.json.

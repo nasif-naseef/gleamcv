@@ -130,6 +130,35 @@ describe("writing only where allowed", () => {
     expect(JSON.stringify(fake.data)).not.toMatch(/SECRET-TOKEN/);
   });
 
+  it("reads a PDF or resume from a folder outside only if it is not in a hidden folder, after following links", async () => {
+    await call("render_pdf", { path: "resume.json", out: "old2.pdf" });
+    const pdf = readFileSync(join(folder, "old2.pdf"));
+    const hidden = join(outside, ".ssh");
+    mkdirSync(hidden, { recursive: true });
+    writeFileSync(join(hidden, "doc.pdf"), pdf);
+    writeFileSync(join(hidden, "me.json"), readFileSync(join(fixtures, "seed.json")));
+    writeFileSync(join(outside, "notes.txt"), "SECRET-TOKEN-123");
+    symlinkSync(join(hidden, "doc.pdf"), join(outside, "innocent.pdf"));
+    symlinkSync(join(outside, "notes.txt"), join(outside, "disguised.pdf"));
+    symlinkSync(join(hidden, "me.json"), join(outside, "innocent.json"));
+    symlinkSync(join(outside, "notes.txt"), join(outside, "disguised.json"));
+    for (const [tool, path] of [
+      ["pdf_text", join(hidden, "doc.pdf")],
+      ["pdf_text", join(outside, "innocent.pdf")],
+      ["pdf_text", join(outside, "disguised.pdf")],
+      ["open_editor", join(hidden, "me.json")],
+      ["open_editor", join(outside, "innocent.json")],
+      ["open_editor", join(outside, "disguised.json")],
+    ]) {
+      const r = await call(tool, { path });
+      expect(r.isError, `${tool} ${path}`).toBe(true);
+      expect(JSON.stringify(r.data)).not.toMatch(/SECRET-TOKEN/);
+    }
+    // A plain folder outside (Downloads) still works for both.
+    expect((await call("pdf_text", { path: join(outside, "old cv.pdf") })).isError).toBe(false);
+    expect((await call("open_editor", { path: join(outside, "other.json") })).isError).toBe(false);
+  });
+
   it("allows the one extra output folder, and nothing else", async () => {
     const ok = await call("export_resume", { path: "resume.json", format: "text", out: join(extra, "cv.txt") });
     expect(ok.isError).toBe(false);
