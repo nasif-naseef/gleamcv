@@ -1,5 +1,5 @@
 // Shared motion vocabulary. CSS uses the same curves as custom properties
-// (see :root in app.css); these are for the Web Animations API.
+// (see :root in ui/tokens.css and the other stylesheets in ui/); these are for the Web Animations API.
 
 // Strong ease-out: instant response, soft landing. Enter/exit and feedback.
 export const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)";

@@ -37,12 +37,10 @@ Other agents use the same plugin:
   - `jobs.js`: the applications tracker. `i18n.js`: headings for the page languages. `inline.jsx`: `**bold**`, `*italic*` and link formatting, with safe hrefs.
 - `engine/`: the npm package `shortlist-resume` (CLI, MCP server and library): `validate`, `pages`, `render`, `text`, `open`, `format`, `example`, `ats-check`, `compare`, `mcp`, `doctor`. `lib/format.js` builds the file-format guide from the app's model and the editor's labels (`sections.js`); `examples/` holds one example file per mode. It renders by loading the built app in headless Chromium and printing it, so it never reimplements layout. `dist/` (gitignored) holds the app's model bundled for Node and the editor build: run `npm run build:engine` after changing the app.
 - `hosted/`: the remote MCP server for web chats (Cloudflare Worker: `/mcp` is stateless and stores nothing; live sessions keep one resume each, until 30 minutes after the page closes; it also serves the site). It bundles the engine's pure modules; its own `package.json`. `npm run test:hosted`. See `hosted/README.md`.
-- `app/src/component/`: the UI.
-  - `editor/`: forms. Section configs live in `sections.js`.
-  - `preview/`: the printed page (`ResumePreview`, `CoverLetter`, `Paper`).
-  - `Homepage.jsx`: the workspace, with the Resume, Cover letter and Applications views.
-- `app/src/styles/app.css`: app chrome. `app/src/component/resumestyling.css`: the printed page.
-- `app/welcome/`: the landing page and privacy page (plain HTML, CSS and one script; the page script is a file, never inline). `app/forward/`: the pages GitHub Pages serves. `app/src/component/SharedView.jsx`: what a share link opens. `designs/`: four frozen redesign experiments, not the live app.
+- `app/src/ui/`: the editor (the room, the glass bars, the panel with the writing and finishing screens, the page). Its `README.md` says how it is built. `AppProvider.jsx` holds the open resume and everything that belongs to it.
+- `app/src/component/preview/`: the printed page (`ResumePreview`, `CoverLetter`, `Paper`). `app/src/component/resumestyling.css`: the printed page's styles. `app/src/ui/paper.css` and `print.css`: the sheet on screen and what the browser prints.
+- `app/src/resume/fieldHelp.js`: the field labels and hints for the entry sections. The engine's format guide reads it.
+- `app/welcome/`: the landing page and privacy page (plain HTML, CSS and one script; the page script is a file, never inline). `app/forward/`: the pages GitHub Pages serves. `app/src/component/SharedView.jsx`: what a share link opens (its styles are `shared.css`). `designs/`: four frozen redesign experiments, not the live app.
 - `docs/plans/`: dated plans with decision logs. The current direction is `2026-12-07-plugin-brainstorm.md`, which turns this into a plugin for Claude and other agents.
 - `PRODUCT.md`, `DESIGN.md`: product context and the design system. Read them before UI work.
 

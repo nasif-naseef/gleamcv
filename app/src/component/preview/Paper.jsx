@@ -142,7 +142,7 @@ function Paper({ children, onPages, paper = PAPERS.a4 }) {
   }, [pages, onPages]);
 
   const content = pageContent(paper);
-  // --page-w and --page-h size the frame, the sheet and the measuring box (app.css).
+  // --page-w and --page-h size the frame, the sheet and the measuring box (ui/paper.css).
   const size = { "--page-w": `${paper.width}px`, "--page-h": `${paper.height}px` };
   const sheetHeight = pages > 1 ? CONTENT_TOP + pages * content + PRINT_MARGIN : paper.height;
   const pageInfo = useMemo(() => ({ pages, content, sheet: sheetHeight }), [pages, content, sheetHeight]);
