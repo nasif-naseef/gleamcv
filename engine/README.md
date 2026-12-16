@@ -32,6 +32,8 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 **Resume files:** a Shortlist backup ("Save file" in the editor: `{ "format": "shortlist", "version": 1, "name", "resume" }`), a bare resume object, or a [JSON Resume](https://jsonresume.org) file from another builder, converted as it is read (`validate` says so), or a PDF that `render` printed.
 
+**Tagged PDFs:** `render` marks headings, lists and links in the PDF and sets its language, which screen readers use; the printed page and the text are the same (checked with pdf.js and pdftotext on five templates, tagged and not). It adds about 12 KB. `--no-tags` leaves it out. Nothing shows that applicant systems read tags.
+
 **The resume inside the PDF:** `render` attaches the resume's backup file to the PDF it prints (an embedded file named `shortlist-resume.json`, marked as the PDF's source). Drop that PDF on the editor's Open file, or pass it to any command here, and you get the editable resume back, exactly. The printed page and the text an ATS reads are the same with or without it; most PDF readers list it under attachments. If you'd rather not send your data along inside the file, use `--no-source` (MCP: `include_source: false`). PDFs printed from the browser (the editor's own Download PDF) can't carry it; for those, keep the backup file. Incoming PDFs are size-capped and the data goes through the same checks as a backup file.
 
 **A browser for printing:** `render` and `pages` use Chrome, Edge or Chromium. If none is installed, run `npx playwright install chromium`, or set `SHORTLIST_CHROME` to a browser executable. No browser is bundled.
@@ -65,7 +67,7 @@ The server also keeps one person's resumes and applications in the folder it sta
 - `track_application`, `list_applications`: `applications.json`, the editor's Applications file. Same company and role updates instead of duplicating; notes are dated and kept. `followUp` sets a follow-up date; `interview` and `contact` each add one to the application's list. `list_applications` with `due: true` lists only follow-ups that have come.
 - `list_templates`: the printed templates, to set with `patch_resume`.
 
-Writes stay inside the folder and touch only `.json` resume files, `applications.json` and `.shortlist/`.
+Every MCP tool writes only inside the folder (symbolic links are followed before the check), or in the one extra folder you name with `SHORTLIST_OUT_DIR`. An export or PDF never replaces a resume or `applications.json`, and any tool that changes a resume file keeps the version it replaces. `compare_resumes` reads only from the same folders. The command line, which you run yourself, can still read and write any path.
 
 ### Style ideas
 
@@ -81,7 +83,7 @@ const { pages, match } = await render(resume, { out: "cv.pdf" });
 
 ## Releasing
 
-Bump `version` in `engine/package.json`, `engine/manifest.json`, `engine/server.json` (both places), the plugin manifests and the exact pin in `plugin/.mcp.json` and `gemini-extension.json` in a PR; a test fails when they drift. Once it is merged, open Actions > **Release shortlist-resume** > **Run workflow** and type the version. The workflow tests, publishes to npm with provenance, then creates the tag `shortlist-resume-v<version>` and the GitHub release with notes generated since the previous release, and attaches `shortlist-resume.mcpb`. Pushing that tag by hand does the same. It needs the repository's `NPM_TOKEN` secret, and running it again for a version already on npm only refreshes the release files.
+Bump `version` in `engine/package.json`, `engine/manifest.json`, `engine/server.json` (both places), the plugin manifests and the exact pin in `plugin/.mcp.json` and `gemini-extension.json` in a PR; a test fails when they drift. In the same PR, rename "Unreleased" in `CHANGELOG.md` to the version and write a few plain sentences under it: they are the GitHub release's text, and the release stops without them. Once it is merged, open Actions > **Release shortlist-resume** > **Run workflow** and type the version. The workflow tests, publishes to npm with provenance, then creates the tag `shortlist-resume-v<version>` and the GitHub release, and attaches `shortlist-resume.mcpb`. Pushing that tag by hand does the same. It needs the repository's `NPM_TOKEN` secret, and running it again for a version already on npm only refreshes the release files.
 
 Publishing a GitHub release for the tag makes the workflow attach `shortlist-resume.mcpb`, the Claude Desktop bundle, to it.
 
@@ -114,7 +116,7 @@ Failures exit with code 1. Judging whether the resume is *good* is the job of th
 
 ## What `compare` checks
 
-`compare <source> <target>` proves that a new version of a resume lost nothing and added nothing. The source can be a PDF, a text or Markdown file, or a resume file. The target is usually a resume file.
+`compare <source> <target>` checks whether a new version of a resume lost anything or added numbers or names. It judges the lines it can and says how many that was out of how many there were. The source can be a PDF, a text or Markdown file, or a resume file. The target is usually a resume file.
 
 - **Lines not covered:** each source line of three or more words where fewer than 60% of its words (ignoring words like "the" and "by") appear anywhere in the target. These are lost, or reworded so far that they no longer match.
 - **Numbers only in the target:** `1,200` and `1200` count as the same number.

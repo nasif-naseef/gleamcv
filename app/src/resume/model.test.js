@@ -14,6 +14,7 @@ import {
   startsNewPage,
   sectionOrder,
   isLetterEmpty,
+  normalizeResume,
 } from "./model";
 import { getMode } from "./modes";
 import { browserPaper } from "./paper";
@@ -356,5 +357,101 @@ describe("right-to-left page languages", () => {
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: { language: "rtl" } }));
     expect(loadResume(localStorage).theme.language).toBe("en");
+  });
+});
+
+// A file from someone else (a share link, a backup, an agent's file) must not make
+// the page fetch from another site: a photo is only ever an embedded picture, and
+// a colour only one the app's own parser reads (it reaches CSS, where url() loads).
+describe("pictures and colours from other people's files", () => {
+  const photo = (photourl) => normalizeResume({ info: { photourl } }).info.photourl;
+  const theme = (t) => normalizeResume({ theme: t }).theme;
+  const pic = (type) => `data:image/${type};base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==`;
+  const bad = [
+    "url(http://tracker.example/c.png)",
+    "url('//tracker.example/c.png')",
+    "#fff url(https://tracker.example/c.png)",
+    "red; background: url(http://tracker.example/c.png)",
+    "expression(alert(1))",
+  ];
+
+  test.each([
+    ["http", "http://tracker.example/p.png"],
+    ["https", "https://tracker.example/p.png"],
+    ["protocol-relative", "//tracker.example/p.png"],
+    ["a javascript: address", "javascript:alert(1)"],
+    ["an SVG picture", pic("svg+xml")],
+    ["an SVG picture that isn't base64", "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>"],
+    ["a web page", "data:text/html;base64,PGgxPmhpPC9oMT4="],
+    ["a picture that isn't base64", "data:image/png,abc"],
+    ["a blob", "blob:https://tracker.example/1"],
+    ["a relative path", "photo.png"],
+  ])("clears a photo that is %s", (_, value) => {
+    expect(photo(value)).toBe("");
+  });
+
+  test.each(["png", "jpeg", "jpg", "webp", "gif"])("keeps an embedded %s picture as it is", (type) => {
+    expect(photo(pic(type))).toBe(pic(type));
+  });
+
+  test.each(bad)("falls back, as if unset, for the colour %s", (value) => {
+    const unset = normalizeResume({ theme: { template: "timetable" } });
+    const given = normalizeResume({ theme: { template: "timetable", primary: value, secondary: value } });
+    expect(given).toEqual(unset);
+    expect(theme({ size: "large", primary: value, secondary: value })).toMatchObject({ primary: "#34678c", secondary: "rgb(242, 100, 100)" });
+  });
+
+  test.each(["#123456", "#fff", "rgb(1, 2, 3)", "rgba(0 0 0 / 0.5)"])("leaves the good colour %s alone", (value) => {
+    expect(theme({ primary: value, secondary: value })).toMatchObject({ primary: value, secondary: value });
+  });
+
+  test("keeps only the palette pairs whose two colours are good", () => {
+    const palette = [["#111111", "url(http://tracker.example/c.png)"], ["#222222", "#333333"], ["url(http://tracker.example/c.png)", "#444444"]];
+    expect(theme({ palette }).palette).toEqual([["#222222", "#333333"]]);
+    expect(theme({ palette: [palette[0], palette[2]] }).palette).toEqual(emptyResume().theme.palette);
+  });
+
+  test("keeps only the good colours in a template's saved look", () => {
+    const styles = { classic: { primary: "url(http://tracker.example/c.png)", secondary: "#444444", size: "large" }, ledger: { primary: "red" } };
+    expect(theme({ template: "rail", styledFor: "rail", styles }).styles).toEqual({ classic: { secondary: "#444444", size: "large" } });
+  });
+});
+
+describe("hostile and oversized files", async () => {
+  const { normalizeResume, LIMITS } = await import("./model");
+  const { applyCard } = await import("./deal");
+  const { normalizeStyles } = await import("./styles");
+
+  it.each(["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"])("a mode or template named %s is dropped, not a crash", (name) => {
+    const r = normalizeResume({ mode: name, theme: { styles: { [name]: { primary: "#112233" } }, styledFor: name, template: name } });
+    expect(r.mode).toBe("professional");
+    expect(r.theme.styles).toEqual({});
+    expect(normalizeStyles({ [name]: { primary: "#112233" } })).toEqual({});
+    expect(applyCard(r, { template: name })).toBe(r);
+  });
+
+  it("caps entries, roles, tags, custom sections, palette pairs and field length", () => {
+    const entry = { postname: "A", roles: Array.from({ length: LIMITS.roles + 50 }, () => ({ postname: "r" })) };
+    const r = normalizeResume({
+      experience: Array.from({ length: LIMITS.entries + 50 }, () => entry),
+      skills: Array.from({ length: LIMITS.tags + 50 }, (_, i) => "s" + i),
+      interests: ["x".repeat(LIMITS.tag + 50)],
+      custom: Array.from({ length: LIMITS.custom + 20 }, (_, i) => ({ id: `custom-${i}`, title: "t", entries: [] })),
+      info: { name: "n".repeat(LIMITS.text + 10) },
+      theme: { palette: Array.from({ length: LIMITS.palette + 20 }, () => ["#111111", "#222222"]) },
+    });
+    expect(r.experience).toHaveLength(LIMITS.entries);
+    expect(r.experience[0].roles).toHaveLength(LIMITS.roles);
+    expect(r.skills).toHaveLength(LIMITS.tags);
+    expect(r.interests[0]).toHaveLength(LIMITS.tag);
+    expect(r.custom).toHaveLength(LIMITS.custom);
+    expect(r.info.name).toHaveLength(LIMITS.text);
+    expect(r.theme.palette).toHaveLength(LIMITS.palette);
+  });
+
+  it("keeps an ordinary embedded photo (well over the text limit) and drops an oversized one", () => {
+    const photo = "data:image/png;base64," + "A".repeat(LIMITS.text * 3);
+    expect(normalizeResume({ info: { photourl: photo } }).info.photourl).toBe(photo);
+    expect(normalizeResume({ info: { photourl: "data:image/png;base64," + "A".repeat(LIMITS.photo) } }).info.photourl).toBe("");
   });
 });

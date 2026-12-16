@@ -37,6 +37,17 @@ export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
     setSaved(saveResume(resume, window.localStorage, key));
   }, [resume, key, locked]);
 
+  // Closing the tab while the last write failed would lose what is on screen.
+  useEffect(() => {
+    if (saved) return;
+    const ask = (event) => {
+      event.preventDefault();
+      event.returnValue = ""; // some browsers only ask when this is set
+    };
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [saved]);
+
   const setInfo = useCallback(
     (field, value) => setResume((r) => ({ ...r, info: { ...r.info, [field]: value } })),
     []

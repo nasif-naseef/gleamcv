@@ -82,7 +82,9 @@ function LiveDialog({ live, onClose }) {
           </label>
           <input id={`${id}-address`} className="input share-link" readOnly value={live.mcp} onFocus={(e) => e.target.select()} />
           <p className="arrange-note" aria-live="polite">
-            {live.status === "live" ? "Live: this page will show the AI's changes." : "Reconnecting…"}
+            {live.status === "live" && "Live: this page will show the AI's changes."}
+            {live.status === "unreachable" && "Can't reach the session right now. Reload this page to try again."}
+            {live.status !== "live" && live.status !== "unreachable" && "Reconnecting…"}
           </p>
           <div className="resume-actions resume-actions-2">
             <CopyButton text={live.mcp} label="Copy address" />

@@ -3,18 +3,28 @@ import { Icon } from "./icons";
 import ThemePicker from "./ThemePicker";
 import ResumeSwitcher from "./ResumeSwitcher";
 import { SITE_URL, awayFromSite } from "../site";
+import { saveBlob } from "./saveBlob";
 
 const REPO_URL = "https://github.com/nasif-naseef/shortlist-resume";
 const HOLD_MS = 2000; // matches the 2s linear fill in .hold.is-holding .hold-fill
 
 // Autosave fires on every keystroke, so this never animates. Only the rare
-// error state draws attention, and it says how to recover in its own words.
-function SaveStatus({ saved }) {
+// error state draws attention, and it says how to recover in its own words,
+// with a way to keep what is on screen first (onBackup).
+function SaveStatus({ saved, onBackup }) {
   return (
     <span className={saved ? "save-status" : "save-status is-error"} role="status">
       <Icon name={saved ? "check" : "alert"} />
       <span className="save-status-text">
         {saved ? "Saved in this browser" : "Not saved: storage is full. Remove the photo or clear site data to free space."}
+        {!saved && onBackup && (
+          <>
+            {" "}
+            <button type="button" className="save-status-backup" onClick={onBackup}>
+              Save a backup file
+            </button>
+          </>
+        )}
       </span>
     </span>
   );
@@ -77,7 +87,12 @@ function ClearButton({ onClear, onConfirmClear }) {
   );
 }
 
-function Header({ library, personName = "", theme, mode, saved, themeActions, onClear, onConfirmClear, onPrint, canPrint, onConnect, liveOn }) {
+function Header({ library, personName = "", theme, mode, saved, unsaved = null, themeActions, onClear, onConfirmClear, onPrint, canPrint, onConnect, liveOn }) {
+  const saveBackup = () => {
+    const { filename, text } = library.backup(library.index.active, unsaved.resume);
+    saveBlob(filename, new Blob([text], { type: "application/json" }));
+    unsaved.markBackedUp();
+  };
   return (
     <header className="topbar">
       <div className="brand">
@@ -98,12 +113,12 @@ function Header({ library, personName = "", theme, mode, saved, themeActions, on
             <span className="brand-sep" aria-hidden="true">
               /
             </span>
-            <ResumeSwitcher library={library} currentName={personName} />
+            <ResumeSwitcher library={library} currentName={personName} unsaved={unsaved} />
           </>
         )}
       </div>
       <div className="topbar-actions">
-        <SaveStatus saved={saved} />
+        <SaveStatus saved={saved} onBackup={library && unsaved ? saveBackup : null} />
         {/* The landing page: what the app is, the three modes, where data is kept. */}
         <a className="btn btn-ghost hide-sm" href="welcome/" data-tip="What this is and how it works">
           About

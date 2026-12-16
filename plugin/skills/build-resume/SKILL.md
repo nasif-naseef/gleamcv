@@ -13,6 +13,7 @@ Write `resume.json` with the user, one question at a time. You are the interview
 2. **One question per message.** Short, concrete, easy to answer. Offer examples when a question is vague ("What changed because of your work? For example: faster, cheaper, more users, fewer errors").
 3. **Write as you go.** Update the file after each answer and validate it, so nothing is lost if the conversation stops.
 4. **Personal data stays local.** Write files only on this machine.
+5. **Keep the person's own words.** Use their specific names, tools, places and numbers, and their way of saying things. Avoid stock phrases ("results-driven", "passionate", "proven track record", "dynamic team player"): a line that could sit on anyone's resume says nothing about this person. After writing a line, read it back and ask whether it sounds like them. Don't promise that a resume will pass an AI detector or beat any filter.
 
 ## Before you start
 

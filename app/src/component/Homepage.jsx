@@ -177,6 +177,13 @@ function Workspace({ storageKey, resumeId, library }) {
   const store = useResume(storageKey);
   const jobs = useJobs();
   const { resume } = store;
+  // While the last write failed, what is on screen is in no storage. The switcher
+  // makes files and copies from it, and asks for a backup file before it is left.
+  const [backedUp, setBackedUp] = useState(null); // the resume a backup file was last saved of
+  const unsaved = useMemo(
+    () => (store.saved ? null : { resume, backedUp: backedUp === resume, markBackedUp: () => setBackedUp(resume) }),
+    [store.saved, resume, backedUp]
+  );
   const [chosen, setSection] = useState("info");
   const review = useReview(resumeId, store, setSection);
   // "Connect your AI": an agent's edits arrive as changes to keep or undo.
@@ -327,6 +334,7 @@ function Workspace({ storageKey, resumeId, library }) {
         theme={resume.theme}
         mode={resume.mode}
         saved={store.saved}
+        unsaved={unsaved}
         themeActions={themeActions}
         onClear={store.reset}
         onConfirmClear={confirmClear}
@@ -488,7 +496,13 @@ function Homepage() {
     () => ({
       index,
       open: (id) => setIndex((i) => ({ ...i, active: id })),
-      create: (from) => setIndex(createResume(index, from ? { from, name: copyName(index, from) } : {})),
+      // Returns false when there was no room for the copy. onScreen: see Workspace.
+      create: (from, onScreen) => {
+        const next = createResume(index, from ? { from, name: copyName(index, from, onScreen), resume: onScreen } : {});
+        if (next === index) return false;
+        setIndex(next);
+        return true;
+      },
       rename: (id, name) => setIndex((i) => renameResume(i, id, name)),
       remove: (id) => {
         const result = deleteResumeWithUndo(index, id);
@@ -504,12 +518,12 @@ function Homepage() {
         setGeneration((g) => g + 1);
       },
       dismissDeleted,
-      backup: (id) => backupFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
-      jsonResume: (id) => jsonResumeFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
-      plainText: (id) => plainTextFile(id, index.items.find((i) => i.id === id)?.name ?? ""),
+      backup: (id, onScreen) => backupFile(id, index.items.find((i) => i.id === id)?.name ?? "", undefined, onScreen),
+      jsonResume: (id, onScreen) => jsonResumeFile(id, index.items.find((i) => i.id === id)?.name ?? "", undefined, onScreen),
+      plainText: (id, onScreen) => plainTextFile(id, index.items.find((i) => i.id === id)?.name ?? "", undefined, onScreen),
       // The Word writer loads only when it's used, so it stays out of the main bundle.
-      word: async (id) => {
-        const { filename, resume } = wordSource(id, index.items.find((i) => i.id === id)?.name ?? "");
+      word: async (id, onScreen) => {
+        const { filename, resume } = wordSource(id, index.items.find((i) => i.id === id)?.name ?? "", undefined, onScreen);
         const [docx, { docxBlob }] = await Promise.all([import("docx"), import("../resume/docx")]);
         return { filename, blob: await docxBlob(resume, docx) };
       },
@@ -587,9 +601,9 @@ function useReview(id, store, setSection) {
 }
 
 // "Jane Doe (copy)": a duplicate is named after what it was copied from.
-function copyName(index, from) {
+function copyName(index, from, onScreen) {
   const item = index.items.find((i) => i.id === from);
-  return `${describe(item).title} (copy)`;
+  return `${describe(item, undefined, onScreen).title} (copy)`;
 }
 
 export default Homepage;

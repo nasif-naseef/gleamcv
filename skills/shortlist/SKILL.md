@@ -12,14 +12,14 @@ Shortlist helps someone get shortlisted: it writes and checks the resume with th
 ## The rules (every Shortlist skill follows them)
 
 1. **Never invent facts.** No employer, title, date, degree, number, skill or achievement the user didn't give you or confirm. If a line needs a number you don't have, ask for it.
-2. **The master file is the source of truth.** Tailored versions are copies (`resume.<company>.json`). Never overwrite the master without asking.
+2. **The master file is the source of truth.** Tailored versions are copies, made with `tailor_resume`, which returns the file's name. Never overwrite the master without asking.
 3. **Check, don't assume.** Validate after every edit. Before saying a resume is done, check the page count and run the ATS check on the printed PDF.
 4. **Personal data stays on this machine.** Only fetch URLs the user gives you (a job ad, say). Nothing else leaves the computer.
 
 ## Files
 
 - `resume.json`: the master resume, in the working folder unless the user keeps it elsewhere. It's the same file the web editor saves with "Save file", so it moves freely between you and the editor.
-- `resume.<company>.json`: tailored copies, one per application.
+- tailored copies, one per application, named by `tailor_resume` (for example `resume.acme-corp-pm.json`).
 - `applications.json`: the application tracker (see the track-applications skill).
 - `career/`: what Shortlist remembers between sessions (see the career-memory skill). Read `career/MEMORY.md` first if it exists.
 
@@ -39,7 +39,7 @@ npx -y shortlist-resume render resume.json --out cv.pdf
 npx -y shortlist-resume export resume.json --out cv.docx      # Word; --format text for plain text to paste
 npx -y shortlist-resume fit resume.json --pages 1            # tighten spacing, margins, size to fit
 npx -y shortlist-resume ats-check resume.json --keywords "SQL, Kafka"
-npx -y shortlist-resume compare resume.json resume.acme.json   # what a copy lost, and numbers or names it added
+npx -y shortlist-resume compare resume.json <the copy>   # what a copy lost, and numbers or names it added
 npx -y shortlist-resume open resume.json    # the user polishes it in the visual editor
 ```
 
@@ -62,8 +62,9 @@ When starting, or when a tool fails:
 | Make bullet points stronger | improve-bullets |
 | Write a cover letter | cover-letter |
 | Get the PDF, fit it on the page, or check it for ATS | resume-pdf |
+| A new look, template or colours, or ideas for how it could look | restyle-resume |
 | Keep track of applications | track-applications |
 | Have facts and preferences remembered next time | career-memory |
 | Change the resume's language | translate-resume |
 
-The audience modes decide section order and the editor's advice: `student` (education and projects first), `professional` (experience first), `developer` (projects and skills first, GitHub first). Pick by the user's situation; ask if unclear. The printed look is a separate `theme.template`: `auto` (the default) prints the mode's own, `card` for student, `rail` (one column, the safest for ATS) for professional, `columns` (two columns) for developer. More fit any mode: `timetable` (dates in a left column joined by a route line), `label` (calm and roomy, one column), `steno` (two columns, notes on the left), `classic` (centred name, ruled headings), `banner` (name on a band of colour), `ledger` (contacts in ruled cells, solid section bars), `boxed` (each section in an outlined box), `accent` (centred name, surname in bold, dates in colour) and `sidebar` (two columns, a tinted side panel on the left). Set another template only when the user asks for a different look; `shortlist-resume format` lists them. Each template has its own colours, font and spacing; a change the user makes stays with the template it was made in. When the user wants a new look or ideas, call `deal_styles`: a seed deals five cards (the seed's roll, Shortlist's pick, two challengers and the usual). Show each card's label, thesis and risk, and the challengers' verdicts. Keep the seed to yourself, as the editor does: don't show it or ask the user for one. To re-roll, deal again with the next round, the shown codes in `exclude` and `register` plain, safer or bolder, and put what they say they want in `steer` as plain words ("warmer, serif, fits on one page"). After two re-rolls, ask what's missing. Put the one they pick on with `apply_style`, with `change` if they want it altered ("darker, in a serif"). Then run `count_pages`.
+The audience modes decide section order and the editor's advice: `student` (education and projects first), `professional` (experience first), `developer` (projects and skills first, GitHub first). Pick by the user's situation; ask if unclear. The printed look is a separate `theme.template`: `auto` (the default) prints the mode's own, `card` for student, `rail` (one column, the safest for ATS) for professional, `columns` (two columns) for developer. More fit any mode: `timetable` (dates in a left column joined by a route line), `label` (calm and roomy, one column), `steno` (two columns, notes on the left), `classic` (centred name, ruled headings), `banner` (name on a band of colour), `ledger` (contacts in ruled cells, solid section bars), `boxed` (each section in an outlined box), `accent` (centred name, surname in bold, dates in colour) and `sidebar` (two columns, a tinted side panel on the left). Set another template only when the user asks for a different look; `shortlist-resume format` lists them. Each template has its own colours, font and spacing; a change the user makes stays with the template it was made in. For a new look or ideas for one, use the restyle-resume skill.

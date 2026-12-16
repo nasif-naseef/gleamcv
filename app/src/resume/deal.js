@@ -396,7 +396,7 @@ export const newSeed = (rand = Math.random) => `${pick(rand, WORDS_A)}-${pick(ra
 // Puts a card on the resume: its template (with that template's look), then the
 // card's colours, font and spacing as the person's changes to that template.
 export function applyCard(resume, c) {
-  if (!TEMPLATES[c?.template]) return resume;
+  if (typeof c?.template !== "string" || !Object.hasOwn(TEMPLATES, c.template)) return resume;
   const moved = restyle({ ...resume, theme: { ...resume.theme, template: c.template } });
   const { primary, secondary, fontFamily, size, spacing, margins, align } = c;
   const changed = c.change || primary !== moved.theme.primary || secondary !== moved.theme.secondary;

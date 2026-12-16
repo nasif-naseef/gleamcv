@@ -28,7 +28,7 @@ An import is a copy, not a rewrite. The user's words go into `resume.json` as th
 2. **Read the format** once (`resume_format`, or `npx -y shortlist-resume format`), and pick the mode from the source's own structure: experience-led is `professional`, education-led is `student`, projects-led with a GitHub link is `developer`. Say which in one line.
 3. **Map every part of the source** to a field. Name, headline, summary and contacts go in `info`. Roles go in `experience`, with each bullet on its own line in `expdesc`. Then `education`, `skills` (one entry per skill), `certificates`, `projects` and `achievements`. Anything with no matching section becomes a custom section with the source's own heading, rather than being dropped. Keep the source's order of entries. Write dates as the source does; a current role's end date is `Present`.
 4. **Write and validate** `resume.json` (`validate_resume`, or `npx -y shortlist-resume validate resume.json`). Fix anything it would drop or change.
-5. **Compare** the source with the result (`compare_resumes`, or `npx -y shortlist-resume compare old-cv.pdf resume.json`):
+5. **Compare** the source with the result (the tool reads only files inside the resume folder, so copy the old CV there first if it is elsewhere) (`compare_resumes`, or `npx -y shortlist-resume compare old-cv.pdf resume.json`):
    - **Lines not covered:** each one is either lost (put it back) or a line the source split differently (check it is there, then ignore it).
    - **Numbers or names only in the resume:** these must not exist after an import. Find where they came from and remove them, unless they're a true fix of a broken conversion.
    Run it again until only explained items are left, and tell the user what those are.

@@ -26,7 +26,6 @@ Commands:
                            What the target lost from the source, and numbers or names it
                            added: an old CV (PDF or text) against its import, or a master
                            resume against a tailored copy
-  export <resume.json>     The resume as a JSON Resume file, for other tools (--out file.json, else printed)
   share <resume.json>      A link that opens it read-only in the Shortlist web app; the resume is in
                            the link's # part, never uploaded, and anyone with the link can read it (--photo)
   export <resume.json>     The resume in another format: --format jsonresume (default; for other
@@ -42,6 +41,9 @@ Options:
   --out <file>    render: where to write the PDF (default: <resume>.pdf)
   --no-source     render: leave the resume's data out of the PDF (by default it is attached, so
                   the PDF opens again in the editor or here; the page and ATS text are the same)
+  --no-tags       render: leave out the PDF's structure tags and language (by default they are
+                  there, which screen readers use; the printed page and the text are the same)
+  --pages <n>     fit: the page target (default: the mode's norm)
   --photo         share: include the photo (left out by default; it makes the link much longer)
   --format <f>    export: jsonresume, text or docx (default: from --out's extension, else jsonresume)
   --letter        pages, render: the cover letter instead of the resume
@@ -73,6 +75,7 @@ try {
     options: {
       out: { type: "string" },
       "no-source": { type: "boolean" },
+      "no-tags": { type: "boolean" },
       format: { type: "string" },
       letter: { type: "boolean" },
       photo: { type: "boolean" },
@@ -87,8 +90,16 @@ try {
     },
   });
 } catch (error) {
-  usage(error.message);
+  const option = String(error.message).match(/^Unknown option '([^']+)'/);
+  if (option) usage(`Unknown option "${option[1]}".`);
+  const missing = String(error.message).match(/^Option '([^']+)' (?:argument missing|argument is ambiguous)/) ?? String(error.message).match(/^Option '([^ ]+) <value>/);
+  usage(missing ? `${missing[1].replace(/ <value>$/, "")} needs a value.` : String(error.message).split(". ")[0].replace(/\.$/, "") + ".");
 }
+// A closed pipe (`... | head -1`) is the reader's choice, not a failure.
+process.stdout.on("error", (error) => {
+  if (error.code === "EPIPE") process.exit(0);
+  throw error;
+});
 const { values: opts, positionals } = parsed;
 const [command, file, ...extra] = positionals;
 
@@ -111,6 +122,7 @@ if (command === "compare" && !target) usage("compare needs two files: the source
 if (rest.length) usage(`Unexpected argument "${rest[0]}".`);
 if (opts.dir !== undefined && command !== "mcp") usage("--dir is for mcp only.");
 if (opts["no-source"] && command !== "render") usage("--no-source is for render only.");
+if (opts["no-tags"] && command !== "render") usage("--no-tags is for render only.");
 if (opts.format !== undefined && command !== "export") usage("--format is for export only.");
 if (opts.format !== undefined && !["jsonresume", "json", "text", "txt", "docx"].includes(opts.format))
   usage(`Unknown export format "${opts.format}". Use jsonresume, text or docx.`);
@@ -164,9 +176,10 @@ try {
   if (command === "render") {
     const { resume, name } = await lib.readResumeFile(file);
     const out = opts.out || `${basename(file, extname(file))}${opts.letter ? "-letter" : ""}.pdf`;
-    const result = await lib.render(resume, { out, doc, paper, name, source: !opts["no-source"] });
+    const result = await lib.render(resume, { out, doc, paper, name, source: !opts["no-source"], tagged: !opts["no-tags"] });
     const warn = result.match ? "" : `\n⚠ The editor's preview shows ${plural(result.previewPages, "page")}; please report this mismatch.`;
-    print(`✔ Wrote ${out} (${plural(result.pages, "page")}, ${result.paper === "letter" ? "US Letter" : "A4"}).${warn}`, { file, doc, ...result });
+    const notes = (result.warnings ?? []).map((w) => `\n⚠ ${w}`).join("");
+    print(`✔ Wrote ${out} (${plural(result.pages, "page")}, ${result.paper === "letter" ? "US Letter" : "A4"}).${warn}${notes}`, { file, doc, ...result });
     if (!result.match) process.exitCode = 1;
   }
 
@@ -183,7 +196,9 @@ try {
       }[format];
       print(`✔ Wrote ${opts.out} (${note}).`, { file, out: opts.out, format });
     } else {
-      process.stdout.write(await exportAs(resume, format));
+      const text = await exportAs(resume, format);
+      if (opts.json && format === "text") console.log(JSON.stringify({ file, format, text }, null, 2));
+      else process.stdout.write(text);
     }
   }
 
@@ -227,8 +242,8 @@ try {
     const result = matchAd(resume, readFileSync(target, "utf8"));
     const list = (found) => result.terms.filter((t) => t.found === found).map((t) => t.term).join(", ");
     const human = result.total
-      ? [`${result.found} of ${plural(result.total, "term")} from the ad appear in the resume.`, `Has: ${list(true) || "none"}`, `Lacks: ${list(false) || "none"}`, "Add a missing term only where it is true of the person's work."].join("\n")
-      : "No names or repeated words found in the ad. Is it the full text?";
+      ? [`${result.found} of ${plural(result.total, "term")} from the ad appear in the resume.`, `Has: ${list(true) || "none"}`, `Lacks: ${list(false) || "none"}`, ...(result.truncated ? [`The ad has ${result.omitted} more terms than are listed here.`] : []), ...(result.note ? [result.note] : []), "Add a missing term only where it is true of the person's work."].join("\n")
+      : ["No names or repeated words found in the ad. Is it the full text?", ...(result.note ? [result.note] : [])].join("\n");
     print(human, { resume: file, ad: target, ...result });
   }
 
@@ -237,11 +252,13 @@ try {
     const result = await compareFiles(file, target);
     const human = [
       result.ok
-        ? `✔ ${target} covers every line of ${file} and adds no numbers or names.`
+        ? `✔ ${target} covers every line of ${file} that it could judge (${result.source.lines} of ${plural(result.source.total, "line")}; ${result.source.exactChecked} short ones had to match whole) and adds no numbers, names or new wording.`
         : `${target} against ${file}: ${Math.round(result.coverage * 100)}% of ${plural(result.source.lines, "line")} covered.`,
       ...(result.missing.length ? ["Lines not covered (lost, or reworded beyond recognition):", ...result.missing.map((m) => `  - ${m.line}`)] : []),
       ...(result.newNumbers.length ? [`Numbers only in ${target}: ${result.newNumbers.join(", ")}`] : []),
       ...(result.newNames.length ? [`Names only in ${target}: ${result.newNames.join(", ")}`] : []),
+      ...(result.added.length ? [`Lines with words that are not in ${file}:`, ...result.added.map((a) => `  - ${a.line} (new: ${a.newWords.join(", ")})`)] : []),
+      ...(result.movedNumbers.length ? [`Numbers printed in a different line than in ${file}:`, ...result.movedNumbers.map((a) => `  - ${a.line} (${a.numbers.join(", ")})`)] : []),
       ...(result.ok ? [] : ["Check each one: keep it only if it's true and the user said so."]),
     ].join("\n");
     print(human, { source: file, target, ...result });
@@ -263,7 +280,7 @@ try {
     const { doctor } = await import("./lib/doctor.js");
     const result = await doctor();
     const human = result.checks
-      .map((c) => [`${c.status === "pass" ? "✔" : "✖"} ${c.name}: ${c.detail}`, c.fix ? c.fix.replace(/^/gm, "    ") : ""].filter(Boolean).join("\n"))
+      .map((c) => [`${{ pass: "✔", warn: "!" }[c.status] ?? "✖"} ${c.name}: ${c.detail}`, c.fix ? c.fix.replace(/^/gm, "    ") : ""].filter(Boolean).join("\n"))
       .concat(result.ok ? "Ready to print." : "Fix the problems above, then run doctor again.")
       .join("\n");
     print(human, result);

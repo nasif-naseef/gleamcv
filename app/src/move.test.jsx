@@ -93,7 +93,7 @@ describe("GitHub Pages is the landing page, the editor is on Cloudflare", () => 
   it("stays on GitHub Pages when there is too much to carry", async () => {
     const pages = memory();
     const big = named("Ada");
-    big.info.userdesc = Array.from({ length: 200000 }, () => Math.random().toString(36)).join(" ");
+    big.experience = Array.from({ length: 100 }, () => ({ ...big.experience[0], expdesc: Array.from({ length: 2500 }, () => Math.random().toString(36)).join(" ").slice(0, 20000) }));
     saveResume(big, pages);
     const win = { location: { replace: () => (win.went = true) } };
     expect(await moveAway(win, pages)).toBe(false);
@@ -147,8 +147,8 @@ describe("GitHub Pages is the landing page, the editor is on Cloudflare", () => 
     expect(loadIndex(editor).items[0].name).toBe("Ada (imported)");
   });
 
-  it("the landing page sends its editor links to the same address, with the same test", () => {
-    const html = readFileSync(resolve(__dirname, "../welcome/index.html"), "utf8");
+  it("the landing page script sends its editor links to the same address, with the same test", () => {
+    const html = readFileSync(resolve(__dirname, "../welcome/page.js"), "utf8");
     expect(html).toContain(`a.href = "${EDITOR_URL}?start"`); // the editor opens on its Start screen (ui/start.js)
     expect(html).toContain(`location.origin !== "${LANDING_ORIGIN}"`);
     for (const key of [MOVED_KEY, INDEX_KEY, STORAGE_KEY]) expect(html).toContain(`"${key}"`);

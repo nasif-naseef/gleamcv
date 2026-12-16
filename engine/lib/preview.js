@@ -3,18 +3,22 @@
 // pictures are the PDF itself, never a second layout. pdf.js draws each page;
 // it needs @napi-rs/canvas (an optional dependency of pdfjs-dist). Without it,
 // the preview has no pictures but still has the page count.
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { createRequire } from "node:module";
 import { render } from "./render.js";
+
+// Looked up from pdfjs-dist, as pdf.js does: npm may install it inside that package.
+const fromPdfjs = createRequire(createRequire(import.meta.url).resolve("pdfjs-dist/legacy/build/pdf.mjs"));
 
 const SCALE = 1.5; // 72 dpi × 1.5: readable in a chat, about 150–300 KB a page
 
 // PNG data URLs, one per page, or [] when no canvas is available.
 export async function pdfImages(pdf, { scale = SCALE } = {}) {
   try {
-    await import("@napi-rs/canvas");
+    fromPdfjs("@napi-rs/canvas");
   } catch {
     return [];
   }
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const doc = await getDocument({ data: new Uint8Array(pdf), disableFontFace: true, verbosity: 0 }).promise;
   try {
     const images = [];

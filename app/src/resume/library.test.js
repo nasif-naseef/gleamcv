@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  BACKUP_FORMAT, INDEX_KEY, MAIN_ID, backupFile, consumeHandoff, loadReview, reviewKey, createResume, deleteResume, deleteResumeWithUndo, undeleteResume, importResume, keyFor, loadIndex, parseBackup, renameResume,
+  BACKUP_FORMAT, INDEX_KEY, MAIN_ID, backupFile, consumeHandoff, describe as describeResume, jsonResumeFile, plainTextFile, wordSource, loadReview, reviewKey, createResume, deleteResume, deleteResumeWithUndo, undeleteResume, importResume, keyFor, loadIndex, parseBackup, renameResume,
 } from "./library";
 import { STORAGE_KEY, saveResume, emptyResume, loadResume } from "./model";
 
@@ -101,6 +101,46 @@ describe("backup files", () => {
   });
 });
 
+// While the last write failed, the stored copy is behind what is on screen:
+// everything made from a resume takes the one on screen when it is given.
+describe("a resume that could not be saved", () => {
+  const onScreen = () => ({ ...emptyResume(), info: { ...emptyResume().info, name: "Jane Doe EDITED" } });
+  beforeEach(() => saveResume({ ...emptyResume(), info: { ...emptyResume().info, name: "Jane Doe" } }, localStorage));
+
+  it("is what the backup, JSON Resume, text and Word files are made from", () => {
+    expect(JSON.parse(backupFile(MAIN_ID, "", localStorage, onScreen()).text).resume.info.name).toBe("Jane Doe EDITED");
+    expect(backupFile(MAIN_ID, "", localStorage, onScreen()).filename).toBe("jane-doe-edited.json");
+    expect(JSON.parse(jsonResumeFile(MAIN_ID, "", localStorage, onScreen()).text).basics.name).toBe("Jane Doe EDITED");
+    expect(plainTextFile(MAIN_ID, "", localStorage, onScreen()).text).toMatch(/^Jane Doe EDITED\n/);
+    expect(wordSource(MAIN_ID, "", localStorage, onScreen()).resume.info.name).toBe("Jane Doe EDITED");
+    expect(wordSource(MAIN_ID, "", localStorage, onScreen()).filename).toBe("jane-doe-edited.docx");
+  });
+
+  it("still reads the stored copy when none is given", () => {
+    expect(JSON.parse(backupFile(MAIN_ID, "", localStorage).text).resume.info.name).toBe("Jane Doe");
+    expect(describeResume({ id: MAIN_ID, name: "" }, localStorage).title).toBe("Jane Doe");
+  });
+
+  it("is what a duplicate is copied from, and what it is called after", () => {
+    const next = createResume(loadIndex(localStorage), { from: MAIN_ID, name: "Copy", resume: onScreen() }, localStorage);
+    expect(loadResume(localStorage, keyFor(next.active)).info.name).toBe("Jane Doe EDITED");
+    expect(describeResume({ id: MAIN_ID, name: "" }, localStorage, onScreen()).title).toBe("Jane Doe EDITED");
+  });
+
+  it("makes no duplicate, and says so by returning the index it was given, when storage has no room", () => {
+    const index = loadIndex(localStorage);
+    const real = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+    try {
+      expect(createResume(index, { from: MAIN_ID, resume: onScreen() }, localStorage)).toBe(index);
+    } finally {
+      Storage.prototype.setItem = real;
+    }
+  });
+});
+
 it("names an unnamed import so it can't be confused with the original", () => {
   const next = importResume(loadIndex(localStorage), parseBackup(JSON.stringify({ info: { name: "Jane" } })), localStorage);
   expect(next.items[1].name).toBe("Jane (imported)");
@@ -182,5 +222,13 @@ describe("hostile files", () => {
   it("doesn't let __proto__ or constructor keys reach Object.prototype", () => {
     parseBackup('{"format":"shortlist","resume":{"__proto__":{"polluted":1},"info":{"__proto__":{"x":1},"name":"A"},"constructor":{"prototype":{"y":1}}}}');
     expect({}.polluted ?? {}.x ?? {}.y).toBeUndefined();
+  });
+});
+
+describe("backup names", () => {
+  it("keeps at most 200 characters of a backup's name", async () => {
+    const { parseBackup } = await import("./library");
+    const file = JSON.stringify({ format: "shortlist", version: 1, name: "n".repeat(500), resume: { info: { name: "Ada" } } });
+    expect(parseBackup(file).name).toHaveLength(200);
   });
 });

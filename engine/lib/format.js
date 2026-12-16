@@ -36,7 +36,7 @@ export const INFO_DESCRIPTIONS = {
   github: "GitHub URL",
   linkedin: "LinkedIn URL",
   portfolio: "Website URL",
-  photourl: "Photo as a data: URL (usually left empty; the editor shrinks uploads)",
+  photourl: "Photo as an embedded picture: a data:image/ URL (png, jpeg, webp or gif, base64); any other value, such as a web address, is cleared (usually left empty; the editor shrinks uploads)",
 };
 
 export const LETTER_DESCRIPTIONS = {
@@ -135,7 +135,7 @@ export function describeFormat() {
         "size: text size (small, medium, large). spacing: space between sections. margins: page side margins.",
         "paper: the sheet, a4 (210 × 297 mm, the default) or letter (US Letter, 8.5 × 11 in). It is the resume's own, not part of a template's look, so it stays when the template changes. A resume made in the editor starts on Letter where Letter is the usual paper (the US, Canada, Mexico and parts of Latin America and the Philippines) and on A4 elsewhere.",
         "language: the printed page's headings and fixed words (en, de, fr, es, pt, nl, it, ar, he, fa; ar, he and fa print right to left); the content stays as written.",
-        `primary and secondary: CSS colours for headings and accents. Palettes: ${PALETTE_NAMES.map((n, i) => `${n} (${DEFAULT_PALETTE[i].join(", ")})`).join("; ")}.`,
+        `primary and secondary: colours for headings and accents, as #rgb, #rrggbb or rgb(r, g, b); any other value (a colour name, hsl, url()) is ignored and the template's own colour shows. Palettes: ${PALETTE_NAMES.map((n, i) => `${n} (${DEFAULT_PALETTE[i].join(", ")})`).join("; ")}.`,
         `fontFamily default: ${DEFAULT_FONT}.`,
         "Each template has its own look: colours, font, size, spacing, margins, header alignment and photo. A file whose theme sets none of those wears its template's look, so to restyle, set only theme.template and let it bring its look; set a style field only to change that one thing.",
         "For ideas, the deal_styles tool deals a hand of whole looks from a seed (the seed's roll, Shortlist's pick, two challengers and the usual), re-rolls it the same, safer or bolder with a plain-words steer (keep the seed out of what you show the person), and apply_style puts the picked one on, as it is or with a change.",

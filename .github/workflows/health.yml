@@ -58,7 +58,7 @@ jobs:
             if [ -n "$open" ]; then gh issue close "$open" --comment "Checks pass again: $RUN_URL"; fi
             exit 0
           fi
-          body="$(printf 'Hosted MCP server: %s. Website: %s. Details: %s\n\nError 1027 from Cloudflare means the free plan'"'"'s 100,000 requests for the day are used up; it resets at 00:00 UTC.' "$HOSTED" "$SITE" "$RUN_URL")"
+          body="$(printf 'Hosted MCP server: %s. Website: %s. Details: %s\n\nThe run log says what failed. If it shows Cloudflare error 1027, the free plan'"'"'s 100,000 requests for the day are used up (it resets at 00:00 UTC); any other answer is a different fault.' "$HOSTED" "$SITE" "$RUN_URL")"
           if [ -n "$open" ]; then
             gh issue comment "$open" --body "Still failing. Hosted MCP server: $HOSTED. Website: $SITE. $RUN_URL"
           else

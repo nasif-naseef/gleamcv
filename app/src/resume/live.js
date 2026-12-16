@@ -13,13 +13,50 @@ const socketUrl = (id) => apiUrl(`/${id}`).href.replace(/^http/, "ws");
 const sessionKey = (key) => `shortlist:live:${key}`;
 // Typing is sent at most this often, as the whole resume.
 export const SEND_DELAY = 800;
+// A socket that closes before it opens (the server restarting or redeploying, a
+// rate limit, a laptop just woken) is tried again after each of these waits, a
+// minute in all. A browser never says why a socket failed to open.
+export const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000, 30000];
 
 let probe = null;
+// The answer is kept in this browser for a few hours, so opening the editor does not
+// spend one of the server's daily requests each time. Only a clear answer is kept (the
+// server says it can, or the address has no live sessions); a busy server or a network
+// failure is asked again on the next load.
+const PROBE_KEY = "shortlist:live-probe";
+export const PROBE_HOURS = 6;
+const readProbe = (now) => {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PROBE_KEY));
+    if (saved && typeof saved.at === "number" && now - saved.at < PROBE_HOURS * 3600_000 && now >= saved.at) return saved;
+  } catch {
+    // No storage, or not ours.
+  }
+  return null;
+};
+const writeProbe = (now, body) => {
+  try {
+    window.localStorage.setItem(PROBE_KEY, JSON.stringify({ at: now, body }));
+  } catch {
+    // Private mode: it is asked again next time.
+  }
+};
 // Whether this copy of the app can start live sessions. Asked once a page load.
-export function liveAvailable(fetcher = fetch) {
-  probe ??= fetcher(apiUrl(), { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((body) => (body?.live === true ? body : null))
+export function liveAvailable(fetcher = fetch, now = Date.now()) {
+  if (probe) return probe;
+  const saved = readProbe(now);
+  if (saved) return (probe = Promise.resolve(saved.body));
+  probe = fetcher(apiUrl(), { cache: "no-store" })
+    .then(async (r) => {
+      if (!r.ok) {
+        if (r.status === 404) writeProbe(now, null);
+        return null;
+      }
+      const body = await r.json();
+      const answer = body?.live === true ? body : null;
+      writeProbe(now, answer);
+      return answer;
+    })
     .catch(() => null);
   return probe;
 }
@@ -59,16 +96,21 @@ const writeSaved = (key, value) => {
 // The live session of the resume stored under `key`. onAgentEdit(resume) gets
 // each edit an agent made, already normalized. The session survives a reload
 // of the tab (its address is kept in sessionStorage).
-// status: "off" | "starting" | "live" | "ended" | "error".
+// status: "off" | "starting" | "live" | "ended" | "unreachable" | "error".
+// Only the server ends a session (it sends "ended"). If it can't be reached for
+// about a minute the status is "unreachable", and the address stays saved so a
+// reload tries again.
 export function useLiveSession({ key, resume, onAgentEdit }) {
   const [state, setState] = useState(() => (readSaved(key) ? { status: "starting", ...readSaved(key) } : { status: "off" }));
   const socket = useRef(null);
+  const retry = useRef(null);
   const lastSent = useRef(null); // the resume as the session last had it, as JSON
   const latest = useRef({ resume, onAgentEdit });
   latest.current = { resume, onAgentEdit };
 
   const connect = useCallback(
-    (session) => {
+    // failed: how many sockets in a row closed without opening.
+    (session, failed = 0) => {
       const ws = new WebSocket(socketUrl(session.id));
       socket.current = ws;
       let opened = false;
@@ -87,8 +129,12 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
         if (message.type === "resume" && message.resume && message.by !== "page") {
           const incoming = normalizeResume(message.resume);
           const json = JSON.stringify(incoming);
-          // The first message is the session's copy: an agent may have edited it
-          // while this tab was closed or on another resume.
+          // The session's copy is what this page last sent it (a reconnect after
+          // a server restart): nothing changed there, and what was typed since
+          // is newer and goes out as usual.
+          if (json === lastSent.current) return;
+          // Otherwise the first message is the session's copy: an agent may have
+          // edited it while this tab was closed or on another resume.
           if (json !== JSON.stringify(latest.current.resume)) {
             lastSent.current = json;
             latest.current.onAgentEdit(incoming);
@@ -103,15 +149,17 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
         if (socket.current !== ws) return; // closed on purpose
         socket.current = null;
         if (ended) return;
-        // Never opened: the session is gone (ended or expired).
-        if (!opened) {
-          writeSaved(key, null);
-          setState({ status: "ended", reason: "expired" });
+        // An open socket that drops starts the count again.
+        const tries = opened ? 0 : failed + 1;
+        if (tries > RETRY_DELAYS.length) {
+          setState({ status: "unreachable", ...session });
           return;
         }
-        // Dropped: try again shortly.
         setState({ status: "starting", ...session });
-        setTimeout(() => socket.current === null && readSaved(key)?.id === session.id && connect(session), 2000);
+        retry.current = setTimeout(
+          () => socket.current === null && readSaved(key)?.id === session.id && connect(session, tries),
+          RETRY_DELAYS[Math.max(tries - 1, 0)]
+        );
       });
     },
     [key]
@@ -122,6 +170,7 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
     const saved = readSaved(key);
     if (saved) connect(saved);
     return () => {
+      clearTimeout(retry.current);
       const ws = socket.current;
       socket.current = null;
       ws?.close();
@@ -151,7 +200,10 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
         body: JSON.stringify({ resume: latest.current.resume }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || `The server answered ${response.status}.`);
+      if (!response.ok) {
+        const busy = response.status === 429 || response.status >= 500;
+        throw new Error(body.error || (busy ? "Live sessions are busy right now. Try again later; the editor itself still works." : `The server answered ${response.status}.`));
+      }
       const session = { id: body.id, mcp: body.mcp, idleMinutes: body.idleMinutes, maxHours: body.maxHours };
       lastSent.current = JSON.stringify(latest.current.resume);
       writeSaved(key, session);

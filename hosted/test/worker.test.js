@@ -59,6 +59,54 @@ describe("hosted MCP worker", () => {
     expect(get.headers.get("allow")).toBe("POST");
   });
 
+  it("sends security headers on its own answers, takes /mcp/ as /mcp, and answers unknown paths with a 404", async () => {
+    for (const path of ["/mcp", "/mcp/", "/api/live", "/.well-known/anything", "/nope"]) {
+      const response = await worker.fetch(new Request(`${ORIGIN}${path}`));
+      expect(response.headers.get("x-content-type-options"), path).toBe("nosniff");
+      expect(response.headers.get("content-security-policy"), path).toMatch(/frame-ancestors 'none'/);
+      expect(response.headers.get("referrer-policy"), path).toBe("no-referrer");
+    }
+    const slash = await worker.fetch(
+      new Request(`${ORIGIN}/mcp/`, {
+        method: "POST",
+        headers: { accept: "application/json, text/event-stream", "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      })
+    );
+    expect(slash.status).toBe(200);
+    expect((await worker.fetch(new Request(`${ORIGIN}/.well-known/security.txt`))).status).toBe(404);
+    expect((await worker.fetch(new Request(`${ORIGIN}/.well-known/openai-apps-challenge`))).status).toBe(404);
+    const token = await worker.fetch(new Request(`${ORIGIN}/.well-known/openai-apps-challenge`), { OPENAI_APPS_CHALLENGE: "abc123" });
+    expect(await token.text()).toBe("abc123\n");
+    expect((await worker.fetch(new Request(`${ORIGIN}/sse`))).status).toBe(404);
+  });
+
+  it("leaves the site's own files as the assets binding serves them", async () => {
+    const asset = new Response("<html></html>", { headers: { "x-from": "assets" } });
+    const response = await worker.fetch(new Request(`${ORIGIN}/index.html`), { ASSETS: { fetch: async () => asset } });
+    expect(response).toBe(asset);
+  });
+
+  it("lists what it drops from a hostile resume (colour and photo addresses, a mode named constructor, too many entries) and never echoes them into a share link", async () => {
+    const hostile = {
+      ...professional,
+      resume: {
+        ...professional.resume,
+        mode: "constructor",
+        info: { ...professional.resume.info, photourl: "https://tracker.example/p.png?name=x" },
+        theme: { ...professional.resume.theme, primary: "url(https://tracker.example/c?x=1)", palette: [["url(https://tracker.example/a)", "#112233"]] },
+        skills: Array.from({ length: 400 }, (_, i) => `skill ${i}`),
+      },
+    };
+    const checked = await call("validate_resume", { resume: hostile });
+    expect(checked.isError).toBeFalsy();
+    const paths = checked.data.changes.map((c) => c.path);
+    expect(paths).toEqual(expect.arrayContaining(["info.photourl", "theme.primary", "mode"]));
+    expect(checked.data.changes.some((c) => c.path.startsWith("skills"))).toBe(true);
+    const link = await call("share_link", { resume: hostile });
+    expect(JSON.stringify(link.data)).not.toContain("tracker.example");
+  });
+
   it("refuses bodies that are too large or not JSON", async () => {
     const post = (body) => worker.fetch(new Request(`${ORIGIN}/mcp`, { method: "POST", headers: { accept: "application/json, text/event-stream" }, body }));
     expect((await post("x".repeat(MAX_BODY + 1))).status).toBe(413);
@@ -72,6 +120,8 @@ describe("hosted MCP worker", () => {
     expect(result.capabilities.prompts).toBeDefined();
     expect(result.capabilities.resources).toBeDefined();
     expect(result.instructions).toMatch(/share_link/);
+    expect(result.instructions).toMatch(/deal_styles/);
+    expect(result.instructions).toMatch(/anyone with the link can read it/);
   });
 
   it("lists only the tools that work on JSON, none that print or touch files", async () => {
@@ -113,6 +163,11 @@ describe("hosted MCP worker", () => {
 
     const text = await rpc("tools/call", { name: "export_resume", arguments: { resume: professional, format: "text" } });
     expect(text.content[0].text).toContain(professional.resume.info.name);
+
+    const short = await call("list_templates", {});
+    expect(short.data.shown).toBeLessThan(short.data.total);
+    const every = await call("list_templates", { all: true });
+    expect(every.data.shown).toBe(every.data.total);
 
     const hand = await call("deal_styles", { seed: "test" });
     const card = Object.values(hand.data).flat().find((c) => c && typeof c === "object" && c.template);

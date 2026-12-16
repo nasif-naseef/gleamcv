@@ -7,7 +7,7 @@ description: Writes a cover letter for one job into the Shortlist resume file's 
 
 # Write a cover letter
 
-The letter lives in the resume file (`letter`), so it prints with the same name, contacts, fonts and colours as the resume. Write it into the tailored copy for this job (`resume.<company>.json`) when there is one.
+The letter lives in the resume file (`letter`), so it prints with the same name, contacts, fonts and colours as the resume. Write it into the tailored copy for this job (the file `tailor_resume` returned) when there is one.
 
 ## Rules
 

@@ -22,21 +22,7 @@
 <link rel="canonical" href="https://nasif-naseef.github.io/shortlist-resume/welcome/">
 <link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="page.css">
-<script>
-// "js": page.js will run, so the scroll reveals may start hidden (page.css).
-// Safety: if the reveal observer has not reported 3 s after load, show
-// everything; browsers driven by automation (screenshots) skip the reveals.
-(function (root) {
-  root.classList.add("js");
-  if (navigator.webdriver) root.classList.add("reveal-all");
-  addEventListener("load", function () {
-    setTimeout(function () {
-      if (!root.classList.contains("reveal-on")) root.classList.add("reveal-all");
-    }, 3000);
-  });
-  addEventListener("beforeprint", function () { root.classList.add("reveal-all"); });
-})(document.documentElement);
-</script>
+<script src="early.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -455,29 +441,6 @@
     </div>
   </div>
 </footer>
-
-<script>
-// "Open the editor" opens the editor's Start screen (/?start): a first visit to
-// the editor's root comes back here. On GitHub Pages it goes to the editor's own
-// address, unless resumes saved here still need moving (the same test as
-// hasResumesHere in app/src/move.js): then the editor here offers to move them.
-(function () {
-  var links = document.querySelectorAll('a[href="../"]');
-  links.forEach(function (a) {
-    a.href = "../?start";
-  });
-  if (location.origin !== "https://nasif-naseef.github.io") return;
-  var waiting = false;
-  try {
-    var s = localStorage;
-    waiting = !s.getItem("shortlist:moved") && (s.getItem("resumes:index") !== null || s.getItem("resume:v2") !== null);
-  } catch (e) {}
-  if (waiting) return;
-  links.forEach(function (a) {
-    a.href = "https://shortlist-resume-mcp.shortlist-resume.workers.dev/?start";
-  });
-})();
-</script>
 <script type="module" src="page.js"></script>
 </body>
 </html>

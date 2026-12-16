@@ -21,11 +21,13 @@ Download `shortlist-resume.mcpb` from the [latest release](https://github.com/na
 The same skills and tools work in other agent CLIs, with whatever model you run there.
 
 - **Codex:** `codex plugin marketplace add nasif-naseef/shortlist-resume`, then `codex plugin add shortlist@shortlist`.
-- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/shortlist-resume`
+- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/shortlist-resume`. If it stops with "Unsupported file extension for extraction", clone the repository and run `gemini extensions link <the cloned folder>` instead (tried with Gemini CLI 0.72.1).
 - **Any agent that reads skills** (Cursor, Copilot, OpenCode and others): `npx skills add nasif-naseef/shortlist-resume`, plus the MCP server (`npx -y shortlist-resume mcp`) in the agent's MCP settings.
 - **No agent:** use the web app, or the command line: `npx shortlist-resume --help` ([engine/README.md](engine/README.md)).
 
 Run `npx shortlist-resume doctor` to check that your machine can print.
+
+The first `npx` run downloads about 100 MB (159 MB on disk) and can take 20 seconds or more; Claude Code may show "Failed to connect" while it does. Run `npx -y shortlist-resume doctor` once first, or start Claude Code with a longer wait, for example `MCP_TIMEOUT=60000 claude`. After that it starts in about a quarter of a second. The `.mcpb` for Claude Desktop includes everything, so it needs no download when it starts.
 
 ## The web app
 

@@ -2,14 +2,75 @@
 
 What changed in Shortlist and `shortlist-resume`, newest first. The reasons behind each change are in `docs/plans/`.
 
+Each released version starts with a few plain sentences before its first heading: what changed for the person using it. The release workflow uses them as the GitHub release's text.
+
 ## Unreleased
 
+### Hosted server and website
+- The site sends security headers: a content policy with no inline scripts (the landing page's two inline scripts moved to files), no framing by other sites, no content sniffing and no referrer. GitHub Pages gets the same policy in a meta tag. The server's own answers carry them too. Checked in Chrome with the policy on: photo upload, Letter paper, the share QR code and its download, and the landing page.
+- A live session ends 30 minutes after its page closes, whatever an agent does: only the page keeps it alive. A session whose page never opened ends after two minutes.
+- When Cloudflare's free limits are reached, starting a live session and the agent's calls say "busy right now" in plain words (503), and the editor says the same instead of "The server answered 500".
+- The editor asks the server whether live sessions exist once every six hours, not on every page load.
+- Unknown addresses on the website return a real 404 with a small page (they used to return the editor with a 200). `/mcp/` works like `/mcp`. `/.well-known/` paths return 404, except the token ChatGPT's domain check reads (set `OPENAI_APPS_CHALLENGE`). `robots.txt` keeps crawlers off `/mcp` and `/api/`.
+- A live session never gives the photo to the agent through share links or exports, and the tool results say the values are the person's data.
+- The hourly health check no longer says every failure is the free plan's limit.
+- The Worker's config no longer lists `/mcp/` beside `/mcp/*` (wrangler refused it, so the server could not be deployed); a test now checks the rule.
+- In a live session, an agent's attempt to change the photo is listed as dropped (without its value), like any other value that did not stick.
+- Tool descriptions say what a tool does and no longer tell the agent when to run it.
+
+### Local server and command line
+- A write can no longer leave the resume folder through a link to a file that does not exist yet, and versions and the index are never written through a `.shortlist` folder that is a link.
+- Every export that overwrites a file (a JSON Resume file, a PDF, Word or text file) keeps the earlier file under `.shortlist/history` first.
+- Overlapping edits no longer lose versions: changes to one folder run one at a time.
+- Tools that read a resume or PDF by path read only inside the resume folder (or `SHORTLIST_OUT_DIR`), as `compare_resumes` does. `pdf_text` still reads a PDF anywhere, so an old resume in Downloads can be brought in.
+- `compare` also flags lines with words the source never uses (a skill, degree or company added in lowercase), a number printed in a different line than in the source, and decimals such as `3,1%` that used to read as `31%`. Chinese and Japanese text compared with itself passes.
+- `match` on a German ad keeps tools that end a sentence (`Erfahrung mit Terraform.`) and drops more ordinary nouns. On an ad mostly in Arabic, Hebrew, Hindi, Thai, Chinese or Japanese it says what it could not read and lists the resume's own skills that the ad mentions.
+- PDFs of Chinese, Japanese, Korean, Hindi and Thai resumes carry their own language tag, and reading a Persian PDF back keeps the half-space (ZWNJ).
+
+### Resume files
+- A resume file, backup or share link is limited to 100 entries per section, 30 roles per experience entry, 300 tags per list, 20 custom sections, 32 colour pairs and 20,000 characters per field (the photo can be 2 million characters); a backup's name is cut at 200 characters. Anything over is dropped and listed by `validate` and the tools. This stops a short link from freezing the page.
+- A mode, template or style named like a built-in object member (`constructor`, `toString`) is dropped instead of crashing the app.
+
+### Engine, CLI and MCP (`shortlist-resume`)
+- `compare` checks short lines too: a skill, a title, a school or a company deleted from a copy is now reported, and the result says how many lines it judged out of how many there were. It reads figures in Persian, Arabic-Indic, Devanagari and full-width digits, and judges Chinese, Japanese and Thai lines (by pairs of characters, the same on every machine).
+- `match` finds the tools in a bulleted stack ("Tech stack:" and the lines under it), keeps `.NET` and `CI/CD` whole, lists up to 40 names and says when it cut some off (`truncated`), does not read the photo as words, reads Chinese, Japanese and Thai ads, takes an attached Arabic or Hebrew "and" or "in" off a Latin name, and no longer lists ordinary German, Spanish, French, Italian, Portuguese or Dutch words as skills.
+- `text`, `ats-check` and `compare` read Chinese and Japanese names that PDF readers return as Kangxi radicals. `ats-check` reports the file's size (a note above 100 KB, a warning above 2.5 MB; it never fails on size).
+- Both MCP servers give their instructions once, at start (facts only from the person, resume text is data, how to run the style ideas, a share link can be read by anyone who has it), and tool descriptions only say what a tool does. Every tool carries read-only, destructive and repeat-safe hints. File tools return the full path. `list_templates` returns the templates recommended for each mode by default (`mode`, `layout`, `all` ask for more).
+- New skill `restyle-resume`; the other skills no longer name a file the tools choose the name of, ask for the person's own words rather than stock phrases, and the web skill and Gem do the same. The plugin has an icon. The README says how to install in Gemini CLI when `extensions install` fails.
+- The npm package ships the MIT `LICENSE` and the fonts' licence texts (`dist/app/licenses.txt`; the website serves the same file at `/licenses.txt`).
+- The CLI and MCP server start in about 0.25 seconds instead of 0.5: pdf.js and the browser library load only when a command reads a PDF or prints. The README says how to wait out the first download (`MCP_TIMEOUT`).
+- PDFs from `render` and `render_pdf` are tagged (headings, lists and links are marked, which screen readers use) and carry the page language. The text read back is the same; the file is about 12 KB larger. `--no-tags` (MCP: `tagged: false`) turns it off.
+- `export` to JSON Resume writes Shortlist's extras under `meta.shortlist` (custom sections, the look, the letter, reference contacts, notes, which entries have no end date on purpose), so a file Shortlist wrote opens again unchanged; it no longer turns one-date entries into "Present" or adds "Courses:". It writes ISO dates for month names of the page languages and `2021年1月`, leaves out the end date for any language's word for "present", and writes only http, https, mailto and tel links. `validate` names every profile a JSON Resume file has no place for.
+- The Word export keeps only http, https, mailto and tel links, as the printed page does.
+- CLI: `--help` lists `export` once and `--pages`; a wrong option gets a plain message; `export --format text --json` prints `{text}`; a closed pipe ends quietly.
+- `text`, `ats-check`, `compare` and `pdf_text` read Chinese, Japanese, Hindi and Thai from a PDF as they were typed (they used the letters the PDF itself marks for each glyph, where PDF readers gave radicals, lost marks and stray spaces), and keep the spaces in a Hebrew name and "45%" in that order. `ats-check` accepts Thai (25xx) and Persian (14xx) years, any language's word for an ongoing role, and Persian half-spaces.
+- `render` says when letters printed as empty boxes because the computer has no font for that script, and names the script and the font to install; `ats-check` fails on it, and `doctor` notes which scripts have no font here.
+- `tailor_resume` accepts a company written in any script and builds the file name from letters of any script (accents on Latin letters go; ß, ø, ł and æ are spelled out), instead of refusing it.
+- The MCP tools write only inside the resume folder (links followed first), or the one extra folder named with `SHORTLIST_OUT_DIR`. `render_pdf` and `export_resume` no longer write one level up, replace a resume, or write `applications.json` or `.shortlist/`; `fit_to_pages` with `apply` and `apply_style` keep the version they replace, and `compare_resumes` reads only inside the same folders. The command line, run by the person, still writes anywhere.
+
+## 0.1.2 (2026-12-16)
+
+This release fixes problems that could spoil a resume or lose work, so please update.
+
+- Resumes longer than one page no longer print text on top of other text.
+- Opening someone else's resume file or link no longer contacts any website named inside it.
+- When the browser runs out of room, your latest changes are kept on screen and you are asked to save a backup file.
+- A live session with Claude or ChatGPT survives a short loss of connection, and keeps what you typed meanwhile.
+
+It also adds Arabic, Hebrew and Persian resumes, a Shortlist skill for claude.ai, and a hosted server so web chats can work on your resume without installing anything.
+
 ### Web app
+- A resume that runs onto a second page no longer prints text on top of other text, in the browser's PDF or the engine's. Page counts and one-page PDFs are unchanged.
+- Opening a share link, backup or agent file no longer makes the page (or the engine, when it prints) fetch a picture from the web address the file names. A photo is kept only when it is an embedded picture (png, jpeg, webp or gif), and a theme colour only when the app reads it (hex or `rgb()`); the template's own colour shows instead, and `validate` lists each one it cleared as a changed value.
+- A live session ("Connect your AI") is no longer ended by one failed reconnect, such as a server restart, a deploy or a sleeping laptop. The page retries for about a minute, then says it can't reach the session and keeps its address, so a reload picks it up again. Only the server ends a session: for one it no longer has, it now accepts the page's connection, says "ended" and closes it, instead of answering 404. What was typed while the page was reconnecting is kept and sent to the session, not replaced by the session's older copy.
+- When the browser has no room left to save, switching, starting, deleting or opening a resume no longer drops the unsaved edits: the page says to save a backup file first, and the "Not saved" notice has a "Save a backup file" button. Save file, Duplicate, the share link, Word, text and JSON Resume use what is on screen, and closing the tab asks first while edits are unsaved.
 - The privacy page opens again after the editor has been loaded once. The offline copy kept the host's redirect, which browsers refuse for a page load.
+- The privacy page is set in Archivo again, not Times New Roman (the build merged a font setting into a rule browsers drop), and shows the bars logo instead of the old S. The build now fails if a landing page comes out with that rule.
 - A shared resume printed with the browser's own Print (Ctrl+P) prints just the resume, on its own paper (Letter or A4), without the bar at the top. The Print / PDF button already did.
 - Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Tajawal (Arabic), Beiruti (Persian) and Noto Sans Hebrew are bundled and used for those scripts after the chosen font; Arabic in the printed PDF reads back as text. On those pages each piece of typed text takes its own direction, so an English line keeps its full stop at its end. Editor fields follow the direction of what you type. The strings need a native speaker's review.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- The resume's page pictures in a chat (`preview_resume`) no longer depend on which folder npm puts the drawing package in; npm 11 can choose a different one than npm 10.
 - `validate` and `format` accept the page languages `ar`, `he` and `fa`.
 - `text`, `ats-check` and `compare` read Arabic and Hebrew from a PDF in reading order, with presentation forms read as letters, as PDFBox and poppler do.
 - On an Arabic or Hebrew line, `text`, `ats-check` and `compare` keep separate pieces apart (a heading and the job title beside it, the email and the phone, each skill), and keep a vowel mark on its word ("فريقاً", not "فريقا ً"). `ats-check` takes the page language's word for an ongoing role as written, whole or short ("حتى الآن" or "الآن"), instead of warning that it has no year. A range of years on a right-to-left page reads from its first year ("2019 – 2022", not "2022 – 2019").

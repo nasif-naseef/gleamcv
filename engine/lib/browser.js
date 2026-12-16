@@ -3,11 +3,11 @@
 //   2. the browser Playwright downloads (`npx playwright install chromium`)
 //   3. an installed Google Chrome, then Microsoft Edge
 // No browser is bundled, so installing the package stays small.
-import { chromium } from "playwright-core";
 
 export class NoBrowserError extends Error {}
 
 export async function launchBrowser() {
+  const { chromium } = await import("playwright-core"); // loaded when a browser is needed
   const tried = [];
   const attempts = [];
   if (process.env.SHORTLIST_CHROME) attempts.push(["SHORTLIST_CHROME", { executablePath: process.env.SHORTLIST_CHROME }]);

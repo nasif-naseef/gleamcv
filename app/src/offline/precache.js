@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 
 // Files that are never precached: the worker itself, source maps, notes,
 // host config, and the landing kit's demo media (not used by the page).
-const SKIP = [/^sw\.js$/, /\.map$/, /\.md$/, /^_redirects$/, /^robots\.txt$/, /(^|\/)_demo\//, /(^|\/)\./];
+const SKIP = [/^sw\.js$/, /^_headers$/, /\.map$/, /\.md$/, /^_redirects$/, /^robots\.txt$/, /(^|\/)_demo\//, /(^|\/)\./];
 
 export const shouldPrecache = (path) => !SKIP.some((pattern) => pattern.test(path));
 

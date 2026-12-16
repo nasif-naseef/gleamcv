@@ -87,9 +87,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
+/* Not a grid: Chrome paints a grid row that splits across printed pages over the next row. */
 .r-col {
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 .r-heading {
@@ -468,6 +469,11 @@
   line-height: 1.6;
   letter-spacing: 0.08em; /* the ATS limit: see .r-role */
   text-transform: uppercase;
+}
+/* The label sits beside its content, so there is nothing to keep it with; "avoid" would keep the whole section on one page. */
+.resume--rail .r-heading,
+.resume--rail.is-measuring .r-heading {
+  break-after: auto;
 }
 .resume--rail .r-items {
   gap: 14px;

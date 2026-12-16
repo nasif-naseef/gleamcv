@@ -13,7 +13,7 @@ const dir = mkdtempSync(join(tmpdir(), "shortlist-mcp-"));
 let client, server;
 
 beforeAll(async () => {
-  server = createMcpServer({ cwd: fixtures });
+  server = createMcpServer({ cwd: fixtures, outDir: dir });
   client = new Client({ name: "test", version: "1.0.0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -35,6 +35,26 @@ const call = async (name, args = {}) => {
   }
   return { isError: Boolean(result.isError), data };
 };
+
+// A client on a server whose resume folder is `cwd`.
+async function workspaceClient(cwd, options = {}) {
+  const srv = createMcpServer({ cwd, ...options });
+  const cli = new Client({ name: "test", version: "1.0.0" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([srv.connect(a), cli.connect(b)]);
+  const run = async (name, args = {}) => {
+    const result = await cli.callTool({ name, arguments: args });
+    const text = result.content[0].text;
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+    return { isError: Boolean(result.isError), data };
+  };
+  return { call: run, close: async () => (await cli.close(), await srv.close()) };
+}
 
 describe("the MCP server", () => {
   it("takes a paper size where pages are counted or printed", async () => {
@@ -177,20 +197,27 @@ describe("style ideas", () => {
     expect((await call("deal_styles")).data.seed).toMatch(/^[a-z]+-[a-z]+-\d+$/);
 
     const card = first.data.cards[0];
-    const out = join(dir, "styled.json");
+    // apply_style rewrites a file in the resume folder, so it runs against a folder of its own.
+    const work = mkdtempSync(join(tmpdir(), "shortlist-style-"));
+    const there = await workspaceClient(work);
+    const out = join(work, "styled.json");
     writeFileSync(out, readFileSync(join(fixtures, "seed.json")));
-    const written = await call("apply_style", { path: out, card });
+    const written = await there.call("apply_style", { path: "styled.json", card });
     expect(written.isError).toBe(false);
     const theme = JSON.parse(readFileSync(out, "utf8")).theme;
     expect(theme).toMatchObject({ template: card.template, styledFor: card.template, primary: card.primary, fontFamily: card.fontFamily });
     expect(JSON.parse(readFileSync(out, "utf8")).info.name).toBe("Jane Doe");
-    expect((await call("apply_style", { path: out, card: { ...card, template: "nope" } })).isError).toBe(true);
+    expect((await there.call("apply_style", { path: "styled.json", card: { ...card, template: "nope" } })).isError).toBe(true);
 
-    const darker = await call("apply_style", { path: out, card, change: "darker, in a serif" });
+    const darker = await there.call("apply_style", { path: "styled.json", card, change: "darker, in a serif" });
     expect(darker.isError).toBe(false);
     const changed = JSON.parse(readFileSync(out, "utf8")).theme;
     expect(changed.primary).not.toBe(card.primary);
     expect(["Source Serif 4 Variable", "Georgia", "IBM Plex Serif", "Literata Variable", "EB Garamond Variable"]).toContain(changed.fontFamily);
+    // Each rewrite kept the file it replaced.
+    expect((await there.call("list_versions", { file: "styled.json" })).data).toHaveLength(2);
+    await there.close();
+    rmSync(work, { recursive: true, force: true });
   });
 });
 
@@ -269,9 +296,50 @@ describe("the workspace tools", () => {
     const status = (await wsCall("workspace_status")).data;
     expect(status.resumes.map((r) => r.file)).toEqual(["resume.acme-pm.json", "resume.json"]);
     expect(status.applications.byStatus.applied).toBe(1);
-    expect((await wsCall("list_templates")).data.map((t) => t.id)).toContain("classic");
+    expect((await wsCall("list_templates")).data.templates.map((t) => t.id)).toContain("classic");
+    expect(status.folder).toBe(ws);
     expect(await wsCall("save_resume", { file: "../out.json", resume })).toMatchObject({ isError: true });
   });
+});
+
+describe("what an agent is told about the tools", () => {
+  it("gives instructions and all four hints on every tool", async () => {
+    expect(client.getInstructions()).toMatch(/workspace_status/);
+    expect(client.getInstructions()).toMatch(/never invent/);
+    const { tools } = await client.listTools();
+    expect(tools.length).toBeGreaterThan(20);
+    for (const t of tools) {
+      expect(t.annotations, t.name).toMatchObject({ readOnlyHint: expect.any(Boolean), destructiveHint: false, idempotentHint: expect.any(Boolean), openWorldHint: false });
+    }
+    expect(tools.find((t) => t.name === "save_resume").annotations.readOnlyHint).toBe(false);
+    expect(tools.find((t) => t.name === "validate_resume").annotations.readOnlyHint).toBe(true);
+  });
+
+  it("keeps behaviour rules out of the tool descriptions", async () => {
+    const { tools } = await client.listTools();
+    for (const t of tools) expect(t.description, t.name).not.toMatch(/\b(always|keep the seed|put that question|you must|never (show|invent))\b/i);
+  });
+
+  it("lists a short set of templates, and every one on request", async () => {
+    const short = (await call("list_templates")).data;
+    expect(short.shown).toBeLessThan(20);
+    expect(short.total).toBeGreaterThan(100);
+    expect(JSON.stringify(short).length).toBeLessThan(5000);
+    const dev = (await call("list_templates", { mode: "developer" })).data;
+    expect(dev.templates[0].id).toBe("columns");
+    const all = (await call("list_templates", { all: true })).data;
+    expect(all.templates).toHaveLength(all.total);
+    expect((await call("list_templates", { layout: "rail" })).data.templates.every((t) => t.id === "rail" || t.layout_of === "rail")).toBe(true);
+    expect((await call("list_templates", { layout: "nope" })).isError).toBe(true);
+  });
+
+  it("says where files went, as a full path", async () => {
+    const out = join(dir, "where.pdf");
+    const r = await call("render_pdf", { path: "seed.json", out });
+    expect(r.data.path).toBe(out);
+    const t = await call("export_resume", { path: "seed.json", format: "text", out: join(dir, "where.txt") });
+    expect(t.data.path).toBe(join(dir, "where.txt"));
+  }, 60_000);
 });
 
 describe("the MCP prompts and resources", () => {

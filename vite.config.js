@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { killSwitchSource, precacheManifest, workerSource } from "./app/src/offline/precache.js";
 import { fileURLToPath } from "node:url";
+import { fontLicences } from "./scripts/font-licences.js";
+import { brokenFontShorthand } from "./app/welcome/fontShorthand.js";
 
 // The web app lives in app/; the rest of the repo is the Claude plugin.
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -30,9 +32,45 @@ const serviceWorker = () => ({
   },
 });
 
+// Fails the build when a landing page comes out with a font shorthand browsers drop
+// (see app/welcome/fontShorthand.js).
+const landingFonts = () => ({
+  name: "landing-fonts",
+  apply: "build",
+  closeBundle() {
+    const dir = `${here("build")}/welcome`;
+    const broken = readdirSync(dir).filter((name) => name.endsWith(".html") && brokenFontShorthand(readFileSync(`${dir}/${name}`, "utf8")));
+    if (broken.length) {
+      throw new Error(`welcome/${broken.join(", welcome/")}: the build wrote a font: shorthand that starts with a percentage, which browsers drop. Use font-family and font-size instead.`);
+    }
+  },
+});
+
+// The site's security policy lives in app/public/_headers (Cloudflare). GitHub Pages
+// can't send headers, so the build also writes it into each page as a meta tag, minus
+// frame-ancestors, which a meta tag ignores.
+// build/licenses.txt: the fonts' licence texts, which the engine's package carries too.
+const fontLicenceFile = () => ({
+  name: "font-licences",
+  apply: "build",
+  closeBundle() {
+    writeFileSync(`${here("build")}/licenses.txt`, fontLicences(here(".")));
+  },
+});
+
+const policyMeta = () => ({
+  name: "policy-meta",
+  apply: "build",
+  transformIndexHtml() {
+    const headers = readFileSync(here("app/public/_headers"), "utf8");
+    const policy = headers.match(/Content-Security-Policy: (.+)/)[1].replace(/;?\s*frame-ancestors[^;]*/, "");
+    return [{ tag: "meta", attrs: { "http-equiv": "Content-Security-Policy", content: policy }, injectTo: "head-prepend" }];
+  },
+});
+
 export default defineConfig({
   root: here("app"),
-  plugins: [react(), serviceWorker()],
+  plugins: [react(), policyMeta(), landingFonts(), fontLicenceFile(), serviceWorker()],
   // Relative asset paths so the build works under the GitHub Pages sub-path.
   base: "./",
   build: {

@@ -1,0 +1,12 @@
+# Security headers for the site on Cloudflare (hosted/wrangler.jsonc). Cloudflare
+# applies this file to static files only; the Worker sets its own (hosted/src/index.js).
+# No inline scripts anywhere: script-src 'self'. Inline styles stay allowed because the
+# printed page sets its paper size (A4 or Letter) in a style element. blob: and data:
+# images are the photo upload and the QR code. wss: is the live session's socket.
+# GitHub Pages cannot send headers: the build puts the same policy (without
+# frame-ancestors, which a meta tag ignores) in a meta tag (vite.config.js).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

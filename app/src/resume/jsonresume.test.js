@@ -176,3 +176,73 @@ describe("several roles at one company", () => {
     expect(resume.experience.map((e) => e.postname)).toEqual(["A", "B", "C", "D"]);
   });
 });
+
+describe("JSON Resume out and back", () => {
+  const mine = () =>
+    normalizeResume({
+      info: { name: "Lena", portfolio: "javascript:alert(1)", github: "github.com/lena" },
+      experience: [{ postname: "Dev", company: "Acme", from: "Jan 2020", to: "" }],
+      education: [{ school: "TU Berlin", course: "BSc", from: "2021", to: "", ach: "First-class honours" }],
+      references: [{ name: "Sam", relation: "Boss", email: "sam@example.com", phone: "123" }],
+      custom: [{ id: "custom-talks", title: "Talks", entries: [{ title: "A talk", subtitle: "", from: "May 2022", to: "", desc: "" }] }],
+      letter: { body: "Hello there" },
+      theme: { language: "de", template: "rail" },
+    });
+
+  it("brings back one-date entries, notes, reference contacts, custom sections and the look", () => {
+    const original = mine();
+    const back = normalizeResume(fromJsonResume(toJsonResume(original)).resume);
+    expect(back.education[0]).toMatchObject({ from: "2021", to: "", ach: "First-class honours" });
+    expect(back.experience[0].to).toBe("");
+    expect(back.references[0]).toMatchObject({ email: "sam@example.com", phone: "123" });
+    expect(back.custom[0].entries[0]).toMatchObject({ title: "A talk", from: "May 2022", to: "" });
+    expect(back.letter.body).toBe("Hello there");
+    expect(back.theme.language).toBe("de");
+    expect(back.theme.template).toBe("rail");
+  });
+
+  it("still reads a missing end date from another tool as present", () => {
+    const r = normalizeResume(fromJsonResume({ basics: { name: "A" }, work: [{ name: "X", position: "Y", startDate: "2020-01" }] }).resume);
+    expect(r.experience[0].to).toBe("Present");
+  });
+
+  it("writes only links a browser may open", () => {
+    const out = toJsonResume(mine());
+    expect(out.basics.url).toBeUndefined();
+    expect(out.basics.profiles).toEqual([{ network: "GitHub", url: "https://github.com/lena" }]);
+  });
+
+  it("writes the present word of any page language as no end date, and ISO dates for month names of any", () => {
+    const r = normalizeResume({
+      info: { name: "A" },
+      experience: [
+        { postname: "x", company: "c", from: "janv. 2021", to: "aujourd’hui" },
+        { postname: "y", company: "d", from: "2021年1月", to: "至今" },
+        { postname: "z", company: "e", from: "déc. 2019", to: "März 2020" },
+        { postname: "w", company: "f", from: "04/2022", to: "heute" },
+      ],
+    });
+    const work = toJsonResume(r).work;
+    expect(work.map((w) => [w.startDate, w.endDate])).toEqual([["2021-01", undefined], ["2021-01", undefined], ["2019-12", "2020-03"], ["2022-04", undefined]]);
+    expect(isoDate("Summer 2022")).toBe("Summer 2022");
+    expect(isoDate("2021년 3월")).toBe("2021-03");
+  });
+
+  it("names every profile it could not place", () => {
+    const data = {
+      basics: {
+        name: "A",
+        url: "https://a.example",
+        profiles: [
+          { network: "GitHub", url: "https://github.com/a" },
+          { network: "LinkedIn", url: "https://linkedin.com/in/a" },
+          { network: "ORCID", url: "https://orcid.org/0000" },
+          { network: "Mastodon", url: "https://m.example/@a" },
+        ],
+      },
+    };
+    const { resume, skipped } = fromJsonResume(data);
+    expect(skipped).toEqual(["ORCID: https://orcid.org/0000", "Mastodon: https://m.example/@a"]);
+    expect(resume.jsonResume.profiles).toHaveLength(2);
+  });
+});

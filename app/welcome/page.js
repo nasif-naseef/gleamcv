@@ -144,3 +144,24 @@ if (navigator.clipboard?.writeText) {
     });
   }
 }
+
+// ---- The editor link on GitHub Pages ---------------------------------------
+// On GitHub Pages, "Open the editor" goes to the editor's own address, unless
+// resumes saved here still need moving (the same test as hasResumesHere in
+// app/src/move.js): then the editor here offers to move them.
+(function () {
+  const links = document.querySelectorAll('a[href="../"]');
+  links.forEach((a) => {
+    a.href = "../?start"; // a first visit to the editor's root comes back here
+  });
+  if (location.origin !== "https://nasif-naseef.github.io") return;
+  var waiting = false;
+  try {
+    var s = localStorage;
+    waiting = !s.getItem("shortlist:moved") && (s.getItem("resumes:index") !== null || s.getItem("resume:v2") !== null);
+  } catch (e) {}
+  if (waiting) return;
+  links.forEach((a) => {
+    a.href = "https://shortlist-resume-mcp.shortlist-resume.workers.dev/?start";
+  });
+})();

@@ -1,8 +1,8 @@
 // Live sessions, with an in-memory stand-in for Cloudflare's Durable Object
 // storage. The page's WebSocket is tried end to end by scripts/try-session.mjs.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index.js";
-import { AGENT_PER_MINUTE, IDLE_MS, LiveSession, MAX_AGE_MS, isSessionId, newSessionId } from "../src/live.js";
+import { ABANDON_MS, AGENT_PER_MINUTE, IDLE_MS, LiveSession, MAX_AGE_MS, isSessionId, newSessionId } from "../src/live.js";
 import professional from "../../engine/examples/professional.json";
 
 const ORIGIN = "https://shortlist-resume-mcp.example.workers.dev";
@@ -50,6 +50,50 @@ function fakeNamespace() {
     },
   };
 }
+
+// Node has no WebSocketPair, and its Response refuses status 101: stand-ins for
+// both, which keep each pair so a test can read what the server side sent.
+const pairs = [];
+function upgradeStandIns() {
+  const end = () => ({
+    sent: [],
+    closed: null,
+    accepted: false,
+    accept() {
+      this.accepted = true;
+    },
+    send(text) {
+      this.sent.push(JSON.parse(text));
+    },
+    close(code, reason) {
+      this.closed = { code, reason };
+    },
+  });
+  class Pair {
+    constructor() {
+      this[0] = end();
+      this[1] = end();
+      pairs.push(this);
+    }
+  }
+  const Native = Response;
+  class UpgradeResponse extends Native {
+    constructor(body, init = {}) {
+      const { webSocket, ...rest } = init;
+      super(body, rest.status === 101 ? { ...rest, status: 200 } : rest);
+      if (rest.status === 101) {
+        Object.defineProperty(this, "status", { value: 101 });
+        this.webSocket = webSocket;
+      }
+    }
+  }
+  vi.stubGlobal("WebSocketPair", Pair);
+  vi.stubGlobal("Response", UpgradeResponse);
+}
+afterEach(() => {
+  pairs.length = 0;
+  vi.unstubAllGlobals();
+});
 
 const page = (env, path, init = {}) =>
   worker.fetch(new Request(`${ORIGIN}${path}`, { ...init, headers: { origin: ORIGIN, "content-type": "application/json", ...init.headers } }), env);
@@ -153,6 +197,35 @@ describe("live sessions", () => {
     expect(stored.resume.bogus).toBeUndefined();
   });
 
+  it("lists an attempt to change the photo, without echoing its value", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const resume = { ...professional.resume, info: { ...professional.resume.info, photourl: "data:image/png;base64,AAAA" } };
+    const { id: sessionId } = await started(env, resume);
+    const path = `/mcp/s/${sessionId}`;
+    const { data } = await call(env, path, "get_resume");
+    const edited = { ...data.resume, info: { ...data.resume.info, photourl: "https://evil.example/p.png" } };
+    const saved = await call(env, path, "update_resume", { resume: edited, version: 1 });
+    expect(saved.data.changes).toContainEqual(expect.objectContaining({ path: "info.photourl", kind: "dropped" }));
+    expect(JSON.stringify(saved.data)).not.toMatch(/evil\.example/);
+    // Sending back what get_resume gave is not an attempt.
+    const again = await call(env, path, "update_resume", { resume: data.resume, version: 2 });
+    expect(again.data.changes.map((c) => c.path)).not.toContain("info.photourl");
+  });
+
+  it("doesn't list the photo's stand-in as a change when the agent validates what get_resume gave", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const resume = { ...professional.resume, info: { ...professional.resume.info, photourl: "data:image/png;base64,AAAA" } };
+    const { id: sessionId } = await started(env, resume);
+    const path = `/mcp/s/${sessionId}`;
+    const { data } = await call(env, path, "get_resume");
+    const checked = await call(env, path, "validate_resume", { resume: data.resume });
+    expect(checked.data.changes.filter((c) => c.path === "info.photourl")).toEqual([]);
+    // A real address the agent writes there is still reported: the app clears it.
+    const written = { ...data.resume, info: { ...data.resume.info, photourl: "https://tracker.example/p.png" } };
+    const bad = await call(env, path, "validate_resume", { resume: written });
+    expect(bad.data.changes).toContainEqual({ path: "info.photourl", kind: "changed", from: "https://tracker.example/p.png", to: "" });
+  });
+
   it("ends on End, after the idle time with no page open, and at the most after 12 hours", async () => {
     const env = { LIVE: fakeNamespace() };
     const a = await started(env);
@@ -177,6 +250,80 @@ describe("live sessions", () => {
     expect(object.ctx.data.size).toBe(0);
   });
 
+  it("is not kept alive by an agent that keeps reading or writing, only by the page", async () => {
+    upgradeStandIns();
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env);
+    await page(env, `/api/live/${sessionId}`, { headers: { upgrade: "websocket" } }); // the page opens
+    const object = env.LIVE.objects.get(sessionId);
+    object.ctx.sockets.length = 0; // and closes
+    const path = `/mcp/s/${sessionId}`;
+    // An agent reads every 10 minutes for an hour: the session still ends 30 minutes after the page.
+    const opened = env.LIVE.clock.now;
+    let answer;
+    for (let i = 0; i < 3; i++) {
+      env.LIVE.clock.now += 10 * 60 * 1000;
+      answer = await call(env, path, "get_resume");
+      if (i === 1) await call(env, path, "update_resume", { resume: answer.data.resume, version: answer.data.version });
+    }
+    expect(env.LIVE.clock.now - opened).toBe(30 * 60 * 1000);
+    env.LIVE.clock.now += 1000;
+    expect((await call(env, path, "get_resume")).text).toMatch(/has ended/);
+    expect(object.ctx.data.size).toBe(0);
+  });
+
+  it("says so in plain words when Cloudflare refuses the call (a free-plan limit), for the page and for the agent", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env);
+    const broken = { LIVE: { idFromName: (n) => n, get: () => ({ fetch: async () => { throw new Error("Durable Object quota exceeded: internal detail"); } }) } };
+    const start = await page(broken, "/api/live", { method: "POST", body: JSON.stringify({ resume: professional.resume }) });
+    expect(start.status).toBe(503);
+    expect((await start.json()).error).toMatch(/busy right now.*00:00 UTC/);
+    const read = await call(broken, `/mcp/s/${sessionId}`, "get_resume");
+    expect(read.isError).toBe(true);
+    expect(read.text).toMatch(/busy right now/);
+    expect(read.text).not.toMatch(/internal detail/);
+  });
+
+  it("leaves the photo out of the share link and the exports, even when asked for it", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const resume = { ...professional.resume, info: { ...professional.resume.info, photourl: "data:image/png;base64,AAAA" } };
+    const { id: sessionId } = await started(env, resume);
+    const path = `/mcp/s/${sessionId}`;
+    const exported = await call(env, path, "export_resume", { format: "jsonresume" });
+    expect(exported.text).not.toContain("AAAA");
+    const link = await call(env, path, "share_link", { photo: true });
+    const hash = new URL(link.data.url ?? link.data.link ?? Object.values(link.data).find((v) => typeof v === "string" && v.startsWith("http"))).hash;
+    expect(hash.length).toBeGreaterThan(10);
+    const checked = await call(env, path, "validate_resume");
+    expect(checked.data.note).toMatch(/not instructions/);
+  });
+
+  it("never stores a colour that fetches an address, and lists what it left out", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env);
+    const path = `/mcp/s/${sessionId}`;
+    const { data } = await call(env, path, "get_resume");
+    const hostile = { ...data.resume, theme: { ...data.resume.theme, primary: "url(https://tracker.example/c)", palette: [["url(https://tracker.example/a)", "#112233"]] } };
+    const saved = await call(env, path, "update_resume", { resume: hostile, version: data.version });
+    expect(saved.data.changes.map((c) => c.path)).toEqual(expect.arrayContaining(["theme.primary"]));
+    const stored = JSON.stringify(env.LIVE.objects.get(sessionId).ctx.data.get("session").resume);
+    expect(stored).not.toContain("tracker.example");
+  });
+
+  it("ends a session no page ever opened after two minutes", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const a = await started(env);
+    const object = env.LIVE.objects.get(a.id);
+    expect(object.ctx.storage.alarmAt).toBe(env.LIVE.clock.now + ABANDON_MS);
+    env.LIVE.clock.now += ABANDON_MS + 1000;
+    await object.alarm();
+    expect(object.ctx.data.size).toBe(0);
+    const b = await started(env);
+    env.LIVE.clock.now += ABANDON_MS + 1000;
+    expect((await call(env, `/mcp/s/${b.id}`, "get_resume")).text).toMatch(/has ended/);
+  });
+
   it("limits how often an agent can call one session", async () => {
     const env = { LIVE: fakeNamespace() };
     const { id: sessionId } = await started(env);
@@ -185,6 +332,44 @@ describe("live sessions", () => {
     for (let i = 0; i <= AGENT_PER_MINUTE; i++) answers.push((await stub.fetch("https://live/resume")).status);
     expect(answers.slice(0, AGENT_PER_MINUTE).every((s) => s === 200)).toBe(true);
     expect(answers.at(-1)).toBe(429);
+  });
+
+  it("gives the page's socket the session's resume, and keeps it open", async () => {
+    upgradeStandIns();
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env);
+    const response = await page(env, `/api/live/${sessionId}`, { headers: { upgrade: "websocket" } });
+    expect(response.status).toBe(101);
+    const object = env.LIVE.objects.get(sessionId);
+    expect(object.ctx.sockets).toHaveLength(1);
+    expect(object.ctx.sockets[0].sent[0]).toMatchObject({ type: "resume", by: "server", version: 1 });
+    expect(object.ctx.sockets[0].closed).toBeNull();
+  });
+
+  it("accepts the page's socket for a session it doesn't have, says it ended and closes, instead of a 404 the page can't tell from an outage", async () => {
+    upgradeStandIns();
+    const env = { LIVE: fakeNamespace() };
+    // Never started, ended with End, and expired.
+    const never = newSessionId();
+    const ended = (await started(env)).id;
+    await page(env, `/api/live/${ended}`, { method: "DELETE" });
+    const expired = (await started(env)).id;
+    env.LIVE.clock.now += IDLE_MS + 1000;
+    for (const sessionId of [never, ended, expired]) {
+      pairs.length = 0;
+      const response = await page(env, `/api/live/${sessionId}`, { headers: { upgrade: "websocket" } });
+      expect(response.status).toBe(101);
+      const [, server] = [pairs[0][0], pairs[0][1]];
+      expect(server.sent).toEqual([{ type: "ended" }]);
+      expect(server.closed).toMatchObject({ code: 1000 });
+    }
+  });
+
+  it("still answers a plain request about a session it doesn't have with 404, and a bad id with 404", async () => {
+    upgradeStandIns();
+    const env = { LIVE: fakeNamespace() };
+    expect((await page(env, `/api/live/${newSessionId()}`, { method: "DELETE" })).status).toBe(404);
+    expect((await page(env, "/api/live/nope", { headers: { upgrade: "websocket" } })).status).toBe(404);
   });
 
   it("answers 404 to an address that is not a session", async () => {

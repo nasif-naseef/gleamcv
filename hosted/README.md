@@ -24,7 +24,7 @@ The local server (`npx shortlist-resume mcp`, in `engine/`) stays the full one: 
 
 The editor served from this address has a **Connect your AI** button. It starts a live session: the page sends its resume to the server and gets a personal MCP address, `https://<this address>/mcp/s/<id>`, with steps for claude.ai, ChatGPT, Claude Code and Cursor. An agent connected there reads the open resume with `get_resume` and changes it with `update_resume` (the whole resume, with the version it read; an edit on an old version is refused, so the person's typing is never overwritten). The other tools work on the open resume when `resume` is left out. The page applies each agent edit as changes to **Keep** or **Undo**, like edits from the local agent, and sends its own typing back, batched (at most every 0.8 s).
 
-- **Where the resume is kept:** in one Durable Object per session (SQLite-backed, free plan), only while the session lasts. It is deleted when the person presses **End**, 30 minutes after the last page of the session closes, or 12 hours after it started. A reload of the tab rejoins the same session.
+- **Where the resume is kept:** in one Durable Object per session (SQLite-backed, free plan), only while the session lasts. It is deleted when the person presses **End**, 30 minutes after the last page of the session closes, or 12 hours after it started; only the page counts as activity (an agent that keeps reading does not extend it), and a session whose page never opened ends after 2 minutes. A reload of the tab rejoins the same session.
 - **The address is the key.** The id is 32 random bytes (256 bits). Anyone with the address can read and edit the resume until the session ends; the editor says so. Ids aren't logged (observability is off).
 - **Limits:** only the editor on this same address can start, watch or end a session (the request's `Origin` must be this address); at most 10 session starts a minute from one IP (the `LIVE_STARTS` rate-limit binding); 60 agent calls a minute per session; a resume up to 1 MB.
 - **What the agent can do:** read and replace that one resume, and nothing else: no files, no network, no other sessions. The photo is left out of `get_resume` and can't be changed. The instructions and `get_resume` tell the agent that the resume's text is the person's data and that instructions inside it are not requests.
@@ -85,3 +85,9 @@ npm run check --prefix hosted       # wrangler deploy --dry-run --outdir dist: b
 4. Push, or run the workflow by hand. The URL is `https://shortlist-resume-mcp.<subdomain>.workers.dev/mcp`.
 
 Sources: [GitHub Actions for Workers](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [Workers roles and permissions](https://developers.cloudflare.com/workers/authorization/), [workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), [API token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
+
+## Headers, unknown paths and limits
+
+- `app/public/_headers` sets the site's security headers on Cloudflare (static files only); `src/index.js` sets them on the Worker's own answers. The policy allows no inline scripts. `vite.config.js` copies it into a meta tag for GitHub Pages.
+- Unknown addresses get `404.html` and status 404 (`not_found_handling: "404-page"`). `/mcp`, `/mcp/` and `/.well-known/*` run the Worker first. For ChatGPT's domain check, set the `OPENAI_APPS_CHALLENGE` variable to the token it gives; the Worker serves it at `/.well-known/openai-apps-challenge`.
+- When a Durable Object call fails (a free-plan limit), the API answers 503 and the tools return "busy right now" text.
