@@ -1,1 +1,2 @@
-claude/design-pass=after
+main=before
+claude/hide-seed=after
