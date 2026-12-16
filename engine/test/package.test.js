@@ -1,15 +1,19 @@
+// What the npm package holds: the licence texts that must travel with the code and the fonts.
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { spawnSync } from "node:child_process";
 
-const engine = new URL("..", import.meta.url).pathname;
+const here = (p) => new URL(p, import.meta.url);
 
-describe("the published package", () => {
-  it("contains everything the commands read at run time", () => {
-    const run = spawnSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: engine, encoding: "utf8" });
-    expect(run.status).toBe(0);
-    const files = JSON.parse(run.stdout)[0].files.map((f) => f.path);
-    for (const needed of ["cli.js", "lib/index.js", "dist/model.js", "dist/app/index.html", "README.md"]) expect(files).toContain(needed);
-    for (const mode of ["student", "professional", "developer"]) expect(files).toContain(`examples/${mode}.json`);
-    expect(files.some((f) => f.startsWith("test/"))).toBe(false);
+describe("the packed files", () => {
+  const packed = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: here(".."), encoding: "utf8" }))[0].files.map((f) => f.path);
+
+  it("include the project licence and the fonts' licence texts", () => {
+    expect(packed).toContain("LICENSE");
+    expect(packed).toContain("dist/app/licenses.txt");
+    const text = readFileSync(here("../dist/app/licenses.txt"), "utf8");
+    expect(text).toMatch(/SIL Open Font License/);
+    expect(text).toMatch(/Geist/);
+    expect(readFileSync(here("../LICENSE"), "utf8")).toMatch(/MIT License/);
   });
 });

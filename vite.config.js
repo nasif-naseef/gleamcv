@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { killSwitchSource, precacheManifest, workerSource } from "./app/src/offline/precache.js";
 import { fileURLToPath } from "node:url";
+import { fontLicences } from "./scripts/font-licences.js";
 import { brokenFontShorthand } from "./app/welcome/fontShorthand.js";
 
 // The web app lives in app/; the rest of the repo is the Claude plugin.
@@ -48,6 +49,15 @@ const landingFonts = () => ({
 // The site's security policy lives in app/public/_headers (Cloudflare). GitHub Pages
 // can't send headers, so the build also writes it into each page as a meta tag, minus
 // frame-ancestors, which a meta tag ignores.
+// build/licenses.txt: the fonts' licence texts, which the engine's package carries too.
+const fontLicenceFile = () => ({
+  name: "font-licences",
+  apply: "build",
+  closeBundle() {
+    writeFileSync(`${here("build")}/licenses.txt`, fontLicences(here(".")));
+  },
+});
+
 const policyMeta = () => ({
   name: "policy-meta",
   apply: "build",
@@ -60,7 +70,7 @@ const policyMeta = () => ({
 
 export default defineConfig({
   root: here("app"),
-  plugins: [react(), policyMeta(), landingFonts(), serviceWorker()],
+  plugins: [react(), policyMeta(), landingFonts(), fontLicenceFile(), serviceWorker()],
   // Relative asset paths so the build works under the GitHub Pages sub-path.
   base: "./",
   build: {

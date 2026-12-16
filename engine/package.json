@@ -13,6 +13,7 @@
     ".": "./lib/index.js"
   },
   "files": [
+    "LICENSE",
     "cli.js",
     "lib/",
     "dist/",
