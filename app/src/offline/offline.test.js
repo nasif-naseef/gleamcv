@@ -21,6 +21,14 @@ describe("precacheManifest", () => {
     expect(urls).toEqual(["assets/app-abc12345.js", "assets/ui/icons/x.svg", "./", "welcome/"]);
   });
 
+  it("leaves out the new templates' static faces, which are kept when first used, but not the old fonts", () => {
+    expect(shouldPrecache("assets/mona-sans-latin-400-normal-CwTt76Nb.woff2")).toBe(false);
+    expect(shouldPrecache("assets/source-serif-4-latin-ext-600-italic-AbC_123-x.woff2")).toBe(false);
+    expect(shouldPrecache("assets/source-serif-4-latin-wght-normal-AbC_123.woff2")).toBe(true);
+    expect(shouldPrecache("assets/ibm-plex-sans-latin-400-normal-AbC_123.woff2")).toBe(true);
+    expect(shouldPrecache("assets/instrument-sans-latin-wght-normal-AbC_123.woff2")).toBe(true);
+  });
+
   it("changes the version when any file's bytes change, and only then", () => {
     const a = precacheManifest([file("index.html", "a"), file("assets/x.js", "1")]);
     const same = precacheManifest([file("assets/x.js", "1"), file("index.html", "a")]);
