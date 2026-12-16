@@ -119,6 +119,18 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     return pages;
   }
 
+  it("when storage fills up, takes in what fits and adds the rest when offered again", () => {
+    const editor = memory();
+    const payload = movePayload(pagesWithResumes(), "m1");
+    let room = 1;
+    const tight = { ...editor, setItem: (k, v) => { if (k.startsWith("resume:v2:") && room-- <= 0) throw new Error("quota"); editor.setItem(k, v); } };
+    const first = receiveMove(payload, tight);
+    expect(first).toMatchObject({ resumes: 1, full: true });
+    expect(editor.getItem(MOVED_IN_KEY)).toBeNull();
+    expect(receiveMove(payload, editor)).toEqual({ resumes: 1, jobs: 0 });
+    expect(loadIndex(editor).items.map((i) => loadResume(editor, keyFor(i.id)).info.name).sort()).toEqual(["Ada", "Grace"]);
+  });
+
   it("brings the resumes into a new editor as they were, with no blank one beside them", () => {
     const editor = memory();
     const payload = movePayload(pagesWithResumes(), "m1");

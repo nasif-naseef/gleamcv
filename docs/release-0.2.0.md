@@ -40,6 +40,8 @@ Merging to `main` starts `.github/workflows/deploy.yml`, which does, in order an
 
 Check: the workflow run is green. Go back: a failed check puts the previous Pages deployment and Worker version back by itself (the run says so). By hand: run the workflow ("Run workflow", `commit` = an older commit that passed CI); or in Cloudflare, Workers & Pages > `gleamcv` > Deployments > the older one > Rollback; and `npx wrangler rollback` in `hosted/` for the Worker.
 
+First-deploy window: between switching the Worker's own address to its forwarding pages and the last job publishing the new GitHub Pages forwarder, an old 0.1.x forwarder on GitHub Pages still sends the move to the Worker address, which drops it. A visitor in those minutes keeps their resumes at GitHub Pages and is offered them again on the next visit; nothing is lost.
+
 If the run stops at "Create the Pages project" with the name taken, nothing was deployed to Pages; the old addresses still serve (the Worker serves the app on its own address until the last steps).
 
 ## 5. Check the live site from outside (agent)
