@@ -34,7 +34,7 @@ export async function pdfImages(pdf, { scale = SCALE } = {}) {
     }
     return images;
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 

@@ -48,7 +48,7 @@
     "@modelcontextprotocol/sdk": "^1.32.2",
     "pdf-lib": "^1.17.1",
     "docx": "^9.17.0",
-    "pdfjs-dist": "^5.7.284",
+    "pdfjs-dist": "^6.5.438",
     "playwright-core": "^1.66.0",
     "zod": "^4.6.7"
   }

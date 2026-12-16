@@ -23,7 +23,7 @@ async function rightEdge(path) {
     const edge = Math.max(...items.filter((i) => i.str?.trim()).map((i) => i.transform[4] + i.width));
     return { width: page.view[2], edge };
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 
@@ -69,7 +69,7 @@ describe.each(["student", "professional", "developer"])("%s mode", (mode) => {
     await render({ ...seed, mode }, { out });
     const doc = await getDocument({ data: new Uint8Array(readFileSync(out)), verbosity: 0 }).promise;
     expect((await doc.getMetadata()).info.Title).toBe("Jane Doe");
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   });
 
   it("embeds the resume's own font, not a fallback", async () => {
