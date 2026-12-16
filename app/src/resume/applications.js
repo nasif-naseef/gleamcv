@@ -125,7 +125,8 @@ export function applicationsCsv(jobs) {
         .join("; "),
     ]),
   ];
-  return { filename: "applications.csv", text: rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n" };
+  // A leading byte order mark makes Excel read the file as UTF-8 (names in any script).
+  return { filename: "applications.csv", text: "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n" };
 }
 
 export function parseApplications(text) {

@@ -62,7 +62,7 @@ describe("job tracker data", () => {
     const { filename, text } = applicationsCsv(jobs);
     expect(filename).toBe("applications.csv");
     const lines = text.split("\r\n");
-    expect(lines[0]).toBe("Company,Role,Status,Date,Link,Resume,Notes,Follow up,Interviews,Contacts");
+    expect(lines[0]).toBe("\uFEFFCompany,Role,Status,Date,Link,Resume,Notes,Follow up,Interviews,Contacts");
     expect(lines[1]).toBe('"Acme, ""Inc""",\'=HYPERLINK(1),Interview,,,,"line1\nline2",,,');
     expect(lines[2]).toBe("'-2+3,,Wishlist,2026-12-01,,,,,,");
     expect(text).not.toMatch(/never exported/);
