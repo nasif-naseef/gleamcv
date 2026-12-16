@@ -30,7 +30,22 @@ colors:
   stu-rose: "#9a1f33"
   danger: "#b3261e"
   paper: "#ffffff"
+  brand-ink: "#111216"
+  brand-ink-2: "#4a4d55"
+  brand-desk: "#eceef1"
+  brand-rule: "#d6d9de"
 typography:
+  brand-display:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(32px, 7vw, 96px)"
+    fontWeight: 660
+    fontStretch: "112%-125%"
+    letterSpacing: "-0.02em"
+  brand-body:
+    fontFamily: "Archivo, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 400
+    lineHeight: 1.5
   dev-ui:
     fontFamily: "Public Sans, ui-sans-serif, system-ui, sans-serif"
     fontSize: "14px"
@@ -39,7 +54,7 @@ typography:
     fontFeature: "tnum"
   dev-title:
     fontFamily: "Public Sans, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "20px"
+    fontSize: "clamp(24px, 2.2vw, 30px)"
     fontWeight: 750
     letterSpacing: "-0.015em"
   pro-ui:
@@ -49,7 +64,7 @@ typography:
     lineHeight: 1.45
   pro-title:
     fontFamily: "Geist Variable, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "20px"
+    fontSize: "clamp(24px, 2.2vw, 30px)"
     fontWeight: 600
     letterSpacing: "-0.025em"
   pro-meta:
@@ -63,7 +78,7 @@ typography:
     lineHeight: 1.45
   stu-title:
     fontFamily: "Funnel Display, Funnel Sans, sans-serif"
-    fontSize: "20px"
+    fontSize: "clamp(24px, 2.2vw, 30px)"
     fontWeight: 600
     letterSpacing: "-0.02em"
   label:
@@ -183,6 +198,12 @@ Motion is Emil's everywhere, whatever the mode: a clip-path highlight that trave
 - Motion explains state and never decorates; keyboard is always instant.
 - The printed resume has templates separate from the mode (each mode defaults to its own) and always wears the user's own colours and font.
 
+## Brand and landing page
+
+**"Ink, paper and three hands."** Outside the editor, Shortlist itself has no mode and no accent: ink (brand-ink, #111216) on white paper, a cool desk (brand-desk) under pictures, grey rules (brand-rule) and secondary text in brand-ink-2. The primary action is an ink button. Colour on the landing page comes only from the three modes, which appear as full-width bands (sage for Student, white for Professional, black for Developer), each set in its own mode's fonts. The sticky nav takes the hand of the band under it (220ms, the editor's ease-out).
+
+Type is Archivo variable (SIL OFL, `app/welcome/fonts/`): display at width 112-125% and weight 600-680 with -0.02em tracking, up to 96px; body at 100% width. Controls have 4px corners; there is one shadow, for sheets and frames. The icon is the S on an ink tile (`docs/brand/`). The editor's top bar keeps drawing the S in each mode's colours.
+
 ## Colors
 
 Three restrained palettes, each with exactly one voice for action and selection.
@@ -221,7 +242,7 @@ Three restrained palettes, each with exactly one voice for action and selection.
 **Character:** a government form face, an engineer's precise grotesk with a mono, and a friendly rounded display face. All self-hosted (SIL OFL) in `src/fonts/`; only the active mode's faces download.
 
 ### Hierarchy
-- **Section title** (750 / 600 / 600, 20px, 1.2): the heading of the open form section, preceded by its print number.
+- **Section title** (750 / 600 / 600, 24-30px, 1.1, over a rule): the heading of the open form section, preceded by its print number. It is the largest type in the editor, so each section reads as a page of the form.
 - **Mode name** (strong weight: 700 / 600 / 650, 14px): the three answers to "Resume for".
 - **Body / input** (400, 15px in fields, 14px in UI, 1.45).
 - **Label** (600 / 500 / 500, 12px): the label inside each cell, group titles and the legend.
