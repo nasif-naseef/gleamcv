@@ -1,0 +1,36 @@
+Daniel Reyes
+Data Analyst
+
+Data analyst with five years in retail and logistics. I build the dashboards and models that operations teams use every day, and I explain them in plain words. Looking for a team that ships decisions, not just reports.
+
+daniel.reyes@example.com | +1 512 555 0147 | Austin, TX | https://github.com/dreyes-example | https://linkedin.com/in/daniel-reyes-example
+
+EXPERIENCE
+
+Senior Data Analyst, Northwind Grocers | Mar 2023 – Present
+• Own demand forecasting for 140 stores; cut fresh-produce waste by 18% in the first year.
+• Built the weekly operations dashboard in Looker that 60 store managers open every Monday.
+• Moved nightly reporting from spreadsheets to dbt and BigQuery, saving 12 analyst hours a week.
+
+Data Analyst, Lonestar Freight | Jun 2020 – Feb 2023
+• Modelled delivery times with Python and SQL; on-time rate rose from 87% to 94%.
+• Ran A/B tests on route planning with the dispatch team.
+
+SKILLS
+
+SQL, Python, dbt, BigQuery, Looker, Forecasting, A/B testing, Stakeholder communication
+
+EDUCATION
+
+University of Texas at Austin, BS Statistics | 2016 – 2020
+• Minor in Computer Science
+
+CERTIFICATES
+
+Google Data Analytics Certificate
+Issued by Google
+2021
+
+ACHIEVEMENTS
+
+• Northwind Grocers Ops Partner of the Year 2024
