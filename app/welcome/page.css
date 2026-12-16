@@ -1,8 +1,12 @@
 /* Shortlist landing page: "Ink, paper and three hands".
    Direction: docs/plans/2026-12-16-design-pass.md. Black ink on white paper, set in
    expanded Archivo; colour belongs only to the three audience modes, whose bands are
-   set in the app's own mode tokens (app/src/styles/app.css). The one authored moment:
-   the sticky nav takes the hand of the mode band under it (page.js sets data-hand). */
+   set in the app's own mode tokens (app/src/styles/app.css). The authored moment:
+   the sticky nav takes the hand of the mode band under it (page.js sets data-hand).
+   Motion (seen once a visit, so the delight budget applies): the hero enters as one
+   wave, sheets feed up out of their desks, each mode name arrives in its own hand,
+   and the example chat plays in order. All of it is transform, opacity or clip-path
+   on --ease, and none of it hides anything without the "js" class (see "Motion"). */
 
 /* ---- Faces ---------------------------------------------------------- */
 
@@ -78,8 +82,10 @@
 
   --font: "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --shadow: 0 1px 2px rgb(17 18 22 / 0.06), 0 24px 48px -24px rgb(17 18 22 / 0.28);
-  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1); /* entrances, presses, colour */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* a wipe moving across the screen */
   --hand: 220ms;
+  --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
   /* 4px scale */
   --s-1: 4px;
@@ -268,8 +274,15 @@ a {
   transition: text-decoration-thickness 150ms var(--ease);
 }
 
-.link:hover {
-  text-decoration-thickness: 2px;
+.link--inline {
+  display: inline;
+  min-height: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
 }
 
 /* ---- Buttons -------------------------------------------------------- */
@@ -295,11 +308,13 @@ a {
     background-color 150ms var(--ease),
     color 150ms var(--ease),
     border-color 150ms var(--ease),
-    transform 120ms var(--ease);
+    transform 160ms var(--ease);
 }
 
+/* Feedback: the press. Hover steps the colour only, so the button never slides
+   out from under the pointer. */
 .btn:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
 
 .btn--primary {
@@ -466,7 +481,7 @@ html[data-hand="developer"] .nav {
     background-color var(--hand) var(--ease),
     color var(--hand) var(--ease),
     border-radius var(--hand) var(--ease),
-    transform 120ms var(--ease);
+    transform 160ms var(--ease);
 }
 
 .nav__cta:hover {
@@ -477,7 +492,7 @@ html[data-hand="developer"] .nav {
   display: none;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 1180px) {
   .nav__links {
     display: flex;
     align-items: center;
@@ -487,7 +502,7 @@ html[data-hand="developer"] .nav {
 
   .nav__links a {
     height: 44px;
-    padding: 0 var(--s-3);
+    padding: 0 10px;
     font-size: 15px;
   }
 
@@ -499,7 +514,7 @@ html[data-hand="developer"] .nav {
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1179px) {
   .nav__cta {
     height: 44px;
     padding: 0 var(--s-4);
@@ -1013,27 +1028,12 @@ html[data-hand="developer"] .nav {
   .pair--flip .pair__desk {
     grid-column: 1 / span 6;
   }
-
-  #agents .pair__desk {
-    grid-column: 6 / span 7;
-  }
 }
 
-.pair__desk--phone,
 .pair__desk--letter {
   display: flex;
   justify-content: center;
   align-items: flex-start;
-}
-
-.pair__desk--phone {
-  height: clamp(440px, 44vw, 600px);
-  padding: clamp(32px, 4vw, 56px) var(--s-5) 0;
-}
-
-.pair__desk--phone img {
-  flex: none;
-  width: min(280px, 78%);
 }
 
 .pair__desk--letter {
@@ -1048,10 +1048,6 @@ html[data-hand="developer"] .nav {
 }
 
 /* ---- A conversation, set in ink and paper ---------------------------- */
-
-.pair__desk--chat {
-  padding: clamp(20px, 4vw, 48px);
-}
 
 .chat {
   max-width: 560px;
@@ -1127,6 +1123,532 @@ html[data-hand="developer"] .nav {
   font-variant-numeric: tabular-nums;
 }
 
+/* ---- How it works: three verbs, set as large as the page allows ------- */
+
+.steps {
+  margin-top: clamp(40px, 6vw, 96px);
+  margin-bottom: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: var(--s-5);
+  padding: clamp(28px, 4vw, 56px) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.step:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.step__h {
+  font-weight: 600;
+  text-wrap: wrap;
+}
+
+.step__verb {
+  display: block;
+  font-size: clamp(76px, 15vw, 208px);
+  font-stretch: 125%;
+  font-weight: 680;
+  line-height: 0.8;
+  letter-spacing: -0.02em;
+}
+
+.step__rest {
+  display: block;
+  margin-top: var(--s-5);
+  font-size: clamp(20px, 2vw, 28px);
+  font-stretch: 112%;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.step__body {
+  color: var(--ink-2);
+  font-size: 18px;
+}
+
+.step__body > * + * {
+  margin-top: var(--s-5);
+}
+
+@media (min-width: 900px) {
+  .step {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: end;
+  }
+
+  .step__h {
+    grid-column: 1 / span 7;
+  }
+
+  .step__body {
+    grid-column: 8 / span 5;
+    padding-bottom: var(--s-1);
+  }
+
+  /* The middle verb crosses to the right, so the three read as a path */
+  .step:nth-child(2) .step__h {
+    grid-column: 6 / span 7;
+    grid-row: 1;
+    text-align: right;
+  }
+
+  .step:nth-child(2) .step__body {
+    grid-column: 1 / span 5;
+    grid-row: 1;
+  }
+}
+
+@media (max-width: 479px) {
+  .step__verb {
+    font-stretch: 116%;
+  }
+}
+
+/* Mode swatches: each a link down to its band */
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.swatch__tile {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  transition: transform 200ms var(--ease);
+}
+
+.swatch--student .swatch__tile {
+  background: #cdd6c6;
+  border-radius: 8px;
+}
+
+.swatch--professional .swatch__tile {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px #b8bcc4;
+}
+
+.swatch--developer .swatch__tile {
+  background: #0b0b0b;
+  border-radius: 0;
+  box-shadow: inset 0 -4px 0 #ff5a1f;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .swatch:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+  }
+
+  .swatch:hover .swatch__tile {
+    transform: translateY(-2px);
+  }
+}
+
+/* ---- Connect your AI: two routes on the desk ------------------------- */
+
+.connect {
+  padding: var(--pad) 0;
+  background: var(--desk);
+}
+
+.connect__intro {
+  row-gap: var(--s-5);
+}
+
+.connect__h {
+  grid-column: 1 / -1;
+  font-size: clamp(48px, 9vw, 136px);
+  font-stretch: 125%;
+  font-weight: 660;
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 900px) {
+  .connect__intro .split__body {
+    grid-column: 7 / span 6;
+  }
+}
+
+@media (max-width: 479px) {
+  .connect__h {
+    font-stretch: 112%;
+  }
+}
+
+.route {
+  margin-top: clamp(56px, 7vw, 112px);
+}
+
+.route__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-5);
+  padding-bottom: var(--s-4);
+  border-bottom: 2px solid var(--ink);
+}
+
+.route__h {
+  font-size: clamp(26px, 3vw, 40px);
+  font-stretch: 116%;
+  font-weight: 640;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+.route__apps {
+  color: var(--ink-2);
+}
+
+.route__steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-6) var(--gutter);
+  margin: var(--s-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 900px) {
+  .route__steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.route__steps li > * + * {
+  margin-top: var(--s-2);
+}
+
+.route__steps li p:not(.route__step) {
+  color: var(--ink-2);
+}
+
+.route__step {
+  font-size: 21px;
+  font-stretch: 112%;
+  font-weight: 640;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.route__note {
+  max-width: none;
+  margin-top: var(--s-6);
+  padding: 20px 24px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+}
+
+.route--agent {
+  row-gap: var(--s-6);
+}
+
+.route__head--agent {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 900px) {
+  .cmds {
+    grid-column: 1 / span 7;
+  }
+
+  .connect__desk {
+    grid-column: 8 / span 5;
+    align-self: start;
+    padding-top: var(--s-4);
+  }
+}
+
+.cmd {
+  padding: var(--s-5) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.cmd:first-child {
+  padding-top: 0;
+}
+
+.cmd__label {
+  font-weight: 600;
+}
+
+.cmd__box {
+  --focus: #ffffff;
+  display: flex;
+  align-items: stretch;
+  margin-top: var(--s-2);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 4px;
+}
+
+.cmd__code {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 16px;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.cmd__note {
+  margin-top: var(--s-2);
+  color: var(--ink-2);
+}
+
+.cmd__note code {
+  padding: 1px 6px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+/* Copy: the word turns to Copied, and the button takes the paper colour,
+   for 1.5 s (page.js) */
+.copy {
+  flex: none;
+  min-width: 84px;
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  background: transparent;
+  color: var(--paper);
+  border: 0;
+  border-left: 1px solid var(--on-ink-rule);
+  border-radius: 0 4px 4px 0;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 150ms var(--ease),
+    color 150ms var(--ease),
+    transform 160ms var(--ease);
+}
+
+.copy:focus-visible {
+  outline-offset: -4px;
+}
+
+.copy:active {
+  transform: scale(0.97);
+}
+
+.copy[data-copied] {
+  background: var(--paper);
+  color: var(--ink);
+  --focus: var(--ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .copy:not([data-copied]):hover {
+    background: #2a2c33;
+  }
+}
+
+.connect__more {
+  margin-top: var(--s-6);
+}
+
+/* ---- Privacy: where the resume goes ----------------------------------- */
+
+.privacy__grid {
+  row-gap: var(--s-6);
+}
+
+.privacy__head,
+.ways,
+.privacy__link {
+  grid-column: 1 / -1;
+}
+
+.privacy__h {
+  font-size: clamp(40px, 7vw, 112px);
+  font-stretch: 122%;
+  font-weight: 660;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
+  max-width: 13ch;
+  overflow-wrap: break-word;
+}
+
+.privacy__head .lead {
+  margin-top: var(--s-5);
+  max-width: 46ch;
+}
+
+.ways {
+  margin: 0;
+}
+
+.way {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2) var(--s-5);
+  padding: var(--s-5) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.way:first-child {
+  border-top: 2px solid var(--ink);
+}
+
+.way:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.way dt {
+  font-size: 19px;
+  font-stretch: 112%;
+  font-weight: 640;
+  line-height: 1.3;
+}
+
+.way dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+@media (min-width: 640px) {
+  .way {
+    grid-template-columns: minmax(0, 12em) minmax(0, 1fr);
+  }
+}
+
+.privacy__desk {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  height: clamp(420px, 44vw, 600px);
+  padding: clamp(32px, 4vw, 56px) var(--s-5) 0;
+}
+
+.privacy__desk img {
+  flex: none;
+  width: min(280px, 78%);
+}
+
+@media (min-width: 900px) {
+  .privacy__head {
+    grid-column: 1 / span 9;
+  }
+
+  .ways,
+  .privacy__link {
+    grid-column: 1 / span 7;
+  }
+
+  .privacy__desk {
+    grid-column: 9 / span 4;
+    grid-row: 2 / span 2;
+    align-self: start;
+  }
+
+  .privacy__link {
+    grid-row: 3;
+  }
+}
+
+@media (max-width: 479px) {
+  .privacy__h {
+    font-stretch: 112%;
+  }
+}
+
+/* ---- In short: a ruled ledger on ink ---------------------------------- */
+
+.ledger {
+  background: var(--ink-band);
+  color: var(--on-ink-2);
+}
+
+.ledger__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 auto;
+  padding-block: var(--s-6);
+  list-style: none;
+}
+
+.ledger__list li {
+  padding: var(--s-5) 0;
+  border-top: 1px solid var(--on-ink-rule);
+}
+
+.ledger__list li:first-child {
+  border-top: 0;
+}
+
+.ledger strong {
+  display: block;
+  margin-bottom: var(--s-2);
+  color: var(--on-ink);
+  font-size: clamp(24px, 2.3vw, 32px);
+  font-stretch: 118%;
+  font-weight: 640;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+@media (min-width: 640px) {
+  .ledger__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+
+  .ledger__list li:nth-child(2) {
+    border-top: 0;
+  }
+}
+
+@media (min-width: 1100px) {
+  .ledger__list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    column-gap: 0;
+    padding-block: var(--s-7);
+  }
+
+  .ledger__list li {
+    padding: var(--s-2) var(--s-5);
+    border-top: 0;
+    border-left: 1px solid var(--on-ink-rule);
+  }
+
+  .ledger__list li:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
 /* ---- Questions ------------------------------------------------------- */
 
 @media (min-width: 900px) {
@@ -1172,10 +1694,12 @@ html[data-hand="developer"] .nav {
   display: none;
 }
 
-.faq__list summary:hover .faq__q {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+@media (hover: hover) and (pointer: fine) {
+  .faq__list summary:hover .faq__q {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
 }
 
 .faq__mark {
@@ -1210,6 +1734,30 @@ html[data-hand="developer"] .nav {
   color: var(--ink-2);
   font-size: 18px;
   max-width: 60ch;
+}
+
+/* Preventing a jarring change: an answer grows open (280 ms) and folds shut a
+   little faster (200 ms). Where ::details-content is missing it opens at once. */
+@supports selector(::details-content) {
+  .faq__list {
+    interpolate-size: allow-keywords;
+  }
+
+  .faq__list details::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow-y: clip;
+    transition:
+      block-size 200ms var(--ease),
+      opacity 200ms var(--ease),
+      content-visibility 200ms allow-discrete;
+  }
+
+  .faq__list details[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+    transition-duration: 280ms;
+  }
 }
 
 /* ---- Closing band and footer ----------------------------------------- */
@@ -1380,15 +1928,237 @@ html[data-hand="developer"] .nav {
   }
 }
 
-/* ---- Reduced motion: colour changes stay, movement goes --------------- */
+
+/* ---- Motion ------------------------------------------------------------
+   Everything here is transform, opacity or clip-path on the strong ease-out
+   (--ease), except the professional wipe, which moves across the screen
+   (--ease-in-out), and the developer name, which steps in like typed text.
+   Nothing starts hidden unless <html> has "js" (set in <head>); "reveal-all"
+   (no observer report 3 s after load, automation, printing) shows it all.   */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise, 12px));
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A sheet feeds up out of its desk, as if from the printer */
+@keyframes feed {
+  from {
+    opacity: 0;
+    transform: translateY(56px);
+  }
+}
+
+@keyframes feed-hero {
+  from {
+    transform: translateY(80px);
+  }
+}
+
+/* A verb rises out of a slot: the clip follows the text up */
+@keyframes slot {
+  from {
+    transform: translateY(100%);
+    clip-path: inset(-25% -5% 100% -5%);
+  }
+  to {
+    transform: none;
+    clip-path: inset(-25% -5% -25% -5%);
+  }
+}
+
+/* The three hands: Student rises softly, Professional wipes in from its right
+   edge, Developer types in from the left */
+@keyframes hand-student {
+  from {
+    transform: translateY(24px);
+    clip-path: inset(100% -5% -30% -5%);
+  }
+  to {
+    transform: none;
+    clip-path: inset(-30% -5% -30% -5%);
+  }
+}
+
+@keyframes hand-professional {
+  from {
+    clip-path: inset(-30% -2% -30% 100%);
+  }
+  to {
+    clip-path: inset(-30% -2% -30% 0);
+  }
+}
+
+@keyframes hand-developer {
+  from {
+    clip-path: inset(-30% 100% -30% 0);
+  }
+  to {
+    clip-path: inset(-30% -2% -30% 0);
+  }
+}
+
+/* Hero, on load: one wave. The heading leads and travels furthest; the lead
+   text, the actions and the page follow in shrinking steps (130, 100, 70 ms).
+   Everything can be clicked while it plays. */
+.hero__h {
+  --rise: 28px;
+  animation: rise 640ms var(--ease) both;
+}
+
+.hero__lead {
+  --rise: 14px;
+  animation: rise 520ms var(--ease) 130ms both;
+}
+
+.hero__actions {
+  --rise: 8px;
+  animation: rise 520ms var(--ease) 230ms both;
+}
+
+.hero__shot {
+  animation: feed-hero 900ms var(--ease) 300ms both;
+}
+
+/* Scroll reveals: page.js adds .is-in once, when the container comes into
+   view. One entrance per container: the container stays still and only the
+   pieces named here move. */
+html.js:not(.reveal-all) [data-reveal="step"]:not(.is-in) :is(.step__verb, .step__rest, .step__body),
+html.js:not(.reveal-all) [data-reveal="feed"]:not(.is-in) .feed,
+html.js:not(.reveal-all) [data-reveal="band"]:not(.is-in) .band__name,
+html.js:not(.reveal-all) [data-reveal="chat"]:not(.is-in) .msg {
+  opacity: 0;
+}
+
+/* Steps: the verb leads; its line and text follow */
+.step.is-in .step__verb {
+  animation: slot 760ms var(--ease) both;
+}
+
+.step.is-in .step__rest {
+  --rise: 10px;
+  animation: rise 520ms var(--ease) 140ms both;
+}
+
+.step.is-in .step__body {
+  animation: fade 520ms var(--ease) 220ms both;
+}
+
+/* Sheets on a desk */
+[data-reveal="feed"].is-in .feed {
+  animation: feed 820ms var(--ease) both;
+}
+
+/* Mode names, once each */
+.band--student.is-in .band__name {
+  animation: hand-student 900ms var(--ease) both;
+}
+
+.band--professional.is-in .band__name {
+  animation: hand-professional 800ms var(--ease-in-out) both;
+}
+
+.band--developer.is-in .band__name {
+  animation: hand-developer 640ms steps(9, end) both;
+}
+
+/* Explanation: the chat plays in order. Your messages come in from your side,
+   the assistant's answers rise after a pause, as replies do. */
+[data-reveal="chat"].is-in .msg {
+  --rise: 10px;
+  animation: rise 420ms var(--ease) both;
+}
+
+[data-reveal="chat"].is-in .msg--you {
+  animation-name: from-you;
+}
+
+[data-reveal="chat"].is-in .msg:nth-child(2) {
+  animation-delay: 700ms;
+}
+
+[data-reveal="chat"].is-in .msg:nth-child(3) {
+  animation-delay: 1500ms;
+}
+
+[data-reveal="chat"].is-in .msg:nth-child(4) {
+  animation-delay: 2150ms;
+}
+
+@keyframes from-you {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+/* Automation, a late observer or printing: everything at rest */
+.reveal-all :is(.hero__h, .hero__lead, .hero__actions, .hero__shot, .step__verb, .step__rest, .step__body, .feed, .band__name, .msg) {
+  animation: none;
+}
+
+@media print {
+  .nav {
+    position: static;
+  }
+
+  :is(.hero__h, .hero__lead, .hero__actions, .hero__shot, .step__verb, .step__rest, .step__body, .feed, .band__name, .msg) {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* ---- Reduced motion: fades and colour changes stay, movement goes ------ */
 
 @media (prefers-reduced-motion: reduce) {
-  .btn:active {
+  .btn:active,
+  .copy:active {
     transform: none;
   }
 
   .nav__toggle path,
-  .faq__mark::after {
+  .faq__mark::after,
+  .swatch__tile {
     transition: none;
+  }
+
+  .swatch:hover .swatch__tile {
+    transform: none;
+  }
+
+  .hero__h,
+  .hero__lead,
+  .hero__actions,
+  .step.is-in :is(.step__verb, .step__rest, .step__body),
+  [data-reveal="feed"].is-in .feed,
+  [data-reveal="band"].is-in .band__name,
+  [data-reveal="chat"].is-in .msg {
+    animation-name: fade;
+    animation-duration: 400ms;
+    animation-timing-function: var(--ease);
+  }
+
+  .hero__lead,
+  .hero__actions,
+  .step.is-in :is(.step__rest, .step__body) {
+    animation-delay: 0ms;
+  }
+
+  .hero__shot {
+    animation: none;
+  }
+
+  @supports selector(::details-content) {
+    .faq__list details::details-content {
+      transition-property: opacity, content-visibility;
+    }
   }
 }

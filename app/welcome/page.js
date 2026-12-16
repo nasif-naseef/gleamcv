@@ -1,7 +1,9 @@
-// The landing page's only script: the phone menu, and the hand change.
+// The landing page's only script: the phone menu, the hand change, the scroll
+// reveals and the Copy buttons.
 // The sticky nav takes the colours of the mode band under it: this sets
 // data-hand on <html> and page.css crossfades the nav. Without this script
-// the nav stays paper and ink, and on phones the links wrap under the bar.
+// the nav stays paper and ink, on phones the links wrap under the bar, nothing
+// is hidden for a reveal and the Copy buttons stay hidden.
 
 const root = document.documentElement;
 const nav = document.getElementById("nav");
@@ -29,7 +31,7 @@ if (nav && toggle && menu) {
   document.addEventListener("click", (event) => {
     if (nav.hasAttribute("data-open") && !nav.contains(event.target)) setOpen(false);
   });
-  window.matchMedia("(min-width: 1024px)").addEventListener("change", () => setOpen(false));
+  window.matchMedia("(min-width: 1180px)").addEventListener("change", () => setOpen(false));
 }
 
 // ---- The hand change -----------------------------------------------------
@@ -76,4 +78,69 @@ if (nav && bands.length && "IntersectionObserver" in window) {
     clearTimeout(timer);
     timer = setTimeout(watch, 150);
   });
+}
+
+// ---- Scroll reveals ------------------------------------------------------
+// Each [data-reveal] container gets .is-in once, when it comes into view, and
+// page.css plays its entrance. "reveal-on" tells the safety timer in <head>
+// that the observer reported; without it, everything shows 3 s after load.
+
+const reveals = [...document.querySelectorAll("[data-reveal]")];
+
+if (!("IntersectionObserver" in window)) {
+  root.classList.add("reveal-all");
+} else if (reveals.length && !root.classList.contains("reveal-all")) {
+  // The chat waits until it is well inside the screen, so its first message
+  // isn't spent at the bottom edge.
+  const margins = { chat: "0px 0px -30% 0px" };
+  const observers = new Map();
+  const observerFor = (margin) => {
+    if (!observers.has(margin)) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          root.classList.add("reveal-on");
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            entry.target.classList.add("is-in");
+            io.unobserve(entry.target);
+          }
+        },
+        { rootMargin: margin },
+      );
+      observers.set(margin, io);
+    }
+    return observers.get(margin);
+  };
+  for (const el of reveals) observerFor(margins[el.dataset.reveal] ?? "0px 0px -12% 0px").observe(el);
+}
+
+// ---- Copy buttons --------------------------------------------------------
+// Copies the command beside it; the button reads "Copied" for 1.5 s.
+
+const status = document.getElementById("copy-status");
+
+if (navigator.clipboard?.writeText) {
+  for (const button of document.querySelectorAll("button[data-copy]")) {
+    const code = document.getElementById(button.dataset.copy);
+    const word = button.querySelector(".copy__word");
+    if (!code || !word) continue;
+    let timer;
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent.trim());
+      } catch {
+        return;
+      }
+      button.dataset.copied = "";
+      word.textContent = "Copied";
+      if (status) status.textContent = "Copied to the clipboard.";
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        delete button.dataset.copied;
+        word.textContent = "Copy";
+        if (status) status.textContent = "";
+      }, 1500);
+    });
+  }
 }
