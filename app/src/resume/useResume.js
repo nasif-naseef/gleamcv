@@ -178,11 +178,9 @@ export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
     []
   );
 
-  // A new audience brings its own section order; hidden sections stay hidden.
-  const setMode = useCallback(
-    (mode) => setResume((r) => withAudience({ ...r, sections: { ...r.sections, order: null } }, mode)),
-    []
-  );
+  // A new audience brings its own hints and suggested look; a section order the person made, and the
+  // hidden sections, stay (the screen offers the new audience's order, with an undo).
+  const setMode = useCallback((mode) => setResume((r) => withAudience(r, mode)), []);
 
   // Moves a section one place up or down the printed page. The first move
   // copies the mode's order, so the resume then keeps its own.

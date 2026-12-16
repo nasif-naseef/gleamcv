@@ -235,4 +235,30 @@ describe("a socket that reconnects after edits were typed", () => {
     expect(edits).toHaveBeenCalledTimes(1);
     expect(withName(edits.mock.calls[0][0])).toBe("Jane AGENT-WHILE-CLOSED");
   });
+
+  test("sends typing at once, then no faster than the pace", () => {
+    const { rerender } = live(named("Jane"));
+    rerender({ resume: named("Jane A") });
+    act(() => vi.advanceTimersByTime(0));
+    expect(sockets[0].sent).toHaveLength(1);
+    rerender({ resume: named("Jane AB") });
+    act(() => vi.advanceTimersByTime(SEND_DELAY - 1));
+    expect(sockets[0].sent).toHaveLength(1);
+    act(() => vi.advanceTimersByTime(1));
+    expect(sockets[0].sent).toHaveLength(2);
+  });
+
+  test("an agent's edit keeps what was typed since the last send, and shows only the agent's change", () => {
+    const withDesc = (name, userdesc) => {
+      const r = named(name);
+      return normalizeResume({ ...r, info: { ...r.info, userdesc } });
+    };
+    const { rerender, edits } = live(withDesc("Jane", "Summary"));
+    rerender({ resume: withDesc("Jane", "Summary TYPED") });
+    act(() => sockets[0].receive({ type: "resume", by: "agent", resume: withDesc("Jane R", "Summary") }));
+    expect(edits).toHaveBeenCalledTimes(1);
+    const merged = edits.mock.calls[0][0];
+    expect(merged.info.name).toBe("Jane R");
+    expect(merged.info.userdesc).toBe("Summary TYPED");
+  });
 });

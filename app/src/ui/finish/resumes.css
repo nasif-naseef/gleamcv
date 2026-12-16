@@ -33,3 +33,9 @@
 .resumes-view .notice {
   margin-block-end: 12px;
 }
+@media (forced-colors: active) {
+  .resumes-view .rows [aria-current="true"] {
+    border: 2px solid Highlight;
+    box-shadow: none;
+  }
+}

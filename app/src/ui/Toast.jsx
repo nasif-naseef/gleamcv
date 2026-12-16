@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 
 const SHOW_MS = 6000;
+const KEYBOARD_MS = 15000; // a removal made from the keyboard stays longer: Tab to Undo takes a while
 const EXIT_MS = 200; // leaves faster than it arrives (400ms)
 const SWIPE_DISTANCE = 40; // px down that dismisses
 const SWIPE_VELOCITY = 0.11; // px/ms: a quick flick dismisses whatever the distance
+
+// Whether the last thing the person did was a key press, not a pointer.
+let byKeyboard = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", () => (byKeyboard = true), true);
+  window.addEventListener("pointerdown", () => (byKeyboard = false), true);
+}
 
 // One toast slot. `item` is { key, text, action?: { label, onClick }, onDismiss }, or null.
 // - The countdown pauses while the pointer is over it, while anything inside it
@@ -49,7 +57,7 @@ export default function Toast({ item, label }) {
   // The time left is tracked, not restarted, so pausing never gives extra time.
   const remaining = useRef(SHOW_MS);
   useEffect(() => {
-    remaining.current = SHOW_MS;
+    remaining.current = byKeyboard ? KEYBOARD_MS : SHOW_MS;
   }, [itemKey]);
   const running = present && !paused && !hidden;
   useEffect(() => {
@@ -109,7 +117,7 @@ export default function Toast({ item, label }) {
     >
       <span className="toast-text">{shown.text}</span>
       {shown.action && (
-        <button type="button" className="toast-action" onClick={shown.action.onClick} disabled={leaving}>
+        <button type="button" className="toast-action" onClick={shown.action.onClick} disabled={leaving} aria-keyshortcuts={shown.action.label === "Undo" ? "Control+Z Meta+Z" : undefined}>
           {shown.action.label}
         </button>
       )}

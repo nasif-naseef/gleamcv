@@ -47,3 +47,21 @@ describe("Changes to review", () => {
     expect(await screen.findByText(/Nothing to review/)).toBeTruthy();
   });
 });
+
+describe("Changing what the resume is for", () => {
+  it("keeps a custom section order, and offers the new order with an undo", async () => {
+    const user = userEvent.setup();
+    const order = ["skills", "experience", "education"];
+    seed({ ...sampleResume, sections: { order, hidden: [], added: [], newPage: [] } });
+    mount({ initial: { view: "start" } });
+    await user.click(await screen.findByRole("button", { name: /A job in tech/ }));
+    const saved = () => JSON.parse(localStorage.getItem("resume:v2"));
+    await waitFor(() => expect(saved().mode).toBe("developer"));
+    expect(saved().sections.order.slice(0, 3)).toEqual(order);
+    const kept = saved().sections.order;
+    await user.click(await screen.findByRole("button", { name: "Use its order" }));
+    await waitFor(() => expect(saved().sections.order).toBeNull());
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(saved().sections.order).toEqual(kept));
+  });
+});

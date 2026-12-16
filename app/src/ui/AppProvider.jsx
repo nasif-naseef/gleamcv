@@ -194,6 +194,9 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     return () => clearTimeout(t);
   }, [resume, store.saved, resumeLock.locked]);
 
+  const resumeRef = useRef(resume);
+  resumeRef.current = resume;
+
   // ---- toasts: one undo, and plain messages ----
   const [message, setMessage] = useState(null);
   const toast = useCallback((text, action) => setMessage({ key: ++toastKey, text, action }), []);
@@ -257,7 +260,20 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     label: getMode(resume.mode).label,
     choice: audienceFor(resume.mode),
     choices: AUDIENCES,
-    choose: store.setMode,
+    // A custom section order is kept; the toast offers the new audience's order, and that can be undone.
+    choose: (mode) => {
+      const mine = resume.sections?.order;
+      store.setMode(mode);
+      if (!mine || mode === resume.mode) return;
+      toast("Your section order is kept.", {
+        label: "Use its order",
+        onClick: () => {
+          const current = resumeRef.current;
+          store.replaceResume({ ...current, sections: { ...current.sections, order: null } });
+          toast("Section order reset.", { label: "Undo", onClick: () => store.replaceResume({ ...resumeRef.current, sections: { ...resumeRef.current.sections, order: mine } }) });
+        },
+      });
+    },
   };
 
   // ---- what the bar says about saving ----
