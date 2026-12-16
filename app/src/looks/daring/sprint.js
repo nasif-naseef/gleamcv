@@ -6,7 +6,7 @@ export default defineLook({
   tier: "daring",
   fits: ["tech", "next-job"],
   summary: "Large condensed dates lead every job, and the name is small and tight; made for fast, recent careers.",
-  head: "compact",
+  head: "aligned",
   body: "one",
   section: "big",
   entry: "dates-start",
@@ -28,7 +28,8 @@ export default defineLook({
   size: 13.7,
   css: `--l-pad: 54px;
   --l-date: 176px;
-  .r-name { font-size: calc(34px * var(--l-nm)); font-weight: 800; }
+  --l-gut: calc(var(--l-date) + 26px);
+  .r-name { font-size: calc(46px * var(--l-nm)); font-weight: 800; letter-spacing: -0.03em; }
   .r-heading { font-size: 22px; font-weight: 800; }
   .r-dates { font-family: var(--r-head); word-spacing: var(--l-wsh, 0em); font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--r-primary); }
   .r-item-title { font-size: 1.08em; }`,
