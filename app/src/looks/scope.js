@@ -39,7 +39,11 @@ function* rules(css) {
       if (stack.length) stack[stack.length - 1].body += " ";
     } else {
       buf += ch;
-      if (stack.length === 0 && ch === ";") buf = "";
+      // A bare declaration (`--l-pad: 66px;`) applies to the page root: it is checked like any other.
+      if (stack.length === 0 && ch === ";") {
+        yield { selector: "", body: buf };
+        buf = "";
+      }
     }
   }
   if (stack.length) throw new Error("A block is not closed.");

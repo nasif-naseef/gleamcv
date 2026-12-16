@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { emptyResume } from "../resume/model";
 import { applyFit, fitSteps, fitToPage } from "./fit";
+import { LOOKS } from "./index";
+import { TEXT_MIN_PT, bodyPoints } from "./record";
 
 const resume = (theme = {}) => {
   const r = emptyResume();
@@ -25,16 +27,18 @@ describe("the changes to try", () => {
 
   it("start from what is set", () => {
     expect(fitSteps(quiet({ spacing: "compact", margins: "narrow" }))).toEqual([{ size: "small" }]);
-    expect(fitSteps(resume({ template: "band", spacing: "compact", margins: "narrow" }))).toEqual([]);
+    expect(fitSteps(resume({ template: "band", spacing: "compact", margins: "narrow", size: "small" }))).toEqual([]);
     expect(fitSteps(quiet({ spacing: "compact" })).at(0)).toEqual({ margins: "narrow" });
   });
 
   it("only shrink the text when it stays at 9.5pt or more", () => {
-    // Masthead's text is 13.8px, so its small size is 9.6pt; Band's 13.4px would give 9.3pt.
+    // Text of 13.7px gives 9.56pt at the small size; 13.4px would give 9.35pt, so a template that
+    // size is never offered it. Every template follows the rule; the first six all have the room.
     const small = (template) => fitSteps(resume({ template, spacing: "compact", margins: "narrow" })).some((s) => s.size === "small");
-    expect(small("masthead")).toBe(true);
-    expect(small("quiet")).toBe(true);
-    expect(small("band")).toBe(false);
+    for (const look of LOOKS) expect(small(look.id), look.id).toBe(bodyPoints(look, "small") >= TEXT_MIN_PT);
+    expect(bodyPoints({ size: 13.4 }, "small")).toBeLessThan(TEXT_MIN_PT);
+    expect(bodyPoints({ size: 13.7 }, "small")).toBeGreaterThanOrEqual(TEXT_MIN_PT);
+    expect(["quiet", "masthead", "margin", "band", "route", "headline"].filter((id) => !small(id))).toEqual([]);
   });
 
   it("never shrink the text of an older template", () => {

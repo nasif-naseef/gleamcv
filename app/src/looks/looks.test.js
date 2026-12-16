@@ -161,6 +161,10 @@ describe("finishing CSS", () => {
     expect(bad(".r-name { font-family: Comic Sans; }")).toMatch(/not one of the bundled/);
     expect(bad(".r-name { color: red; } }")).toMatch(/closing brace/);
     expect(bad(".r-name { color: red; ")).toMatch(/not closed/);
+    // A bare declaration, outside any rule, is checked too.
+    expect(bad("--l-pad: 50px; margin-left: 10px;")).toMatch(/margin-left is physical/);
+    expect(bad("--l-pad: 50px; letter-spacing: 0.2em;")).toMatch(/wider than 0.08em/);
+    expect(lintFinish("--l-pad: 66px;", { families })).toEqual([]);
   });
 
   it("every template's finish passes", () => {

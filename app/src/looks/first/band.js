@@ -25,6 +25,6 @@ export default defineLook({
     ["#005366", "#127285"],
     ["#343843", "#595d69"],
   ],
-  size: 13.4,
+  size: 13.7,
   css: `--l-pad: 64px;`,
 });

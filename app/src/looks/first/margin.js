@@ -25,7 +25,7 @@ export default defineLook({
     ["#9e2d52", "#b94d6c"],
     ["#3d424d", "#5e636e"],
   ],
-  size: 13.4,
+  size: 13.7,
   css: `--l-pad: 56px;
   .r-name { font-size: calc(40px * var(--l-nm)); font-weight: 700; }`,
 });
