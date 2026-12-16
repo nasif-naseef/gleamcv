@@ -2,17 +2,24 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { describe } from "../resume/library";
 import ShareDialog from "./ShareDialog";
+import { saveBlob } from "./saveBlob";
+
+const UNSAVED = "Your latest changes aren't saved because storage is full. Save a backup file first, then try again.";
+const NO_ROOM = "There isn't enough storage space left to make a copy. Save a backup file instead.";
 
 // Which resume is open, and the others in this browser: open, add, copy,
 // rename, delete. A native popover hanging from the brand, top left.
 // Resume details are read from storage only while the panel is open.
-function ResumeSwitcher({ library, currentName }) {
+// unsaved: while the last write failed, { resume, backedUp, markBackedUp }: what
+// is on screen, which storage doesn't have, and whether a backup file of it was saved.
+function ResumeSwitcher({ library, currentName, unsaved = null }) {
   const { index, open, create, rename, remove, backup, jsonResume, plainText, word, restore } = library;
   const id = useId();
   const panelId = `resumes-${id}`;
   const panelRef = useRef(null);
   const [isOpen, setIsOpen] = useState(false);
   const [importError, setImportError] = useState("");
+  const [blocked, setBlocked] = useState("");
   const [sharing, setSharing] = useState(null); // { resume, name } while the share dialog is open
   const [exportNote, setExportNote] = useState("");
   const fileRef = useRef(null);
@@ -24,6 +31,7 @@ function ResumeSwitcher({ library, currentName }) {
       setIsOpen(e.newState === "open");
       if (e.newState !== "open") {
         setImportError("");
+        setBlocked("");
         setExportNote("");
       }
     };
@@ -36,22 +44,26 @@ function ResumeSwitcher({ library, currentName }) {
   const title = current?.name.trim() || currentName.trim() || "Untitled resume";
   const close = () => panelRef.current?.hidePopover?.();
 
-  const saveBlob = (filename, blob) => {
-    const url = URL.createObjectURL(blob);
-    const a = Object.assign(document.createElement("a"), { href: url, download: filename });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-  };
+  // While the last write failed, what is on screen isn't stored: files, copies
+  // and the share link are made from it, not from the stored copy.
+  const onScreen = unsaved?.resume;
+  // Switching, a new resume, delete and open file reload the editor from storage,
+  // which would drop what is on screen, so each asks for a backup file first.
+  const wouldLose = () => Boolean(unsaved) && !unsaved.backedUp;
+
   const download = (make = backup, type = "application/json") => {
-    const { filename, text } = make(index.active);
+    const { filename, text } = make(index.active, onScreen);
     saveBlob(filename, new Blob([text], { type }));
+    if (make === backup && unsaved) {
+      unsaved.markBackedUp();
+      setBlocked("");
+      setImportError((e) => (e === UNSAVED ? "" : e));
+    }
   };
   const saveWord = async () => {
     setExportNote("Preparing the Word file…");
     try {
-      const { filename, blob } = await word(index.active);
+      const { filename, blob } = await word(index.active, onScreen);
       saveBlob(filename, blob);
       setExportNote("");
     } catch {
@@ -60,7 +72,7 @@ function ResumeSwitcher({ library, currentName }) {
   };
   const copyText = async () => {
     try {
-      await navigator.clipboard.writeText(plainText(index.active).text);
+      await navigator.clipboard.writeText(plainText(index.active, onScreen).text);
       setExportNote("Copied. Paste it into the application form.");
     } catch {
       setExportNote("Couldn't copy. Use Save as text instead.");
@@ -89,6 +101,7 @@ function ResumeSwitcher({ library, currentName }) {
   };
 
   const confirmDelete = () => {
+    if (wouldLose()) return setBlocked(UNSAVED);
     const message =
       index.items.length > 1
         ? `Delete “${title}”? You can undo it for a few seconds afterwards.`
@@ -115,6 +128,11 @@ function ResumeSwitcher({ library, currentName }) {
       </button>
       <div ref={panelRef} id={panelId} popover="auto" className="resumes-panel" aria-label="Your resumes">
         <h2 className="group-title">Your resumes</h2>
+        {blocked && (
+          <p className="field-error" role="alert">
+            {blocked}
+          </p>
+        )}
         <ul className="resume-list">
           {items.map((item) => (
             <li key={item.id}>
@@ -123,8 +141,10 @@ function ResumeSwitcher({ library, currentName }) {
                 className="resume-item"
                 aria-current={item.id === index.active ? "true" : undefined}
                 onClick={() => {
+                  if (item.id === index.active) return close();
+                  if (wouldLose()) return setBlocked(UNSAVED);
                   close();
-                  if (item.id !== index.active) open(item.id);
+                  open(item.id);
                 }}
               >
                 <span className="resume-item-title">{item.title}</span>
@@ -152,11 +172,19 @@ function ResumeSwitcher({ library, currentName }) {
         </div>
 
         <div className="resume-actions">
-          <button type="button" className="btn btn-secondary" onClick={() => (close(), create())}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => {
+              if (wouldLose()) return setBlocked(UNSAVED);
+              close();
+              create();
+            }}
+          >
             <Icon name="plus" />
             New
           </button>
-          <button type="button" className="btn btn-secondary" onClick={() => (close(), create(index.active))}>
+          <button type="button" className="btn btn-secondary" onClick={() => (create(index.active, onScreen) ? close() : setBlocked(NO_ROOM))}>
             <Icon name="copy" />
             Duplicate
           </button>
@@ -175,7 +203,7 @@ function ResumeSwitcher({ library, currentName }) {
             <Icon name="download" />
             Save file
           </button>
-          <button type="button" className="btn btn-secondary" onClick={() => fileRef.current?.click()}>
+          <button type="button" className="btn btn-secondary" onClick={() => (wouldLose() ? setImportError(UNSAVED) : fileRef.current?.click())}>
             <Icon name="upload" />
             Open file
           </button>
@@ -192,7 +220,7 @@ function ResumeSwitcher({ library, currentName }) {
           type="button"
           className="btn btn-secondary resume-json"
           onClick={() => {
-            const { resume, name } = JSON.parse(backup(index.active).text);
+            const { resume, name } = JSON.parse(backup(index.active, onScreen).text);
             close();
             setSharing({ resume, name });
           }}

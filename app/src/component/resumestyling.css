@@ -87,8 +87,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-/* A flex column, not a grid: a grid's rows do not break cleanly across printed
-   pages, which overlapped text and left blank pages (audit page-1). */
+/* Not a grid: Chrome paints a grid row that splits across printed pages over the next row. */
 .r-col {
   display: flex;
   flex-direction: column;

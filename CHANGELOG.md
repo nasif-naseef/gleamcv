@@ -2,14 +2,33 @@
 
 What changed in Shortlist and `shortlist-resume`, newest first. The reasons behind each change are in `docs/plans/`.
 
+Each released version starts with a few plain sentences before its first heading: what changed for the person using it. The release workflow uses them as the GitHub release's text.
+
 ## Unreleased
 
+## 0.1.2 (2026-12-16)
+
+This release fixes problems that could spoil a resume or lose work, so please update.
+
+- Resumes longer than one page no longer print text on top of other text.
+- Opening someone else's resume file or link no longer contacts any website named inside it.
+- When the browser runs out of room, your latest changes are kept on screen and you are asked to save a backup file.
+- A live session with Claude or ChatGPT survives a short loss of connection, and keeps what you typed meanwhile.
+
+It also adds Arabic, Hebrew and Persian resumes, a Shortlist skill for claude.ai, and a hosted server so web chats can work on your resume without installing anything.
+
 ### Web app
+- A resume that runs onto a second page no longer prints text on top of other text, in the browser's PDF or the engine's. Page counts and one-page PDFs are unchanged.
+- Opening a share link, backup or agent file no longer makes the page (or the engine, when it prints) fetch a picture from the web address the file names. A photo is kept only when it is an embedded picture (png, jpeg, webp or gif), and a theme colour only when the app reads it (hex or `rgb()`); the template's own colour shows instead, and `validate` lists each one it cleared as a changed value.
+- A live session ("Connect your AI") is no longer ended by one failed reconnect, such as a server restart, a deploy or a sleeping laptop. The page retries for about a minute, then says it can't reach the session and keeps its address, so a reload picks it up again. Only the server ends a session: for one it no longer has, it now accepts the page's connection, says "ended" and closes it, instead of answering 404. What was typed while the page was reconnecting is kept and sent to the session, not replaced by the session's older copy.
+- When the browser has no room left to save, switching, starting, deleting or opening a resume no longer drops the unsaved edits: the page says to save a backup file first, and the "Not saved" notice has a "Save a backup file" button. Save file, Duplicate, the share link, Word, text and JSON Resume use what is on screen, and closing the tab asks first while edits are unsaved.
 - The privacy page opens again after the editor has been loaded once. The offline copy kept the host's redirect, which browsers refuse for a page load.
+- The privacy page is set in Archivo again, not Times New Roman (the build merged a font setting into a rule browsers drop), and shows the bars logo instead of the old S. The build now fails if a landing page comes out with that rule.
 - A shared resume printed with the browser's own Print (Ctrl+P) prints just the resume, on its own paper (Letter or A4), without the bar at the top. The Print / PDF button already did.
 - Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Tajawal (Arabic), Beiruti (Persian) and Noto Sans Hebrew are bundled and used for those scripts after the chosen font; Arabic in the printed PDF reads back as text. On those pages each piece of typed text takes its own direction, so an English line keeps its full stop at its end. Editor fields follow the direction of what you type. The strings need a native speaker's review.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- The resume's page pictures in a chat (`preview_resume`) no longer depend on which folder npm puts the drawing package in; npm 11 can choose a different one than npm 10.
 - `validate` and `format` accept the page languages `ar`, `he` and `fa`.
 - `text`, `ats-check` and `compare` read Arabic and Hebrew from a PDF in reading order, with presentation forms read as letters, as PDFBox and poppler do.
 - On an Arabic or Hebrew line, `text`, `ats-check` and `compare` keep separate pieces apart (a heading and the job title beside it, the email and the phone, each skill), and keep a vowel mark on its word ("فريقاً", not "فريقا ً"). `ats-check` takes the page language's word for an ongoing role as written, whole or short ("حتى الآن" or "الآن"), instead of warning that it has no year. A range of years on a right-to-left page reads from its first year ("2019 – 2022", not "2022 – 2019").

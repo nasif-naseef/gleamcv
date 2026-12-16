@@ -5,6 +5,7 @@ import { DEFAULT_MODE, MODES } from "./modes";
 import { TEMPLATE_IDS, getTemplate, inSideColumn } from "./templates";
 import { STYLE_KEYS, newResume, normalizeStyles, resetStyle, restyle } from "./styles";
 import { browserPaper } from "./paper";
+import { parseColor } from "./contrast";
 
 export const STORAGE_KEY = "resume:v2";
 
@@ -204,6 +205,29 @@ export function availableSections(resume) {
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const str = (v) => (typeof v === "string" ? v : "");
 
+// A file from someone else (a share link, a backup, an agent's file) must not
+// make the page fetch from another site, which tells that site who opened it
+// and when. A photo is only ever an embedded picture, never an address.
+const PICTURE = /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z\d+/]+={0,2}$/i;
+const safePhoto = (value) => (PICTURE.test(value) ? value : "");
+
+// A theme colour reaches CSS (custom properties and swatches), where url(...)
+// would fetch too, so only colours the app's own parser reads are kept. The
+// rest count as unset: the template's own colours show instead.
+const isColour = (value) => typeof value === "string" && parseColor(value) !== null;
+const COLOUR_KEYS = ["primary", "secondary"];
+function goodColours(theme) {
+  if (!isObject(theme)) return theme;
+  const out = { ...theme };
+  for (const k of COLOUR_KEYS) if (!isColour(out[k])) delete out[k];
+  if (Array.isArray(out.palette)) out.palette = out.palette.filter((p) => Array.isArray(p) && p.length === 2 && p.every(isColour));
+  if (isObject(out.styles)) {
+    const keep = ([k, v]) => !COLOUR_KEYS.includes(k) || isColour(v);
+    out.styles = Object.fromEntries(Object.entries(out.styles).map(([id, style]) => [id, isObject(style) ? Object.fromEntries(Object.entries(style).filter(keep)) : style]));
+  }
+  return out;
+}
+
 function normalizeEntries(section, raw, { dropBlank = false } = {}) {
   // Each section keeps at least one (possibly blank) entry to type into.
   const list = Array.isArray(raw) ? raw : [];
@@ -289,13 +313,15 @@ function normalize(raw, { dropBlank = false } = {}) {
   if (!isObject(raw)) return resume;
   if (typeof raw.mode === "string" && raw.mode in MODES) resume.mode = raw.mode;
   if (isObject(raw.info)) for (const k of INFO_FIELDS) resume.info[k] = str(raw.info[k]);
+  resume.info.photourl = safePhoto(resume.info.photourl);
   for (const s of TAG_SECTIONS) {
     resume[s] = Array.isArray(raw[s]) ? raw[s].filter((t) => typeof t === "string" && t) : [];
   }
   for (const s of ENTRY_SECTIONS) {
     if (s in raw) resume[s] = normalizeEntries(s, raw[s], { dropBlank });
   }
-  resume.theme = normalizeTheme(raw.theme);
+  const given = goodColours(raw.theme);
+  resume.theme = normalizeTheme(given);
   if (isObject(raw.letter)) for (const k of LETTER_FIELDS) resume.letter[k] = str(raw.letter[k]);
   resume.custom = normalizeCustom(raw.custom);
   resume.sections = normalizeSections(raw.sections, resume.custom);
@@ -307,7 +333,7 @@ function normalize(raw, { dropBlank = false } = {}) {
   // A file with no style of its own (a new one an agent wrote, say) wears its
   // template's look. One saved before template styles keeps its look; one whose
   // template was changed outside the editor puts on the new template's look.
-  const theme = isObject(raw.theme) ? raw.theme : {};
+  const theme = isObject(given) ? given : {};
   if (!theme.styledFor && !STYLE_KEYS.some((k) => k in theme)) return resetStyle(restyle(resume));
   return restyle(resume);
 }

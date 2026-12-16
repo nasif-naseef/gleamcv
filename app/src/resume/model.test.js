@@ -15,6 +15,7 @@ import {
   startsNewPage,
   sectionOrder,
   isLetterEmpty,
+  normalizeResume,
 } from "./model";
 import { getMode } from "./modes";
 import { browserPaper } from "./paper";
@@ -365,5 +366,62 @@ describe("right-to-left page languages", () => {
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ theme: { language: "rtl" } }));
     expect(loadResume(localStorage).theme.language).toBe("en");
+  });
+});
+
+// A file from someone else (a share link, a backup, an agent's file) must not make
+// the page fetch from another site: a photo is only ever an embedded picture, and
+// a colour only one the app's own parser reads (it reaches CSS, where url() loads).
+describe("pictures and colours from other people's files", () => {
+  const photo = (photourl) => normalizeResume({ info: { photourl } }).info.photourl;
+  const theme = (t) => normalizeResume({ theme: t }).theme;
+  const pic = (type) => `data:image/${type};base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==`;
+  const bad = [
+    "url(http://tracker.example/c.png)",
+    "url('//tracker.example/c.png')",
+    "#fff url(https://tracker.example/c.png)",
+    "red; background: url(http://tracker.example/c.png)",
+    "expression(alert(1))",
+  ];
+
+  test.each([
+    ["http", "http://tracker.example/p.png"],
+    ["https", "https://tracker.example/p.png"],
+    ["protocol-relative", "//tracker.example/p.png"],
+    ["a javascript: address", "javascript:alert(1)"],
+    ["an SVG picture", pic("svg+xml")],
+    ["an SVG picture that isn't base64", "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>"],
+    ["a web page", "data:text/html;base64,PGgxPmhpPC9oMT4="],
+    ["a picture that isn't base64", "data:image/png,abc"],
+    ["a blob", "blob:https://tracker.example/1"],
+    ["a relative path", "photo.png"],
+  ])("clears a photo that is %s", (_, value) => {
+    expect(photo(value)).toBe("");
+  });
+
+  test.each(["png", "jpeg", "jpg", "webp", "gif"])("keeps an embedded %s picture as it is", (type) => {
+    expect(photo(pic(type))).toBe(pic(type));
+  });
+
+  test.each(bad)("falls back, as if unset, for the colour %s", (value) => {
+    const unset = normalizeResume({ theme: { template: "timetable" } });
+    const given = normalizeResume({ theme: { template: "timetable", primary: value, secondary: value } });
+    expect(given).toEqual(unset);
+    expect(theme({ size: "large", primary: value, secondary: value })).toMatchObject({ primary: "#34678c", secondary: "rgb(242, 100, 100)" });
+  });
+
+  test.each(["#123456", "#fff", "rgb(1, 2, 3)", "rgba(0 0 0 / 0.5)"])("leaves the good colour %s alone", (value) => {
+    expect(theme({ primary: value, secondary: value })).toMatchObject({ primary: value, secondary: value });
+  });
+
+  test("keeps only the palette pairs whose two colours are good", () => {
+    const palette = [["#111111", "url(http://tracker.example/c.png)"], ["#222222", "#333333"], ["url(http://tracker.example/c.png)", "#444444"]];
+    expect(theme({ palette }).palette).toEqual([["#222222", "#333333"]]);
+    expect(theme({ palette: [palette[0], palette[2]] }).palette).toEqual(emptyResume().theme.palette);
+  });
+
+  test("keeps only the good colours in a template's saved look", () => {
+    const styles = { classic: { primary: "url(http://tracker.example/c.png)", secondary: "#444444", size: "large" }, ledger: { primary: "red" } };
+    expect(theme({ template: "rail", styledFor: "rail", styles }).styles).toEqual({ classic: { secondary: "#444444", size: "large" } });
   });
 });
