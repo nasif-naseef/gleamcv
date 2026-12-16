@@ -26,10 +26,22 @@ export default defineLook({
     ["#334a62", "#546b84"],
   ],
   size: 13.7,
-  css: `--l-pad: 60px;
-  --l-gut: 172px;
+  css: `--l-pad: 46px;
+  --l-gut: 134px;
+  --l-sec: 15px;
+  --l-ent: 9px;
+  --l-hd: 5px;
+  --l-date: 102px;
+  --l-track: 30px;
+  line-height: 1.4;
+  .r-name { font-size: calc(46px * var(--l-nm)); font-weight: 600; }
+  .r-contacts { gap: 2px 14px; font-size: 0.94em; margin-block-start: 10px; }
+  .r-summary { margin-block-start: 10px; }
+  .r-body { margin-block-start: 14px; }
   .r-heading { font-size: 17px; }
   .r-section > .r-content { padding-inline-start: var(--l-gut); }
   .r-section > .r-heading { padding-inline-start: var(--l-gut); }
-  .r-items { margin-inline-start: calc(-1 * var(--l-gut)); }`,
+  .r-items { margin-inline-start: calc(-1 * var(--l-gut)); gap: calc(var(--l-ent) + 4px); }
+  .r-items > article::before { margin-block-end: calc(-1 * (var(--l-ent) + 4px)); }
+  .r-items > article:last-child::before { margin-block-end: 0; }`,
 });
