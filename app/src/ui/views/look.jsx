@@ -7,12 +7,13 @@ import FitNote from "../finish/FitNote";
 import LookGrid from "../finish/LookGrid";
 import { pictureResume } from "../finish/sample";
 import { spreadFrom } from "../finish/spread";
-import { FILTERS, allEntries, coloursOf, currentId, filterEntries, pairingsOf, surprise } from "../finish/looks";
+import { FILTERS, allEntries, coloursOf, currentId, filterEntries, faceLabel, pairingsOf, surprise } from "../finish/looks";
 import { LANGUAGES } from "../../resume/i18n";
 import { FONT_OPTIONS, ENTRY_SECTIONS, TAG_SECTIONS } from "../../resume/model";
 import { legible, weakColors } from "../../resume/contrast";
 import { TEXT_MIN_PT, bodyPoints } from "../../looks/record";
 import { TEMPLATES } from "../../resume/templates";
+import { editedStyle } from "../../resume/styles";
 import "../finish/look.css";
 
 // Everything a template picture shows besides how it is dressed.
@@ -57,6 +58,14 @@ export default function View() {
 
   const changed = JSON.stringify(resume.theme) !== JSON.stringify(came.theme);
   const setLook = (patch) => app.setTheme(patch);
+  // A new template brings its own look, but a colour or font the person chose stays theirs.
+  const pickTemplate = (id) => {
+    if (id === selected) return;
+    const mine = editedStyle(resume);
+    const keep = Object.fromEntries(["primary", "secondary", "activeIndex", "fontFamily"].filter((k) => k in mine).map((k) => [k, mine[k]]));
+    setLook({ template: id });
+    if (Object.keys(keep).length) setLook(keep);
+  };
   const back = () => {
     app.setTheme(came.theme);
     setNote("");
@@ -76,6 +85,7 @@ export default function View() {
   // ---- font, spacing and the rest ----
   const pairs = pairingsOf(entry);
   const fonts = pairs.length ? pairs.map((p) => ({ value: p.value, label: p.label })) : FONT_OPTIONS.slice(0, 3).map((f) => ({ value: f.value, label: f.label }));
+  if (!fonts.some((f) => f.value === resume.theme.fontFamily)) fonts.unshift({ value: resume.theme.fontFamily, label: faceLabel(resume.theme.fontFamily) });
   const fontValue = fonts.some((f) => f.value === resume.theme.fontFamily) ? resume.theme.fontFamily : undefined;
   const sizes = [
     ["small", "Small"],
@@ -109,7 +119,7 @@ export default function View() {
         ))}
       </div>
       <p className="visually-hidden" role="status">{`${entries.length} ${entries.length === 1 ? "template" : "templates"} shown`}</p>
-      <LookGrid entries={entries} selected={selected} onPick={(id) => setLook({ template: id })} base={base} live={live} content={content} />
+      <LookGrid entries={entries} selected={selected} onPick={pickTemplate} base={base} live={live} content={content} />
 
       <div className="look-tools">
         <Button variant="line" icon="spark" onClick={deal}>

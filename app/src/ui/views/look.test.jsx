@@ -31,6 +31,23 @@ describe("Look", () => {
     expect(document.querySelector(".resume")).toBeInTheDocument();
   });
 
+  it("keeps the colour and font the person chose when another template is picked", async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.click(screen.getByRole("radio", { name: "All" }));
+    const dots = within(screen.getByRole("group", { name: "Colour" })).getAllByRole("button");
+    await user.click(dots[3]);
+    await user.click(within(screen.getByRole("radiogroup", { name: "Font" })).getAllByRole("radio")[1]);
+    await waitFor(() => expect(saved().theme.fontFamily).not.toBe(sampleResume.theme?.fontFamily));
+    const mine = { primary: saved().theme.primary, font: saved().theme.fontFamily };
+    await user.click(cards()[1]);
+    await waitFor(() => expect(saved().theme.template).not.toBe("quiet"));
+    expect(saved().theme.primary).toBe(mine.primary);
+    expect(saved().theme.fontFamily).toBe(mine.font);
+    await user.click(screen.getByRole("button", { name: "Back to how it was" }));
+    await waitFor(() => expect(saved().theme.template).toBe("quiet"));
+  });
+
   it("filters, and says how many it shows", async () => {
     const user = userEvent.setup();
     await open();

@@ -80,15 +80,16 @@ export function filterEntries(resume, filter) {
 }
 
 const HUES = [
-  [25, "Red"], [60, "Orange"], [95, "Gold"], [130, "Olive"], [178, "Green"], [215, "Teal"], [278, "Blue"], [322, "Violet"], [356, "Plum"], [361, "Red"],
+  [40, "Red"], [60, "Orange"], [95, "Gold"], [130, "Olive"], [178, "Green"], [215, "Teal"], [236, "Steel blue"], [262, "Blue"], [290, "Indigo"], [322, "Violet"], [356, "Plum"], [361, "Red"],
 ];
 // A plain name for a colour, for the dots' names and the screen reader.
 export function colourName(value) {
   const rgb = parseColor(value);
   if (!rgb) return "Colour";
   const [l, c, h] = toOklch(rgb);
-  if (c < 0.03) return l < 0.4 ? "Charcoal" : "Grey";
   const name = HUES.find(([to]) => h < to)[1];
+  // A near-neutral with a hint of colour keeps the hint in its name, so six charcoals can be told apart.
+  if (c < 0.03) return `${c >= 0.015 ? `${name} ` : ""}${l < 0.4 ? "charcoal" : "grey"}`.replace(/^./, (x) => x.toUpperCase());
   return l < 0.35 && c < 0.06 ? `Dark ${name.toLowerCase()}` : name;
 }
 

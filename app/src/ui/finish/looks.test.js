@@ -59,9 +59,17 @@ describe("colours and fonts", () => {
     expect(new Set(pairingsOf(entry).map((p) => p.value)).size).toBe(3);
   });
 
+  it("gives the colours of each look names a screen reader can tell apart", () => {
+    for (const entry of allEntries(resume())) {
+      const names = coloursOf(entry, resume()).map((c) => c.name);
+      expect(new Set(names).size, `${entry.id}: ${names}`).toBe(names.length);
+      expect(names.every((n) => !/\d$/.test(n)), `${entry.id}: ${names}`).toBe(true);
+    }
+  });
+
   it("name colours", () => {
     expect(colourName("#00437f")).toBe("Blue");
-    expect(colourName("#343843")).toMatch(/Charcoal|Grey|Dark/);
+    expect(colourName("#343843")).toMatch(/charcoal|grey|dark/i);
     expect(colourName("not a colour")).toBe("Colour");
   });
 });
