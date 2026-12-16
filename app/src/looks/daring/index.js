@@ -6,5 +6,11 @@ import tower from "./tower";
 import stencil from "./stencil";
 import zenith from "./zenith";
 import verso from "./verso";
+import quarter from "./quarter";
+import tile from "./tile";
+import ticker from "./ticker";
+import spine from "./spine";
+import stripe from "./stripe";
+import snap from "./snap";
 
-export default [quote, slab, tower, stencil, zenith, verso];
+export default [quote, slab, tower, stencil, zenith, verso, quarter, tile, ticker, spine, stripe, snap];
