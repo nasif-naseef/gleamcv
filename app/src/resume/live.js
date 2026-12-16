@@ -1,4 +1,4 @@
-// "Connect your AI": a live session on the Shortlist server that serves this
+// "Connect your AI": a live session on the GleamCV server that serves this
 // page (hosted/src/live.js). The page sends its resume to the session and gets
 // a personal MCP address; an agent connected there reads and edits the resume,
 // and the page applies each agent edit as a change to keep or undo.

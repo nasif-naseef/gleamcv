@@ -35,7 +35,7 @@ export async function applyStyleFile(path, card, { out = path, change, beforeWri
   checkOut(out, ".json", "The resume file");
   const text = await readFile(path, "utf8");
   const { resume, format } = parseResumeText(text);
-  if (format === "jsonresume") throw new ResumeFileError("Can't write a style into a JSON Resume file: it has no place for it. Import it into Shortlist first.");
+  if (format === "jsonresume") throw new ResumeFileError("Can't write a style into a JSON Resume file: it has no place for it. Import it into GleamCV first.");
   const { theme, unusedChangeWords } = applyStyle(resume, card, { change });
   const data = JSON.parse(text);
   const holder = data.format === BACKUP_FORMAT || LEGACY_BACKUP_FORMATS.includes(data.format) ? data.resume : data;

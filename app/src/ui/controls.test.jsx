@@ -17,6 +17,38 @@ describe("panel controls", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("That does not look like an address.");
   });
 
+  it("prose is spellchecked, and links, emails and numbers are not", () => {
+    render(
+      <>
+        <Field label="Headline" value="" onChange={() => {}} />
+        <Area label="Summary" value="" onChange={() => {}} />
+        <Field label="Email" type="email" value="" onChange={() => {}} />
+        <Field label="Website" type="url" value="" onChange={() => {}} />
+        <Field label="Phone" type="tel" value="" onChange={() => {}} />
+      </>
+    );
+    expect(screen.getByLabelText("Headline")).toHaveAttribute("spellcheck", "true");
+    expect(screen.getByLabelText("Summary")).toHaveAttribute("spellcheck", "true");
+    for (const name of ["Email", "Website", "Phone"]) expect(screen.getByLabelText(name)).toHaveAttribute("spellcheck", "false");
+  });
+
+  it("each field follows the direction of what is typed into it", () => {
+    render(
+      <>
+        <Field label="Name" value="" onChange={() => {}} />
+        <Area label="Summary" value="" onChange={() => {}} />
+      </>
+    );
+    expect(screen.getByLabelText("Name")).toHaveAttribute("dir", "auto");
+    expect(screen.getByLabelText("Summary")).toHaveAttribute("dir", "auto");
+  });
+
+  it("a field and a text area say when an AI changed them, outside the label", () => {
+    render(<Field label="Email" changed value="" onChange={() => {}} />);
+    expect(screen.getByLabelText("Email")).toHaveAccessibleDescription("Changed by your AI");
+    expect(screen.getByText("Changed by your AI")).toBeInTheDocument();
+  });
+
   it("a text area grows with what is typed", () => {
     const Box = () => {
       const [v, setV] = useState("");

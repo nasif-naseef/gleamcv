@@ -82,7 +82,7 @@ describe("a printed line of text items", () => {
   });
 });
 
-// A whole Arabic resume as the Shortlist site printed it from a share link
+// A whole Arabic resume as the GleamCV site printed it from a share link
 // (fixtures/arabic-resume.pdf, Tajawal, a fictional person).
 describe("text of a printed Arabic resume", () => {
   it("keeps headings, titles, dates and skills apart, and vowel marks on their words", async () => {

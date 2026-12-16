@@ -21,7 +21,7 @@ export {
 } from "../../app/src/resume/model.js";
 // The editor's field labels and hints: pure data, so the format guide uses the
 // same words the editor shows.
-export { ENTRY_EDITORS, CUSTOM_EDITOR } from "../../app/src/component/editor/sections.js";
+export { ENTRY_EDITORS, CUSTOM_EDITOR } from "../../app/src/resume/fieldHelp.js";
 export { LANGUAGES, strings } from "../../app/src/resume/i18n.js";
 export { getMode } from "../../app/src/resume/modes.js";
 export { stripInline } from "../../app/src/resume/inlineText.js";

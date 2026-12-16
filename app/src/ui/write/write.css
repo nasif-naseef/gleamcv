@@ -311,3 +311,37 @@
 .order .text-btn {
   padding-inline: 10px;
 }
+
+/* What an AI changed, until it is kept or undone (Changes to review). */
+.field-changed {
+  display: inline-block;
+  margin-block-start: 6px;
+}
+.field[data-changed] > .input {
+  border-color: var(--acc-ink);
+}
+@media (forced-colors: active) {
+  .field[data-changed] > .input {
+    border-color: Highlight;
+  }
+}
+.tags-changed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-block: 8px 0;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.tag-chips li[data-changed],
+.tag-lines li[data-changed] {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  .tag-chips li[data-changed],
+  .tag-lines li[data-changed] {
+    outline-color: Highlight;
+  }
+}

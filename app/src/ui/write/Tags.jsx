@@ -34,6 +34,10 @@ export default function Tags({ section, label, placeholder, empty, variant = "ch
     box.current?.focus();
   };
   const isList = variant === "list";
+  // What an AI added or took out of this list, until the change is kept or undone (Changes to review).
+  const touched = app.review.panel.changes.filter((c) => c.path[0] === section && c.tag !== undefined);
+  const added = touched.filter((c) => c.kind === "added").map((c) => c.tag);
+  const removed = touched.filter((c) => c.kind === "removed").map((c) => c.tag);
 
   return (
     <div className="tags">
@@ -69,12 +73,19 @@ export default function Tags({ section, label, placeholder, empty, variant = "ch
           </Button>
         </div>
       </div>
+      {touched.length > 0 && (
+        <p className="tags-changed">
+          <span className="tag">Changed by your AI</span>
+          {added.length > 0 && <span dir="auto">Added: {added.join(", ")}.</span>}
+          {removed.length > 0 && <span dir="auto">Taken out: {removed.join(", ")}.</span>}
+        </p>
+      )}
       {items.length === 0 ? (
         <p className="tags-empty">{empty}</p>
       ) : (
         <ul className={isList ? "tag-lines" : "tag-chips"} ref={list} aria-label={label.replace(/^Add (a |an )?/i, "") || label}>
           {items.map((item, index) => (
-            <li key={`${item}-${items.slice(0, index).filter((i) => i === item).length}`}>
+            <li key={`${item}-${items.slice(0, index).filter((i) => i === item).length}`} data-changed={added.includes(item) || undefined}>
               <span dir="auto">{item}</span>
               <button
                 type="button"

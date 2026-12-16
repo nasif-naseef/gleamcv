@@ -30,8 +30,8 @@ import { startRoute } from "./ui/start";
 // A browser that blocks storage still gets a working editor, on memory (the page says so).
 const { blocked } = installStorageFallback();
 
-// Shortlist's one home is this address; GitHub Pages only forwards to it
-// (app/forward/). Resumes that GitHub Pages sent are added before the editor shows.
+// GleamCV's one home is this address; the two earlier addresses only
+// forward to it (app/forward/). Resumes that they sent are added before the editor shows.
 async function route() {
   try {
     await takeMove();
@@ -43,13 +43,13 @@ async function route() {
 
 route().then((leaving) => {
   if (leaving) return;
-  // A resume handed over by `shortlist-resume open` (see library.js). Runs
+  // A resume handed over by `gleamcv open` (see library.js). Runs
   // before the first render, outside StrictMode, so it imports exactly once.
   if (window.__SHORTLIST_IMPORT__) {
     try {
       consumeHandoff(window.__SHORTLIST_IMPORT__);
     } catch (error) {
-      console.error(`Shortlist couldn't open that file: ${error.message}`);
+      console.error(`GleamCV couldn't open that file: ${error.message}`);
     }
   }
   // Nothing saved on a first visit: the landing page. Otherwise the editor.

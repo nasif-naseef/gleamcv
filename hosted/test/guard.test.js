@@ -1,9 +1,9 @@
 // The origin check and the rate limit on /mcp.
 import { describe, expect, it } from "vitest";
 import worker from "../src/index.js";
-import { originAllowed, overLimit } from "../src/guard.js";
+import { clientKey, originAllowed, overLimit } from "../src/guard.js";
 
-const ORIGIN = "https://shortlist-resume-mcp.example.workers.dev";
+const ORIGIN = "https://gleamcv.pages.dev";
 const init = { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } };
 const post = (headers = {}, env) =>
   worker.fetch(
@@ -54,6 +54,16 @@ describe("rate limit", () => {
     expect(env.MCP_LIMITER.keys).toEqual(["203.0.113.7"]);
   });
 
+  it("uses the copy of the address the website's function sends only when cf-connecting-ip is missing", async () => {
+    const at = (headers) => new Request(`${ORIGIN}/mcp`, { method: "POST", headers });
+    expect(clientKey(at({ "cf-connecting-ip": "203.0.113.7", "x-gleamcv-client-ip": "198.51.100.1" }))).toBe("203.0.113.7");
+    expect(clientKey(at({ "x-gleamcv-client-ip": "198.51.100.1" }))).toBe("198.51.100.1");
+    expect(clientKey(at({}))).toBe("unknown");
+    const env = { MCP_LIMITER: limiter(true) };
+    await post({ "x-gleamcv-client-ip": "198.51.100.1" }, env);
+    expect(env.MCP_LIMITER.keys).toEqual(["198.51.100.1"]);
+  });
+
   it("answers 429 with Retry-After when over the limit", async () => {
     const response = await post({ "cf-connecting-ip": "203.0.113.7" }, { MCP_LIMITER: limiter(false) });
     expect(response.status).toBe(429);
@@ -64,5 +74,34 @@ describe("rate limit", () => {
     const request = new Request(`${ORIGIN}/mcp`, { method: "POST" });
     expect(await overLimit({}, request)).toBe(false);
     expect(await overLimit({ MCP_LIMITER: { limit: async () => { throw new Error("down"); } } }, request)).toBe(false);
+  });
+});
+
+describe("the old Worker address and the new home", () => {
+  const OLD = "https://shortlist-resume-mcp.shortlist-resume.workers.dev";
+  const env = { SITE_ORIGIN: ORIGIN, ALLOWED_ORIGINS: ORIGIN };
+  const at = (url, init) => worker.fetch(new Request(url, init), env);
+  const rpcAt = (base, headers = {}) =>
+    at(`${base}/mcp`, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...headers },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "share_link", arguments: { resume: { info: { name: "Ada" } } } } }),
+    });
+
+  it("keeps /mcp working on the old address, and hands out links to the home", async () => {
+    const response = await rpcAt(OLD);
+    expect(response.status).toBe(200);
+    const link = JSON.parse((await response.json()).result.content[0].text).url;
+    expect(link.startsWith(`${ORIGIN}/#r=`)).toBe(true);
+  });
+
+  it("takes a browser request whose Origin is the home even when it arrives at the old address", async () => {
+    expect((await rpcAt(OLD, { origin: ORIGIN })).status).toBe(200);
+    expect((await rpcAt(OLD, { origin: "https://evil.example" })).status).toBe(403);
+  });
+
+  it("describes the server with the address it was reached at", async () => {
+    const page = await (await at(`${ORIGIN}/mcp`, { headers: { accept: "text/html" } })).text();
+    expect(page).toContain(`Endpoint: ${ORIGIN}/mcp`);
   });
 });

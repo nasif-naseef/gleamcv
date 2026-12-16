@@ -23,7 +23,9 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "@fontsource-variable/libre-franklin";
 import "@fontsource-variable/work-sans";
 import "@fontsource-variable/archivo";
-import "../../styles/app.css";
+import "../../ui/tokens.css";
+import "../../ui/paper.css";
+import "../../ui/print.css";
 import { createRoot } from "react-dom/client";
 import { flushSync } from "react-dom";
 import Paper from "../../component/preview/Paper";
@@ -82,9 +84,16 @@ window.__draw = async ({ resume, paper = "a4", letter = false }) => {
   const View = letter ? CoverLetter : ResumePreview;
   flushSync(() =>
     root.render(
-      <Paper key={++seq} paper={PAPERS[paper]} onPages={(n) => reports.push(n)}>
-        <View resume={r} />
-      </Paper>
+      // The editor's own frame (shell, stage), so the print rules in ui/print.css apply as they do there.
+      <div className="shell">
+        <div className="stage">
+          <div className="stage-page">
+            <Paper key={++seq} paper={PAPERS[paper]} onPages={(n) => reports.push(n)}>
+              <View resume={r} />
+            </Paper>
+          </div>
+        </div>
+      </div>
     )
   );
   await document.fonts.ready;

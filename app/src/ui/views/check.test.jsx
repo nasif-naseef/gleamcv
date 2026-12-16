@@ -60,6 +60,15 @@ describe("Check", () => {
     expect(screen.getByRole("list", { name: "Questions about your wording" })).toBeInTheDocument();
   });
 
+  it("Show on a hint about the summary opens About you and puts the cursor in the summary", async () => {
+    const user = userEvent.setup();
+    await open({ ...sampleResume, info: { ...sampleResume.info, userdesc: "I am a product manager who ships calm software." } });
+    const hints = within(screen.getByRole("list", { name: "Questions about your wording" }));
+    await user.click(hints.getByRole("button", { name: /^Show: / }));
+    await waitFor(() => expect(panelHeading().textContent).toMatch(/who are you/i));
+    await waitFor(() => expect(screen.getByLabelText("Summary")).toHaveFocus());
+  });
+
   it("Fix opens the section", async () => {
     const user = userEvent.setup();
     await open({ ...sampleResume, info: { ...sampleResume.info, email: "bad" } });

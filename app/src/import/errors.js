@@ -20,7 +20,7 @@ export const problems = {
     new ImportError(
       "wrong-type",
       `${name ? `"${name}"` : "That file"} isn't a kind we can read.`,
-      "We can read a PDF, a Word file (.docx), LinkedIn's data export (the zip, or its .csv files) and a Shortlist backup. If you have an older .doc file, open it in Word and save it as .docx."
+      "We can read a PDF, a Word file (.docx), LinkedIn's data export (the zip, or its .csv files) and a GleamCV backup. If you have an older .doc file, open it in Word and save it as .docx."
     ),
   oldWord: () =>
     new ImportError("old-word", "That is an older Word file (.doc).", "Open it in Word or another editor and choose Save as .docx, or save it as a PDF. Then bring it in again."),

@@ -26,6 +26,14 @@ export function originAllowed(origin, self, extra = "") {
     .includes(origin);
 }
 
+// The caller's address, for the count only. Cloudflare sets cf-connecting-ip on
+// every request that reaches the Worker. A request that comes through the
+// website's Pages function (pages/functions) carries the same header; if a
+// platform change ever dropped it, the function also sends x-gleamcv-client-ip,
+// which is read only when cf-connecting-ip is missing. Anything else counts as
+// one shared "unknown" caller.
+export const clientKey = (request) => request.headers.get("cf-connecting-ip") || request.headers.get("x-gleamcv-client-ip") || "unknown";
+
 // True when this visitor has made too many calls lately. Uses the MCP_LIMITER
 // rate-limit binding (wrangler.jsonc), keyed by the caller's IP address, which
 // is used only for the count and never stored. Without the binding, or if the
@@ -33,7 +41,7 @@ export function originAllowed(origin, self, extra = "") {
 export async function overLimit(env, request) {
   const limiter = env && env.MCP_LIMITER;
   if (!limiter) return false;
-  const key = request.headers.get("cf-connecting-ip") || "unknown";
+  const key = clientKey(request);
   try {
     const { success } = await limiter.limit({ key });
     return !success;

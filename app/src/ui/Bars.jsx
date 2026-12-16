@@ -32,9 +32,9 @@ export function LeftBar({ menuOpen, onMenu, follow }) {
   const waiting = app.review.count;
   return (
     <header className="bar bar-left glass lens" ref={follow}>
-      <a className="brand press" href={homeHref()} aria-label="Shortlist, home">
+      <a className="brand press" href={homeHref()} aria-label="GleamCV, home">
         <Mark size={28} saved={app.saveCount} />
-        <span className="brand-name">Shortlist</span>
+        <span className="brand-name">GleamCV</span>
       </a>
       {app.view !== "start" && (
         <button

@@ -4,7 +4,7 @@
 //
 // A hand has five cards:
 //   dealt       the look the seed rolls, from anywhere in the catalogue
-//   pick        Shortlist's own choice for this resume, with its honest risk
+//   pick        GleamCV's own choice for this resume, with its honest risk
 //   challenger  two looks that argue with the dealt one (other layout, other type)
 //   usual       the standing exit: the plain resume most people send
 // A re-roll deals a new hand that repeats no card already shown (the usual
@@ -228,7 +228,7 @@ const RISKS = [
 ];
 function risk(c, role, mode, said) {
   if (role === "usual") return "Most resumes already look like this, so it won't be remembered.";
-  if (role === "pick") return `Shortlist's safest bet for ${MODE_WORDS[mode] ?? "a"} resume, which also means other people pick it.`;
+  if (role === "pick") return `GleamCV's safest bet for ${MODE_WORDS[mode] ?? "a"} resume, which also means other people pick it.`;
   const true_ = RISKS.filter(([test]) => test(c)).map(([, line]) => line);
   const line = true_.find((l) => !said.has(l)) ?? true_[0] ?? "Prints and reads cleanly; the only risk is whether it suits you.";
   said.add(line);
@@ -289,7 +289,7 @@ export function dealStyles({ seed = "", round = 0, register = "plain", steer = "
     cards.push(card(dealt, "dealt", mode, undefined, said));
   }
 
-  // Shortlist's pick: the best fit for this mode and steer, on another layout.
+  // GleamCV's pick: the best fit for this mode and steer, on another layout.
   const scored = free()
     .filter((c) => !dealt || c.base !== dealt.base)
     .map((c) => [c, lean(c, want, reg === "plain" ? "safer" : reg, mode) * (1 + rand() * 0.25)]);

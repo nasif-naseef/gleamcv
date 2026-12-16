@@ -1,6 +1,6 @@
 // The MCP server: the engine's operations as tools, for any MCP client
 // (Claude Code and Desktop, Codex, Gemini CLI, Cursor, ...). Run it with
-// `shortlist-resume mcp` (stdio). Relative paths resolve against the server's
+// `gleamcv mcp` (stdio). Relative paths resolve against the server's
 // working directory, which clients set to the project folder.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { RESOURCE_MIME_TYPE, registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
@@ -37,6 +37,8 @@ import {
 import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
 import { REGISTER_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 import { shareLinkFor } from "./share.js";
+import { setting } from "./env.js";
+import { SITE_URL } from "./site.js";
 import { guardRead, guardWrite, rootOf } from "./guard.js";
 import { LOCAL_INSTRUCTIONS } from "./guidance.js";
 
@@ -44,7 +46,7 @@ import { LOCAL_INSTRUCTIONS } from "./guidance.js";
 const REPEATABLE = new Set(["save_resume", "apply_style", "fit_to_pages", "render_pdf", "export_resume"]);
 
 const source = {
-  path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, JSON Resume, or a PDF that render_pdf printed). Relative to the project folder."),
+  path: z.string().optional().describe("Path to a resume file (GleamCV backup, bare resume JSON, JSON Resume, or a PDF that render_pdf printed). Relative to the project folder."),
   resume: z.record(z.any()).optional().describe("The resume (or backup) object itself, instead of a path."),
 };
 
@@ -77,10 +79,8 @@ const uiTool = (fn) => async (args) => {
 };
 const ui = { ui: { resourceUri: PREVIEW_URI } };
 
-// The Shortlist website, where the editor also runs.
-const SITE_URL = "https://nasif-naseef.github.io/shortlist-resume/";
 
-export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir = process.env.SHORTLIST_OUT_DIR } = {}) {
+export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir = setting("OUT_DIR") } = {}) {
   // A file a tool writes: checked, and an earlier file of that name is kept as a version first.
   const writable = async (path, extension, what, options) => {
     const full = await guardWrite(cwd, path, extension, what, { outDir, ...options });
@@ -94,7 +94,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     const { full, rel } = await workspaceFile(cwd, file);
     return { full, rel, beforeWrite: () => keepVersion(cwd, rel, { note }) };
   };
-  const server = new McpServer({ name: "shortlist", title: "Shortlist", version, websiteUrl: SITE_URL }, { instructions: LOCAL_INSTRUCTIONS });
+  const server = new McpServer({ name: "gleamcv", title: "GleamCV", version, websiteUrl: SITE_URL }, { instructions: LOCAL_INSTRUCTIONS });
   // Every tool says all four hints, so a client never guesses: nothing here deletes anything (a
   // replaced resume is kept as a version), and nothing reaches beyond this computer.
   for (const name of ["registerTool"]) {
@@ -120,7 +120,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     "resume_format",
     {
       title: "Resume file format",
-      description: "The Shortlist resume file format: every field, what it means, and the allowed values.",
+      description: "The GleamCV resume file format: every field, what it means, and the allowed values.",
       annotations: { readOnlyHint: true },
     },
     tool(async () => formatGuide())
@@ -141,7 +141,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     "validate_resume",
     {
       title: "Validate a resume",
-      description: "Checks a resume file and lists every value the Shortlist app would drop or change (unknown fields, wrong types, unknown options).",
+      description: "Checks a resume file and lists every value the GleamCV app would drop or change (unknown fields, wrong types, unknown options).",
       inputSchema: source,
       annotations: { readOnlyHint: true },
     },
@@ -156,7 +156,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Share link",
       description:
-        "A link that opens the resume read-only in the Shortlist web app, with Print and 'Make a copy to edit'. The resume is packed into the link's # fragment, so it is never uploaded; anyone with the link can read it. The photo is left out unless photo is true. `safe` is false for links over 8000 characters, which chat apps and mail may cut.",
+        "A link that opens the resume read-only in the GleamCV web app, with Print and 'Make a copy to edit'. The resume is packed into the link's # fragment, so it is never uploaded; anyone with the link can read it. The photo is left out unless photo is true. `safe` is false for links over 8000 characters, which chat apps and mail may cut.",
       inputSchema: { ...source, photo: z.boolean().default(false).describe("Include the photo (makes the link much longer).") },
       annotations: { readOnlyHint: true },
     },
@@ -170,7 +170,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     "count_pages",
     {
       title: "Count pages",
-      description: "How many pages the resume (or its cover letter) prints on, on its paper (A4 or US Letter: theme.paper), exactly as the Shortlist editor's preview shows it. Use it to check length before rendering.",
+      description: "How many pages the resume (or its cover letter) prints on, on its paper (A4 or US Letter: theme.paper), exactly as the GleamCV editor's preview shows it. Use it to check length before rendering.",
       inputSchema: { ...source, letter: z.boolean().default(false).describe("Count the cover letter instead of the resume."), paper },
       annotations: { readOnlyHint: true },
     },
@@ -223,14 +223,14 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Deal style ideas",
       description:
-        "Deals a hand of five whole looks from a seed, as the editor's Style ideas do: the look the seed rolls (role dealt), Shortlist's own pick for this resume (pick), two challengers that argue with the dealt look (challenger, each with a verdict) and the plain resume most people send (usual), which every hand keeps as the baseline. Every card has a label, a one-sentence thesis and an honest risk. Every look prints well and its colours pass contrast for colour-blind readers too. The same seed, round, register and steer deal the same hand. For a re-roll, give round + 1, the codes already shown in exclude, and a register of plain, safer or bolder; steer takes plain words ('warmer, serif, fits on one page', 'navy, two columns', 'like a ferry timetable') and the words the dealer could not use come back in unknown. From round 2 the result has an ask; exhausted means every look for that steer has been shown. A card is put on a resume with apply_style.",
+        "Deals a hand of five whole looks from a seed, as the editor's Style ideas do: the look the seed rolls (role dealt), GleamCV's own pick for this resume (pick), two challengers that argue with the dealt look (challenger, each with a verdict) and the plain resume most people send (usual), which every hand keeps as the baseline. Every card has a label, a one-sentence thesis and an honest risk. Every look prints well and its colours pass contrast for colour-blind readers too. The same seed, round, register and steer deal the same hand. For a re-roll, give round + 1, the codes already shown in exclude, and a register of plain, safer or bolder; steer takes plain words ('warmer, serif, fits on one page', 'navy, two columns', 'like a ferry timetable') and the words the dealer could not use come back in unknown. From round 2 the result has an ask; exhausted means every look for that steer has been shown. A card is put on a resume with apply_style.",
       inputSchema: {
         seed: z.string().optional().describe("Any words. Leave out for a new seed, which is returned."),
         round: z.number().int().min(0).default(0).describe("The re-roll count: 0, then 1, 2..."),
         register: z.enum(REGISTER_IDS).default("plain").describe("How the re-roll leans: plain, safer (quieter, more familiar) or bolder."),
         steer: z.string().default("").describe("What the person wants, in plain words: colours (warmer, cooler, navy, green), type (serif, sans), columns, fits on one page, quieter, bolder, or a thing to look like."),
         exclude: z.array(z.string()).default([]).describe("Codes of cards already shown, so a re-roll repeats none of them. The usual (classic) is dealt every time as the baseline."),
-        mode: z.enum(["student", "professional", "developer"]).default("professional").describe("The resume's mode: Shortlist's pick fits it."),
+        mode: z.enum(["student", "professional", "developer"]).default("professional").describe("The resume's mode: GleamCV's pick fits it."),
       },
       annotations: { readOnlyHint: true },
     },
@@ -262,7 +262,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Render the PDF",
       description:
-        "Prints the resume (or cover letter) to a PDF through the Shortlist app, so it matches the editor's preview, on its paper (A4 or US Letter: theme.paper). Returns the page count, whether the preview agrees, the paper and the PDF's page size in points. The PDF carries the resume's backup as an attachment, so it opens again as an editable resume in the editor and in every tool that takes a resume file.",
+        "Prints the resume (or cover letter) to a PDF through the GleamCV app, so it matches the editor's preview, on its paper (A4 or US Letter: theme.paper). Returns the page count, whether the preview agrees, the paper and the PDF's page size in points. The PDF carries the resume's backup as an attachment, so it opens again as an editable resume in the editor and in every tool that takes a resume file.",
       inputSchema: {
         ...source,
         out: z.string().describe("Where to write the PDF, e.g. cv.pdf. Relative to the project folder."),
@@ -286,7 +286,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Preview the printed resume",
       description:
-        "Prints the resume (or cover letter) through the Shortlist app, as render_pdf does, and shows its pages in the chat where the host supports MCP Apps (Claude Desktop), with the page count and an Open in editor button. Elsewhere it returns the page count. Writes no file.",
+        "Prints the resume (or cover letter) through the GleamCV app, as render_pdf does, and shows its pages in the chat where the host supports MCP Apps (Claude Desktop), with the page count and an Open in editor button. Elsewhere it returns the page count. Writes no file.",
       inputSchema: { ...source, letter: z.boolean().default(false).describe("Preview the cover letter instead of the resume.") },
       annotations: { readOnlyHint: true },
       _meta: ui,
@@ -297,7 +297,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
         const { images, ...result } = await preview(resume, { doc: letter ? "letter" : "resume" });
         const data = { ...(args.path ? { file: args.path } : {}), doc: letter ? "letter" : "resume", ...result };
         // The pictures go in _meta, for the app only: they'd only fill the model's context.
-        return { ...ok(data), structuredContent: data, _meta: { "shortlist/images": images } };
+        return { ...ok(data), structuredContent: data, _meta: { "gleamcv/images": images } };
       } catch (error) {
         return fail(error);
       }
@@ -415,7 +415,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Open in the editor",
       description:
-        "Starts the Shortlist web editor locally with this resume file loaded as a new resume, and returns its URL for the user to open. Changes are saved in the browser; the user saves a file back with \"Save file\". When the workspace kept a previous version of this file (an agent saved over it), the editor shows what changed against it, and the user can Keep or Undo each change; review is true then.",
+        "Starts the GleamCV web editor locally with this resume file loaded as a new resume, and returns its URL for the user to open. Changes are saved in the browser; the user saves a file back with \"Save file\". When the workspace kept a previous version of this file (an agent saved over it), the editor shows what changed against it, and the user can Keep or Undo each change; review is true then.",
       inputSchema: { path: z.string().describe("Path to the resume file. Relative to the project folder.") },
     },
     uiTool(async ({ path }) => {
@@ -425,7 +425,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
         url: editor.url,
         review: editor.review,
         site: SITE_URL,
-        note: `Open this URL in a browser. It stays available while this MCP server runs. Shortlist is also on the web at ${SITE_URL}; resumes saved in one don't show in the other.`,
+        note: `Open this URL in a browser. It stays available while this MCP server runs. GleamCV is also on the web at ${SITE_URL}; resumes saved in one don't show in the other.`,
       };
     })
   );
@@ -452,7 +452,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
       _meta: ui,
       title: "Save a resume",
       description:
-        "Writes a resume to a file in the project folder as a Shortlist backup, which the editor opens. Takes a Shortlist resume or backup, or a JSON Resume object (converted; whatever has no place is listed). If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. A template change brings that template's own look (colours, font, spacing), reported apart as look. patch_resume changes one part of an existing file.",
+        "Writes a resume to a file in the project folder as a GleamCV backup, which the editor opens. Takes a GleamCV resume or backup, or a JSON Resume object (converted; whatever has no place is listed). If the file exists, the version it replaces is kept (list_versions, restore_version). Returns every value the app dropped or changed: those did not stick, so fix them. A template change brings that template's own look (colours, font, spacing), reported apart as look. patch_resume changes one part of an existing file.",
       inputSchema: {
         file,
         resume: z.record(z.any()).describe("The resume object (or a backup). Read resume_format first."),
@@ -601,7 +601,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
   const RULES = "Rules: never invent a fact, number, title or date; ask the user instead. Ask before saving or overwriting any file. Fetch only URLs the user gives you.";
   const prompts = {
     build_resume: ["Build a resume", "Build a new resume, asking for the facts.", {}, () =>
-      "Help me build my resume with Shortlist. Read resume_format (or example_resume) first, then ask me for my details one section at a time. Check the result with validate_resume and count_pages, and offer render_pdf when it is ready."],
+      "Help me build my resume with GleamCV. Read resume_format (or example_resume) first, then ask me for my details one section at a time. Check the result with validate_resume and count_pages, and offer render_pdf when it is ready."],
     review_resume: ["Review a resume", "Critique a resume file and suggest fixes.", { path: z.string().optional().describe("The resume file. Optional.") }, ({ path }) =>
       `Review my resume${path ? ` at ${path}` : ""} as a recruiter would. Use validate_resume, count_pages and ats_check, then list the most important fixes first. Don't change the file until I say which fixes to make.`],
     tailor_resume: ["Tailor a resume to a job", "Tailor a resume to a job ad, keeping the facts.", { job_ad: z.string().describe("The job ad text."), path: z.string().optional().describe("The master resume file. Optional.") }, ({ job_ad, path }) =>
@@ -613,7 +613,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     server.registerPrompt(name, { title, description, argsSchema }, (args) => ({
       messages: [{ role: "user", content: { type: "text", text: `${text(args ?? {})}\n\n${RULES}` } }],
     }));
-  server.registerResource("format", "shortlist://format", { title: "Resume file format", mimeType: "text/markdown" }, async (uri) => ({
+  server.registerResource("format", "gleamcv://format", { title: "Resume file format", mimeType: "text/markdown" }, async (uri) => ({
     contents: [{ uri: uri.href, mimeType: "text/markdown", text: formatGuide() }],
   }));
 

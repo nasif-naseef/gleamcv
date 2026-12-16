@@ -11,7 +11,7 @@ import { extractText } from "../lib/text.js";
 import { sourceFromPdf } from "../lib/source.js";
 import { analyze } from "../lib/ats.js";
 
-const dir = mkdtempSync(join(tmpdir(), "shortlist-tags-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-tags-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const example = new URL("../examples/professional.json", import.meta.url).pathname;
 

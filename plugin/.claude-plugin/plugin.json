@@ -1,14 +1,14 @@
 {
-  "name": "shortlist",
-  "displayName": "Shortlist for Claude",
-  "version": "0.1.2",
+  "name": "gleamcv",
+  "displayName": "GleamCV for Claude",
+  "version": "0.2.0",
   "description": "Write, tailor and check your resume with Claude, then print it as a real, ATS-readable PDF. Local-first: your files never leave your machine.",
   "author": {
     "name": "nasif-naseef",
     "url": "https://github.com/nasif-naseef"
   },
-  "homepage": "https://nasif-naseef.github.io/shortlist-resume/welcome/",
-  "repository": "https://github.com/nasif-naseef/shortlist-resume",
+  "homepage": "https://gleamcv.pages.dev/welcome/",
+  "repository": "https://github.com/nasif-naseef/gleamcv",
   "license": "MIT",
   "keywords": [
     "resume",

@@ -1,12 +1,16 @@
-name: Release shortlist-resume
+name: Release gleamcv
 
-# One button: Actions > Release shortlist-resume > Run workflow, with the
+# One button: Actions > Release gleamcv > Run workflow, with the
 # version that engine/package.json already has (bump it in a PR first).
 # It tests, publishes to npm, then creates the tag and the GitHub release
 # whose notes are the summary at the top of that version's section in
 # CHANGELOG.md (it stops before publishing if there is none), and attaches the Claude
 # Desktop bundle (and the claude.ai skill zip when the repo builds one).
-# Pushing a tag like shortlist-resume-v0.1.1 by hand does the same.
+# Pushing a tag like gleamcv-v0.2.0 by hand does the same.
+# Last, a separate step that cannot fail the release marks the old package
+# shortlist-resume as moved to gleamcv (npm deprecate, which needs the
+# NPM_TOKEN secret: trusted publishing only covers publishing). If it is
+# skipped or fails, docs/release-0.2.0.md has the one command to run by hand.
 # Publishing: npm trusted publishing (OIDC from this workflow, no stored
 # token; provenance is added by npm) once the package's settings on npmjs.com
 # name this repository and release.yml as a trusted publisher. Until then it
@@ -18,7 +22,7 @@ on:
         description: "Version to release, e.g. 0.1.1 (must match engine/package.json)"
         required: true
   push:
-    tags: ["shortlist-resume-v*"]
+    tags: ["gleamcv-v*"]
 
 permissions:
   contents: write # create the tag and the release
@@ -49,10 +53,10 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             want="${INPUT_VERSION#v}"
           else
-            want="${GITHUB_REF_NAME#shortlist-resume-v}"
+            want="${GITHUB_REF_NAME#gleamcv-v}"
           fi
           test "$want" = "$pkg" || { echo "::error::Asked for $want but engine/package.json is $pkg. Bump the version in a PR first."; exit 1; }
-          tag="shortlist-resume-v$pkg"
+          tag="gleamcv-v$pkg"
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
             test "$(git rev-list -n1 "$tag")" = "$GITHUB_SHA" || { echo "::error::Tag $tag already exists on another commit."; exit 1; }
           fi
@@ -76,8 +80,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           VERSION: ${{ steps.v.outputs.version }}
         run: |
-          if npm view "shortlist-resume@$VERSION" version >/dev/null 2>&1; then
-            echo "shortlist-resume@$VERSION is already on npm; not publishing again."
+          if npm view "gleamcv@$VERSION" version >/dev/null 2>&1; then
+            echo "gleamcv@$VERSION is already on npm; not publishing again."
           else
             npm publish --workspace engine --provenance --access public
           fi
@@ -91,10 +95,22 @@ jobs:
           TAG: ${{ steps.v.outputs.tag }}
           VERSION: ${{ steps.v.outputs.version }}
         run: |
-          files=(engine/shortlist-resume.mcpb)
-          [ -f build/shortlist-resume-skill.zip ] && files+=(build/shortlist-resume-skill.zip)
+          files=(engine/gleamcv.mcpb)
+          [ -f build/gleamcv-skill.zip ] && files+=(build/gleamcv-skill.zip)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
           else
-            gh release create "$TAG" --title "shortlist-resume $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" --target "$GITHUB_SHA" "${files[@]}"
+            gh release create "$TAG" --title "gleamcv $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" --target "$GITHUB_SHA" "${files[@]}"
           fi
+      # Not part of the release: if this fails or has no token, the release is
+      # still complete. Only the new package's first release does it.
+      - name: Mark shortlist-resume as moved to gleamcv
+        continue-on-error: true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::notice title=shortlist-resume not marked::No NPM_TOKEN secret. Run the npm deprecate command from docs/release-0.2.0.md by hand."
+            exit 0
+          fi
+          npm deprecate "shortlist-resume@*" "GleamCV was called Shortlist before 0.2.0. This package moved to gleamcv: npm install gleamcv. The command shortlist-resume still works there."

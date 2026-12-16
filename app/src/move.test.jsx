@@ -1,14 +1,11 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
-import React from "react";
-import { EDITOR_URL, LANDING_ORIGIN } from "./site";
-import { MAX_MOVE_URL, MOVED_IN_KEY, MOVED_KEY, answerMove, backupFiles, clearOldCopy, forwardRoute, moveAway, movePayload, moveUrl, oldPath, pendingMove, readMoveHash, receiveMove, takeMove } from "./move";
+import { EDITOR_URL, LANDING_ORIGIN, OLD_HOMES } from "./site";
+import { MAX_MOVE_URL, MOVED_IN_KEY, MOVED_KEY, answerMove, backupFiles, clearOldCopy, forwardRoute, moveAway, movePayload, moveUrl, movedNotice, oldPath, pendingMove, readMoveHash, receiveMove, takeMove } from "./move";
 import { INDEX_KEY, keyFor, loadIndex, saveIndex } from "./resume/library";
 import { STORAGE_KEY, emptyResume, loadResume, saveResume } from "./resume/model";
 import { JOBS_KEY, loadJobs } from "./resume/jobs";
-import MovedNotice from "./component/MovedNotice";
 // A Storage-like object per address: each origin keeps its own resumes.
 function memory() {
   const map = new Map();
@@ -25,6 +22,7 @@ const at = (href) => {
   return { origin: url.origin, href: url.href, hash: url.hash, pathname: url.pathname, search: url.search };
 };
 const PAGES = `${LANDING_ORIGIN}/shortlist-resume/`;
+const WORKER = `${OLD_HOMES[1].origin}/`;
 
 beforeEach(() => localStorage.clear());
 
@@ -46,6 +44,24 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     expect(forwardRoute(at(`${PAGES}#r=abc`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}#r=abc` });
     storage.setItem(MOVED_KEY, "2026-12-16T10:00:00.000Z");
     expect(forwardRoute(at(PAGES), storage)).toEqual({ to: "ask" });
+  });
+
+  it("forwards the Worker's own old address the same way, from its root folder", () => {
+    const storage = memory();
+    expect(forwardRoute(at(`${WORKER}#r=abc`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}#r=abc` });
+    expect(forwardRoute(at(WORKER), storage)).toEqual({ to: "go", url: EDITOR_URL });
+    expect(forwardRoute(at(`${WORKER}welcome/`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}welcome/` });
+    expect(forwardRoute(at(`${WORKER}welcome/privacy.html`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}welcome/privacy.html` });
+    expect(forwardRoute(at(`${WORKER}index.html`), storage)).toEqual({ to: "go", url: EDITOR_URL });
+    // A path with the GitHub folder in it means nothing here, and the folder is not stripped there.
+    expect(forwardRoute(at(`${WORKER}welcome/?a=1`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}welcome/?a=1` });
+    saveResume(named("Ada"), storage);
+    expect(forwardRoute(at(WORKER), storage)).toEqual({ to: "move" });
+    expect(forwardRoute(at(`${WORKER}#r=abc`), storage)).toEqual({ to: "go", url: `${EDITOR_URL}#r=abc` });
+    // Any other origin, including a look-alike, is not a forwarder.
+    expect(forwardRoute(at("https://shortlist-resume-mcp.shortlist-resume.workers.dev.evil.example/"), storage)).toBeNull();
+    expect(oldPath("/welcome/privacy.html", "/")).toBe("welcome/privacy.html");
+    expect(oldPath("/", "/")).toBe("");
   });
 
   it("forwards someone who only opened the old editor, even after the empty resume was saved", () => {
@@ -166,21 +182,50 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     await takeMove(elsewhere, other);
     expect(elsewhere.location.href).toBe(EDITOR_URL);
     expect(loadIndex(other).items).toHaveLength(1);
-    render(<MovedNotice />);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(movedNotice()).toBeNull();
 
     const editor = memory();
     const win = editorAt(url, `${LANDING_ORIGIN}/`);
     await takeMove(win, editor);
     expect(win.location.href).toBe(EDITOR_URL);
     expect(loadIndex(editor).items.map((i) => loadResume(editor, keyFor(i.id)).info.name)).toEqual(["Ada", "Grace"]);
-    const { unmount } = render(<MovedNotice />);
-    expect(screen.getByRole("status").textContent).toContain("Your resumes and job applications from Shortlist's old address are here now.");
-    unmount();
+    expect(movedNotice()).toContain("Your resumes and job applications from the old address are here now.");
     // The next visit: no move in the address, no line.
     await takeMove(editorAt(EDITOR_URL, ""), editor);
-    render(<MovedNotice />);
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(movedNotice()).toBeNull();
+  });
+
+  it("takes in a move from either old address, and from no other", async () => {
+    const url = await moveUrl(pagesWithResumes(), "m7");
+    for (const home of OLD_HOMES) {
+      const editor = memory();
+      await takeMove(editorAt(url, `${home.origin}/`), editor);
+      expect(loadIndex(editor).items, home.origin).toHaveLength(2);
+    }
+    const editor = memory();
+    await takeMove(editorAt(url, "https://shortlist-resume-mcp.shortlist-resume.workers.dev.evil.example/"), editor);
+    expect(loadIndex(editor).items).toHaveLength(1);
+  });
+
+  it("brings no doubles for someone who moved once already and still has both old copies", async () => {
+    // 0.1.x on GitHub Pages: Ada and Grace. The move to the Worker address
+    // carried them (new ids there), and the person then added a third there.
+    const github = pagesWithResumes();
+    const worker = memory();
+    expect(receiveMove(movePayload(github, "first"), worker)).toEqual({ resumes: 2, jobs: 1 });
+    saveResume(named("Linus"), worker, keyFor("l1"));
+    const wIndex = loadIndex(worker);
+    saveIndex({ ...wIndex, items: [...wIndex.items, { id: "l1", name: "" }] }, worker);
+    // Now the newest home. Each old address forwards straight to it, in either order.
+    const home = memory();
+    expect(receiveMove(movePayload(worker), home)).toEqual({ resumes: 3, jobs: 1 });
+    expect(receiveMove(movePayload(github), home)).toEqual({ resumes: 0, jobs: 0 });
+    expect(loadIndex(home).items.map((i) => loadResume(home, keyFor(i.id)).info.name).sort()).toEqual(["Ada", "Grace", "Linus"]);
+    expect(loadJobs(home)).toHaveLength(1);
+    const other = memory();
+    expect(receiveMove(movePayload(github), other)).toEqual({ resumes: 2, jobs: 1 });
+    expect(receiveMove(movePayload(worker), other)).toEqual({ resumes: 1, jobs: 0 });
+    expect(loadIndex(other).items).toHaveLength(3);
   });
 
   it("tidies what the earlier two-tab move left behind, once", async () => {

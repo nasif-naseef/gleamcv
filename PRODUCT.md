@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-> Scope: the whole product on one Cloudflare address: the editor, the landing and privacy pages,
+> Scope: the whole product on one Cloudflare Pages address (gleamcv.pages.dev): the editor, the landing and privacy pages,
 > the page a share link opens, the hosted MCP server and live AI sessions, and the npm package,
 > plugin and skills that share the engine. The contract for the current redesign is
 > `docs/plans/2026-12-16-window-light.md`; every fact below is taken from it or from the code.
@@ -37,7 +37,7 @@ There is one look for everyone, called window light (`DESIGN.md`): a resume page
 - "Present" checkbox on end dates; `**bold**`, `*italic*` and `[link](url)` in descriptions (rendered as React nodes, safe links only; Ctrl/Cmd+B/I/K).
 - Page options in the theme popover: text size, line spacing, side margins, header alignment, photo shape or hidden, and the page language (EN/DE/FR/ES/PT/NL/IT, and right-to-left AR/HE/FA, which mirror the page and fall back to a bundled Noto face for the script) for headings and fixed words.
 - Several resumes from the switcher in the top bar: new, duplicate, rename, delete, and save or open a backup file (an import always becomes a new resume).
-- Reviewing an agent's changes: a resume opened from a workspace (`open_editor`, `shortlist-resume open`) carries its previous version. The editor lists each change ("Experience › Ledgerline › bullet 2 changed") above the form and marks the changed fields and entries. Keep or Undo each change, or all; Undo puts back the earlier value for that change only and can itself be undone from the toast. Nothing is discarded unless asked: the list stays across reloads until every change is kept or undone.
+- Reviewing an agent's changes: a resume opened from a workspace (`open_editor`, `gleamcv open`) carries its previous version. The editor lists each change ("Experience › Ledgerline › bullet 2 changed") above the form and marks the changed fields and entries. Keep or Undo each change, or all; Undo puts back the earlier value for that change only and can itself be undone from the toast. Nothing is discarded unless asked: the list stays across reloads until every change is kept or undone.
 - Share by link (nothing is uploaded): the resume (photo off by default) is deflate-compressed and base64url-encoded into the URL fragment (`#r=`), which browsers never send to a server; a QR code of the link (PNG/SVG); links over 8,000 characters are refused. Opening one shows a read-only page with Save as PDF and "Make a copy to edit" (a new resume, never an overwrite). The engine's `share` / `share_link` makes the same links (`app/src/resume/share.js`).
 - Cover letter per resume (Resume | Cover letter | Applications tabs at the top of the editor), in the resume's look; Print prints whichever document is showing.
 - Applications: company, role, status, date, job-ad link, resume sent, notes, follow-up date, interviews (date and time, phone/video/onsite/other, notes) and contacts (name, role, email or link); filter by status or by "Follow up due" (a follow-up date on or before today, on an open application), sort by newest or by follow-up date.
@@ -48,9 +48,9 @@ There is one look for everyone, called window light (`DESIGN.md`): a resume page
 
 ## Brand Commitments
 
-- Name: "Shortlist" (the web app); the Claude plugin is "Shortlist for Claude". Renamed from "Custom Resume Generator" on 2026-12-06; the GitHub repository keeps its old name until the owner renames it. A source link to the GitHub repository on the landing page.
+- Name: "GleamCV" (the web app); the Claude plugin is "GleamCV for Claude". Renamed from "Custom Resume Generator" on 2026-12-06; the GitHub repository keeps its old name until the owner renames it. A source link to the GitHub repository on the landing page.
 - No other binding brand assets. The old warm-paper editorial look (cream, serif display, ink-blue) remains an anti-reference *(from brief)*.
-- The approved prototype is `designs/window-light/`. The older redesign experiments in `designs/` are frozen and are not the product. One address is home (the Cloudflare one); GitHub Pages only forwards to it.
+- The approved prototype is `designs/window-light/`. The older redesign experiments in `designs/` are frozen and are not the product. One address is home (gleamcv.pages.dev); the two earlier addresses (GitHub Pages and the Worker's own) only forward to it.
 
 ## Evidence on Hand
 

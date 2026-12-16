@@ -88,7 +88,7 @@ export const sortByFollowUp = (jobs) =>
     .map(({ job }) => job);
 
 // ---- the applications file ----
-// The same items in a versioned wrapper. The Shortlist plugin's
+// The same items in a versioned wrapper. The GleamCV plugin's
 // track-applications skill writes this file, so agents and the editor share it.
 export const APPLICATIONS_FORMAT = "shortlist-applications";
 

@@ -1,4 +1,4 @@
-// Builds engine/shortlist-resume.mcpb, the one-click bundle for Claude Desktop.
+// Builds engine/gleamcv.mcpb, the one-click bundle for Claude Desktop.
 // Stages exactly what npm would publish (npm pack), adds manifest.json and the
 // icon, installs the production dependencies, then packs with the official CLI.
 // Run from the repo root after `npm run build:engine` (the root script build:mcpb does both).
@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const engine = fileURLToPath(new URL("..", import.meta.url));
-const out = join(engine, "shortlist-resume.mcpb");
+const out = join(engine, "gleamcv.mcpb");
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
 const run = (cmd, args, cwd) => execFileSync(cmd, args, { cwd, stdio: ["ignore", "pipe", "inherit"], encoding: "utf8" });
@@ -19,7 +19,7 @@ if (!existsSync(join(engine, "dist/app/index.html"))) {
   process.exit(1);
 }
 
-const work = mkdtempSync(join(tmpdir(), "shortlist-mcpb-"));
+const work = mkdtempSync(join(tmpdir(), "gleamcv-mcpb-"));
 try {
   const tarball = JSON.parse(run(npm, ["pack", "--json", "--ignore-scripts", "--pack-destination", work], engine))[0].filename;
   run("tar", ["-xzf", tarball], work);

@@ -1,10 +1,11 @@
 // Where the local MCP tools may read and write. Paths come from agents, which
 // may be reading text other people wrote, so every write lands inside the
 // resume folder (symlinks resolved) or the one extra folder the person named
-// with SHORTLIST_OUT_DIR. The command line, run by the person, is not guarded.
+// with GLEAMCV_OUT_DIR. The command line, run by the person, is not guarded.
 import { lstat, mkdir, readFile, readlink, realpath } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { extname } from "node:path";
+import { setting } from "./env.js";
 import { parseResumeText } from "./resume-file.js";
 
 export class PathError extends Error {}
@@ -45,7 +46,7 @@ export async function resolveReal(path, hops = 0) {
   }
 }
 
-export async function allowedRoots(cwd, outDir = process.env.SHORTLIST_OUT_DIR) {
+export async function allowedRoots(cwd, outDir = setting("OUT_DIR")) {
   const roots = [await resolveReal(cwd)];
   if (outDir) roots.push(await resolveReal(resolve(cwd, outDir)));
   return roots;
@@ -63,14 +64,14 @@ async function checked(cwd, path, outDir, verb) {
   const roots = await allowedRoots(cwd, outDir);
   const root = roots.find((r) => inside(r, full));
   if (!root) {
-    throw new PathError(`"${name}" is outside the resume folder, so it can't be ${verb} here. Use a path inside the folder${roots.length > 1 ? " or the output folder" : ""}; the person can name one more folder with SHORTLIST_OUT_DIR.`);
+    throw new PathError(`"${name}" is outside the resume folder, so it can't be ${verb} here. Use a path inside the folder${roots.length > 1 ? " or the output folder" : ""}; the person can name one more folder with GLEAMCV_OUT_DIR.`);
   }
-  if (relative(root, full).split(sep)[0] === META_DIR) throw new PathError(`"${name}": the .shortlist folder is Shortlist's own.`);
+  if (relative(root, full).split(sep)[0] === META_DIR) throw new PathError(`"${name}": the .shortlist folder is GleamCV's own.`);
   return full;
 }
 
 // The allowed folder that holds `full` (a path already checked), or null.
-export async function rootOf(cwd, full, outDir = process.env.SHORTLIST_OUT_DIR) {
+export async function rootOf(cwd, full, outDir = setting("OUT_DIR")) {
   const resolved = await resolveReal(full);
   return (await allowedRoots(cwd, outDir)).find((r) => inside(r, resolved)) ?? null;
 }
@@ -101,15 +102,15 @@ export async function guardWrite(cwd, path, extension, what, { outDir, overwrite
     } catch {
       // Not a resume file: an earlier export may be replaced.
     }
-    let isShortlist = false;
+    let isGleamCV = false;
     try {
       const data = JSON.parse(await readFile(full, "utf8"));
-      isShortlist = Boolean(data && typeof data === "object" && !Array.isArray(data) && !data.basics);
+      isGleamCV = Boolean(data && typeof data === "object" && !Array.isArray(data) && !data.basics);
     } catch {
       // Not JSON at all.
     }
     // A JSON Resume file (it has `basics`) may be replaced: the caller keeps the old copy first.
-    if (isResume && isShortlist) throw new PathError(`"${path}" is already a resume. An export never replaces a resume; choose another file name.`);
+    if (isResume && isGleamCV) throw new PathError(`"${path}" is already a resume. An export never replaces a resume; choose another file name.`);
   }
   await mkdir(dirname(full), { recursive: true });
   return full;

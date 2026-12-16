@@ -116,7 +116,7 @@ describe("compare", () => {
   });
 
   it("checks an import: the old CV's PDF against the new resume file", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "shortlist-compare-"));
+    const dir = mkdtempSync(join(tmpdir(), "gleamcv-compare-"));
     const { resume } = parseResumeText(readFileSync(example, "utf8"));
     const pdf = join(dir, "old.pdf");
     await render(resume, { out: pdf });
@@ -133,7 +133,7 @@ describe("compare", () => {
   }, 60_000);
 
   it("reads every printed field: a printed example and its file match both ways, in all three modes", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "shortlist-compare-"));
+    const dir = mkdtempSync(join(tmpdir(), "gleamcv-compare-"));
     for (const mode of ["student", "professional", "developer"]) {
       const file = new URL(`../examples/${mode}.json`, import.meta.url).pathname;
       const { resume } = parseResumeText(readFileSync(file, "utf8"));
@@ -152,7 +152,7 @@ describe("compare", () => {
   }, 90_000);
 
   it("ignores the page's own words in another language (Umgesetzt mit, Muttersprache)", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "shortlist-compare-"));
+    const dir = mkdtempSync(join(tmpdir(), "gleamcv-compare-"));
     const file = join(dir, "de.json");
     const copy = JSON.parse(readFileSync(new URL("../examples/developer.json", import.meta.url), "utf8"));
     copy.resume.theme = { ...copy.resume.theme, language: "de" };
@@ -193,7 +193,7 @@ describe("compare", () => {
     } finally {
       await browser.close();
     }
-    const dir = mkdtempSync(join(tmpdir(), "shortlist-scan-"));
+    const dir = mkdtempSync(join(tmpdir(), "gleamcv-scan-"));
     const path = join(dir, "scan.pdf");
     writeFileSync(path, blank);
     expect(await extractText(path)).toMatchObject({ empty: true, warning: expect.stringMatching(/no text layer/) });

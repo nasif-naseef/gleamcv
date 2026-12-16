@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "shortlist": {
+    "gleamcv": {
       "command": "npx",
-      "args": ["-y", "shortlist-resume@0.1.2", "mcp"]
+      "args": ["-y", "gleamcv@0.2.0", "mcp"]
     }
   }
 }

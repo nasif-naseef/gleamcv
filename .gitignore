@@ -13,3 +13,5 @@ engine/LICENSE
 plugin/evals/results/
 engine/*.mcpb
 build-forward/
+build-forward-worker/
+.wrangler/

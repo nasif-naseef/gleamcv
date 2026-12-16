@@ -14,7 +14,7 @@ describe("parseResumeText", () => {
     expect(resume.theme).toBeDefined(); // defaults filled in
   });
 
-  it("reads a Shortlist backup, and the old format id", () => {
+  it("reads a GleamCV backup, and the old format id", () => {
     for (const format of ["shortlist", "custom-resume-generator"]) {
       const parsed = parseResumeText(JSON.stringify({ format, version: 1, name: "Main", resume: seed }));
       expect(parsed.format).toBe("backup");

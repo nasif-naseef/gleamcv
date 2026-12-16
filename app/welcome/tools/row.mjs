@@ -10,7 +10,7 @@
 // turned into a small WebP and saved as app/welcome/templates/<id>.webp. The
 // page turns that blue into the visitor's colour (page.js), so every picture
 // is drawn in the same blue. Pictures of templates that are no longer listed
-// are deleted. Needs Chrome or Chromium (SHORTLIST_CHROME=/path) and poppler.
+// are deleted. Needs Chrome or Chromium (GLEAMCV_CHROME=/path) and poppler.
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";

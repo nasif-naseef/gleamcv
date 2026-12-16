@@ -8,7 +8,7 @@ import { emptyResume, normalizeResume } from "./model";
 
 const KEY = "main";
 const SAVED_KEY = `shortlist:live:${KEY}`;
-const SESSION = { id: "a".repeat(43), mcp: `https://shortlist.example/mcp/s/${"a".repeat(43)}` };
+const SESSION = { id: "a".repeat(43), mcp: `https://gleamcv.example/mcp/s/${"a".repeat(43)}` };
 let sockets;
 
 class FakeSocket {

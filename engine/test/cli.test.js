@@ -5,7 +5,7 @@ const cli = new URL("../cli.js", import.meta.url).pathname;
 const seed = new URL("./fixtures/seed.json", import.meta.url).pathname;
 const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" });
 
-describe("shortlist-resume CLI", () => {
+describe("gleamcv CLI", () => {
   it("prints help and the version", () => {
     expect(run("--help").status).toBe(0);
     expect(run("--help").stdout).toMatch(/validate <resume.json>/);
@@ -35,7 +35,7 @@ describe("shortlist-resume CLI", () => {
   });
 
   it("prints the format guide and the examples", () => {
-    expect(run("format").stdout).toMatch(/^# The Shortlist resume file/);
+    expect(run("format").stdout).toMatch(/^# The GleamCV resume file/);
     expect(JSON.parse(run("format", "--json").stdout).mode.options).toHaveProperty("developer");
     expect(JSON.parse(run("example", "developer").stdout).resume.mode).toBe("developer");
     expect(run("example", "astronaut").status).toBe(1);
@@ -98,12 +98,12 @@ describe("shortlist-resume CLI", () => {
   });
 
   it("writes only the kind of file a command makes", () => {
-    const render = run("render", seed, "--out", "/tmp/shortlist-should-not-exist.sh");
+    const render = run("render", seed, "--out", "/tmp/gleamcv-should-not-exist.sh");
     expect(render.status).toBe(1);
     expect(render.stderr).toMatch(/must be written to a \.pdf file/);
-    const exported = run("export", seed, "--format", "jsonresume", "--out", "/tmp/shortlist-should-not-exist.txt");
+    const exported = run("export", seed, "--format", "jsonresume", "--out", "/tmp/gleamcv-should-not-exist.txt");
     expect(exported.status).toBe(1);
     expect(exported.stderr).toMatch(/must be written to a \.json file/);
-    expect(run("export", seed, "--out", "/tmp/shortlist-should-not-exist.sh").status).toBe(1);
+    expect(run("export", seed, "--out", "/tmp/gleamcv-should-not-exist.sh").status).toBe(1);
   });
 });

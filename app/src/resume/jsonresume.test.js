@@ -43,7 +43,7 @@ const sample = {
 };
 
 describe("JSON Resume import", () => {
-  it("recognises JSON Resume files, and not Shortlist ones", () => {
+  it("recognises JSON Resume files, and not GleamCV ones", () => {
     expect(isJsonResume(sample)).toBe(true);
     expect(isJsonResume({ basics: { name: "A" } })).toBe(true);
     expect(isJsonResume({ work: [] })).toBe(true);

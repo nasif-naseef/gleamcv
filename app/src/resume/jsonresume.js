@@ -1,4 +1,4 @@
-// JSON Resume (jsonresume.org, schema v1) into Shortlist's resume shape. Many
+// JSON Resume (jsonresume.org, schema v1) into GleamCV's resume shape. Many
 // tools export it (other resume builders, LinkedIn exporters, RenderCV
 // converters), so reading it lets people bring their data in without retyping.
 // Plain data in, plain data out: the result still goes through
@@ -19,8 +19,8 @@ const objects = (v) => list(v).filter(isObject);
 const join = (parts, sep = ", ") => parts.map(str).filter(Boolean).join(sep);
 const lines = (...parts) => parts.flat().map(str).filter(Boolean).join("\n");
 
-// A file is JSON Resume if it has its top-level shape. One with Shortlist's
-// own keys is a Shortlist file, whatever else it holds (validate then reports
+// A file is JSON Resume if it has its top-level shape. One with GleamCV's
+// own keys is a GleamCV file, whatever else it holds (validate then reports
 // the stray keys as dropped).
 export function isJsonResume(data) {
   if (!isObject(data) || "info" in data || "experience" in data || "format" in data) return false;
@@ -41,7 +41,7 @@ export function formatDate(value) {
 }
 
 // A start date with no end date means a current role, unless the file says (in
-// meta.shortlist.ended) that Shortlist wrote it without an end on purpose.
+// meta.shortlist.ended) that GleamCV wrote it without an end on purpose.
 const dates = (e, ended = false) => {
   const from = formatDate(e.startDate);
   return { from, to: e.endDate ? formatDate(e.endDate) : from && !ended ? "Present" : "" };
@@ -120,7 +120,7 @@ export function fromJsonResume(data) {
       school: str(e.institution),
       course: join([e.studyType, e.area]),
       ...dates(e, ended("education", i)),
-      // Notes Shortlist wrote come back as written; courses another tool wrote get their label.
+      // Notes GleamCV wrote come back as written; courses another tool wrote get their label.
       ach: typeof notes.education?.[i] === "string" ? notes.education[i] : lines(str(e.score) && `Grade: ${str(e.score)}`, list(e.courses).length ? `Courses: ${join(list(e.courses))}` : ""),
     })),
     projects: objects(data.projects).map((p) => ({
@@ -164,7 +164,7 @@ export function fromJsonResume(data) {
       })),
     });
   }
-  // What Shortlist keeps beside the standard fields (the look, the letter, custom sections), when a Shortlist file wrote it.
+  // What GleamCV keeps beside the standard fields (the look, the letter, custom sections), when a GleamCV file wrote it.
   for (const key of ["mode", "theme", "sections", "letter"]) if (extra[key] !== undefined) resume[key] = extra[key];
   if (Array.isArray(extra.custom)) resume.custom.push(...extra.custom);
   // What the converter could not place: reported by validate and the app, never silently lost.
@@ -173,7 +173,7 @@ export function fromJsonResume(data) {
   return { resume, name: "", skipped };
 }
 
-// ---- the other way: Shortlist to JSON Resume ----
+// ---- the other way: GleamCV to JSON Resume ----
 
 // Month names in the page languages written with Latin letters, first letters only, accents removed.
 const MONTH_WORDS = Object.entries({
@@ -214,12 +214,12 @@ const end = (to) => (isPresent(to) ? "" : isoDate(to));
 const filled = (v) => (Array.isArray(v) ? v.length > 0 : isObject(v) ? Object.keys(v).length > 0 : str(v) !== "");
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => filled(v)));
 
-// A normalised Shortlist resume as a JSON Resume (schema v1) object. Custom
+// A normalised GleamCV resume as a JSON Resume (schema v1) object. Custom
 // sections, the look (theme, mode) and the cover letter have no field in that
 // format and are left out; everything else is kept.
 export function toJsonResume(resume) {
   const i = resume.info;
-  const link = (value) => safeUrl(value) ?? ""; // only http(s), mailto and tel leave Shortlist
+  const link = (value) => safeUrl(value) ?? ""; // only http(s), mailto and tel leave GleamCV
   const profiles = [
     link(i.github) && { network: "GitHub", url: link(i.github) },
     link(i.linkedin) && { network: "LinkedIn", url: link(i.linkedin) },

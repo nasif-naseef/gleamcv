@@ -12,7 +12,7 @@ import { readResumeFile, ResumeFileError } from "../lib/resume-file.js";
 import { extractText } from "../lib/text.js";
 
 const seed = JSON.parse(readFileSync(new URL("./fixtures/seed.json", import.meta.url), "utf8"));
-const dir = mkdtempSync(join(tmpdir(), "shortlist-source-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-source-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 async function tinyPdf() {
@@ -52,7 +52,7 @@ describe("attachSource", () => {
     const out = join(dir, "plain.pdf");
     writeFileSync(out, await tinyPdf());
     await expect(readResumeFile(out)).rejects.toThrow(ResumeFileError);
-    await expect(readResumeFile(out)).rejects.toThrow(/no Shortlist resume data/);
+    await expect(readResumeFile(out)).rejects.toThrow(/no GleamCV resume data/);
   });
 
   it("is read by the CLI like any resume file", async () => {

@@ -1,0 +1,10 @@
+# Headers for the forwarding pages on the Worker's old address (the build made
+# by GLEAMCV_FORWARD=worker, served by hosted/wrangler.jsonc). Cloudflare applies
+# this file to static files only; the Worker sets its own on /mcp and /api.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+/sw.js
+  Cache-Control: no-cache

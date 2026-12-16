@@ -76,7 +76,7 @@ export function buildDocx(resume, docx) {
 
   const heading = (size, extra = {}) => ({ run: { font, size, bold: true, color, ...extra }, paragraph: { spacing: { before: 200, after: 80 } } });
   return new Document({
-    creator: "Shortlist",
+    creator: "GleamCV",
     title: doc.name || "Resume",
     styles: {
       default: {

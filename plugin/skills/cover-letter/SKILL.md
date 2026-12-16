@@ -1,6 +1,6 @@
 ---
 name: cover-letter
-description: Writes a cover letter for one job into the Shortlist resume file's letter field, from the resume and the job ad, in 200 to 400 words, without inventing facts; then prints it in the resume's matching look. Use when the user asks for a cover letter, motivation letter or application letter.
+description: Writes a cover letter for one job into the GleamCV resume file's letter field, from the resume and the job ad, in 200 to 400 words, without inventing facts; then prints it in the resume's matching look. Use when the user asks for a cover letter, motivation letter or application letter.
 ---
 
 # Write a cover letter
@@ -27,5 +27,5 @@ The letter lives in the resume file (`letter`), so it prints with the same name,
    - `body`: the paragraphs, separated by blank lines. Inline `**bold**` and links work, but use them rarely.
    - `closing`: e.g. "Kind regards,", or leave it empty for the page language's usual sign-off. Leave `date` empty to print today's date.
    - Match the page language (`theme.language`) if it isn't English.
-4. **Check.** Validate. Count the letter's pages (`count_pages` with `letter: true`, or `npx -y shortlist-resume pages <file> --letter`): it must be 1. Count the words in `body` and keep them within 200–400.
-5. **Show the user** the letter text, then offer the PDF (`render_pdf` with `letter: true`, or `npx -y shortlist-resume render <file> --letter --out letter.pdf`).
+4. **Check.** Validate. Count the letter's pages (`count_pages` with `letter: true`, or `npx -y gleamcv pages <file> --letter`): it must be 1. Count the words in `body` and keep them within 200–400.
+5. **Show the user** the letter text, then offer the PDF (`render_pdf` with `letter: true`, or `npx -y gleamcv render <file> --letter --out letter.pdf`).

@@ -78,7 +78,7 @@ function Choose({ onPick, error, resume }) {
           <li><b>A PDF</b> of your resume, or LinkedIn's Save to PDF.</li>
           <li><b>A Word file</b> (.docx).</li>
           <li><b>LinkedIn's data export</b>: the zip, or its .csv files together. On LinkedIn, open Settings, then Data privacy, then Get a copy of your data.</li>
-          <li><b>A Shortlist backup</b> or a PDF printed by Shortlist opens as it was.</li>
+          <li><b>A GleamCV backup</b> or a PDF printed by GleamCV opens as it was.</li>
         </ul>
       </div>
       {resume && <p className="lede">Your page already has writing on it. The old resume will come in as a new resume, so nothing is changed.</p>}

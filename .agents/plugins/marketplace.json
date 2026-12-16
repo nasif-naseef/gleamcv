@@ -1,9 +1,9 @@
 {
-  "name": "shortlist",
-  "interface": { "displayName": "Shortlist" },
+  "name": "gleamcv",
+  "interface": { "displayName": "GleamCV" },
   "plugins": [
     {
-      "name": "shortlist",
+      "name": "gleamcv",
       "source": { "source": "local", "path": "./plugin" },
       "policy": { "installation": "AVAILABLE", "authentication": "ON_USE" },
       "category": "Productivity"

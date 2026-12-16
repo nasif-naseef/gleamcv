@@ -1,8 +1,8 @@
 # Template credits
 
 Five printed templates follow the layout of openly licensed resume designs.
-Each one is redrawn in Shortlist's own CSS (`app/src/component/resumestyling.css`)
-on Shortlist's own markup. No code, fonts, images or text were copied from the
+Each one is redrawn in GleamCV's own CSS (`app/src/component/resumestyling.css`)
+on GleamCV's own markup. No code, fonts, images or text were copied from the
 sources; what we took is the general arrangement of the page, credited here.
 
 | Template | After | Licence of the source |
@@ -23,6 +23,6 @@ Sources, checked on 2026-12-15:
 Commercial builders such as FlowCV were looked at for general patterns only;
 none of their templates is copied.
 
-Every template here keeps Shortlist's ATS rules (`engine/test/ats.test.js`):
+Every template here keeps GleamCV's ATS rules (`engine/test/ats.test.js`):
 reading order of title, company, dates and bullets in the DOM, letter-spacing
 at most 0.08em, no positioned list items, and no synthesized italics.

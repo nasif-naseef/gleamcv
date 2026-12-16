@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The web skill's link builder (web/skills/shortlist-resume/scripts/share_link.py)
+// The web skill's link builder (web/skills/gleamcv/scripts/share_link.py)
 // must make links that this app's real decoder opens. Python runs in the test,
 // so a change to either side that breaks links fails here.
 import { execFileSync } from "node:child_process";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { decodeShare, encodeShare, readShareHash } from "./share";
 
-const script = fileURLToPath(new URL("../../../web/skills/shortlist-resume/scripts/share_link.py", import.meta.url));
+const script = fileURLToPath(new URL("../../../web/skills/gleamcv/scripts/share_link.py", import.meta.url));
 const hasPython = (() => {
   try {
     execFileSync("python3", ["--version"], { stdio: "ignore" });
@@ -22,7 +22,7 @@ const hasPython = (() => {
 // CI always has python3; only a local machine without it may skip.
 const pyIt = hasPython || process.env.CI ? it : it.skip;
 
-const dir = mkdtempSync(join(tmpdir(), "shortlist-py-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-py-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const resume = () => ({

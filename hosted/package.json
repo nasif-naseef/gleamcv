@@ -1,8 +1,8 @@
 {
   "name": "shortlist-resume-mcp",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "private": true,
-  "description": "The hosted (remote) Shortlist MCP server, on Cloudflare Workers.",
+  "description": "The hosted (remote) GleamCV MCP server, on Cloudflare Workers.",
   "type": "module",
   "scripts": {
     "test": "vitest run",

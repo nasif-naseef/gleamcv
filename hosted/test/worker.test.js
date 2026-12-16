@@ -5,7 +5,7 @@ import { MAX_BODY } from "../src/server.js";
 import { decodeShare } from "../../engine/scripts/model-entry.js";
 import professional from "../../engine/examples/professional.json";
 
-const ORIGIN = "https://shortlist-resume-mcp.example.workers.dev";
+const ORIGIN = "https://gleamcv.pages.dev";
 
 let id = 0;
 async function rpc(method, params) {
@@ -116,7 +116,7 @@ describe("hosted MCP worker", () => {
 
   it("initializes without a session and with instructions", async () => {
     const result = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
-    expect(result.serverInfo.name).toBe("shortlist");
+    expect(result.serverInfo.name).toBe("gleamcv");
     expect(result.capabilities.tools).toBeDefined();
     expect(result.capabilities.prompts).toBeDefined();
     expect(result.capabilities.resources).toBeDefined();
@@ -194,7 +194,7 @@ describe("hosted MCP worker", () => {
     const tailored = await rpc("prompts/get", { name: "tailor_resume", arguments: { job_ad: "Barista" } });
     expect(tailored.messages[0].content.text).toContain("Barista");
 
-    const { contents } = await rpc("resources/read", { uri: "shortlist://format" });
+    const { contents } = await rpc("resources/read", { uri: "gleamcv://format" });
     expect(contents[0].mimeType).toBe("text/markdown");
     expect(contents[0].text.length).toBeGreaterThan(1000);
   });

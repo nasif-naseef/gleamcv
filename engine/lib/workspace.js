@@ -46,7 +46,7 @@ function resumePath(dir, file) {
   const full = resolve(dir, name);
   const rel = relative(resolve(dir), full);
   if (!rel || rel.startsWith("..") || isAbsolute(rel)) throw new WorkspaceError(`"${name}" isn't inside the workspace.`);
-  if (rel.split(sep)[0] === META_DIR) throw new WorkspaceError(`"${name}": the .shortlist folder is Shortlist's own; save resumes next to it.`);
+  if (rel.split(sep)[0] === META_DIR) throw new WorkspaceError(`"${name}": the .shortlist folder is GleamCV's own; save resumes next to it.`);
   if (!rel.toLowerCase().endsWith(".json")) throw new WorkspaceError(`"${name}": resume files end in .json.`);
   if (rel.toLowerCase() === APPLICATIONS) throw new WorkspaceError(`"${name}" is the applications tracker; use track_application for it.`);
   return { full, rel: rel.split(sep).join("/") };
@@ -223,7 +223,7 @@ async function saveResumeNow(dir, file, resume, { name, note = "", now = new Dat
 }
 
 // Each template has its own look (colours, font, spacing): when the template
-// changed, Shortlist put on the new template's look and kept the old one's
+// changed, GleamCV put on the new template's look and kept the old one's
 // fields for it. Those moves are reported apart, as `look`, so `changes`
 // stays the list of values that didn't stick.
 const LOOK_PATHS = new Set([...STYLE_KEYS.map((k) => `theme.${k}`), "theme.styledFor"]);

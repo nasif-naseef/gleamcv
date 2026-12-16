@@ -30,9 +30,9 @@ export function TextButton({ icon, className = "", children, type = "button", ..
   );
 }
 
-function Labelled({ id, label, hint, error, children }) {
+function Labelled({ id, label, hint, error, changed, children }) {
   return (
-    <div className="field">
+    <div className="field" data-changed={changed || undefined}>
       <label className="field-label" htmlFor={id}>
         {label}
       </label>
@@ -42,6 +42,9 @@ function Labelled({ id, label, hint, error, children }) {
         </p>
       )}
       {children}
+      {changed && <span className="tag field-changed" id={`${id}-changed`}>
+          Changed by your AI
+        </span>}
       {error && (
         <p className="field-error" id={`${id}-error`} role="alert">
           {error}
@@ -51,16 +54,16 @@ function Labelled({ id, label, hint, error, children }) {
   );
 }
 
-const describedBy = (id, hint, error, extra) => [hint && `${id}-hint`, error && `${id}-error`, extra].filter(Boolean).join(" ") || undefined;
+const describedBy = (id, hint, error, extra, changed) => [hint && `${id}-hint`, changed && `${id}-changed`, error && `${id}-error`, extra].filter(Boolean).join(" ") || undefined;
 
 // Prose is spellchecked; links, emails and numbers are not.
 const spellsOk = (type) => ["text", "search"].includes(type);
 
 // One line of text. `value` and `onChange(text)`; any other props go to the <input>.
-export function Field({ label, hint, error, value, onChange, type = "text", className = "", ...rest }) {
+export function Field({ label, hint, error, changed, value, onChange, type = "text", className = "", ...rest }) {
   const id = useId();
   return (
-    <Labelled id={id} label={label} hint={hint} error={error}>
+    <Labelled id={id} label={label} hint={hint} error={error} changed={changed}>
       <input
         id={id}
         className={`input ${className}`.trim()}
@@ -68,7 +71,7 @@ export function Field({ label, hint, error, value, onChange, type = "text", clas
         value={value}
         spellCheck={spellsOk(type)}
         onChange={(e) => onChange(e.target.value)}
-        aria-describedby={describedBy(id, hint, error)}
+        aria-describedby={describedBy(id, hint, error, null, changed)}
         aria-invalid={error ? true : undefined}
         dir="auto"
         {...rest}
@@ -80,7 +83,7 @@ export function Field({ label, hint, error, value, onChange, type = "text", clas
 // Several lines of text that grows as you type. Ctrl or Cmd with B, I and K
 // wrap the selection in the page's formatting marks (turn off with formatting={false}).
 // The wrap is typed in with execCommand so the box's undo history survives it.
-export function Area({ label, hint, error, value, onChange, formatting = true, rows = 4, className = "", ...rest }) {
+export function Area({ label, hint, error, changed, value, onChange, formatting = true, rows = 4, className = "", ...rest }) {
   const id = useId();
   const box = useRef(null);
   // Grow to fit the text (field-sizing: content is not everywhere yet).
@@ -112,7 +115,7 @@ export function Area({ label, hint, error, value, onChange, formatting = true, r
     requestAnimationFrame(() => el.setSelectionRange(done.from, done.to));
   };
   return (
-    <Labelled id={id} label={label} hint={hint} error={error}>
+    <Labelled id={id} label={label} hint={hint} error={error} changed={changed}>
       <textarea
         id={id}
         ref={box}
@@ -122,7 +125,7 @@ export function Area({ label, hint, error, value, onChange, formatting = true, r
         spellCheck
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
-        aria-describedby={describedBy(id, hint, error, formatting ? `${id}-keys` : null)}
+        aria-describedby={describedBy(id, hint, error, formatting ? `${id}-keys` : null, changed)}
         aria-keyshortcuts={formatting ? "Control+B Control+I Control+K" : undefined}
         aria-invalid={error ? true : undefined}
         dir="auto"

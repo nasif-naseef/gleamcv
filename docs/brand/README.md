@@ -1,6 +1,6 @@
 # Brand assets
 
-The Shortlist icon is a short list: three bars on a deep teal tile. The middle one has stepped out and is lit, which is what being shortlisted is. It is number 2 ("The picked one") on `designs/window-light/logo-board.html`, drawn again on a 48 grid for the window-light redesign. It replaced the earlier icon (three white bars and an orange dot on an ink tile).
+The GleamCV icon is a short list: three bars on a deep teal tile. The middle one has stepped out and is lit, which is what being shortlisted is. It is number 2 ("The picked one") on `designs/window-light/logo-board.html`, drawn again on a 48 grid for the window-light redesign. It replaced the earlier icon (three white bars and an orange dot on an ink tile).
 
 The drawing is on a 48 unit grid, in steps of 3. Each bar is 21 wide and 6 high with 3 between them: the top and bottom bars start at x 9, the lit bar at x 18, and the rows start at y 12, 21 and 30. Because everything is a multiple of 3, at 16 px (a third) and at 32 px every edge falls on a whole pixel, so the bars stay sharp in a browser tab. The tile has a corner radius of 12.
 

@@ -46,7 +46,7 @@ jobs:
         run: |
           node scripts/build-web-skill.js
           node scripts/build-web-skill.js --check
-          python3 -m zipfile -t build/shortlist-resume-skill.zip
+          python3 -m zipfile -t build/gleamcv-skill.zip
       - run: npm test --workspace engine
 
   hosted:
@@ -63,13 +63,18 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             hosted/package-lock.json
-      # The Worker serves the app's build as its website.
-      - run: npm ci && npm run build
+      # The Pages project serves the app's build; the Worker serves the forwarding
+      # pages for its own old address.
+      - run: npm ci && npm run build && npm run build:forward && npm run build:forward:worker
       - run: npm ci --prefix hosted
       - run: npm run test:hosted
       # Bundles the Worker as Cloudflare would, without deploying or logging in.
       - name: Worker bundles (wrangler deploy --dry-run)
         run: npm run check --prefix hosted
+      # The website's function: bundles with its service binding and routes file.
+      - name: Pages function bundles (wrangler pages functions build)
+        working-directory: pages
+        run: ../hosted/node_modules/.bin/wrangler pages functions build --outdir "$RUNNER_TEMP/pages-functions" --output-routes-path "$RUNNER_TEMP/routes.json"
 
   plugin:
     name: Plugin packaging (Claude, Codex, Gemini)
@@ -92,13 +97,13 @@ jobs:
           export CODEX_HOME="$RUNNER_TEMP/codex"
           mkdir -p "$CODEX_HOME"
           codex plugin marketplace add "$PWD"
-          codex plugin add shortlist@shortlist
-          codex plugin list | grep -E 'shortlist@shortlist +installed'
-          # Every skill is listed by name. (Counting every "shortlist:" in the prompt
+          codex plugin add gleamcv@gleamcv
+          codex plugin list | grep -E 'gleamcv@gleamcv +installed'
+          # Every skill is listed by name. (Counting every "gleamcv:" in the prompt
           # also counted AGENTS.md's storage keys, such as shortlist:review:<id>.)
           prompt="$(codex debug prompt-input hi)"
           for skill in $(ls plugin/skills); do
-            grep -qF -- "- shortlist:${skill}: " <<<"$prompt" || { echo "codex does not list shortlist:${skill}"; exit 1; }
+            grep -qF -- "- gleamcv:${skill}: " <<<"$prompt" || { echo "codex does not list gleamcv:${skill}"; exit 1; }
           done
       - name: Gemini CLI
         run: |

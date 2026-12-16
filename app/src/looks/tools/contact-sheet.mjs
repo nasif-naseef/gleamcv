@@ -36,7 +36,7 @@ const dataUrl = async (file) => `data:image/png;base64,${(await readFile(file)).
 
 export async function contactSheet(argv = process.argv.slice(2), harness) {
   const args = parseArgs(argv);
-  const out = resolve(String(args.out ?? join(tmpdir(), "shortlist-looks")).replace(/^~/, homedir()));
+  const out = resolve(String(args.out ?? join(tmpdir(), "gleamcv-looks")).replace(/^~/, homedir()));
   const paper = args.paper === "letter" ? "letter" : "a4";
   const dpi = Number(args.dpi ?? 50);
   // --pair 2 draws the second font pair and the second colour pair (the pairs are numbered together).

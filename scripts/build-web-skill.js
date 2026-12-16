@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Builds build/shortlist-resume-skill.zip: the Shortlist skill for web chats
-// (claude.ai's skill upload), from web/skills/shortlist-resume/ plus the file
+// Builds build/gleamcv-skill.zip: the GleamCV skill for web chats
+// (claude.ai's skill upload), from web/skills/gleamcv/ plus the file
 // format guide and the example resumes, generated from the engine so they can't
 // drift. Run after `npm run build:engine` (the root script build:web-skill does both).
 //   node scripts/build-web-skill.js            build the zip, then check it
@@ -12,7 +12,7 @@ import { inflateRawSync, deflateRawSync } from "node:zlib";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const SKILL = "shortlist-resume";
+const SKILL = "gleamcv";
 const source = join(root, "web", "skills", SKILL);
 const OUT = join(root, "build", `${SKILL}-skill.zip`);
 // claude.ai states no zip size limit; this keeps ours far below any plausible one.
