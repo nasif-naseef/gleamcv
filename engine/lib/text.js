@@ -1,11 +1,15 @@
 // Text out of a PDF, the way an applicant tracking system's parser would see
 // it: reading order, one string per page. Uses pdf.js, no native tools.
 import { readFile } from "node:fs/promises";
-import { getDocument, OPS } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { PDFArray, PDFDocument, decodePDFRawStream } from "pdf-lib";
 import { hasRtl, looksRtl, reorder, toLogical, unshape } from "./bidi.js";
 
+// pdf.js is loaded the first time a PDF is read, not at start-up: it is the slowest import and
+// most commands (format, validate, render without checks) never need it.
+const pdfjs = () => import("pdfjs-dist/legacy/build/pdf.mjs");
+
 async function open(source) {
+  const { getDocument } = await pdfjs();
   const data = typeof source === "string" ? await readFile(source) : source;
   return getDocument({ data: new Uint8Array(data), useSystemFonts: false, disableFontFace: true, verbosity: 0 }).promise;
 }
@@ -196,6 +200,7 @@ export async function extractText(source) {
 // The fonts the PDF actually uses, without the subset prefix ("ABCDEF+"):
 // shows whether the resume's own font made it in or a fallback was used.
 export async function listFonts(source) {
+  const { OPS } = await pdfjs();
   const doc = await open(source);
   try {
     const names = new Set();

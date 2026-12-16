@@ -27,6 +27,8 @@ The same skills and tools work in other agent CLIs, with whatever model you run 
 
 Run `npx shortlist-resume doctor` to check that your machine can print.
 
+The first `npx` run downloads about 100 MB (159 MB on disk) and can take 20 seconds or more; Claude Code may show "Failed to connect" while it does. Run `npx -y shortlist-resume doctor` once first, or start Claude Code with a longer wait, for example `MCP_TIMEOUT=60000 claude`. After that it starts in about a quarter of a second. The `.mcpb` for Claude Desktop includes everything, so it needs no download when it starts.
+
 ## The web app
 
 Build a resume in the browser, pick a theme and font, and print it (or save it as PDF).
