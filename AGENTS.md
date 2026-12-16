@@ -6,12 +6,14 @@ Shortlist (formerly Custom Resume Generator; the GitHub repo still has the old n
 
 - `npm run dev`: start the dev server.
 - `npm test`: Vitest with jsdom and Testing Library. **Run it after every change.**
-- `npm run build`: writes `build/` (gitignored). Two pages: the app (`app/index.html`) and the landing page (`app/welcome/index.html`).
+- `npm run build`: writes `build/` (gitignored): the app (`app/index.html`), the landing page (`app/welcome/index.html`) and the privacy page. This is the one home, on the Cloudflare address.
+- `npm run build:forward`: writes `build-forward/` (gitignored), the small pages GitHub Pages serves. They forward to the home address and carry saved resumes along (`app/forward/`, `app/src/move.js`). `node scripts/try-forward.mjs` tries it in Chrome with both builds and no network.
+- `npm run landing:row`: photographs the templates for the landing page's moving row (list in `app/welcome/tools/row.mjs`, or `--ids a,b,c`) and rewrites the row in `app/welcome/index.html`.
 - `npm run test:engine`: builds the app into `engine/dist` and runs the engine's tests (they print real PDFs, so they need Chrome/Chromium, or `SHORTLIST_CHROME=/path/to/chrome`).
 - `claude plugin validate --strict . && claude plugin validate --strict plugin`: checks the marketplace and the plugin. Run it after touching either.
 - `plugin/evals/`: behaviour tests for the skills (`claude plugin eval`); see its README for the command. They cost money: run them when you change a skill, not on every change. CI (`.github/workflows/ci.yml`) runs the app and engine tests and checks the packaging for Claude, Codex and Gemini; the evals workflow is manual.
 - `npm run sync:skills`: copies `plugin/skills/` to `skills/` after you change a skill. `npm run check:skills` fails if the copy is stale. `npm run sync:mocks` regenerates the evals' MCP mocks from the engine (after `npm run build:engine`).
-- `npm run deploy`: publishes `build/` to GitHub Pages by hand. Merges to main that change the app deploy it on their own (`.github/workflows/deploy-site.yml`); to roll back, run that workflow with an older commit.
+- `npm run deploy`: publishes `build-forward/` to GitHub Pages by hand. Merges to main that change the forwarding pages or the move code do it on their own (`.github/workflows/deploy-site.yml`); to roll back, run that workflow with an older commit. The home address is deployed by `deploy-hosted.yml`.
 
 ## Where things are
 
@@ -40,7 +42,7 @@ Other agents use the same plugin:
   - `preview/`: the printed page (`ResumePreview`, `CoverLetter`, `Paper`).
   - `Homepage.jsx`: the workspace, with the Resume, Cover letter and Applications views.
 - `app/src/styles/app.css`: app chrome. `app/src/component/resumestyling.css`: the printed page.
-- `app/welcome/`: the landing page. `designs/`: four frozen redesign experiments, not the live app.
+- `app/welcome/`: the landing page and privacy page (plain HTML, CSS and one script; the page script is a file, never inline). `app/forward/`: the pages GitHub Pages serves. `app/src/component/SharedView.jsx`: what a share link opens. `designs/`: four frozen redesign experiments, not the live app.
 - `docs/plans/`: dated plans with decision logs. The current direction is `2026-12-07-plugin-brainstorm.md`, which turns this into a plugin for Claude and other agents.
 - `PRODUCT.md`, `DESIGN.md`: product context and the design system. Read them before UI work.
 

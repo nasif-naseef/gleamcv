@@ -32,7 +32,7 @@ await build({
 // Only the editor: start from index.html and follow every asset it, its
 // scripts and its stylesheets name. The landing page (welcome/) and its images
 // and runtime kit are left out, which keeps the package small.
-const keep = new Set(["index.html", "favicon.ico", "favicon.svg", "manifest.json", "licenses.txt"]);
+const keep = new Set(["index.html", "early.js", "favicon.ico", "favicon.svg", "manifest.json", "licenses.txt"]);
 const queue = ["index.html"];
 while (queue.length) {
   const text = readFileSync(join(appBuild, queue.pop()), "utf8");
