@@ -1,13 +1,12 @@
-// "js": page.js will run, so the scroll reveals may start hidden (page.css).
-// Safety: if the reveal observer has not reported 3 s after load, show
-// everything; browsers driven by automation (screenshots) skip the reveals.
+// The landing page opens dark; a light or dark choice the person made before
+// (the editor's toggle, "shortlist:theme") wins. "js" says page.js will run, so
+// the pinned page may be drawn the moving way (page.css).
 (function (root) {
+  var theme = "dark";
+  try {
+    var saved = localStorage.getItem("shortlist:theme");
+    if (saved === "light" || saved === "dark") theme = saved;
+  } catch (e) {}
+  root.dataset.theme = theme;
   root.classList.add("js");
-  if (navigator.webdriver) root.classList.add("reveal-all");
-  addEventListener("load", function () {
-    setTimeout(function () {
-      if (!root.classList.contains("reveal-on")) root.classList.add("reveal-all");
-    }, 3000);
-  });
-  addEventListener("beforeprint", function () { root.classList.add("reveal-all"); });
 })(document.documentElement);

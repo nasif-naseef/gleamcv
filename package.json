@@ -31,7 +31,8 @@
     "looks:print": "node app/src/looks/tools/print-check.mjs",
     "looks:fit": "node app/src/looks/tools/fit-check.mjs",
     "looks:alike": "node app/src/looks/tools/alike.mjs",
-    "looks:legacy": "node app/src/looks/tools/legacy-proof.mjs"
+    "looks:legacy": "node app/src/looks/tools/legacy-proof.mjs",
+    "landing:row": "node app/welcome/tools/row.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
