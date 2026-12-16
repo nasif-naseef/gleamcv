@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useApp } from "./context";
 import { findSections, groupAt } from "./findSection";
 import { isWriteView } from "./registry";
+import { MARK, withExample } from "./write/example";
 import { spring } from "./spring";
 import { SHEET_QUERY } from "./layout";
 import Paper from "../component/preview/Paper";
@@ -18,11 +19,20 @@ const offset = () => (window.matchMedia?.(SHEET_QUERY).matches ? 96 : 170);
 // and, only while they type, softly fades the rest.
 export default function Stage() {
   const app = useApp();
-  const { resume, previewRef } = app;
+  const { previewRef } = app;
+  const resume = app.resume;
+  const writing = isWriteView(app.view);
+  // While someone writes (or chooses what the resume is for) the page shows what each
+  // part could look like until they have written it. Only on screen: see write/example.js.
+  const examples = (writing || app.view === "start") && !app.isLetter;
+  const shown = useMemo(() => {
+    const base = app.peek ?? resume;
+    return examples ? withExample(base) : base;
+  }, [app.peek, resume, examples]);
+  const sampled = shown !== (app.peek ?? resume);
   const stage = useRef(null);
   const scroller = useRef(null);
   const typing = useRef(0);
-  const writing = isWriteView(app.view);
   const group = writing ? app.section : null;
 
   // Marks the parts of the page that belong to the section being edited.
@@ -31,6 +41,17 @@ export default function Stage() {
     if (!root) return;
     root.querySelectorAll("[data-on]").forEach((el) => el.removeAttribute("data-on"));
     if (group) findSections(root, resume, group).forEach((el) => el.setAttribute("data-on", ""));
+  });
+
+  // Greys out the example parts and keeps them from screen readers, links and print.
+  useLayoutEffect(() => {
+    const root = previewRef.current;
+    if (!root) return;
+    const want = sampled ? exampleElements(root) : new Set();
+    root.querySelectorAll("[data-sample]").forEach((el) => {
+      if (!want.has(el)) unmarkExample(el);
+    });
+    want.forEach((el) => !el.hasAttribute("data-sample") && markExample(el));
   });
 
   if (!scroller.current) scroller.current = spring((y) => stage.current && (stage.current.scrollTop = y), { response: 0.6 });
@@ -79,14 +100,14 @@ export default function Stage() {
 
   const letter = app.isLetter;
   return (
-    <div className="stage" ref={stage} onWheel={interrupt} onTouchStart={interrupt} onKeyDown={interrupt} onClick={onClick} tabIndex={0} role="region" aria-label={letter ? "Your letter" : "Your page"} data-writing={writing || undefined}>
+    <div className="stage" ref={stage} onWheel={interrupt} onTouchStart={interrupt} onKeyDown={interrupt} onClick={onClick} tabIndex={0} role="region" aria-label={letter ? "Your letter" : "Your page"} aria-describedby={sampled ? "example-note" : undefined} data-writing={writing || undefined}>
       <div className="stage-page">
         {/* The browser's own Print takes its paper from here; paper.css has A4. */}
         <style>{`@media print { @page { size: ${app.paper.css}; } }`}</style>
         {/* Keyed by document, so Paper measures the one now showing. */}
         <Paper onPages={app.setPages} key={letter ? "letter" : "resume"} paper={app.paper}>
-          {letter ? <CoverLetter resume={resume} ref={previewRef} /> : <ResumePreview resume={resume} ref={previewRef} />}
-          {app.empty && (
+          {letter ? <CoverLetter resume={resume} ref={previewRef} /> : <ResumePreview resume={shown} ref={previewRef} />}
+          {app.empty && !sampled && (
             <div className="sheet-empty">
               <strong>{letter ? "Your letter starts here" : "Your page starts here"}</strong>
               <span>{letter ? "Your name and contacts come from the resume." : "It fills in as you write."}</span>
@@ -94,6 +115,11 @@ export default function Stage() {
           )}
         </Paper>
       </div>
+      {sampled && (
+        <p className="visually-hidden" id="example-note">
+          The grey text on the page is an example. It goes away when you write that part.
+        </p>
+      )}
       {/* The engine and screen readers read the length from here. */}
       <p className="page-count visually-hidden" aria-live="polite">
         {app.pages === 1 ? "1 page" : `${app.pages} pages`}
@@ -101,3 +127,27 @@ export default function Stage() {
     </div>
   );
 }
+
+// The parts of the drawn page that hold example text: the whole section when the text is in one, else the line.
+function exampleElements(root) {
+  const found = new Set();
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    if (!node.data.includes(MARK)) continue;
+    const at = node.parentElement;
+    const el = at?.closest(".r-section") ?? at?.closest("h1, p, li");
+    if (el) found.add(el);
+  }
+  return found;
+}
+const markExample = (el) => {
+  el.setAttribute("data-sample", "");
+  el.setAttribute("aria-hidden", "true");
+  el.querySelectorAll("a").forEach((a) => a.setAttribute("inert", ""));
+  if (el.tagName === "A") el.setAttribute("inert", "");
+};
+const unmarkExample = (el) => {
+  el.removeAttribute("data-sample");
+  el.removeAttribute("aria-hidden");
+  el.querySelectorAll("a[inert]").forEach((a) => a.removeAttribute("inert"));
+};

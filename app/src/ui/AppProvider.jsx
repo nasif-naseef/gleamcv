@@ -126,6 +126,9 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   const isLetter = nav.view === "letter";
   const previewRef = useRef(null);
   const [pages, setPages] = useState(1);
+  // A resume to show on the page in place of the real one while a choice is hovered or
+  // focused (Start shows each audience's template). Never saved; null when not peeking.
+  const [peek, setPeek] = useState(null);
   const name = resume.info.name.trim();
   const paper = paperFor(resume);
   const documentTitle = isLetter ? `${name || "Cover"} – cover letter` : name || "Resume";
@@ -284,6 +287,8 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     },
     // the page
     previewRef,
+    peek,
+    setPeek,
     paper,
     pages,
     setPages,

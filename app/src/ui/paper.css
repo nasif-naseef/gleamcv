@@ -98,3 +98,18 @@
 .stage[data-writing][data-typing] .resume :is(.r-zoom > header, .r-contacts, .r-section):not([data-on]) {
   opacity: 0.55;
 }
+
+/* The faint example (write/example.js): sample text for a part not yet written.
+   A filter, not opacity, so it does not fight the fade while someone types. Never printed (print.css). */
+.stage .resume [data-sample] {
+  filter: opacity(0.55);
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (forced-colors: active) {
+  .stage .resume [data-sample] {
+    filter: none;
+    forced-color-adjust: none;
+    color: GrayText;
+  }
+}

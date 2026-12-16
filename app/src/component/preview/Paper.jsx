@@ -46,6 +46,8 @@ export function paginate(measure, resume, paper = PAPERS.a4) {
   measure.replaceChildren(resume.cloneNode(true));
   const clone = measure.firstChild;
   clone.classList.add("is-measuring");
+  // The faint example (ui/write/example.js) is not the person's page: it adds no length.
+  clone.querySelectorAll("[data-sample]").forEach((el) => (el.style.display = "none"));
   const pages = Math.max(1, Math.round(measure.scrollWidth / width));
   if (pages === 1) return { pages, breaks: [] };
 

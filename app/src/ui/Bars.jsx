@@ -36,10 +36,18 @@ export function LeftBar({ menuOpen, onMenu, follow }) {
         <Mark size={28} saved={app.saveCount} />
         <span className="brand-name">Shortlist</span>
       </a>
-      <button type="button" className="who press" onClick={() => app.go(app.view === "resumes" ? "write" : "resumes")} aria-label={`${app.resumeTitle}. Your resumes`} aria-pressed={app.view === "resumes"}>
-        <span>{app.resumeTitle}</span>
-        <Icon name="down" size={16} />
-      </button>
+      {app.view !== "start" && (
+        <button
+          type="button"
+          className="who press"
+          onClick={() => app.go(app.view === "resumes" ? "write" : "resumes")}
+          aria-label={`${app.resumeTitle}. Your resumes`}
+          aria-pressed={app.view === "resumes"}
+        >
+          <span>{app.resumeTitle}</span>
+          <Icon name="down" size={16} />
+        </button>
+      )}
       {waiting > 0 ? (
         <button type="button" className="saved review-link press" onClick={() => app.go("review")}>
           <Icon name="spark" size={17} />
@@ -69,12 +77,27 @@ export function LeftBar({ menuOpen, onMenu, follow }) {
 export function useTools() {
   const app = useApp();
   const dark = app.theme.scheme === "dark";
-  return [
-    { id: "look", label: "Look", icon: "look", run: () => app.go(app.view === "look" ? "write" : "look"), pressed: app.view === "look", swatch: app.resume.theme.primary },
-    { id: "connect", label: "Connect AI", icon: "spark", run: () => app.go(app.view === "connect" ? "write" : "connect"), pressed: app.view === "connect" },
+  const tools = [
+    {
+      id: "look",
+      label: "Look",
+      icon: "look",
+      run: () => app.go(app.view === "look" ? "write" : "look"),
+      pressed: app.view === "look",
+      swatch: app.resume.theme.primary,
+    },
+    {
+      id: "connect",
+      label: "Connect AI",
+      icon: "spark",
+      run: () => app.go(app.view === "connect" ? "write" : "connect"),
+      pressed: app.view === "connect",
+    },
     { id: "scheme", label: dark ? "Switch to light" : "Switch to dark", icon: "sun", iconOnly: true, run: app.theme.toggle },
     { id: "pdf", label: "Save as PDF", icon: "save", run: app.savePdf, primary: true },
   ];
+  // The first question has no resume to look at or save yet: only light or dark.
+  return app.view === "start" ? tools.filter((tool) => tool.id === "scheme") : tools;
 }
 
 // Top right on a wide screen.
@@ -97,7 +120,7 @@ export function RightBar({ follow }) {
             {tool.swatch ? <i className="swatch" style={{ "--swatch": tool.swatch }} /> : null}
             {tool.label}
           </button>
-        )
+        ),
       )}
     </div>
   );

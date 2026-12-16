@@ -30,6 +30,10 @@
     mask: none;
     -webkit-mask: none;
   }
+  /* The faint example is for the screen only (write/example.js). */
+  [data-sample] {
+    display: none !important;
+  }
   .stage-page {
     display: block;
     max-width: none;
