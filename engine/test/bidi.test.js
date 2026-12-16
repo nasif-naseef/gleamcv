@@ -72,6 +72,14 @@ describe("a printed line of text items", () => {
     const items = [item("Workshop Assistant", 399.1, 90, "ltr"), item("ﻦ", 45, 5), item("ﻵ", 50, 6), item("ا", 56, 2.5)];
     expect(readLine(items)).toBe("Workshop Assistant الآن");
   });
+
+  it("reads a range of years on a right-to-left line from its first year, and leaves one on a left-to-right line alone", () => {
+    const line = [item("2022 – 2019", 45, 50, "ltr"), item("ﻦ", 400, 5), item("ﻣ", 405, 5)];
+    expect(readLine(line)).toBe("2019 – 2022 من");
+    expect(readLine([item("2019 – 2022", 45, 50, "ltr"), item("Engineer", 400, 40, "ltr")])).toBe("2019 – 2022Engineer");
+    expect(readLine([item("03/2022 – 06/2019", 45, 60, "ltr"), item("ﻦ", 400, 5)])).toBe("06/2019 – 03/2022 ن");
+    expect(readLine([item("Mar 2023 – Present", 45, 80, "ltr"), item("ﻦ", 400, 5)])).toBe("Mar 2023 – Present ن");
+  });
 });
 
 // A whole Arabic resume as the Shortlist site printed it from a share link
@@ -84,5 +92,14 @@ describe("text of a printed Arabic resume", () => {
     expect(text).toContain("layla.haddad@example.com +971 4 555 0199 دبي، الإمارات github.com/layla-example");
     expect(text).toContain("المهارات JavaScript React Node.js PostgreSQL تصميم واجهات");
     expect(text).toContain("قدت فريقاً من خمسة مهندسين");
+  });
+
+  it("reads a range of years from its first year, as a right-to-left page draws it from the right", async () => {
+    const { pages } = await extractText(await readFile(new URL("./fixtures/arabic-resume.pdf", import.meta.url)));
+    const text = pages.join("\n");
+    expect(text).toContain("مطورة واجهات 2019 – 2022");
+    expect(text).toContain("التعليم جامعة الشارقة 2015 – 2019");
+    expect(text).toContain("مهندسة برمجيات أولى 2022 – الآن");
+    expect(text).toContain("+971 4 555 0199"); // a phone number is kept left to right on the page
   });
 });

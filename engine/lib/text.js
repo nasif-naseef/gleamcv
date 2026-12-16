@@ -66,8 +66,13 @@ export function readLine(items) {
   // a skill, an email): on a line with Arabic or Hebrew, where pdf.js adds no
   // space between them, keep them apart with one.
   const apart = texts.some(hasRtl);
+  // A range of numbers on a right-to-left line ("2019 – 2022") is drawn from
+  // the right, so it comes out as "2022 – 2019"; read it from its first one.
+  // Dates with a Latin word ("Mar 2023 – Present") are drawn left to right.
+  const range = /^(\s*)([^\s\p{L}]*\d[^\s\p{L}]*)(\s+[–—-]\s+)([^\s\p{L}]*\d[^\s\p{L}]*)(\s*)$/u;
   return (
     texts
+      .map((text) => (apart && !hasRtl(text) ? text.replace(range, "$1$4$3$2$5") : text))
       .reduce((line, text) => (apart && line && !/\s$/.test(line) && !/^\s/.test(text) ? `${line} ${text}` : line + text), "")
       // A vowel mark belongs to the letter before it, never after a space.
       .replace(/\s+(?=\p{Mn})/gu, "")
