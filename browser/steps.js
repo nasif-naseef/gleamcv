@@ -48,3 +48,14 @@ export async function writeJob(page, title, company) {
 
 // The number the page shows for how many printed pages the resume makes.
 export const previewPages = async (page) => Number.parseInt(await page.locator(".page-count").first().textContent(), 10);
+
+// A tool from the top bar (on a phone, from the menu): "Look", "Save as PDF", "Cover letter"...
+export async function tool(page, name) {
+  const menu = page.getByRole("button", { name: "Menu", exact: true });
+  if (await menu.isVisible()) {
+    await menu.click();
+    await page.locator("#phone-menu").getByRole("button", { name, exact: true }).click();
+  } else {
+    await page.locator(".bar-right").getByRole("button", { name, exact: true }).click();
+  }
+}
