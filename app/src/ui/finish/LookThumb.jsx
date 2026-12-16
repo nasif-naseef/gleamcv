@@ -26,7 +26,9 @@ function useNear(ref) {
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === "undefined") return undefined;
-    const io = new IntersectionObserver((entries) => setNear(entries.at(-1).isIntersecting), { rootMargin: "500px 0px" });
+    // The panel scrolls, not the page, so the margin only counts when the panel is the root.
+    const root = el.closest(".panel-scroll");
+    const io = new IntersectionObserver((entries) => setNear(entries.at(-1).isIntersecting), { root, rootMargin: "500px 0px" });
     io.observe(el);
     return () => io.disconnect();
   }, [ref]);

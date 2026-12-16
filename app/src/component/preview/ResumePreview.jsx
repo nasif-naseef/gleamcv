@@ -30,6 +30,13 @@ const pageLang = (resume) => {
   return scriptLang([info.name, info.subtitle, info.userdesc, ...(resume.experience ?? []).flatMap((e) => [e.postname, e.company, e.expdesc])]) ?? language;
 };
 
+// A name in another script than the page (Chinese name on an English page) carries its own mark,
+// so it prints with its own letterforms.
+const nameLang = (name, page) => {
+  const own = scriptLang([name]);
+  return own && own !== page ? own : undefined;
+};
+
 export const TEXT_SIZE = { small: 0.93, medium: 1, large: 1.07 };
 
 // Each section knows how to render itself; the audience mode decides the order
@@ -191,7 +198,7 @@ function ResumePreview({ resume, ref }) {
           <div className="r-header">
             <div className="r-ident">
               {info.name && (
-                <h1 className="r-name">
+                <h1 className="r-name" lang={nameLang(info.name, pageLang(resume))}>
                   <NameText name={info.name} />
                 </h1>
               )}

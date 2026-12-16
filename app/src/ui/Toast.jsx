@@ -70,6 +70,21 @@ export default function Toast({ item, label }) {
     };
   }, [running, itemKey]);
 
+  // Alt+U moves focus to the toast's button, from wherever the keyboard is.
+  const actionButton = useRef(null);
+  const has = Boolean(shown?.action);
+  useEffect(() => {
+    if (!has || leaving) return undefined;
+    const onKey = (e) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === "u") {
+        e.preventDefault();
+        actionButton.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [has, leaving]);
+
   const onPointerDown = (e) => {
     if (drag.current || e.target.closest("button")) return;
     drag.current = { id: e.pointerId, y: e.clientY, t: performance.now(), dy: 0 };
@@ -117,7 +132,7 @@ export default function Toast({ item, label }) {
     >
       <span className="toast-text">{shown.text}</span>
       {shown.action && (
-        <button type="button" className="toast-action" onClick={shown.action.onClick} disabled={leaving} aria-keyshortcuts={shown.action.label === "Undo" ? "Control+Z Meta+Z" : undefined}>
+        <button type="button" ref={actionButton} className="toast-action" onClick={shown.action.onClick} disabled={leaving} aria-keyshortcuts={shown.action.label === "Undo" ? "Control+Z Meta+Z Alt+U" : "Alt+U"}>
           {shown.action.label}
         </button>
       )}

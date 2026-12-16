@@ -32,7 +32,10 @@ export function focusField(where, { tries = 25, every = 60 } = {}) {
         else if (row) scope = row;
       }
       const sel = where.field ? [`[data-field="${where.field}"]`, FALLBACK[where.field]].filter(Boolean).join(", ") : "input, textarea";
-      const field = scope.querySelector(sel);
+      // Wording fields (the summary, a job's points) are text areas without a name of their own: the
+      // entry's own comes first, then one for each extra role.
+      const areas = where.field && !FALLBACK[where.field] ? [...scope.querySelectorAll("textarea")] : [];
+      const field = scope.querySelector(sel) ?? areas[where.role !== undefined ? 1 + where.role : 0];
       if (field) {
         field.focus({ preventScroll: true });
         field.scrollIntoView?.({ block: "center", behavior: "auto" });

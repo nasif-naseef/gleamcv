@@ -19,7 +19,7 @@ function openChanged() {
 test("lists what the agent changed and marks the changed field", () => {
   const panel = openChanged();
   expect(within(panel).getByRole("heading", { name: "2 changes to review" })).toBeInTheDocument();
-  expect(within(panel).getByText("Profile › name changed")).toBeInTheDocument();
+  expect(within(panel).getByText("About you › name changed")).toBeInTheDocument();
   expect(within(panel).getByText("Experience › Ledgerline › bullet 2 changed")).toBeInTheDocument();
   expect(nameInput().closest(".field")).toHaveClass("is-changed");
 });
@@ -27,9 +27,9 @@ test("lists what the agent changed and marks the changed field", () => {
 test("Undo puts back one field only, and the toast brings the change back", async () => {
   const user = userEvent.setup();
   const panel = openChanged();
-  await user.click(within(panel).getByRole("button", { name: "Undo: Profile › name changed" }));
+  await user.click(within(panel).getByRole("button", { name: "Undo: About you › name changed" }));
   expect(nameInput()).toHaveValue("Ada Byron");
-  expect(within(panel).queryByText("Profile › name changed")).not.toBeInTheDocument();
+  expect(within(panel).queryByText("About you › name changed")).not.toBeInTheDocument();
   expect(within(panel).getByText("Experience › Ledgerline › bullet 2 changed")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Undo" }));
   expect(nameInput()).toHaveValue("Ada Lovelace");
@@ -38,7 +38,7 @@ test("Undo puts back one field only, and the toast brings the change back", asyn
 test("Keep marks a change reviewed, and the list stays until all are done", async () => {
   const user = userEvent.setup();
   const panel = openChanged();
-  await user.click(within(panel).getByRole("button", { name: "Keep: Profile › name changed" }));
+  await user.click(within(panel).getByRole("button", { name: "Keep: About you › name changed" }));
   expect(nameInput()).toHaveValue("Ada Lovelace");
   expect(within(panel).getByRole("heading", { name: "1 change to review" })).toBeInTheDocument();
 });
