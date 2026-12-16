@@ -13,7 +13,7 @@ const dir = mkdtempSync(join(tmpdir(), "shortlist-mcp-"));
 let client, server;
 
 beforeAll(async () => {
-  server = createMcpServer({ cwd: fixtures });
+  server = createMcpServer({ cwd: fixtures, outDir: dir });
   client = new Client({ name: "test", version: "1.0.0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -35,6 +35,26 @@ const call = async (name, args = {}) => {
   }
   return { isError: Boolean(result.isError), data };
 };
+
+// A client on a server whose resume folder is `cwd`.
+async function workspaceClient(cwd, options = {}) {
+  const srv = createMcpServer({ cwd, ...options });
+  const cli = new Client({ name: "test", version: "1.0.0" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([srv.connect(a), cli.connect(b)]);
+  const run = async (name, args = {}) => {
+    const result = await cli.callTool({ name, arguments: args });
+    const text = result.content[0].text;
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+    return { isError: Boolean(result.isError), data };
+  };
+  return { call: run, close: async () => (await cli.close(), await srv.close()) };
+}
 
 describe("the MCP server", () => {
   it("takes a paper size where pages are counted or printed", async () => {
@@ -177,20 +197,27 @@ describe("style ideas", () => {
     expect((await call("deal_styles")).data.seed).toMatch(/^[a-z]+-[a-z]+-\d+$/);
 
     const card = first.data.cards[0];
-    const out = join(dir, "styled.json");
+    // apply_style rewrites a file in the resume folder, so it runs against a folder of its own.
+    const work = mkdtempSync(join(tmpdir(), "shortlist-style-"));
+    const there = await workspaceClient(work);
+    const out = join(work, "styled.json");
     writeFileSync(out, readFileSync(join(fixtures, "seed.json")));
-    const written = await call("apply_style", { path: out, card });
+    const written = await there.call("apply_style", { path: "styled.json", card });
     expect(written.isError).toBe(false);
     const theme = JSON.parse(readFileSync(out, "utf8")).theme;
     expect(theme).toMatchObject({ template: card.template, styledFor: card.template, primary: card.primary, fontFamily: card.fontFamily });
     expect(JSON.parse(readFileSync(out, "utf8")).info.name).toBe("Jane Doe");
-    expect((await call("apply_style", { path: out, card: { ...card, template: "nope" } })).isError).toBe(true);
+    expect((await there.call("apply_style", { path: "styled.json", card: { ...card, template: "nope" } })).isError).toBe(true);
 
-    const darker = await call("apply_style", { path: out, card, change: "darker, in a serif" });
+    const darker = await there.call("apply_style", { path: "styled.json", card, change: "darker, in a serif" });
     expect(darker.isError).toBe(false);
     const changed = JSON.parse(readFileSync(out, "utf8")).theme;
     expect(changed.primary).not.toBe(card.primary);
     expect(["Source Serif 4 Variable", "Georgia", "IBM Plex Serif", "Literata Variable", "EB Garamond Variable"]).toContain(changed.fontFamily);
+    // Each rewrite kept the file it replaced.
+    expect((await there.call("list_versions", { file: "styled.json" })).data).toHaveLength(2);
+    await there.close();
+    rmSync(work, { recursive: true, force: true });
   });
 });
 

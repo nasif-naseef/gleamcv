@@ -14,7 +14,7 @@ import { fit, fitFile } from "./fit.js";
 import { matchAd } from "./match.js";
 import { extractText } from "./text.js";
 import { openInEditor } from "./open.js";
-import { EXPORT_FORMATS, exportAs, exportTo } from "./export.js";
+import { EXPORT_FORMATS, EXTENSIONS, exportAs, exportTo } from "./export.js";
 import { preview } from "./preview.js";
 import { PREVIEW_URI, previewHtml } from "./mcp-app.js";
 import { atsCheck } from "./ats.js";
@@ -22,17 +22,20 @@ import { compareContent, contentOf, readContent } from "./compare.js";
 import {
   listApplications,
   listVersions,
+  keepVersion,
   patchResume,
   restoreVersion,
   saveResume,
   tailorResume,
   templateList,
   trackApplication,
+  workspaceFile,
   workspaceStatus,
 } from "./workspace.js";
 import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
 import { REGISTER_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 import { shareLinkFor } from "./share.js";
+import { guardRead, guardWrite } from "./guard.js";
 
 const source = {
   path: z.string().optional().describe("Path to a resume file (Shortlist backup, bare resume JSON, JSON Resume, or a PDF that render_pdf printed). Relative to the project folder."),
@@ -70,7 +73,14 @@ const ui = { ui: { resourceUri: PREVIEW_URI } };
 // The Shortlist website, where the editor also runs.
 const SITE_URL = "https://nasif-naseef.github.io/shortlist-resume/";
 
-export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {}) {
+export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir = process.env.SHORTLIST_OUT_DIR } = {}) {
+  const writable = (path, extension, what, options) => guardWrite(cwd, path, extension, what, { outDir, ...options });
+  const readable = (path) => guardRead(cwd, path, { outDir });
+  // A resume file a tool rewrites in place: inside the workspace, and the version it replaces is kept first.
+  const rewritable = async (file, note) => {
+    const { full, rel } = await workspaceFile(cwd, file);
+    return { full, rel, beforeWrite: () => keepVersion(cwd, rel, { note }) };
+  };
   const server = new McpServer({ name: "shortlist", title: "Shortlist", version, websiteUrl: SITE_URL });
   const editors = []; // `open_editor` servers, closed with the MCP server
 
@@ -165,7 +175,10 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     },
     tool(async ({ pages: target, apply, paper: size, ...args }) => {
       if (apply && !args.path) throw new Error("apply needs a path to write to.");
-      if (apply) return fitFile(resolve(cwd, args.path), { pages: target, out: resolve(cwd, args.path), paper: size });
+      if (apply) {
+        const { full, beforeWrite } = await rewritable(args.path, "fit to pages");
+        return fitFile(full, { pages: target, out: full, paper: size, beforeWrite });
+      }
       const { resume } = await load(args, cwd);
       return fit(resume, { pages: target, paper: size });
     })
@@ -215,7 +228,10 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
       inputSchema: { ...source, card, change: z.string().optional().describe("Alter the card first, e.g. 'darker, in a serif'.") },
     },
     uiTool(async ({ card: chosen, change, ...args }) => {
-      if (args.path && !args.resume) return { file: args.path, ...(await applyStyleFile(resolve(cwd, args.path), chosen, { change })) };
+      if (args.path && !args.resume) {
+        const { full, beforeWrite } = await rewritable(args.path, "apply style");
+        return { file: args.path, ...(await applyStyleFile(full, chosen, { change, beforeWrite })) };
+      }
       const { resume } = await load(args, cwd);
       return applyStyle(resume, chosen, { change });
     })
@@ -237,7 +253,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     },
     tool(async ({ out, letter, paper: size, include_source, ...args }) => {
       const { resume, name } = await load(args, cwd);
-      const result = await render(resume, { out: resolve(cwd, out), doc: letter ? "letter" : "resume", paper: size, name, source: include_source });
+      const result = await render(resume, { out: await writable(out, ".pdf", "The PDF"), doc: letter ? "letter" : "resume", paper: size, name, source: include_source });
       return { ...result, out };
     })
   );
@@ -280,7 +296,7 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     },
     tool(async ({ format, out, ...args }) => {
       const { resume } = await load(args, cwd);
-      if (out) return { ...(await exportTo(resume, format, resolve(cwd, out))), out };
+      if (out) return { ...(await exportTo(resume, format, await writable(out, EXTENSIONS[format], "The export"))), out };
       if (format === "docx") throw new Error("A Word file needs out, e.g. cv.docx.");
       const result = await exportAs(resume, format);
       return format === "jsonresume" ? JSON.parse(result) : result;
@@ -345,8 +361,8 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd() } = {})
     tool(async ({ source: s, sourceText, target, targetResume }) => {
       if (!s === !sourceText) throw new Error("Give either source (a path) or sourceText.");
       if (!target === !targetResume) throw new Error("Give either target (a path) or targetResume.");
-      const from = s ? await readContent(resolve(cwd, s)) : contentOf(sourceText);
-      const to = target ? await readContent(resolve(cwd, target)) : contentOf(targetResume);
+      const from = s ? await readContent(await readable(s)) : contentOf(sourceText);
+      const to = target ? await readContent(await readable(target)) : contentOf(targetResume);
       return compareContent(from, to);
     })
   );

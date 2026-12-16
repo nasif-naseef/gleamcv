@@ -65,7 +65,7 @@ The server also keeps one person's resumes and applications in the folder it sta
 - `track_application`, `list_applications`: `applications.json`, the editor's Applications file. Same company and role updates instead of duplicating; notes are dated and kept. `followUp` sets a follow-up date; `interview` and `contact` each add one to the application's list. `list_applications` with `due: true` lists only follow-ups that have come.
 - `list_templates`: the printed templates, to set with `patch_resume`.
 
-Writes stay inside the folder and touch only `.json` resume files, `applications.json` and `.shortlist/`.
+Every MCP tool writes only inside the folder (symbolic links are followed before the check), or in the one extra folder you name with `SHORTLIST_OUT_DIR`. An export or PDF never replaces a resume or `applications.json`, and any tool that changes a resume file keeps the version it replaces. `compare_resumes` reads only from the same folders. The command line, which you run yourself, can still read and write any path.
 
 ### Style ideas
 

@@ -26,6 +26,7 @@ import {
   normalizeJobs,
 } from "../dist/model.js";
 import { changes, parseResumeText } from "./resume-file.js";
+import { resolveReal } from "./guard.js";
 
 export class WorkspaceError extends Error {}
 
@@ -47,6 +48,14 @@ function resumePath(dir, file) {
   if (!rel.toLowerCase().endsWith(".json")) throw new WorkspaceError(`"${name}": resume files end in .json.`);
   if (rel.toLowerCase() === APPLICATIONS) throw new WorkspaceError(`"${name}" is the applications tracker; use track_application for it.`);
   return { full, rel: rel.split(sep).join("/") };
+}
+
+// A symlink inside the workspace that points outside it is not inside it.
+async function assertReal(dir, full, name) {
+  const root = await resolveReal(dir);
+  const real = await resolveReal(full);
+  const rel = relative(root, real);
+  if (rel.startsWith("..") || isAbsolute(rel)) throw new WorkspaceError(`"${name}" leads outside the workspace (a link?), so it can't be used.`);
 }
 
 async function readText(path) {
@@ -100,26 +109,43 @@ function parse(text, label) {
   }
 }
 
+// Keeps the current text of a workspace resume file as an earlier version
+// (before something overwrites it). Returns the version id, or null when the
+// file doesn't exist yet.
+export async function keepVersion(dir, file, { note = "", now = new Date() } = {}) {
+  const { full, rel } = resumePath(dir, file);
+  await assertReal(dir, full, rel);
+  const previous = await readText(full);
+  if (previous === null) return null;
+  const index = await loadIndex(dir);
+  const version = stamp(now);
+  const history = join(dir, META_DIR, "history", rel);
+  await mkdir(history, { recursive: true });
+  await writeFile(join(history, `${version}.json`), previous);
+  index.versions[rel] = [{ version, note: String(note) }, ...(index.versions[rel] ?? [])];
+  await saveIndex(dir, index);
+  return version;
+}
+
+// A resume file's full path in the workspace, checked (for tools that rewrite a file in place).
+export async function workspaceFile(dir, file) {
+  const found = resumePath(dir, file);
+  await assertReal(dir, found.full, found.rel);
+  return found;
+}
+
 // Saves a resume (or a backup object) to `file`. The version it replaces is
 // kept in .shortlist/history with `note`, which says what this save changed.
 // Returns what the app's normaliser dropped or changed, which an agent should
 // read: a value in that list did not stick.
 export async function saveResume(dir, file, resume, { name, note = "", now = new Date() } = {}) {
   const { full, rel } = resumePath(dir, file);
+  await assertReal(dir, full, rel);
   const parsed = parse(JSON.stringify(resume ?? null), rel);
-  const index = await loadIndex(dir);
   const previous = await readText(full);
-  let version = null;
-  if (previous !== null) {
-    version = stamp(now);
-    const history = join(dir, META_DIR, "history", rel);
-    await mkdir(history, { recursive: true });
-    await writeFile(join(history, `${version}.json`), previous);
-    index.versions[rel] = [{ version, note: String(note) }, ...(index.versions[rel] ?? [])];
-  }
+  const version = await keepVersion(dir, rel, { note, now });
   const keepName = name ?? (parsed.name || (previous !== null ? safeName(previous) : ""));
   await writeAtomic(full, backupText(keepName, parsed.resume, now));
-  if (version) await saveIndex(dir, index);
   return { file: rel, person: parsed.resume.info.name, mode: parsed.resume.mode, version, ...splitLook(parsed.raw, parsed.resume) };
 }
 
@@ -148,6 +174,7 @@ function safeName(text) {
 
 async function load(dir, file) {
   const { full, rel } = resumePath(dir, file);
+  await assertReal(dir, full, rel);
   const text = await readText(full);
   if (text === null) throw new WorkspaceError(`No resume file "${rel}" in the workspace.`);
   return { rel, ...parse(text, rel) };
@@ -266,6 +293,7 @@ export async function tailorResume(dir, { from, company, role, link = "", file }
   const source = await load(dir, from);
   const target = file ?? `resume.${[slug(company), slug(role)].filter(Boolean).join("-")}.json`;
   const { full, rel } = resumePath(dir, target);
+  await assertReal(dir, full, rel);
   if ((await readText(full)) !== null) throw new WorkspaceError(`${rel} already exists; patch it, or give another file name.`);
   const name = [company, role].filter(Boolean).join(", ");
   await writeAtomic(full, backupText(name, source.resume, now));

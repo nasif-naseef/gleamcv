@@ -51,7 +51,7 @@ export async function fit(resume, { pages: target = normPages(resume), count = p
 
 // Fits a resume file; with `out`, writes the new page options into the file's
 // own JSON (everything else in it stays as written). Nothing is written unless it fits.
-export async function fitFile(path, { pages: target, out, paper } = {}) {
+export async function fitFile(path, { pages: target, out, paper, beforeWrite } = {}) {
   if (out) checkOut(out, ".json", "The resume file");
   const text = await readFile(path, "utf8");
   const { resume, format } = parseResumeText(text);
@@ -61,8 +61,9 @@ export async function fitFile(path, { pages: target, out, paper } = {}) {
     const data = JSON.parse(text);
     const holder = data.format === BACKUP_FORMAT || LEGACY_BACKUP_FORMATS.includes(data.format) ? data.resume : data;
     holder.theme = { ...(holder.theme ?? {}), ...result.theme };
+    const version = beforeWrite ? await beforeWrite() : null;
     await writeFile(out, JSON.stringify(data, null, 2) + "\n");
-    return { ...result, out };
+    return { ...result, out, ...(version ? { version } : {}) };
   }
   return result;
 }

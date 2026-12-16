@@ -6,6 +6,9 @@ Each released version starts with a few plain sentences before its first heading
 
 ## Unreleased
 
+### Engine, CLI and MCP (`shortlist-resume`)
+- The MCP tools write only inside the resume folder (links followed first), or the one extra folder named with `SHORTLIST_OUT_DIR`. `render_pdf` and `export_resume` no longer write one level up, replace a resume, or write `applications.json` or `.shortlist/`; `fit_to_pages` with `apply` and `apply_style` keep the version they replace, and `compare_resumes` reads only inside the same folders. The command line, run by the person, still writes anywhere.
+
 ## 0.1.2 (2026-12-16)
 
 This release fixes problems that could spoil a resume or lose work, so please update.
