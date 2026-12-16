@@ -1,0 +1,146 @@
+/* Bringing in an old resume: pick a file, then check each part. */
+.import-drop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  justify-items: start;
+  padding: 18px 16px;
+  border: 1.5px dashed var(--edge);
+  border-radius: 18px;
+  background: var(--field);
+  min-width: 0;
+}
+.import-drop[data-over] {
+  border-color: var(--acc);
+  background: var(--sel);
+}
+.import-drop p {
+  color: var(--ink2);
+  font-size: 15px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.import-file {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+.import-drop:has(.import-file:focus-visible) .btn {
+  outline: 2px solid var(--acc);
+  outline-offset: 3px;
+}
+.import-kinds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+.import-kinds li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.import-kinds b {
+  font-weight: 620;
+}
+.import-reading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  font-weight: 560;
+}
+.import-reading i {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  border: 2.5px solid var(--sel-edge);
+  border-top-color: var(--acc);
+  animation: import-spin 0.9s linear infinite;
+}
+@keyframes import-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .import-reading i {
+    animation: none;
+    border-top-color: var(--sel-edge);
+  }
+}
+.import-done {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.import-done .row b {
+  flex: none;
+}
+.import-done .row span {
+  flex: 1 1 auto;
+}
+.import-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+.import-step h2.sub {
+  margin: 8px 0 0;
+}
+.import-step h2.sub:focus {
+  outline: none;
+}
+.import-step h2.sub:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+/* A field we could not read: the same ring the prototype uses. */
+.input.found,
+.input[data-unread] {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 4px var(--focus-glow);
+}
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 4px;
+}
+.import-actions .text-btn {
+  margin-inline-start: auto;
+}
+.import-lines {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.import-lines .switch-row {
+  min-width: 0;
+}
+.import-lines .switch-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (forced-colors: active) {
+  .input.found,
+  .input[data-unread] {
+    border: 2px solid Highlight;
+    box-shadow: none;
+  }
+  .import-drop {
+    border-color: CanvasText;
+  }
+  .import-reading i {
+    border-color: GrayText;
+    border-top-color: Highlight;
+  }
+}

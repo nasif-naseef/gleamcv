@@ -18,7 +18,8 @@ export function applyParts(base, parts, { language, other = [] } = {}) {
   const added = new Set(resume.sections?.added ?? []);
   for (const part of parts) {
     if (part.id === "contact") {
-      for (const [k, v] of Object.entries(part.info)) if (k !== "userdesc" || !parts.some((p) => p.id === "summary")) resume.info[k] = clean(v);
+      // The summary is its own part, so skipping it leaves the summary out.
+      for (const [k, v] of Object.entries(part.info)) if (k !== "userdesc") resume.info[k] = clean(v);
     } else if (part.id === "summary") resume.info.userdesc = clean(part.text);
     else if (part.tags) resume[part.id] = part.tags.map(clean).filter(Boolean);
     else if (part.custom) {
