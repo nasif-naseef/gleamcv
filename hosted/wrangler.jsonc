@@ -22,6 +22,10 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/mcp", "/mcp/*", "/api/*"]
   },
+  // A per-address limit on /mcp calls (hosted/src/guard.js), counted in each
+  // Cloudflare location. Far above what one chat uses; it stops scripts that
+  // would spend the account's daily request allowance for everyone.
+  "ratelimits": [{ "name": "MCP_LIMITER", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } }],
   // No request logs or traces are kept.
   "observability": { "enabled": false }
 }
