@@ -104,6 +104,9 @@ const keyOf = (object) => {
 // The resume that is open, and everything that belongs to it. Remounted (by
 // key) when the person switches resume, so every piece of state starts fresh
 // from that resume's storage.
+// Opens the review once per page load, for the command line's hand-off.
+let openedReview = false;
+
 function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   const id = library.index.active;
   const storageKey = keyFor(id);
@@ -128,6 +131,13 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   // "Connect your AI": an agent's edits arrive as changes to keep or undo.
   const liveInfo = useLiveAvailable();
   const session = useLiveSession({ key: storageKey, resume, onAgentEdit: review.applyAgentEdit });
+
+  // A resume the command line opened with an earlier version beside it: the changes come first.
+  useEffect(() => {
+    if (openedReview || !window.__SHORTLIST_IMPORT__ || !review.count || !nav.view.startsWith("write")) return;
+    openedReview = true;
+    nav.go("review", {}, { replace: true });
+  }, [review.count, nav]);
 
   // ---- the page: printing, length, colour ----
   const isLetter = nav.view === "letter";
