@@ -6,7 +6,10 @@ name: Release shortlist-resume
 # with notes generated since the previous release, and attaches the Claude
 # Desktop bundle (and the claude.ai skill zip when the repo builds one).
 # Pushing a tag like shortlist-resume-v0.1.1 by hand does the same.
-# Needs the NPM_TOKEN repository secret (an npm automation token).
+# Publishing: npm trusted publishing (OIDC from this workflow, no stored
+# token; provenance is added by npm) once the package's settings on npmjs.com
+# name this repository and release.yml as a trusted publisher. Until then it
+# falls back to the NPM_TOKEN repository secret.
 on:
   workflow_dispatch:
     inputs:
@@ -28,10 +31,10 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -56,6 +59,8 @@ jobs:
           echo "version=$pkg" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "prev=$prev" >> "$GITHUB_OUTPUT"
+      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
+      - run: npm install -g npm@11
       - run: npm ci
       - run: npm test
       - run: npm run build:engine
