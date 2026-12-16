@@ -10,6 +10,7 @@ import { fromJsonResume, isJsonResume, toJsonResume } from "./jsonresume";
 import { toPlainText } from "./plaintext";
 import { browserPaper } from "./paper";
 import { newResume } from "./styles";
+import { problems } from "../import/errors";
 
 export const INDEX_KEY = "resumes:index";
 export const MAIN_ID = "main";
@@ -147,6 +148,13 @@ export function wordSource(id, name, storage = window.localStorage, resume = loa
 
 // Reads a backup (or a bare resume object). Throws an Error whose message is
 // written for the person who picked the file.
+// The biggest backup or applications file that is read. A resume with a photo is under 3 MB, and
+// a file is refused by its size before it is read, because reading a file of hundreds of MB freezes the tab.
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export function checkFileSize(file) {
+  if (file.size > MAX_FILE_BYTES) throw problems.tooBig(MAX_FILE_BYTES);
+}
+
 export function parseBackup(text) {
   let data;
   try {

@@ -3,7 +3,7 @@ import { useApp } from "../context";
 import { Button, Field, ListRow, Notice, Rows, Subheading, TextButton } from "../controls";
 import { Icon } from "../icons";
 import { saveBlob } from "../../component/saveBlob";
-import { describe } from "../../resume/library";
+import { checkFileSize, describe } from "../../resume/library";
 import { isResumeEmpty } from "../../resume/model";
 import { downloadText } from "../safety/backup";
 import ViewFrame from "../ViewFrame";
@@ -69,7 +69,10 @@ export default function View() {
 
   // A PDF printed by the gleamcv command line carries its backup file.
   const fileText = async (picked) => {
-    if (picked.type !== "application/pdf" && !/\.pdf$/i.test(picked.name)) return picked.text();
+    if (picked.type !== "application/pdf" && !/\.pdf$/i.test(picked.name)) {
+      checkFileSize(picked);
+      return picked.text();
+    }
     const { sourceFromPdf } = await import("../../resume/pdfSource.js");
     return sourceFromPdf(new Uint8Array(await picked.arrayBuffer()));
   };

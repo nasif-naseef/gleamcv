@@ -209,6 +209,19 @@ describe("Your resumes", () => {
     expect(await alertHere()).toBeInTheDocument();
   });
 
+  it("refuses a backup file over the size limit before reading it", async () => {
+    const user = userEvent.setup();
+    seed();
+    mount({ initial: { view: "resumes" } });
+    await waitFor(() => expect(heading()).toBe("Your resumes"));
+    const big = new File(["{}"], "huge.json", { type: "application/json" });
+    Object.defineProperty(big, "size", { value: 300 * 1024 * 1024 });
+    const read = vi.spyOn(big, "text");
+    await user.upload(screen.getByLabelText("Open a resume backup file"), big);
+    expect(await alertHere()).toHaveTextContent(/too big to read/i);
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it("opens a backup from the first release and a JSON Resume file from another builder", async () => {
     const user = userEvent.setup();
     seed();
