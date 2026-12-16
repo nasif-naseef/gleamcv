@@ -26,5 +26,6 @@ export default defineLook({
     ["#005136", "#297257"],
   ],
   size: 13.7,
-  css: `--l-pad: 56px;`,
+  css: `.resume--look[data-look="nook"] .r-zoom { grid-template-columns: minmax(0, 1fr) minmax(0, 0.5fr); column-gap: 32px; }
+  --l-pad: 56px;`,
 });
