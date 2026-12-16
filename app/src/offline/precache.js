@@ -103,8 +103,10 @@ self.addEventListener("message", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-  // The live-session API (hosted/src/live.js) is never cached.
+  // The live-session API (hosted/src/live.js) is never cached, nor are the MCP server's text pages
+  // (/mcp, and a live session's address /mcp/s/<id>, which must not outlive its session) or /.well-known.
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.includes("/api/")) return;
+  if (/^\\/(?:mcp|\\.well-known)(?:\\/|$)/.test(url.pathname)) return;
   event.respondWith(
     caches.open(CACHE).then(async (cache) => {
       const hit = await cache.match(request, { ignoreSearch: request.mode === "navigate" });
@@ -119,7 +121,8 @@ self.addEventListener("fetch", (event) => {
       }
       try {
         const response = await fetch(request);
-        if (response.ok && response.type === "basic") cache.put(request, response.clone());
+        // An answer that says no-store is not kept either.
+        if (response.ok && response.type === "basic" && !/no-store/i.test(response.headers.get("cache-control") || "")) cache.put(request, response.clone());
         return response;
       } catch (error) {
         // Offline and not cached: a page falls back to the app's own page.

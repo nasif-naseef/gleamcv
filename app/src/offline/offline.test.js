@@ -132,6 +132,45 @@ describe("worker install", () => {
   });
 });
 
+describe("worker fetch", () => {
+  // Runs the worker's fetch handler for one GET of `path` against a fake cache; the network answers with
+  // `answer`. Returns whether the worker took the request over, and what it put in the cache.
+  const fetchOnce = async (path, answer, cached = new Map()) => {
+    const puts = [];
+    const cache = {
+      match: async (request) => cached.get(request.url),
+      put: async (request, response) => void puts.push(request.url),
+    };
+    const on = {};
+    const self = { addEventListener: (type, run) => (on[type] = run), location: new URL("https://x.io/") };
+    new Function("self", "caches", "fetch", workerSource({ version: "abc", urls: ["./"] }))(self, { open: async () => cache, keys: async () => [], match: async () => undefined }, async () => answer());
+    const request = { url: `https://x.io${path}`, method: "GET", mode: "cors" };
+    let taken = false;
+    let reply;
+    on.fetch({ request, respondWith: (promise) => ((taken = true), (reply = promise)) });
+    if (taken) await reply;
+    return { taken, puts };
+  };
+  const ok = (headers = {}) => Object.defineProperty(new Response("x", { headers }), "type", { value: "basic" });
+
+  it("keeps a file it fetched for next time", async () => {
+    expect((await fetchOnce("/assets/a.js", () => ok())).puts).toEqual(["https://x.io/assets/a.js"]);
+  });
+
+  it("never touches the text pages of the MCP server or a live session's address", async () => {
+    const cached = new Map([["https://x.io/mcp", new Response("old")]]);
+    for (const path of ["/mcp", "/mcp/", "/mcp/s/abc", "/.well-known/openai-apps-challenge"]) {
+      const result = await fetchOnce(path, () => ok(), cached);
+      expect(result, path).toEqual({ taken: false, puts: [] });
+    }
+  });
+
+  it("does not keep an answer that says no-store", async () => {
+    const result = await fetchOnce("/anything", () => ok({ "cache-control": "no-store" }));
+    expect(result.puts).toEqual([]);
+  });
+});
+
 describe("shouldRegister", () => {
   const at = (href) => new URL(href);
   const base = { prod: true, hasWorker: true, handoff: false };
