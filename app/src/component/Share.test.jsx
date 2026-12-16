@@ -36,7 +36,7 @@ test("a share link opens read-only, with no editor and nothing stored", async ()
   render(<App />);
   expect(await screen.findByRole("heading", { name: "Grace Hopper" })).toBeInTheDocument();
   expect(screen.queryByLabelText("Name")).toBeNull(); // no editor fields
-  expect(screen.getByRole("button", { name: /Print \/ PDF/ })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /Save as PDF/ })).toBeInTheDocument();
   expect(document.querySelector('a[href^="javascript"]')).toBeNull();
   expect(localStorage.length).toBe(0);
 });

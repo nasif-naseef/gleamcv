@@ -2,10 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { useReactToPrint } from "react-to-print";
 import ResumePreview from "./preview/ResumePreview";
 import Paper from "./preview/Paper";
-import { Icon } from "./icons";
+import Mark from "../ui/Mark";
+import Room from "../ui/room/Room";
+import { Icon } from "../ui/icons";
+import { applyTint, tintFor } from "../ui/tint";
 import { paperFor, pageStyle } from "../resume/paper";
 import { decodeShare } from "../resume/share";
 import { importResume, loadIndex, saveIndex } from "../resume/library";
+import "../fonts/mona.css";
+import "../ui/tokens.css";
+import "../ui/glass.css";
+import "../ui/room/room.css";
+import "../ui/paper.css";
+import "./shared.css";
 
 // A resume opened from a share link (#r=...): read-only. The resume came from
 // whoever made the link, so it's decoded with size caps and normalised, and
@@ -38,43 +47,63 @@ function SharedView({ payload, onDone }) {
     }
   };
 
+  // The room takes the resume's own colour, as it does in the editor.
+  useEffect(() => {
+    if (shared) applyTint(tintFor(shared.resume.theme.primary));
+  }, [shared]);
+
   return (
-    <div className="app shared-view" data-mode={shared?.resume.mode ?? "professional"}>
-      <header className="shared-bar">
-        <span className="brand-name">Shortlist</span>
+    <div className="shared-view">
+      <Room pace={0.5} />
+      <header className="shared-bar glass">
+        <span className="shared-brand">
+          <Mark size={28} />
+          <span className="brand-name">Shortlist</span>
+        </span>
         <p className="shared-note" role="status">
-          {state.status === "loading" && "Opening the shared resume…"}
+          {state.status === "loading" && "Opening the shared resume..."}
           {state.status === "error" && state.message}
-          {state.status === "ready" && `A shared resume${person ? ` from ${person}` : ""}, read-only. Nothing is saved unless you make a copy.`}
+          {state.status === "ready" && `A shared resume${person ? ` from ${person}` : ""}. You can read it and save it as a PDF. Nothing is stored unless you make a copy.`}
         </p>
         <div className="shared-actions">
           {state.status === "ready" && (
             <>
-              <button type="button" className="btn btn-secondary" onClick={() => print()}>
-                <Icon name="printer" />
-                Print / PDF
+              <button type="button" className="shared-btn glass press" onClick={() => print()}>
+                <Icon name="save" size={18} />
+                Save as PDF
               </button>
-              <button type="button" className="btn btn-primary" onClick={makeCopy}>
-                <Icon name="copy" />
+              <button type="button" className="shared-btn solid press" onClick={makeCopy}>
+                <Icon name="copy" size={18} />
                 Make a copy to edit
               </button>
             </>
           )}
-          <button type="button" className="btn btn-secondary" onClick={onDone}>
+          <button type="button" className="shared-link" onClick={onDone}>
             {state.status === "ready" ? "Open my resumes" : "Go to the editor"}
           </button>
         </div>
-        {copyError && <p className="field-error" role="alert">{copyError}</p>}
+        {copyError && (
+          <p className="shared-error" role="alert">
+            {copyError}
+          </p>
+        )}
       </header>
       {state.status === "ready" && (
-        <main className="shared-page" aria-label="Shared resume">
-          {/* The browser's own Print (Ctrl+P) prints just the resume, on its paper; app.css has A4. */}
+        <main className="shared-page stage" aria-label="Shared resume">
+          {/* The browser's own Print (Ctrl+P) prints just the resume, on its paper. */}
           <style>{`@media print { @page { size: ${paperFor(shared.resume).css}; } }`}</style>
-          <Paper onPages={() => {}} paper={paperFor(shared.resume)}>
-            <ResumePreview resume={shared.resume} ref={previewRef} />
-          </Paper>
+          <div className="stage-page">
+            <Paper onPages={() => {}} paper={paperFor(shared.resume)}>
+              <ResumePreview resume={shared.resume} ref={previewRef} />
+            </Paper>
+          </div>
         </main>
       )}
+      <footer className="shared-foot">
+        <p>
+          Made with Shortlist, a free resume builder. Resumes stay in the browser they were written in. <a href="welcome/">See what it is</a>
+        </p>
+      </footer>
     </div>
   );
 }
