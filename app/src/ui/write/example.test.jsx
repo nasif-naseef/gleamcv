@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import printCss from "../print.css?raw";
-import paperJs from "../../component/preview/Paper.jsx?raw";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { emptyResume } from "../../resume/model";
 import { toPlainText } from "../../resume/plaintext";
@@ -70,6 +70,8 @@ describe("the faint example (helper)", () => {
   });
 });
 
+const source = (path) => readFileSync(join(process.cwd(), "app/src", path), "utf8");
+
 describe("the faint example on the page", () => {
   it("shows grey sample parts on an empty page, for screen readers as an example, never in storage", async () => {
     mount({ initial: { view: "write/about" } });
@@ -110,7 +112,7 @@ describe("the faint example on the page", () => {
   });
 
   it("is left out of print and out of the page count", () => {
-    expect(printCss).toMatch(/\[data-sample\]\s*{\s*display:\s*none\s*!important/);
-    expect(paperJs).toContain('querySelectorAll("[data-sample]")');
+    expect(source("ui/print.css")).toMatch(/\[data-sample\]\s*{\s*display:\s*none\s*!important/);
+    expect(source("component/preview/Paper.jsx")).toContain('querySelectorAll("[data-sample]")');
   });
 });
