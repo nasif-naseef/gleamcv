@@ -7,6 +7,9 @@
 //   right    the right edge of that column's text, so a wrapped line can be told from a short one
 //   logical  true for Word lines, which are whole paragraphs (nothing wraps)
 
+import { isDateOnly } from "./dates.js";
+import { headingKind } from "./headings.js";
+
 export const BULLET = /^[\s]*[•●○◦▪■□▫‣⁃∙·▶►➢➤✓✔★*–—-][\s]+/u;
 const BULLET_ALONE = /^[•●○◦▪■□▫‣⁃∙·▶►➢➤✓✔★*–—-]$/u;
 const PAGE_NUMBER = /^(?:(?:page|seite|página|pagina|sida)\s+)?\d{1,2}(?:\s*(?:\/|of|von|de|di|sur)\s*\d{1,2})?$|^[-–—]\s*\d{1,2}\s*[-–—]$/i;
@@ -17,7 +20,7 @@ const median = (list) => {
 };
 
 // Items that share a baseline, left to right. `items`: { str, x, y, w, h }, y measured down the page.
-function toRows(items) {
+export function toRows(items) {
   const sorted = [...items].sort((a, b) => a.y - b.y || a.x - b.x);
   const rows = [];
   for (const item of sorted) {
@@ -33,7 +36,7 @@ function toRows(items) {
 
 // Pieces of a row that belong together: a gap wider than about a space and a
 // half starts a new segment.
-function toSegments(rows) {
+export function toSegments(rows) {
   const segments = [];
   for (const row of rows) {
     let cur = null;
@@ -84,12 +87,26 @@ function gutter(segments, from, to, minSide) {
       x++;
       continue;
     }
-    const start = x;
+    const first = x;
     while (x <= stop && cover[x] <= allowed) x++;
-    const bandWidth = x - start;
+    // Inside the loose band, the real gap is where the least text crosses: a long line that
+    // runs a little into the gap must not pull the split into the text.
+    let low = Infinity;
+    for (let i = first; i < x; i++) low = Math.min(low, cover[i]);
+    let run = null;
+    for (let i = first; i < x; ) {
+      if (cover[i] !== low) {
+        i++;
+        continue;
+      }
+      const at = i;
+      while (i < x && cover[i] === low) i++;
+      if (!run || i - at > run.width) run = { start: at, width: i - at };
+    }
+    const bandWidth = run.width;
     if (bandWidth >= Math.max(12, 1.2 * size)) {
-      const a = from + start;
-      const b = from + x;
+      const a = from + run.start;
+      const b = from + run.start + run.width;
       const left = new Set(segments.filter((s) => s.x2 <= a + 1).map((s) => s.row)).size;
       const right = new Set(segments.filter((s) => s.x >= b - 1).map((s) => s.row)).size;
       if (left >= minSide && right >= minSide && (!best || bandWidth > best.width)) best = { width: bandWidth, at: (a + b) / 2 };
@@ -99,9 +116,9 @@ function gutter(segments, from, to, minSide) {
 }
 
 // Split points (x) across the page: none for one column, one for two, two for three.
-function columnSplits(segments, from, to, depth = 0) {
+export function columnSplits(segments, from, to, depth = 0) {
   const rowsCount = new Set(segments.map((s) => s.row)).size;
-  const at = gutter(segments, from, to, Math.max(5, Math.ceil(0.2 * rowsCount)));
+  const at = gutter(segments, from, to, Math.max(8, Math.ceil(0.2 * rowsCount)));
   if (at === null || depth >= 2) return [];
   const left = segments.filter((s) => s.x2 <= at);
   const right = segments.filter((s) => s.x >= at);
@@ -138,13 +155,27 @@ function toLine(segs, page, col, right) {
   };
 }
 
+// A narrow column that holds only dates and headings is not a sidebar: it is the date column of
+// a CV (dates left, work right). Those rows stay whole, so each date lands next to its job.
+function isDateColumn(segments, splits) {
+  const column = (s) => splits.filter((at) => s.x >= at - 1).length;
+  for (let c = 0; c <= splits.length; c++) {
+    const own = segments.filter((s) => column(s) === c && !spans(splits, s));
+    const dates = own.filter((s) => isDateOnly(s.text));
+    const marks = own.filter((s) => isDateOnly(s.text) || headingKind(s.text));
+    if (dates.length >= 2 && marks.length >= 0.75 * own.length) return true;
+  }
+  return false;
+}
+
 // One page of items to lines. `width` is the page's width in points.
 export function pageLines(items, width, page = 1) {
   const clean = items.map((i) => ({ ...i, str: i.str.replace(/\s+/g, " ").trim() })).filter((i) => i.str);
   if (!clean.length) return [];
   const rows = toRows(clean);
   const segments = toSegments(rows);
-  const splits = columnSplits(segments, 0, width);
+  let splits = columnSplits(segments, 0, width);
+  if (splits.length && isDateColumn(segments, splits)) splits = [];
   const lines = [];
   // Bands are stretches between rows that cross a gutter (a name across the top).
   let band = [];

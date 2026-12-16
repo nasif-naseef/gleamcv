@@ -40,9 +40,10 @@ export function prepare(p, options = {}) {
   const style = options.dates ?? "mon y";
   const sep = options.sep ?? TO[lang] ?? " - ";
   const fmt = (d) => writeDate(d, style, lang);
-  const jobs = (options.jobs ?? p.jobs).map((j) => {
-    const from = fmt(j.from);
-    const to = fmt(j.to);
+  const jobs = (options.jobs ?? p.jobs).map((j, i) => {
+    const each = options.datesPer ? (d) => writeDate(d, options.datesPer[i % options.datesPer.length], lang) : fmt;
+    const from = each(j.from);
+    const to = each(j.to);
     return { title: j.title, company: j.company, from, to, range: `${from}${sep}${to}`, bullets: j.bullets };
   });
   const education = p.education.map((e) => {

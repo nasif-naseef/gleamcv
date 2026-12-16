@@ -24,7 +24,25 @@ class Kit {
   wrap(text, size, max, bold = false) {
     const out = [];
     let line = "";
-    for (const word of text.split(" ")) {
+    const words = text.split(" ").flatMap((w) => {
+      // A word wider than the column breaks where it must, as a browser's print does.
+      const parts = [];
+      let rest = w;
+      while (rest.length > 1 && this.width(rest, size, bold) > max) {
+        let n = rest.length - 1;
+        while (n > 1 && this.width(rest.slice(0, n), size, bold) > max) n--;
+        parts.push(rest.slice(0, n));
+        rest = rest.slice(n);
+      }
+      return [...parts.map((p) => `\u0000${p}`), rest];
+    });
+    for (const word of words) {
+      if (word.startsWith("\u0000")) {
+        if (line) out.push(line);
+        out.push(word.slice(1));
+        line = "";
+        continue;
+      }
       const next = line ? `${line} ${word}` : word;
       if (line && this.width(next, size, bold) > max) {
         out.push(line);
@@ -64,10 +82,11 @@ function flow(k, { x, width, top = 50, bottom = 790, size = 10, lead = 1.38, bul
   };
   f.bullet = (text, o = {}) => {
     const s = o.size ?? size;
-    const lines = k.wrap(text, s, f.width - 14);
+    const lines = k.wrap(text, s, f.width - (bullet ? 14 : 0));
     f.need(s * lead * lines.length);
-    k.text(f.x + 2, f.y, bullet, { size: s });
-    for (const l of lines) f.line(l, { x: f.x + 14, size: s });
+    const hang = bullet ? 14 : 0;
+    if (bullet) k.text(f.x + 2, f.y, bullet, { size: s });
+    for (const l of lines) f.line(l, { x: f.x + hang, size: s });
   };
   f.gap = (n) => { f.y += n; };
   return f;
@@ -91,7 +110,11 @@ export async function onecolumn(p, o = {}) {
   f.line(p.title, { size: 12, gray: 0.3, x: place(p.title, 12) });
   const contact = [p.email, p.phone, p.location, p.linkedin, p.github, p.site].filter(Boolean);
   if (o.contact === "lines") for (const l of contact) f.line(l, { gray: 0.25 });
-  else f.line(contact.join(o.contactSep ?? "  |  "), { gray: 0.25, x: place(contact.join(o.contactSep ?? "  |  "), size) });
+  else {
+    const joined = contact.join(o.contactSep ?? "  |  ");
+    if (o.center || k.width(joined, size) > 495) for (const l of k.wrap(joined, size, 495)) f.line(l, { gray: 0.25, x: place(l, size) });
+    else f.line(joined, { gray: 0.25 });
+  }
   if (!o.noSummary) {
     heading(c.h.summary);
     f.para(p.summary);
@@ -213,7 +236,8 @@ export async function datecolumn(p, o = {}) {
   const f = flow(k, { x: 150, width: 395, top: 50 });
   k.text(50, 50, p.name, { size: 24, bold: true });
   f.y = 84;
-  f.line(`${p.email}   ${p.phone}   ${p.location}`, { gray: 0.25, x: 50 });
+  f.line(p.title, { gray: 0.3, x: 50, size: 12 });
+  f.line(`${p.email}  |  ${p.phone}  |  ${p.location}`, { gray: 0.25, x: 50 });
   const head = (t) => { f.gap(12); f.line(t, { bold: true, size: 12, x: 50 }); f.gap(2); };
   head(c.h.summary);
   f.para(p.summary, { x: 150 });
@@ -310,7 +334,7 @@ export async function linkedinPdf(p, o = {}) {
     f.line(e.school, { bold: true, size: 11 });
     f.line(`${e.course} · (${e.from.replace(/^\w+ /, "")} - ${e.to.replace(/^\w+ /, "")})`, { size: 9.5, gray: 0.4 });
   }
-  return { ...(await done(k)), truth: { ...c.truth, jobs: c.truth.jobs.map((j) => ({ ...j, bullets: j.bullets })), education: c.truth.education.map((e) => ({ ...e, from: e.from.replace(/^\w+ /, ""), to: e.to.replace(/^\w+ /, "") })) } };
+  return { ...(await done(k)), truth: { ...c.truth, noPhone: true, skills: p.skills.slice(0, 3), jobs: c.truth.jobs.map((j) => ({ ...j, bullets: j.bullets })), education: c.truth.education.map((e) => ({ ...e, from: e.from.replace(/^\w+ /, ""), to: e.to.replace(/^\w+ /, "") })) } };
 }
 
 // A page with no text at all: only a drawing, like a scan.

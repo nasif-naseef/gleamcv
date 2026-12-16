@@ -64,6 +64,8 @@ export async function readDocx(bytes) {
   const found = [];
   const urls = [];
   let nodes = 0;
+  let column = 0; // which cell of a layout table (or text box) a line came from
+  let boxCount = 0;
 
   // The text of one paragraph as an array of line-pieces (a line break starts
   // another line; a tab separates the parts of one line). Text boxes inside
@@ -133,7 +135,12 @@ export async function readDocx(bytes) {
     const outline = pPr && kid(pPr, "outlineLvl");
     const indent = Number(attr(pPr && kid(pPr, "ind"), "left") ?? attr(pPr && kid(pPr, "ind"), "start") ?? 0) / 20;
     const { lines, boxes, bold, size } = paragraph(p, depth);
-    for (const box of boxes) block(box, depth + 1);
+    const before = column;
+    for (const box of boxes) {
+      column = 1000 + ++boxCount;
+      block(box, depth + 1);
+    }
+    column = before;
     const heading = /^(?:heading|überschrift|titre|título|titulo|kop|intestazione)\s*\d|^title$|^titel$|^titre$/i.test(style.name) || Boolean(outline);
     for (const pieces of lines) {
       const parts = pieces.map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean);
@@ -148,7 +155,7 @@ export async function readDocx(bytes) {
         text: parts.join(" "),
         parts,
         page: 1,
-        col: 0,
+        col: column,
         x: indent,
         x2: 0,
         y: found.length * 14,
@@ -172,7 +179,12 @@ export async function readDocx(bytes) {
     // Those read column by column. A table of short cells reads row by row.
     const layout = widest >= 2 && rows.length <= 3 && rows.some((r) => r.some((c) => paragraphsIn(c) >= 4));
     if (layout) {
-      for (let c = 0; c < widest; c++) for (const r of rows) if (r[c]) block(r[c], depth + 1);
+      const before = column;
+      for (let c = 0; c < widest; c++) {
+        column = before + c + 1;
+        for (const r of rows) if (r[c]) block(r[c], depth + 1);
+      }
+      column = before;
       return;
     }
     for (const r of rows) {
@@ -180,7 +192,7 @@ export async function readDocx(bytes) {
       if (r.every((c) => kids(c, "p").length <= 1 && !kids(c, "tbl").length)) {
         const parts = cells.flat();
         if (parts.length) {
-          found.push({ text: parts.join(" "), parts, page: 1, col: 0, x: 0, x2: 0, y: found.length * 14, size: 11, bullet: false, style: null, bold: false, right: 0, logical: true, gap: 1 });
+          found.push({ text: parts.join(" "), parts, page: 1, col: column, x: 0, x2: 0, y: found.length * 14, size: 11, bullet: false, style: null, bold: false, right: 0, logical: true, gap: 1 });
         }
       } else for (const c of r) block(c, depth + 1);
     }

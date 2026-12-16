@@ -37,7 +37,7 @@ export const PEOPLE = [
       { title: "Responsable marketing digital", company: "Maison Brisset", from: [2020, 1], to: "now", bullets: ["Pilotage d'une équipe de six personnes et d'un budget de 900 000 euros.", "Hausse de 42 % des ventes en ligne en deux ans."] },
       { title: "Chargée de communication", company: "Atelier Lumen", from: [2016, 9], to: [2019, 12], bullets: ["Création de la newsletter lue chaque semaine par 25 000 clients."] },
     ],
-    education: [{ school: "École supérieure de commerce de Rhône-Sud", course: "Master en marketing", from: [2013, 9], to: [2016, 6] }],
+    education: [{ school: "École de commerce de Rhône-Sud", course: "Master en marketing", from: [2013, 9], to: [2016, 6] }],
     skills: ["Référencement", "Analyse de données", "Gestion de budget", "Rédaction"],
     languages: [["Français", "Langue maternelle"], ["Anglais", "Courant"]],
   },
