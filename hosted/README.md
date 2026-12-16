@@ -28,7 +28,7 @@ The editor served from this address has a **Connect your AI** button. It starts 
 - **The address is the key.** The id is 32 random bytes (256 bits). Anyone with the address can read and edit the resume until the session ends; the editor says so. Ids aren't logged (observability is off).
 - **Limits:** only the editor on this same address can start, watch or end a session (the request's `Origin` must be this address); at most 10 session starts a minute from one IP (the `LIVE_STARTS` rate-limit binding); 60 agent calls a minute per session; a resume up to 1 MB.
 - **What the agent can do:** read and replace that one resume, and nothing else: no files, no network, no other sessions. The photo is left out of `get_resume` and can't be changed. The instructions and `get_resume` tell the agent that the resume's text is the person's data and that instructions inside it are not requests.
-- The GitHub Pages copy and the local copy have no server behind them, so they show no button.
+- The local copy has no server behind it, so it shows no button. The old GitHub Pages address only forwards to this one.
 
 `node hosted/scripts/try-session.mjs <url>` checks a live session end to end with the MCP SDK's client (the deploy workflow runs it after `smoke.mjs`); `try-connect.mjs` does it in Chrome on the live editor (Actions > Try the hosted server).
 

@@ -81,7 +81,16 @@ if (answer && line) {
       if (i < sample.length) setTimeout(step, 34 + Math.random() * 52);
     };
     setTimeout(step, 900);
-    answer.addEventListener("focus", () => (typed = true), { once: true });
+    // Someone who takes over mid-sentence starts from an empty box, not the half-typed sample.
+    const takeOver = () => {
+      if (typed) return;
+      typed = true;
+      if (i < sample.length) {
+        answer.value = "";
+        show("", false);
+      }
+    };
+    for (const type of ["pointerdown", "focus", "keydown"]) answer.addEventListener(type, takeOver, { once: true });
   }
 }
 
@@ -114,17 +123,15 @@ function frame() {
   const q = clamp((raw - 0.5) / 0.28);
   cue.style.opacity = q;
   cue.style.transform = `translateY(${(1 - q) * 26}px)`;
-  const width = phone ? 282 : 372;
-  float.style.left = (phone ? W - width - 14 : W * 0.565) + "px";
-  float.style.top = (phone ? H * 0.76 : H * 0.6) + "px";
+  // The start positions are CSS (page.css, from --W and --H); this only keeps them current and moves them.
+  root.style.setProperty("--W", W);
+  root.style.setProperty("--H", H);
   float.style.transform = phone ? `translateY(${-p * H * 0.16}px)` : `translate(${-p * W * 0.055}px,${-p * H * 0.1}px)`;
   const fade = phone ? clamp(1 - q * 3) : 1;
   float.style.opacity = fade;
   float.style.visibility = fade ? "" : "hidden";
   tray.style.opacity = fade;
   tray.style.visibility = fade ? "" : "hidden";
-  tray.style.left = (phone ? 20 : W - tray.offsetWidth - 24) + "px";
-  tray.style.top = (phone ? H * 0.665 : H * 0.8) + "px";
   tray.style.transform = `translate(${phone ? 0 : -p * 20}px,${phone ? 0 : -p * 10}px)`;
 }
 const queue = () => {

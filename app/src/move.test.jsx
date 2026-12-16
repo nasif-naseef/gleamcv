@@ -48,6 +48,28 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     expect(forwardRoute(at(PAGES), storage)).toEqual({ to: "ask" });
   });
 
+  it("forwards someone who only opened the old editor, even after the empty resume was saved", () => {
+    const storage = memory();
+    storage.setItem(MOVED_KEY, "2026-12-16T10:00:00.000Z");
+    saveIndex({ active: "main", items: [{ id: "main", name: "" }] }, storage);
+    saveResume(emptyResume(), storage);
+    storage.setItem(JOBS_KEY, "[]");
+    expect(forwardRoute(at(PAGES), storage)).toEqual({ to: "go", url: EDITOR_URL });
+  });
+
+  it("sends the same id for the same old copy, so a resume edited at home is not brought back", () => {
+    const old = memory();
+    saveResume(named("Grace"), old);
+    const first = movePayload(old);
+    expect(movePayload(old).id).toBe(first.id);
+    const home = memory();
+    expect(receiveMove(first, home)).toMatchObject({ resumes: 1 });
+    expect(receiveMove(movePayload(old), home)).toEqual({ resumes: 0, jobs: 0 });
+    expect(loadIndex(home).items).toHaveLength(1);
+    saveResume(named("Grace B"), old);
+    expect(movePayload(old).id).not.toBe(first.id);
+  });
+
   it("deletes only the old copy of the work, on request", () => {
     const storage = memory();
     const keys = new Map();

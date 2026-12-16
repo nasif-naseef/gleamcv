@@ -28,7 +28,7 @@
   "display": "standalone",
   "theme_color": "#14181c",
   "background_color": "#0e1b23",
-  "description": "A free resume builder. Your resume stays in this browser.",
+  "description": "A free resume builder. Your resume is kept in this browser, unless you start a live AI session.",
   "scope": "./",
   "categories": [
     "productivity",

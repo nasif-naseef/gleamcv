@@ -357,6 +357,8 @@ main,
   inline-size: 816px;
   block-size: 1056px;
   margin: -528px 0 0 -408px;
+  /* The start of what page.js animates, so the first paint is already right. */
+  transform: translate3d(calc(var(--W, 1440) * 0.235px), calc(var(--H, 900) * 0.21px), -60px) rotateX(50deg) rotateZ(-27deg) scale(min(0.98, calc(var(--W, 1440) / 1500)));
   transform-style: preserve-3d;
   will-change: transform;
   pointer-events: none;
@@ -369,10 +371,14 @@ main,
   position: absolute;
   z-index: 4;
   inline-size: 372px;
+  inset-inline-start: calc(var(--W, 1440) * 0.565px);
+  inset-block-start: calc(var(--H, 900) * 0.6px);
 }
 .js .tray {
   position: absolute;
   z-index: 4;
+  inset-inline-end: 24px;
+  inset-block-start: calc(var(--H, 900) * 0.8px);
 }
 .js .cue {
   position: absolute;
@@ -381,15 +387,15 @@ main,
   inset-block-end: 15vh;
   opacity: 0;
 }
-/* Without scripts the tray and the cue sit under the text. */
-html:not(.js) .tray {
+/* If page.js never arrives the tray has no colours in it: show nothing. */
+.tray:has(.hues:empty) {
   display: none;
 }
+/* Without scripts the question, the tray and the cue are not drawn. */
+html:not(.js) .tray,
+html:not(.js) .float,
 html:not(.js) .cue {
-  margin-block-start: 30px;
-}
-html:not(.js) .float textarea {
-  min-block-size: 60px;
+  display: none;
 }
 
 /* ---- parts below ---- */
@@ -612,9 +618,18 @@ html:not(.js) .float textarea {
     margin-block-start: 20px;
     min-block-size: 56px;
   }
+  .js .lay {
+    transform: translate3d(70px, calc(var(--H, 844) * 0.47px), -60px) rotateX(50deg) rotateZ(-27deg) scale(0.62);
+  }
   .js .float {
     inline-size: 282px;
     padding: 16px 18px 18px;
+    inset-inline-start: calc(var(--W, 390) * 1px - 296px);
+    inset-block-start: calc(var(--H, 844) * 0.76px);
+  }
+  .js .tray {
+    inset-inline: 20px auto;
+    inset-block-start: calc(var(--H, 844) * 0.665px);
   }
   .js .cue {
     inset-inline: 20px;

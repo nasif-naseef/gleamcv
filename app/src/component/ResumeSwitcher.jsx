@@ -196,7 +196,7 @@ function ResumeSwitcher({ library, currentName, unsaved = null }) {
 
         <h2 className="group-title">Backup</h2>
         <p className="arrange-note">
-          Everything stays in this browser. Save a file to keep a copy, or to move a resume to another computer. Open file also reads JSON Resume files from other resume builders, and PDFs printed by the shortlist-resume command line tool.
+          Your resumes are kept in this browser; only a live AI session keeps a copy on the server. Save a file to keep a copy, or to move a resume to another computer. Open file also reads JSON Resume files from other resume builders, and PDFs printed by the shortlist-resume command line tool.
         </p>
         <div className="resume-actions resume-actions-2">
           <button type="button" className="btn btn-secondary" onClick={() => download()}>

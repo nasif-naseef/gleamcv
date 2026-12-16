@@ -35,8 +35,13 @@ const MAX_MOVE_JSON = 20_000_000;
 // Browsers keep addresses of a few megabytes; past this, the editor stays here.
 export const MAX_MOVE_URL = 1_500_000;
 
-// Resumes saved in this browser (on GitHub Pages: the ones to carry over).
-export const hasResumesHere = (storage) => storage.getItem(INDEX_KEY) !== null || storage.getItem(STORAGE_KEY) !== null;
+// Anything worth carrying in this browser: a resume with something written in
+// it, or a job application. The empty resume the editor creates on a first
+// visit does not count, so someone who only looked is forwarded without a stop.
+export function hasResumesHere(storage) {
+  const index = loadIndex(storage);
+  return index.items.some((item) => !isResumeEmpty(loadResume(storage, keyFor(item.id)))) || loadJobs(storage).length > 0;
+}
 
 const isShareHash = (hash) => /^#r=/.test(hash || "");
 
@@ -67,12 +72,27 @@ export function forwardRoute(location, storage) {
 
 // Everything worth moving from this browser: each resume with its name, which
 // one was open, and the job applications. Empty resumes stay behind.
-export function movePayload(storage, id = Math.random().toString(36).slice(2)) {
+// The id names this content, not this visit: pressing "open again" with the
+// same old copy sends the same id, which the editor already took in, so a resume
+// edited at home is not brought back a second time. Changed old content, a new id.
+export function movePayload(storage, id) {
   const index = loadIndex(storage);
   const resumes = index.items
     .map((item) => ({ name: item.name, active: item.id === index.active, resume: loadResume(storage, keyFor(item.id)) }))
     .filter((r) => !isResumeEmpty(r.resume));
-  return { id, resumes, jobs: loadJobs(storage) };
+  const jobs = loadJobs(storage);
+  return { id: id ?? contentId(JSON.stringify({ resumes, jobs })), resumes, jobs };
+}
+
+// A short fingerprint (two 32-bit FNV-1a hashes), enough to tell one old copy from another.
+function contentId(text) {
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 16777619) >>> 0;
+    b = Math.imul(b + text.charCodeAt(i), 2246822519) >>> 0;
+  }
+  return `c${a.toString(36)}${b.toString(36)}`;
 }
 
 // The editor's address carrying this browser's resumes, or null when there is
