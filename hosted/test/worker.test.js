@@ -128,7 +128,7 @@ describe("hosted MCP worker", () => {
     const { tools } = await rpc("tools/list");
     const names = tools.map((t) => t.name).sort();
     expect(names).toEqual(
-      ["apply_style", "deal_styles", "example_resume", "export_resume", "list_templates", "match_job_ad", "resume_format", "share_link", "validate_resume"].sort()
+      ["apply_style", "check_resume", "deal_styles", "example_resume", "export_resume", "list_templates", "match_job_ad", "resume_format", "share_link", "validate_resume"].sort()
     );
     const share = tools.find((t) => t.name === "share_link");
     expect(share.description).toMatch(/anyone with the link can read/i);
@@ -155,6 +155,17 @@ describe("hosted MCP worker", () => {
     expect(data.note).toMatch(/Anyone with the link/);
     const decoded = await decodeShare(data.url.split("#r=")[1]);
     expect(decoded.resume.info.name).toBe(professional.resume.info.name);
+  });
+
+  it("checks a resume: faults, hints that ask a question, no score, and no page count unless given", async () => {
+    const bad = { info: { name: "", email: "ada@example", linkedin: "linkedin.com" }, experience: [{ postname: "Engineer", company: "X", from: "", to: "", expdesc: "Responsible for the build." }] };
+    const { data } = await call("check_resume", { resume: bad, pages: 3 });
+    expect(data.faults.map((f) => f.rule)).toEqual(expect.arrayContaining(["name", "email", "link", "dates", "pages"]));
+    expect(data.hints[0].detail).toMatch(/\?$/);
+    expect(JSON.stringify(data)).not.toMatch(/score|%/i);
+    const unknown = await call("check_resume", { resume: professional });
+    expect(unknown.data.pages).toBeNull();
+    expect(unknown.data.faults.some((f) => f.rule === "pages")).toBe(false);
   });
 
   it("matches a job ad, exports text and deals and applies a style", async () => {

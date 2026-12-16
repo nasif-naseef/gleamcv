@@ -22,7 +22,7 @@ describe("shortlist-resume CLI", () => {
     expect(run("validate", seed, "--no-source").stderr).toMatch(/--no-source is for render only/);
     expect(run("--help").stdout).toMatch(/--no-source/);
     expect(run("render", seed, "--paper", "legal").stderr).toMatch(/--paper must be a4 or letter/);
-    expect(run("validate", seed, "--paper", "letter").stderr).toMatch(/--paper is for pages, fit and render/);
+    expect(run("validate", seed, "--paper", "letter").stderr).toMatch(/--paper is for pages, fit, render and check/);
   });
 
   it("validates a file, for people and for agents (--json)", () => {
@@ -47,6 +47,23 @@ describe("shortlist-resume CLI", () => {
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(/No such file/);
     expect(JSON.parse(run("validate", "/no/such.json", "--json").stdout)).toMatchObject({ ok: false });
+  });
+
+  it("checks a resume: faults, hints and what is fine, with no score, exit 1 when something needs fixing", async () => {
+    const { mkdtempSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const file = `${mkdtempSync(`${tmpdir()}/check-`)}/r.json`;
+    writeFileSync(file, JSON.stringify({ info: { name: "Ada", email: "ada@example.com", linkedin: "linkedin.com" }, experience: [{ postname: "Engineer", company: "X", from: "2020", to: "2021", expdesc: "Responsible for the build." }] }));
+    const result = run("check", file, "--pages", "1");
+    expect(result.status).toBe(1);
+    expect(result.stdout).toMatch(/to fix first/);
+    expect(result.stdout).toMatch(/LinkedIn link will not open/);
+    expect(result.stdout).toMatch(/Could be stronger/);
+    const json = JSON.parse(run("check", file, "--pages", "1", "--json").stdout);
+    expect(json.faults[0].where).toMatchObject({ section: "info" });
+    expect(Object.keys(json).sort()).toEqual(["faults", "file", "fine", "hints", "pages"]);
+    const clean = run("check", seed, "--pages", "1");
+    expect(clean.stdout).toMatch(/Good to go/);
   });
 
   it("matches a job ad against a resume, listing what it has and lacks", async () => {

@@ -20,6 +20,8 @@ Commands:
   render <resume.json>     Print the PDF through the Shortlist app (--out cv.pdf)
   text <cv.pdf>            Extract the text from a PDF, as an ATS parser reads it
   ats-check <resume.json>  Print it and check what an ATS parser would read (--keywords)
+  check <resume.json>      What to fix before saving, what could be stronger and what is fine; no score
+                           (counts pages by printing; --pages <n> gives the count instead)
   match <resume.json> <ad.txt>
                            Which names and repeated words in a job ad the resume has, and which it lacks
   compare <source> <target>
@@ -43,11 +45,11 @@ Options:
                   the PDF opens again in the editor or here; the page and ATS text are the same)
   --no-tags       render: leave out the PDF's structure tags and language (by default they are
                   there, which screen readers use; the printed page and the text are the same)
-  --pages <n>     fit: the page target (default: the mode's norm)
+  --pages <n>     fit: the page target (default: the mode's norm); check: the page count, when you have it
   --photo         share: include the photo (left out by default; it makes the link much longer)
   --format <f>    export: jsonresume, text or docx (default: from --out's extension, else jsonresume)
   --letter        pages, render: the cover letter instead of the resume
-  --paper <size>  pages, fit, render: a4 or letter, instead of the file's own paper
+  --paper <size>  pages, fit, render, check: a4 or letter, instead of the file's own paper
                   (fit --out then writes it into the file)
   --port <n>      open: port for the local editor (default: any free port)
   --keywords <k>  ats-check: comma-separated keywords from the job ad to look for
@@ -111,7 +113,7 @@ if (opts.help || !command || command === "help") {
   console.log(HELP);
   process.exit(command || opts.help ? 0 : 2);
 }
-const COMMANDS = ["validate", "pages", "fit", "render", "text", "ats-check", "match", "compare", "export", "share", "open", "format", "example", "mcp", "doctor"];
+const COMMANDS = ["validate", "pages", "fit", "render", "text", "ats-check", "check", "match", "compare", "export", "share", "open", "format", "example", "mcp", "doctor"];
 const NO_FILE = ["format", "example", "mcp", "doctor"]; // example takes an optional mode instead
 if (!COMMANDS.includes(command)) usage(`Unknown command "${command}".`);
 if (!file && !NO_FILE.includes(command)) usage(`${command} needs a file.`);
@@ -127,7 +129,7 @@ if (opts.format !== undefined && command !== "export") usage("--format is for ex
 if (opts.format !== undefined && !["jsonresume", "json", "text", "txt", "docx"].includes(opts.format))
   usage(`Unknown export format "${opts.format}". Use jsonresume, text or docx.`);
 if (command === "export" && opts.format === "docx" && !opts.out) usage("export --format docx needs --out <file.docx>.");
-if (opts.paper !== undefined && !["pages", "fit", "render"].includes(command)) usage("--paper is for pages, fit and render.");
+if (opts.paper !== undefined && !["pages", "fit", "render", "check"].includes(command)) usage("--paper is for pages, fit, render and check.");
 if (opts.paper !== undefined && !["a4", "letter"].includes(opts.paper)) usage("--paper must be a4 or letter.");
 const paper = opts.paper;
 
@@ -234,6 +236,15 @@ try {
     ].join("\n");
     print(human, { file, ...result });
     if (!result.ok) process.exitCode = 1;
+  }
+
+  if (command === "check") {
+    const { resume } = await lib.readResumeFile(file);
+    const { checkResume } = await import("./lib/check.js");
+    const result = await checkResume(resume, { pages: opts.pages === undefined ? undefined : Number(opts.pages), count: (r) => lib.pages(r, { doc: "resume", paper }) });
+    const { text, ...data } = result;
+    print([`${file}${result.pages ? ` (${plural(result.pages, "page")})` : ""}`, text || "Nothing to fix.", ...(result.note ? ["", result.note] : [])].join("\n"), { file, ...data });
+    if (result.faults.length) process.exitCode = 1;
   }
 
   if (command === "match") {
