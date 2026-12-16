@@ -3,8 +3,8 @@
 // never opens only means the server can't be reached for now.
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { useLiveSession } from "./live";
-import { emptyResume } from "./model";
+import { SEND_DELAY, useLiveSession } from "./live";
+import { emptyResume, normalizeResume } from "./model";
 
 const KEY = "main";
 const SAVED_KEY = `shortlist:live:${KEY}`;
@@ -14,6 +14,7 @@ let sockets;
 class FakeSocket {
   constructor(url) {
     this.url = url;
+    this.sent = [];
     this.listeners = {};
     this.readyState = 0;
     sockets.push(this);
@@ -41,7 +42,9 @@ class FakeSocket {
     this.readyState = 3;
     this.emit("close");
   }
-  send() {}
+  send(text) {
+    this.sent.push(JSON.parse(text));
+  }
   close() {
     this.readyState = 3;
   }
@@ -170,5 +173,66 @@ describe("only the server ends a session", () => {
     act(() => sockets[0].open());
     act(() => sockets[0].receive({ type: "ended", reason: "expired" }));
     expect(result.current).toMatchObject({ status: "ended", reason: "expired" });
+  });
+});
+
+// What a person types while the socket is down is newer than the session's copy,
+// which is the copy the page last sent. Only a copy that differs from that is
+// an edit made by someone else.
+describe("a socket that reconnects after edits were typed", () => {
+  const named = (name) => {
+    const r = emptyResume();
+    return normalizeResume({ ...r, info: { ...r.info, name } });
+  };
+  const withName = (resume) => resume.info.name;
+  const live = (first) => {
+    const edits = vi.fn();
+    const view = renderHook(({ resume }) => useLiveSession({ key: KEY, resume, onAgentEdit: edits }), {
+      initialProps: { resume: first },
+    });
+    act(() => sockets[0].open());
+    act(() => sockets[0].receive({ type: "resume", by: "server", resume: first }));
+    return { ...view, edits };
+  };
+
+  test("keeps them and sends them, instead of replacing them with the session's older copy", () => {
+    const before = named("Jane LIVE-BEFORE");
+    const typed = named("Jane TYPED-DURING-OUTAGE");
+    const { rerender, edits } = live(named("Jane"));
+    rerender({ resume: before });
+    act(() => vi.advanceTimersByTime(SEND_DELAY));
+    expect(sockets[0].sent).toEqual([{ type: "update", resume: before }]);
+    // The server restarts: the socket drops, and the person types while it is away.
+    act(() => sockets[0].drop());
+    rerender({ resume: typed });
+    act(() => vi.advanceTimersByTime(1000));
+    expect(sockets).toHaveLength(2);
+    act(() => sockets[1].open());
+    act(() => sockets[1].receive({ type: "resume", by: "server", resume: before }));
+    expect(edits).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(SEND_DELAY));
+    expect(sockets[1].sent).toEqual([{ type: "update", resume: typed }]);
+  });
+
+  test("still shows an edit an agent made while the socket was down", () => {
+    const before = named("Jane LIVE-BEFORE");
+    const byAgent = named("Jane AGENT-DURING-OUTAGE");
+    const { rerender, edits } = live(before);
+    act(() => sockets[0].drop());
+    rerender({ resume: named("Jane TYPED-DURING-OUTAGE") });
+    act(() => vi.advanceTimersByTime(1000));
+    act(() => sockets[1].open());
+    act(() => sockets[1].receive({ type: "resume", by: "server", resume: byAgent }));
+    expect(edits).toHaveBeenCalledTimes(1);
+    expect(withName(edits.mock.calls[0][0])).toBe("Jane AGENT-DURING-OUTAGE");
+  });
+
+  test("on a page just loaded still shows what an agent changed while the tab was closed", () => {
+    const edits = vi.fn();
+    renderHook(() => useLiveSession({ key: KEY, resume: named("Jane"), onAgentEdit: edits }));
+    act(() => sockets[0].open());
+    act(() => sockets[0].receive({ type: "resume", by: "server", resume: named("Jane AGENT-WHILE-CLOSED") }));
+    expect(edits).toHaveBeenCalledTimes(1);
+    expect(withName(edits.mock.calls[0][0])).toBe("Jane AGENT-WHILE-CLOSED");
   });
 });

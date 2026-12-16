@@ -96,8 +96,12 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
         if (message.type === "resume" && message.resume && message.by !== "page") {
           const incoming = normalizeResume(message.resume);
           const json = JSON.stringify(incoming);
-          // The first message is the session's copy: an agent may have edited it
-          // while this tab was closed or on another resume.
+          // The session's copy is what this page last sent it (a reconnect after
+          // a server restart): nothing changed there, and what was typed since
+          // is newer and goes out as usual.
+          if (json === lastSent.current) return;
+          // Otherwise the first message is the session's copy: an agent may have
+          // edited it while this tab was closed or on another resume.
           if (json !== JSON.stringify(latest.current.resume)) {
             lastSent.current = json;
             latest.current.onAgentEdit(incoming);
