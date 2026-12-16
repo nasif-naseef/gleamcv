@@ -154,3 +154,15 @@ export async function tabTo(page, match, { limit = 60, back = false } = {}) {
   }
   throw new Error(`Tab never reached ${match}. Stops: ${stops.map((s) => s.name).join(" > ")}`);
 }
+
+// ---- any screen ----
+// Opens a screen of the editor by its id (app/src/ui/registry.js), the way the browser's Back
+// button does: a history entry the app keeps under "shortlist", then popstate (the engine prints
+// the cover letter the same way; app/src/ui/README.md and write/letter.test.jsx guard the shape).
+export async function showView(page, view, title) {
+  await page.evaluate((id) => {
+    history.pushState({ ...history.state, shortlist: { view: id, params: {} } }, "", location.href);
+    dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+  }, view);
+  await page.getByRole("heading", { level: 1, name: title }).waitFor();
+}
