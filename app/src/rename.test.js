@@ -34,7 +34,7 @@ const ALLOWED = [
   { re: /(?<!shortlist)@shortlist\b/g, why: "calendar event ids" },
   { re: /const KEY = "shortlist"|shortlist: \{ view|under "shortlist"/g, why: "the history entry the editor keeps" },
   // Old settings and the old command, still read.
-  { re: /SHORTLIST_(?:DIR|OUT_DIR|CHROME)\b|SHORTLIST_\$\{name\}/g, why: "old settings, still read" },
+  { re: /SHORTLIST_(?:DIR|OUT_DIR|CHROME)\b|SHORTLIST_\*|SHORTLIST_\$\{name\}/g, why: "old settings, still read" },
   { re: /"shortlist-resume": "\.\/cli\.js"|`shortlist-resume`/g, why: "the old command, a second name of the package" },
   // Real addresses that are not ours to rename yet.
   { re: /nasif-naseef(?:\.github\.io)?\/shortlist-resume/g, why: "the repository and its Pages address" },
@@ -42,7 +42,7 @@ const ALLOWED = [
   { re: /shortlist-resume-v\d/g, why: "old release tags" },
   { re: /\/shortlist-resume\//g, why: "the folder the old Pages address serves from (site.js: LANDING_PATH)" },
   // Words that explain the rename.
-  { re: /\bShortlist(?: is now GleamCV|, a free resume builder, is now called| before 0\.2\.0)/g, why: "the old address's notice", files: /^(app\/(forward|welcome)\/|\.github\/workflows\/deploy-site\.yml$)/ },
+  { re: /\bShortlist(?: is now GleamCV|, a free resume builder, is now called| before 0\.2\.0)/g, why: "the old address's notice", files: /^(app\/(forward|welcome)\/|hosted\/scripts\/smoke\.mjs$|\.github\/workflows\/deploy-site\.yml$)/ },
   { re: /\bShortlist\b/g, why: "the rename, explained", files: /^(app\/src\/resume\/library\.js|README\.md)$/ },
   { re: /\bshortlist(?:ed|ing)\b/gi, why: "the ordinary word" },
 ];

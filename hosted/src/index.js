@@ -7,7 +7,7 @@
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { MAX_BODY, VERSION, createServer } from "./server.js";
 import { IDLE_MS, LiveSession, MAX_AGE_MS, MAX_RESUME, isSessionId, newSessionId } from "./live.js";
-import { originAllowed, overLimit } from "./guard.js";
+import { clientKey, originAllowed, overLimit } from "./guard.js";
 
 // The main module exports the handler and the live sessions' Durable Object
 // class, nothing else: workerd refuses other named exports from it.
@@ -102,8 +102,10 @@ async function handleMcp(request, env, origin, live = null) {
   } catch {
     return Response.json({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error: the body is not JSON." }, id: null }, { status: 400 });
   }
-  // Share links open on this same address, where the editor is.
-  const server = createServer({ site: `${origin}/`, live });
+  // Share links open on the website's home (SITE_ORIGIN), which is also where
+  // the editor is when the call came through it; a connector set up on the old
+  // Worker address still hands out links to the home.
+  const server = createServer({ site: `${env?.SITE_ORIGIN || origin}/`, live });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   return transport.handleRequest(request, { parsedBody });
@@ -165,7 +167,7 @@ async function handleApiCall(request, env, url, id) {
   if (!sameOrigin(request, url.origin)) return apiError("Only the GleamCV editor on this address can do that.", 403);
 
   if (!id && request.method === "POST") {
-    const ip = request.headers.get("cf-connecting-ip") || "unknown";
+    const ip = clientKey(request);
     if (env.LIVE_STARTS && !(await env.LIVE_STARTS.limit({ key: ip })).success) {
       return apiError("Too many live sessions started from here; wait a minute.", 429);
     }

@@ -14,11 +14,11 @@ Your resume is a plain JSON file in your project folder. Ask Claude to:
 
 Your files stay on your machine and the tool sends nothing anywhere itself. There's no account and no AI inside the tool: the work is done by the Claude you already use, which reads the parts of your resume you ask it about, and the bundled `gleamcv` server runs locally. Printing needs Google Chrome or Chromium; run `npx gleamcv doctor` to check.
 
-Prefer a browser? The same editor is at https://nasif-naseef.github.io/shortlist-resume/. When Claude edits a resume and opens it there, each change is listed with Keep or Undo.
+Prefer a browser? The same editor is at https://gleamcv.pages.dev/. When Claude edits a resume and opens it there, each change is listed with Keep or Undo.
 
-Install in Claude Code: `/plugin install gleamcv --marketplace nasif-naseef/shortlist-resume`
+Install in Claude Code: `/plugin install gleamcv --marketplace nasif-naseef/gleamcv`
 
-Source and issues: https://github.com/nasif-naseef/shortlist-resume (MIT)
+Source and issues: https://github.com/nasif-naseef/gleamcv (MIT)
 
 ## For contributors
 

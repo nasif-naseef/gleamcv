@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const REPO = "https://github.com/nasif-naseef/shortlist-resume";
+const REPO = "https://github.com/nasif-naseef/gleamcv";
 
 // The summary is whatever stands between "## 0.1.2 (date)" and its first "###".
 export function releaseNotes(changelog, version) {

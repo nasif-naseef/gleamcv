@@ -5,7 +5,7 @@ import { MAX_BODY } from "../src/server.js";
 import { decodeShare } from "../../engine/scripts/model-entry.js";
 import professional from "../../engine/examples/professional.json";
 
-const ORIGIN = "https://shortlist-resume-mcp.example.workers.dev";
+const ORIGIN = "https://gleamcv.pages.dev";
 
 let id = 0;
 async function rpc(method, params) {

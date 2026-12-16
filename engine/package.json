@@ -4,7 +4,7 @@
   "mcpName": "io.github.nasif-naseef/gleamcv",
   "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind GleamCV.",
   "license": "MIT",
-  "homepage": "https://nasif-naseef.github.io/shortlist-resume/",
+  "homepage": "https://gleamcv.pages.dev/",
   "type": "module",
   "bin": {
     "gleamcv": "./cli.js",
@@ -25,11 +25,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nasif-naseef/shortlist-resume.git",
+    "url": "git+https://github.com/nasif-naseef/gleamcv.git",
     "directory": "engine"
   },
   "bugs": {
-    "url": "https://github.com/nasif-naseef/shortlist-resume/issues"
+    "url": "https://github.com/nasif-naseef/gleamcv/issues"
   },
   "keywords": [
     "resume",

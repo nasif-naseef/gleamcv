@@ -28,7 +28,7 @@ describe("release notes", () => {
   it("are the summary at the top of the version's section, with a link to the rest", () => {
     expect(releaseNotes(changelog, "0.1.2")).toBe(
       "Two-page resumes print cleanly.\n\nUpdate if you print from the command line.\n\n" +
-        "[Everything that changed](https://github.com/nasif-naseef/shortlist-resume/blob/gleamcv-v0.1.2/CHANGELOG.md)\n",
+        "[Everything that changed](https://github.com/nasif-naseef/gleamcv/blob/gleamcv-v0.1.2/CHANGELOG.md)\n",
     );
   });
 

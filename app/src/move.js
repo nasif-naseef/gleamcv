@@ -1,23 +1,29 @@
-// The Cloudflare address (EDITOR_URL) is GleamCV's one home: the landing page,
-// the editor, the MCP server and live sessions. GitHub Pages only forwards to
-// it (app/forward/). Resumes are kept in each address's own browser storage, so
-// a person who saved resumes on GitHub Pages has them carried over:
+// The Cloudflare Pages address (EDITOR_URL) is GleamCV's one home: the landing
+// page, the editor, the MCP server and live sessions. The two addresses it had
+// before (OLD_HOMES in site.js: GitHub Pages and the Worker's own address) only
+// forward to it. Resumes are kept in each address's own browser storage, so a
+// person who saved resumes at an old address has them carried over:
 //
-// The forwarding page on GitHub Pages packs the resumes and job applications
+// The forwarding page at an old address packs the resumes and job applications
 // into the fragment of EDITOR_URL#move=... (deflated, base64url; a fragment
 // never reaches a server), stamps itself as "sent" and goes there in the same
-// tab. The editor accepts the fragment when the page that sent it is GitHub
-// Pages (document.referrer), adds what it doesn't already have under the same
-// names, drops the fragment from the address and shows one line saying the
-// resumes are here. With no referrer (a browser setting or an extension strips
-// it) it cannot tell who sent the fragment, so it asks first.
+// tab. The editor accepts the fragment when the page that sent it is one of the
+// old addresses (document.referrer), adds what it doesn't already have under
+// the same names, drops the fragment from the address and shows one line saying
+// the resumes are here. With no referrer (a browser setting or an extension
+// strips it) it cannot tell who sent the fragment, so it asks first.
 //
-// Nothing here decides the move is done: the resumes stay on GitHub Pages
+// Someone who already moved once (GitHub Pages to the Worker address) has the
+// same resumes at both old addresses. Each forwards straight to the home
+// address, never through the other, and the editor adds a resume only if it
+// does not already have one with the same content, so nothing arrives twice.
+//
+// Nothing here decides the move is done: the resumes stay at the old address
 // until the person deletes that copy, and the forwarding page offers them
 // again every time (adding is safe: what is already there is skipped). That
 // is how a move that failed on the way (the editor was down, storage was full,
 // the referrer was empty) is never lost.
-import { EDITOR_URL, LANDING_ORIGIN, LANDING_PATH } from "./site";
+import { EDITOR_URL, OLD_HOMES } from "./site";
 import { INDEX_KEY, MAIN_ID, backupFile, deleteResume, keyFor, loadIndex, parseBackup, saveIndex } from "./resume/library";
 import { STORAGE_KEY, isResumeEmpty, loadResume, normalizeResume, saveResume } from "./resume/model";
 import { JOBS_KEY, loadJobs, mergeJobs, normalizeJobs, saveJobs } from "./resume/jobs";
@@ -48,10 +54,13 @@ const isShareHash = (hash) => /^#r=/.test(hash || "");
 // The path of an old GitHub Pages address after the project folder: "" for the
 // root, "welcome/" and "welcome/privacy.html" for the pages. The forwarding
 // pages sit at the same paths (and 404.html answers every other one).
-export function oldPath(pathname) {
-  const at = pathname.indexOf(LANDING_PATH);
-  return at < 0 ? "" : pathname.slice(at + LANDING_PATH.length).replace(/^index\.html$/, "").replace(/(^|\/)index\.html$/, "$1");
+export function oldPath(pathname, base = OLD_HOMES[0].path) {
+  if (!pathname.startsWith(base)) return "";
+  return pathname.slice(base.length).replace(/^index\.html$/, "").replace(/(^|\/)index\.html$/, "$1");
 }
+
+// The old home a page is on, or undefined (the home address, a local copy).
+export const oldHome = (origin) => OLD_HOMES.find((home) => home.origin === origin);
 
 // What the forwarding page on GitHub Pages does with this visit:
 //   { to: "go", url }     straight to the same page on the home address (a share
@@ -61,8 +70,9 @@ export function oldPath(pathname) {
 //                         (open again, save a file, delete the old copy)
 // Anywhere else (the home address itself, a local copy) null: this is not a forwarder.
 export function forwardRoute(location, storage) {
-  if (location.origin !== LANDING_ORIGIN) return null;
-  const rest = oldPath(location.pathname);
+  const home = oldHome(location.origin);
+  if (!home) return null;
+  const rest = oldPath(location.pathname, home.path);
   if (isShareHash(location.hash)) return { to: "go", url: EDITOR_URL + location.hash };
   if (!hasResumesHere(storage)) return { to: "go", url: EDITOR_URL + rest + (location.search || "") };
   return { to: storage.getItem(MOVED_KEY) ? "ask" : "move" };
@@ -228,7 +238,7 @@ export async function takeMove(win = window, storage = win.localStorage) {
     }
     try {
       const payload = await readMoveHash(hash);
-      if (from === LANDING_ORIGIN) {
+      if (oldHome(from)) {
         const moved = receiveMove(payload, storage);
         if (moved && (moved.resumes || moved.jobs)) notice = moved;
       } else if (!from && payload && Array.isArray(payload.resumes) && payload.resumes.length) {

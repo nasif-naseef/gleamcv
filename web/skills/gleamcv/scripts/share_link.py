@@ -24,7 +24,7 @@ import json
 import sys
 import zlib
 
-BASE = "https://nasif-naseef.github.io/shortlist-resume/"
+BASE = "https://gleamcv.pages.dev/"
 SAFE_LENGTH = 8000  # longer links get cut by some chat apps, mail clients and QR codes
 KNOWN_KEYS = {
     "mode", "info", "experience", "education", "projects", "certificates", "languages", "volunteering",

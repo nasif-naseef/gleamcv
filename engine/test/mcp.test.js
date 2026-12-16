@@ -182,13 +182,13 @@ describe("the MCP server", () => {
     const { data } = await call("open_editor", { path: "seed.json" });
     expect(data.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
     expect((await fetch(data.url)).status).toBe(200);
-    expect(data.site).toBe("https://nasif-naseef.github.io/shortlist-resume/");
+    expect(data.site).toBe("https://gleamcv.pages.dev/");
     expect(data.note).toContain(data.site);
     expect(data.review).toBe(false); // no earlier version kept for this file
   });
 
   it("names the GleamCV website in its server info", () => {
-    expect(client.getServerVersion()).toMatchObject({ name: "gleamcv", websiteUrl: "https://nasif-naseef.github.io/shortlist-resume/" });
+    expect(client.getServerVersion()).toMatchObject({ name: "gleamcv", websiteUrl: "https://gleamcv.pages.dev/" });
   });
 });
 

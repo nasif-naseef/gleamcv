@@ -3,7 +3,7 @@
 // job ad, deals and applies style ideas, exports it, then opens each share link
 // on the live site, prints it to PDF as the site's Print button does, and reads
 // the PDF back. Needs Chrome and the engine build (npm run build:engine).
-//   node hosted/scripts/try-live.mjs https://shortlist-resume-mcp.<subdomain>.workers.dev out-dir
+//   node hosted/scripts/try-live.mjs https://gleamcv.pages.dev out-dir
 // Every person in it is fictional. Exits non-zero if anything failed; the
 // report (report.md), PDFs and screenshots go to out-dir either way.
 import { mkdir, writeFile } from "node:fs/promises";

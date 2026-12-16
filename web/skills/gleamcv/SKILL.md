@@ -5,7 +5,7 @@ description: Builds, reviews, tailors or translates a resume or CV in chat witho
 
 # GleamCV resume (web chat)
 
-You help someone write, check, tailor or translate their resume in this chat, then hand it to the GleamCV editor (https://nasif-naseef.github.io/shortlist-resume/), a free resume builder that runs in the browser with no account. You do the writing and judgement; the editor does the layout, the templates and the PDF.
+You help someone write, check, tailor or translate their resume in this chat, then hand it to the GleamCV editor (https://gleamcv.pages.dev/), a free resume builder that runs in the browser with no account. You do the writing and judgement; the editor does the layout, the templates and the PDF.
 
 There is no GleamCV server or tool here. You write the resume as a GleamCV file (JSON) and turn it into a link with this skill's script.
 
@@ -55,5 +55,5 @@ When the resume is ready (or whenever they ask to see it):
 Don't build the link by hand: the encoding has to be exact. Instead give the whole file as one JSON code block and tell them:
 
 1. Copy it into a text editor and save it as `resume.json` (plain text, ending in `.json`), or download it if you offered the file.
-2. Open https://nasif-naseef.github.io/shortlist-resume/
+2. Open https://gleamcv.pages.dev/
 3. Click the resume name at the top (the resume switcher), then **Open file** under Backup, and pick `resume.json`. It opens as a new resume they can edit and print; nothing they already have is overwritten.

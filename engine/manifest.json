@@ -9,13 +9,13 @@
     "name": "Nasif Naseef",
     "url": "https://github.com/nasif-naseef"
   },
-  "homepage": "https://nasif-naseef.github.io/shortlist-resume/",
+  "homepage": "https://gleamcv.pages.dev/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nasif-naseef/shortlist-resume"
+    "url": "https://github.com/nasif-naseef/gleamcv"
   },
-  "documentation": "https://github.com/nasif-naseef/shortlist-resume/blob/main/engine/README.md",
-  "support": "https://github.com/nasif-naseef/shortlist-resume/issues",
+  "documentation": "https://github.com/nasif-naseef/gleamcv/blob/main/engine/README.md",
+  "support": "https://github.com/nasif-naseef/gleamcv/issues",
   "icon": "icon.png",
   "license": "MIT",
   "keywords": ["resume", "cv", "pdf", "ats", "job-search"],

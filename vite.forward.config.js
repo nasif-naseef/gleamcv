@@ -2,12 +2,18 @@ import { defineConfig } from "vite";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { killSwitchSource } from "./app/src/offline/precache.js";
-import { LANDING_PATH } from "./app/src/site.js";
+import { OLD_HOMES } from "./app/src/site.js";
 
-// The build GitHub Pages serves (.github/workflows/deploy-site.yml): only
-// forwarding pages. GleamCV's home is the Cloudflare address (app/src/site.js);
-// these pages send people there and carry saved resumes along (app/src/move.js).
-// `npm run build:forward` writes build-forward/.
+// The builds of the two old addresses (app/src/site.js: OLD_HOMES): only
+// forwarding pages. GleamCV's home is the Cloudflare Pages address; these pages
+// send people there and carry saved resumes along (app/src/move.js).
+//   npm run build:forward           GitHub Pages (.github/workflows/deploy-site.yml),
+//                                   served from /shortlist-resume/: build-forward/
+//   npm run build:forward:worker    the Worker's own address, served from /
+//                                   (hosted/wrangler.jsonc): build-forward-worker/
+const target = process.env.GLEAMCV_FORWARD === "worker" ? "worker" : "github";
+const home = OLD_HOMES[target === "worker" ? 1 : 0];
+const outName = target === "worker" ? "build-forward-worker" : "build-forward";
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 // Pages needs a .nojekyll file, and the icons and manifest of the old address
@@ -18,8 +24,12 @@ const pagesFiles = () => ({
   name: "pages-files",
   apply: "build",
   closeBundle() {
-    const out = here("build-forward");
-    writeFileSync(`${out}/.nojekyll`, "");
+    const out = here(outName);
+    if (target === "github") writeFileSync(`${out}/.nojekyll`, "");
+    // Cloudflare reads _headers from the folder it serves. The pages hold no inline
+    // script and set their own policy in a meta tag; these add the rest, and make
+    // the kill switch always fetched fresh so it takes effect on the next visit.
+    if (target === "worker") copyFileSync(here("app/forward/_headers"), `${out}/_headers`);
     writeFileSync(`${out}/sw.js`, killSwitchSource());
     writeFileSync(`${out}/robots.txt`, "User-agent: *\nDisallow:\n");
     for (const file of ["favicon.svg", "favicon.ico", "apple-touch-icon.png", "logo192.png", "logo512.png", "maskable-512.png", "manifest.json"]) {
@@ -33,11 +43,11 @@ const pagesFiles = () => ({
 
 export default defineConfig({
   root: here("app/forward"),
-  base: LANDING_PATH,
+  base: home.path,
   publicDir: false,
   plugins: [pagesFiles()],
   build: {
-    outDir: here("build-forward"),
+    outDir: here(outName),
     emptyOutDir: true,
     rollupOptions: {
       input: {

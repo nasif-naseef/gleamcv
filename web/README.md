@@ -1,6 +1,6 @@
 # GleamCV in web chats (no sign-in)
 
-For people who use Claude, Gemini or ChatGPT in the browser or the phone app, where GleamCV's MCP server and plugin skills don't run. The assistant writes the resume in GleamCV's own file format and hands it to the GleamCV site (https://nasif-naseef.github.io/shortlist-resume/). Nothing is uploaded to a GleamCV server unless you start a live AI session in the editor.
+For people who use Claude, Gemini or ChatGPT in the browser or the phone app, where GleamCV's MCP server and plugin skills don't run. The assistant writes the resume in GleamCV's own file format and hands it to the GleamCV site (https://gleamcv.pages.dev/). Nothing is uploaded to a GleamCV server unless you start a live AI session in the editor.
 
 - `skills/gleamcv/`: the skill for claude.ai. `SKILL.md` holds the rules (never invent facts, ask before changing their words) and the workflows (build, import, review, tailor, bullets, translate, cover letter). `scripts/share_link.py` turns the resume file into a share link (`…/shortlist-resume/#r=…`) with the app's exact encoding, using only Python's standard library. The built zip adds `references/format.md` (the file format guide, generated from the engine) and `references/examples/` (one example per mode).
 - `gem-instructions.md`: instructions for a Gemini Gem, a custom GPT or a ChatGPT project. No code execution assumed: the assistant gives the resume as JSON and the person opens it with **Open file**.

@@ -1,5 +1,8 @@
-# Security headers for the site on Cloudflare (hosted/wrangler.jsonc). Cloudflare
-# applies this file to static files only; the Worker sets its own (hosted/src/index.js).
+# Security headers for the site on Cloudflare Pages (pages/wrangler.jsonc). Pages
+# applies this file to static files only, not to what the function answers; the
+# Worker sets its own headers on /mcp and /api (hosted/src/index.js). Pages adds
+# Access-Control-Allow-Origin: * to static files by itself; the last line removes it.
+# At most 100 rules and 2000 characters a line (checked in hosted/test/pages.test.js).
 # No inline scripts anywhere: script-src 'self'. Inline styles stay allowed because the
 # printed page sets its paper size (A4 or Letter) in a style element. blob: and data:
 # images are the photo upload and the QR code. wss: is the live session's socket.
@@ -10,3 +13,4 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  ! Access-Control-Allow-Origin

@@ -1,6 +1,6 @@
 # gleamcv
 
-The engine behind [GleamCV](https://github.com/nasif-naseef/shortlist-resume): validate, render and check resumes from a JSON file. It prints the PDF **through the GleamCV web app itself**, so the PDF is exactly what the editor previews, page breaks included. Website: [nasif-naseef.github.io/shortlist-resume](https://nasif-naseef.github.io/shortlist-resume/).
+The engine behind [GleamCV](https://github.com/nasif-naseef/gleamcv): validate, render and check resumes from a JSON file. It prints the PDF **through the GleamCV web app itself**, so the PDF is exactly what the editor previews, page breaks included. Website: [nasif-naseef.github.io/shortlist-resume](https://gleamcv.pages.dev/).
 
 It works on its own, and it's what the GleamCV skills call from any agent (Claude Code, Codex, Gemini CLI, …). There's no AI in it and no network calls: everything runs on your machine.
 
@@ -44,7 +44,7 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 It also offers four prompts, for apps that have no GleamCV skills (Claude Desktop shows them in its prompt menu): `build_resume`, `review_resume`, `tailor_resume` (takes the job ad) and `cover_letter`. Each points at the tools and carries the plugin's rules: never invent facts, ask before saving. The file format is also a resource, `gleamcv://format`.
 
-- **Claude Desktop (one click):** download `gleamcv.mcpb` from the [latest release](https://github.com/nasif-naseef/shortlist-resume/releases/latest) and open it. Claude Desktop asks for your resume folder and runs the server with Node it ships. Build it yourself with `npm run build:mcpb` at the repo root.
+- **Claude Desktop (one click):** download `gleamcv.mcpb` from the [latest release](https://github.com/nasif-naseef/gleamcv/releases/latest) and open it. Claude Desktop asks for your resume folder and runs the server with Node it ships. Build it yourself with `npm run build:mcpb` at the repo root.
 - **Claude Code:** `claude mcp add gleamcv -- npx -y gleamcv mcp` (or install the GleamCV plugin, which includes it).
 - **Claude Desktop, Cursor, and other clients with an `mcpServers` JSON config:** these don't start the server in your resume folder, so name it with `--dir` (or the `GLEAMCV_DIR` environment variable). The folder must exist; `~` means your home folder.
   ```json

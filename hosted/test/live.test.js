@@ -5,7 +5,7 @@ import worker from "../src/index.js";
 import { ABANDON_MS, AGENT_PER_MINUTE, IDLE_MS, LiveSession, MAX_AGE_MS, isSessionId, newSessionId } from "../src/live.js";
 import professional from "../../engine/examples/professional.json";
 
-const ORIGIN = "https://shortlist-resume-mcp.example.workers.dev";
+const ORIGIN = "https://gleamcv.pages.dev";
 
 function fakeCtx() {
   const data = new Map();

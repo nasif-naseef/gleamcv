@@ -6,7 +6,7 @@ GleamCV is a free resume builder (it was called Shortlist until 0.2.0; everythin
 
 It comes in four parts that share one engine:
 
-- **The web app**, at [shortlist-resume-mcp.shortlist-resume.workers.dev](https://shortlist-resume-mcp.shortlist-resume.workers.dev/).
+- **The web app**, at [gleamcv.pages.dev](https://gleamcv.pages.dev/).
 - **A connection for your AI** (Claude, ChatGPT and others), in the app and as a hosted address.
 - **A plugin** for Claude and other agents.
 - **A command line and MCP server**, [`gleamcv` on npm](https://www.npmjs.com/package/gleamcv).
@@ -19,7 +19,7 @@ What it keeps, and where:
 
 - **Your resumes, your job list and your settings** are saved in your browser's own storage, on your device. Nothing is uploaded.
 - **A share link** holds the resume after the `#` in the address. Browsers never send that part to a server. Anyone with the link can read the whole resume, so share it like the resume itself.
-- **A live AI session** is the one time a resume leaves your browser: a copy is kept on the server until 30 minutes after the session's page closes, then deleted. Details are on the [privacy page](https://shortlist-resume-mcp.shortlist-resume.workers.dev/welcome/privacy).
+- **A live AI session** is the one time a resume leaves your browser: a copy is kept on the server until 30 minutes after the session's page closes, then deleted. Details are on the [privacy page](https://gleamcv.pages.dev/welcome/privacy).
 
 Other things it does: several resumes with undo, a cover letter for each, A4 or US Letter, page languages including right to left, backups and [JSON Resume](https://jsonresume.org) export, Word and plain-text export, an applications list, and old resumes read on your device (the file is never uploaded).
 
@@ -28,7 +28,7 @@ Other things it does: several resumes with undo, a cover letter for each, A4 or 
 Optional. You review every change before it reaches your page.
 
 - **In the app:** press **Connect AI**. It gives you a private address and three steps for Claude, ChatGPT, Claude Code or Cursor. The address works until the session ends.
-- **Without opening the app:** add `https://shortlist-resume-mcp.shortlist-resume.workers.dev/mcp` as a custom connector. In Claude: Settings, Connectors, Add custom connector. In ChatGPT: Settings, Connectors, then add a custom connector; if you do not see it, turn on developer mode in Settings first. The assistant then writes your resume as a file and hands you a link that opens it in the app. This address stores nothing.
+- **Without opening the app:** add `https://gleamcv.pages.dev/mcp` as a custom connector. In Claude: Settings, Connectors, Add custom connector. In ChatGPT: Settings, Connectors, then add a custom connector; if you do not see it, turn on developer mode in Settings first. The assistant then writes your resume as a file and hands you a link that opens it in the app. This address stores nothing.
 
 See [hosted/README.md](hosted/README.md) for how the server works and what it limits.
 
@@ -37,15 +37,15 @@ See [hosted/README.md](hosted/README.md) for how the server works and what it li
 In Claude Code (2.1.275 or later):
 
 ```
-/plugin install gleamcv --marketplace nasif-naseef/shortlist-resume
+/plugin install gleamcv --marketplace nasif-naseef/gleamcv
 ```
 
-Or in two steps: `/plugin marketplace add nasif-naseef/shortlist-resume`, then `/plugin install gleamcv@gleamcv`. The plugin is at an early stage (see `docs/plans/2026-12-07-plugin-brainstorm.md`).
+Or in two steps: `/plugin marketplace add nasif-naseef/gleamcv`, then `/plugin install gleamcv@gleamcv`. The plugin is at an early stage (see `docs/plans/2026-12-07-plugin-brainstorm.md`).
 
-- **Claude Desktop:** download `gleamcv.mcpb` from the [latest release](https://github.com/nasif-naseef/shortlist-resume/releases/latest) and open it (or drag it into Settings > Extensions). Pick the folder for your resumes when it asks. Printing PDFs needs Google Chrome or Chromium.
-- **Codex:** `codex plugin marketplace add nasif-naseef/shortlist-resume`, then `codex plugin add gleamcv@gleamcv`.
-- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/shortlist-resume`. If it stops with "Unsupported file extension for extraction", clone the repository and run `gemini extensions link <the cloned folder>` instead (tried with Gemini CLI 0.72.1).
-- **Other agents that read skills** (Cursor, Copilot, OpenCode and others): `npx skills add nasif-naseef/shortlist-resume`, plus the MCP server (`npx -y gleamcv mcp`) in the agent's MCP settings.
+- **Claude Desktop:** download `gleamcv.mcpb` from the [latest release](https://github.com/nasif-naseef/gleamcv/releases/latest) and open it (or drag it into Settings > Extensions). Pick the folder for your resumes when it asks. Printing PDFs needs Google Chrome or Chromium.
+- **Codex:** `codex plugin marketplace add nasif-naseef/gleamcv`, then `codex plugin add gleamcv@gleamcv`.
+- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/gleamcv`. If it stops with "Unsupported file extension for extraction", clone the repository and run `gemini extensions link <the cloned folder>` instead (tried with Gemini CLI 0.72.1).
+- **Other agents that read skills** (Cursor, Copilot, OpenCode and others): `npx skills add nasif-naseef/gleamcv`, plus the MCP server (`npx -y gleamcv mcp`) in the agent's MCP settings.
 
 The first `npx` run downloads about 100 MB (159 MB on disk) and can take 20 seconds or more; Claude Code may show "Failed to connect" while it does. Run `npx -y gleamcv doctor` once first, or start Claude Code with a longer wait, for example `MCP_TIMEOUT=60000 claude`. After that it starts in about a quarter of a second. The `.mcpb` includes everything, so it needs no download when it starts.
 
@@ -67,7 +67,7 @@ It prints through the GleamCV web app in headless Chrome or Chromium, so the PDF
 Needs Node.js 20.19 or newer (22.12 or newer on the 22 line): that is what Vite requires. The command line alone needs Node 20.
 
 ```sh
-git clone https://github.com/nasif-naseef/shortlist-resume
+git clone https://github.com/nasif-naseef/gleamcv
 cd gleamcv
 npm install
 npm run dev                # the editor and landing page at http://localhost:5173

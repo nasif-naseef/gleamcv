@@ -7,7 +7,7 @@ A remote [MCP](https://modelcontextprotocol.io) server for GleamCV, so web chats
 - **`GET /mcp` in a browser:** a short text page saying what this is, with the endpoint.
 - **Live sessions (`/mcp/s/<id>`, `/api/live`):** "Connect your AI" in the editor on this address. See below.
 
-This address is GleamCV's one home: the landing page, the editor, the privacy page and the MCP server. The old GitHub Pages address (`https://nasif-naseef.github.io/shortlist-resume/`) only forwards here (`app/forward/`, built by `npm run build:forward`): share links keep their `#r=` part, a visitor with nothing saved goes to the same page here, and a visitor with resumes saved there has them carried over in the address (`app/src/move.js`). The resumes stay there until the person deletes that copy, and the forwarding page offers them again on every visit. The npm package and the claude.ai skill still link to GitHub Pages and arrive here.
+This address is GleamCV's one home: the landing page, the editor, the privacy page and the MCP server. The old GitHub Pages address (`https://gleamcv.pages.dev/`) only forwards here (`app/forward/`, built by `npm run build:forward`): share links keep their `#r=` part, a visitor with nothing saved goes to the same page here, and a visitor with resumes saved there has them carried over in the address (`app/src/move.js`). The resumes stay there until the person deletes that copy, and the forwarding page offers them again on every visit. The npm package and the claude.ai skill still link to GitHub Pages and arrive here.
 
 The local server (`npx gleamcv mcp`, in `engine/`) stays the full one: it reads and writes files, prints PDFs and keeps a workspace. This one is for chats that have no files and no shell.
 

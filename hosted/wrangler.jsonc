@@ -1,5 +1,9 @@
-// The hosted GleamCV MCP server and the GleamCV website, on one Cloudflare
-// Worker (free plan). The one storage is the live sessions' Durable Object,
+// The hosted GleamCV MCP server. GleamCV's website is a Cloudflare Pages project
+// (../pages), whose function passes /mcp, /api and /.well-known to this Worker
+// through a service binding (this Worker's name is the binding's target: do not
+// rename it). The Worker's own address (shortlist-resume-mcp.shortlist-resume.
+// workers.dev) keeps /mcp and /api for connectors set up there, and serves the
+// forwarding pages (app/forward) for everything else. The one storage is the live sessions' Durable Object,
 // which holds a resume only while its session lasts (src/live.js). No KV, D1,
 // R2 or Browser Rendering.
 {
@@ -14,14 +18,17 @@
   // npm package. Here it comes straight from the app's sources instead.
   "alias": { "../dist/model.js": "../engine/scripts/model-entry.js" },
   "workers_dev": true,
-  // The website: the app's build (npm run build at the repo root makes ../build).
-  // Cloudflare serves its files without running the Worker. An address with no file
-  // gets 404.html and a real 404 (not the editor's page with a 200, which
-  // ChatGPT's domain check and link checkers take for a hit). /mcp, /mcp/ (covered by /mcp/*) and
-  // /.well-known/ always reach the Worker. The build must hold no _redirects file:
-  // Cloudflare reads it as rules. Its _headers file sets the site's security headers.
+  // The website's home: share links point there, and its browser requests (the
+  // editor starting a live session) are let through when the Origin is this.
+  "vars": { "SITE_ORIGIN": "https://gleamcv.pages.dev", "ALLOWED_ORIGINS": "https://gleamcv.pages.dev" },
+  // The pages of the Worker's own (old) address: only forwarding pages to the
+  // home, from npm run build:forward:worker (../build-forward-worker). Cloudflare
+  // serves the files without running the Worker. An address with no file gets
+  // 404.html and a real 404. /mcp, /mcp/ (covered by /mcp/*), /api/ and
+  // /.well-known/ always reach the Worker, also when the Pages function calls it.
+  // The build must hold no _redirects file: Cloudflare reads it as rules.
   "assets": {
-    "directory": "../build",
+    "directory": "../build-forward-worker",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": ["/mcp", "/mcp/*", "/api/*", "/.well-known/*"]

@@ -4,11 +4,11 @@
   "title": "GleamCV",
   "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind GleamCV.",
   "repository": {
-    "url": "https://github.com/nasif-naseef/shortlist-resume",
+    "url": "https://github.com/nasif-naseef/gleamcv",
     "source": "github",
     "subfolder": "engine"
   },
-  "websiteUrl": "https://nasif-naseef.github.io/shortlist-resume/",
+  "websiteUrl": "https://gleamcv.pages.dev/",
   "version": "0.1.2",
   "packages": [
     {
