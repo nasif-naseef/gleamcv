@@ -422,6 +422,23 @@
   <a class="btn btn--primary" href="../">Open the editor</a>
 </nav>
 
+<script>
+// On GitHub Pages, "Open the editor" goes to the editor's own address, unless
+// resumes saved here still need moving (the same test as hasResumesHere in
+// app/src/move.js): then the editor here offers to move them.
+(function () {
+  if (location.origin !== "https://nasif-naseef.github.io") return;
+  var waiting = false;
+  try {
+    var s = localStorage;
+    waiting = !s.getItem("shortlist:moved") && (s.getItem("resumes:index") !== null || s.getItem("resume:v2") !== null);
+  } catch (e) {}
+  if (waiting) return;
+  document.querySelectorAll('a[href="../"]').forEach(function (a) {
+    a.href = "https://shortlist-resume-mcp.naseef771.workers.dev/";
+  });
+})();
+</script>
 <script type="module" src="assets/system.js"></script>
 <script type="module" src="assets/motion/motion.js"></script>
 <script type="module" src="assets/layout/layout.js"></script>

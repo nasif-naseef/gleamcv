@@ -45,6 +45,13 @@ jobs:
         env:
           URL: ${{ inputs.url }}
         run: node hosted/scripts/try-connect.mjs "$URL" try-live-out
+      # GitHub Pages as the landing page, sending people to the editor on this address.
+      - name: Try GitHub Pages as the landing page
+        id: move
+        continue-on-error: true
+        env:
+          URL: ${{ inputs.url }}
+        run: node hosted/scripts/try-move.mjs https://nasif-naseef.github.io/shortlist-resume/ "$URL" try-live-out
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
@@ -64,7 +71,7 @@ jobs:
           git commit -qm "Try the hosted server: results from run ${{ github.run_id }}"
           git push -qf origin HEAD:refs/heads/try-live-results
       - name: Fail if anything failed
-        if: steps.try.outcome != 'success' || steps.connect.outcome != 'success'
+        if: steps.try.outcome != 'success' || steps.connect.outcome != 'success' || steps.move.outcome != 'success'
         run: |
-          echo "Something failed; see report.md and connect-report.md on the try-live-results branch."
+          echo "Something failed; see report.md, connect-report.md and move-report.md on the try-live-results branch."
           exit 1
