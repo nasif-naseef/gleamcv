@@ -392,11 +392,12 @@
     left: 0;
     right: 0;
     width: auto;
-    top: auto;
+    /* The sheet's top edge sits at --y below the bar, and its bottom stays on the screen's, so the
+       whole sheet (its footer too) can be reached at every height. */
+    top: calc(72px + var(--y, 40vh));
     bottom: 0;
-    height: calc(100dvh - 72px);
+    height: auto;
     border-radius: 30px 30px 0 0;
-    transform: translateY(var(--y, 40vh));
     touch-action: pan-y;
   }
   .shell[data-dock="off"] .panel {
@@ -478,7 +479,6 @@
   }
 }
 @media (max-width: 1000px) and (prefers-reduced-motion: no-preference), (max-height: 500px) and (prefers-reduced-motion: no-preference) {
-  .panel,
   .dock {
     will-change: transform;
   }

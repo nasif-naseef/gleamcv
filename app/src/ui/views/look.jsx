@@ -110,7 +110,7 @@ export default function View() {
   };
 
   return (
-    <ViewFrame title="Choose a look" dock={false} sheet="full" note={<FitNote />} next={{ label: "Done", icon: "check", onClick: done }} className="look-view">
+    <ViewFrame title="Choose a look" dock={false} sheet="half" note={<FitNote />} next={{ label: "Done", icon: "check", onClick: done }} className="look-view">
       <div className="look-filters" role="radiogroup" aria-label="Show templates that are">
         {FILTERS.map((f) => (
           <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className="look-filter press" onClick={() => setFilter(f.id)} id={`${filterId}-${f.id}`}>

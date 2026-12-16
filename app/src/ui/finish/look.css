@@ -188,3 +188,20 @@
 .look-view .seg + .look-hint {
   margin-block-end: 0;
 }
+/* On a phone the filters are one row that scrolls sideways, so the grid keeps its room. */
+@media (max-width: 1000px) {
+  .look-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -18px;
+    padding-inline: 18px;
+    scrollbar-width: none;
+  }
+  .look-filters::-webkit-scrollbar {
+    display: none;
+  }
+  .look-filter {
+    flex: none;
+    min-height: 40px;
+  }
+}

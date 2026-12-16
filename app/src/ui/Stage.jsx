@@ -50,6 +50,15 @@ export default function Stage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group]);
 
+  // Screens that are not writing (Look, Check, Review...) show the page from its top, with the name large,
+  // not where the last section left it.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || writing || el.scrollTop === 0) return;
+    scroller.current.set(el.scrollTop);
+    scroller.current.to(0);
+  }, [writing, app.view]);
+
   // The person's own scrolling wins over the spring.
   const interrupt = () => scroller.current.stop();
   useEffect(() => () => scroller.current.stop(), []);
