@@ -6,5 +6,11 @@ import joint from "./joint";
 import journal from "./journal";
 import keel from "./keel";
 import kite from "./kite";
+import log from "./log";
+import lantern from "./lantern";
+import ladder from "./ladder";
+import lattice from "./lattice";
+import loop from "./loop";
+import marker from "./marker";
 
-export default [inset, ink, joint, journal, keel, kite];
+export default [inset, ink, joint, journal, keel, kite, log, lantern, ladder, lattice, loop, marker];
