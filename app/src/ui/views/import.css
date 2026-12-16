@@ -144,3 +144,26 @@
     border-top-color: Highlight;
   }
 }
+/* Parts already checked: a quiet line with the tick first, as in the picture, not a card. */
+.row.import-done-row {
+  min-height: 38px;
+  padding-inline: 8px;
+  background: none;
+  border-color: transparent;
+}
+.row.import-done-row:hover {
+  background: var(--sel);
+}
+.row.import-done-row svg {
+  order: -1;
+  margin-inline-start: 0;
+  color: var(--accent, currentColor);
+}
+.row.import-done-row span {
+  font-size: 13px;
+}
+@media (forced-colors: active) {
+  .row.import-done-row {
+    border-color: ButtonText;
+  }
+}
