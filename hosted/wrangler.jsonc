@@ -15,7 +15,9 @@
   "workers_dev": true,
   // The website: the app's build (npm run build at the repo root makes ../build).
   // Cloudflare serves its files without running the Worker; unknown paths get
-  // the app's index.html. /mcp always reaches the Worker.
+  // the app's index.html. /mcp always reaches the Worker. The build must hold
+  // no _redirects file: Cloudflare reads it as rules, and "/* /index.html 200"
+  // is refused as a loop (the single-page fallback already does that job).
   "assets": {
     "directory": "../build",
     "binding": "ASSETS",
