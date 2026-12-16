@@ -4,7 +4,7 @@ import {
   loadResume, newCustomSection, saveResume, sectionOrder,
 } from "./model";
 import { getMode } from "./modes";
-import { resetStyle, restyle } from "./styles";
+import { newResume, resetStyle, restyle, withAudience } from "./styles";
 import { applyCard } from "./deal";
 
 const isBlank = (entry) => Object.values(entry).every((v) => !v.trim());
@@ -161,7 +161,7 @@ export function useResume(key = STORAGE_KEY) {
 
   // A new audience brings its own section order; hidden sections stay hidden.
   const setMode = useCallback(
-    (mode) => setResume((r) => restyle({ ...r, mode, sections: { ...r.sections, order: null } })),
+    (mode) => setResume((r) => withAudience({ ...r, sections: { ...r.sections, order: null } }, mode)),
     []
   );
 
@@ -252,7 +252,7 @@ export function useResume(key = STORAGE_KEY) {
     clearResume(window.localStorage, key);
     setResume((r) => {
       setRemoved({ section: "all", resume: r });
-      return { ...emptyResume(r.theme.paper), mode: r.mode };
+      return newResume(r.theme.paper, r.mode);
     });
   }, [key]);
 

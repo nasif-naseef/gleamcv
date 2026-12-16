@@ -3,6 +3,7 @@ import { beforeEach, test, expect } from "vitest";
 import { useResume } from "./useResume";
 import { STORAGE_KEY, emptyResume, saveResume } from "./model";
 import { browserPaper } from "./paper";
+import { newResume } from "./styles";
 
 beforeEach(() => localStorage.clear());
 
@@ -62,9 +63,10 @@ test("addTag trims, ignores blanks, and removeTag removes by index", () => {
 
 test("setTheme merges, and the font is persisted", () => {
   const { result } = renderHook(() => useResume());
+  const before = result.current.resume.theme.primary;
   act(() => result.current.setTheme({ fontFamily: "Georgia" }));
   expect(result.current.resume.theme.fontFamily).toBe("Georgia");
-  expect(result.current.resume.theme.primary).toBe("#34678c");
+  expect(result.current.resume.theme.primary).toBe(before);
   expect(stored().theme.fontFamily).toBe("Georgia");
 });
 
@@ -84,7 +86,7 @@ test("reset clears everything", () => {
   act(() => result.current.setInfo("name", "Jane"));
   localStorage.setItem("name", "legacy");
   act(() => result.current.reset());
-  expect(result.current.resume).toEqual(emptyResume(browserPaper()));
+  expect(result.current.resume).toEqual(newResume(browserPaper()));
   expect(localStorage.getItem("name")).toBeNull();
 });
 
