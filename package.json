@@ -22,6 +22,8 @@
     "build:mcpb": "npm run build:engine && node engine/scripts/build-mcpb.js",
     "build:web-skill": "npm run build:engine && node scripts/build-web-skill.js",
     "check:web-skill": "node scripts/build-web-skill.js --check",
+    "version:set": "node scripts/version.js",
+    "check:version": "node scripts/version.js --check",
     "sync:skills": "node scripts/sync-skills.js",
     "check:skills": "node scripts/sync-skills.js --check",
     "sync:mocks": "node scripts/eval-mocks.js",

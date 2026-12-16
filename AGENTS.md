@@ -12,6 +12,7 @@ GleamCV (its earlier names are in CHANGELOG.md; the GitHub repository is renamed
 - `npm run test:engine`: builds the app into `engine/dist` and runs the engine's tests (they print real PDFs, so they need Chrome/Chromium, or `GLEAMCV_CHROME=/path/to/chrome`).
 - `claude plugin validate --strict . && claude plugin validate --strict plugin`: checks the marketplace and the plugin. Run it after touching either.
 - `plugin/evals/`: behaviour tests for the skills (`claude plugin eval`); see its README for the command. They cost money: run them when you change a skill, not on every change. CI (`.github/workflows/ci.yml`) runs the app and engine tests and checks the packaging for Claude, Codex and Gemini; the evals workflow is manual.
+- `npm run version:set -- 0.3.0` sets the version in every file that carries it; `npm run check:version` fails if they differ (`scripts/version.js` lists the places).
 - `npm run sync:skills`: copies `plugin/skills/` to `skills/` after you change a skill. `npm run check:skills` fails if the copy is stale. `npm run sync:mocks` regenerates the evals' MCP mocks from the engine (after `npm run build:engine`).
 - Deploys: one workflow, `.github/workflows/deploy.yml`, on every merge to main: waits for CI, builds once, deploys the Worker and the Pages project, checks `https://gleamcv.pages.dev`, then publishes the two forwarders. To roll back, run it with an older commit. The release day is `docs/release-0.2.0.md`; the old GitHub Pages address after the repository rename is `docs/old-pages-address/README.md`.
 
