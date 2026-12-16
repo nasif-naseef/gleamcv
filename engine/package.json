@@ -42,12 +42,12 @@
     "prepublishOnly": "node -e \"for (const f of ['dist/model.js','dist/app/index.html']) require('fs').statSync(f)\" || (echo 'Build first: npm run build:engine (at the repo root)' && exit 1)"
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "pdf-lib": "^1.17.1",
     "docx": "^9.16.2",
-    "pdfjs-dist": "^5.7.284",
-    "playwright-core": "^1.63.0",
-    "zod": "^3.25.76"
+    "pdfjs-dist": "^6.5.438",
+    "playwright-core": "^1.66.0",
+    "zod": "^4.6.7"
   }
 }
