@@ -54,11 +54,10 @@ const tool = (fn) => async (args) => {
 };
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 
-export function createServer() {
-  const server = new McpServer(
-    { name: "shortlist", title: "Shortlist", version: VERSION, websiteUrl: SITE_URL },
-    { instructions: INSTRUCTIONS }
-  );
+// site: the Shortlist website that share links open on. The Worker passes its
+// own address, where it serves the site too; it defaults to the public one.
+export function createServer({ site = SITE_URL } = {}) {
+  const server = new McpServer({ name: "shortlist", title: "Shortlist", version: VERSION, websiteUrl: site }, { instructions: INSTRUCTIONS });
 
   server.registerTool(
     "resume_format",
@@ -190,7 +189,7 @@ export function createServer() {
     },
     tool(async ({ resume: given, photo }) => {
       const { resume, name } = load(given);
-      return shareLinkFor({ format: "shortlist", version: 1, name, resume }, { photo });
+      return shareLinkFor({ format: "shortlist", version: 1, name, resume }, { photo, base: site });
     })
   );
 

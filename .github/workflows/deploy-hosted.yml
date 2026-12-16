@@ -1,27 +1,13 @@
 name: Deploy hosted MCP server
 
-# Deploys hosted/ (the remote Shortlist MCP server) to Cloudflare Workers as
-# shortlist-resume-mcp. Needs the repository secrets CLOUDFLARE_API_TOKEN and
+# Deploys hosted/ (the remote Shortlist MCP server) and the website it serves
+# (the app's build) to Cloudflare Workers as shortlist-resume-mcp. Needs the repository secrets CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID; without them the job says so and skips the deploy.
 on:
+  # Every merge to main: the Worker serves the website too, so any change to
+  # the app or the engine can change what it serves.
   push:
     branches: [main]
-    paths:
-      - "hosted/**"
-      # The engine and app modules the Worker bundles (see hosted/src/server.js).
-      - "engine/lib/format.js"
-      - "engine/lib/examples.js"
-      - "engine/lib/resume-file.js"
-      - "engine/lib/match.js"
-      - "engine/lib/styles.js"
-      - "engine/lib/share.js"
-      - "engine/lib/workspace.js"
-      - "engine/lib/out.js"
-      - "engine/scripts/model-entry.js"
-      - "engine/examples/**"
-      - "app/src/resume/**"
-      - "app/src/component/editor/sections.js"
-      - ".github/workflows/deploy-hosted.yml"
   workflow_dispatch:
 
 permissions:
@@ -55,7 +41,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: hosted/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            hosted/package-lock.json
+      # The website the Worker serves: build/, from the app's sources.
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npm ci && npm run build
       - if: steps.secrets.outputs.ready == 'true'
         run: npm ci --prefix hosted
       - if: steps.secrets.outputs.ready == 'true'

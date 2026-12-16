@@ -60,7 +60,11 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: hosted/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            hosted/package-lock.json
+      # The Worker serves the app's build as its website.
+      - run: npm ci && npm run build
       - run: npm ci --prefix hosted
       - run: npm run test:hosted
       # Bundles the Worker as Cloudflare would, without deploying or logging in.

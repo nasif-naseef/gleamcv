@@ -1,27 +1,29 @@
-// The Worker: a stateless MCP endpoint at /mcp (Streamable HTTP, JSON
-// responses, no session) and a short text page at /. A fresh server and
-// transport serve each request, nothing is kept between requests, and nothing
-// from a request is logged or stored.
+// The Worker: the Shortlist website (static assets from ../build, served by
+// Cloudflare before this code runs) and a stateless MCP endpoint at /mcp
+// (Streamable HTTP, JSON responses, no session). A browser that opens /mcp gets
+// a short text page about the server. A fresh server and transport serve each
+// request, nothing is kept between requests, and nothing from a request is
+// logged or stored.
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
-import { MAX_BODY, SITE_URL, VERSION, createServer } from "./server.js";
+import { MAX_BODY, VERSION, createServer } from "./server.js";
 
 // Only the default export: workerd refuses other named exports from the main module.
 
 const text = (body, status = 200, headers = {}) =>
   new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8", ...headers } });
 
-function homePage(origin) {
+function infoPage(origin) {
   return `Shortlist MCP server ${VERSION}
 
 This is a remote Model Context Protocol (MCP) server for Shortlist, a free,
-local-first resume builder: ${SITE_URL}
+local-first resume builder: ${origin}/
 
 Endpoint: ${origin}/mcp  (Streamable HTTP, no sign-in)
 
 Add that address as a custom connector in claude.ai (Settings > Connectors) or
 in ChatGPT (developer mode). The chat can then read the resume format, check a
 resume, match it to a job ad, deal style ideas, export plain text, and make a
-link that opens the resume on the Shortlist website to edit and print.
+link that opens the resume on the Shortlist website (${origin}/) to edit and print.
 
 Privacy: this server stores nothing. Each request is handled and forgotten:
 no database, no accounts, no logs of what you send. A share link carries the
@@ -31,7 +33,12 @@ Source and setup: https://github.com/nasif-naseef/shortlist-resume/tree/main/hos
 `;
 }
 
-async function handleMcp(request) {
+// A GET that isn't asking for an event stream is a person opening the address.
+const wantsPage = (request) =>
+  (request.method === "GET" || request.method === "HEAD") && !(request.headers.get("accept") || "").includes("text/event-stream");
+
+async function handleMcp(request, origin) {
+  if (wantsPage(request)) return text(infoPage(origin));
   // Stateless: no standalone SSE stream (GET) and no session to end (DELETE).
   if (request.method !== "POST") {
     return Response.json(
@@ -49,17 +56,22 @@ async function handleMcp(request) {
   } catch {
     return Response.json({ jsonrpc: "2.0", error: { code: -32700, message: "Parse error: the body is not JSON." }, id: null }, { status: 400 });
   }
-  const server = createServer();
+  // Share links open on this same address, where the editor is.
+  const server = createServer({ site: `${origin}/` });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   return transport.handleRequest(request, { parsedBody });
 }
 
 export default {
-  async fetch(request) {
+  async fetch(request, env = {}) {
     const url = new URL(request.url);
-    if (url.pathname === "/mcp") return handleMcp(request);
-    if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) return text(homePage(url.origin));
+    if (url.pathname === "/mcp") return handleMcp(request, url.origin);
+    // Everything else is the website. Cloudflare serves the files that exist
+    // before this code runs (wrangler.jsonc, run_worker_first); this is for
+    // paths that reach the Worker anyway, and for tests without the assets.
+    if (env.ASSETS) return env.ASSETS.fetch(request);
+    if (url.pathname === "/" && (request.method === "GET" || request.method === "HEAD")) return text(infoPage(url.origin));
     return text("Not found. The MCP endpoint is /mcp.\n", 404);
   },
 };

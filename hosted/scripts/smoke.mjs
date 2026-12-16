@@ -29,8 +29,12 @@ const call = async (name, args) => {
 };
 
 const root = await fetch(`${base}/`);
-check(root.ok && (await root.text()).includes("/mcp"), "GET / describes the server");
-check((await fetch(`${base}/mcp`)).status === 405, "GET /mcp is refused (POST only)");
+const page = await root.text();
+check(root.ok && /<title>[^<]*Shortlist/i.test(page) && page.includes('id="root"'), "GET / serves the Shortlist editor");
+check((await fetch(`${base}/welcome/`)).ok, "GET /welcome/ serves the landing page");
+const info = await fetch(`${base}/mcp`);
+check(info.ok && (await info.text()).includes(`${base}/mcp`), "GET /mcp in a browser describes the server");
+check((await fetch(`${base}/mcp`, { headers: { accept: "text/event-stream" } })).status === 405, "an event-stream GET /mcp is refused (POST only)");
 const init = await rpc("initialize", {
   protocolVersion: "2025-06-18",
   capabilities: {},
@@ -43,7 +47,7 @@ const example = await call("example_resume", { mode: "professional" });
 const valid = await call("validate_resume", { resume: example });
 check(valid.ok === true, "the example resume validates");
 const share = await call("share_link", { resume: example });
-check(share.url?.startsWith("https://nasif-naseef.github.io/shortlist-resume/#r="), "share_link returns a site link");
+check(share.url?.startsWith(`${base}/#r=`), "share_link returns a link to the editor on this same address");
 const { prompts } = await rpc("prompts/list");
 check(prompts.length >= 4, `prompts/list has ${prompts.length} prompts`);
 console.log("The hosted server works end to end.");
