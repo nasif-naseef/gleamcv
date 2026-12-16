@@ -1,0 +1,33 @@
+import { defineLook } from "../record";
+
+export default defineLook({
+  id: "docket",
+  name: "Docket",
+  tier: "safe",
+  fits: ["formal","long-career","academic"],
+  summary: "Contacts stacked at the right of the head, like the front of a case file.",
+  head: "split",
+  body: "one",
+  section: "caps",
+  entry: "dates-start",
+  tags: "columns",
+  bullet: "dash",
+  pairs: [
+    ["IBM Plex Serif","IBM Plex Serif"],
+    ["Libre Franklin","IBM Plex Sans"],
+    ["Archivo","Literata"],
+  ],
+  colours: [
+    ["#183356","#2e496b"],
+    ["#7f1e30","#9d404c"],
+    ["#2c2e33","#53555b"],
+    ["#1d4e2b","#3c6a46"],
+    ["#005459","#1d7074"],
+    ["#542a57","#704672"],
+  ],
+  size: 13.8,
+  css: `--l-pad: 60px;
+  .r-zoom { grid-template-columns: minmax(0, 1fr) 215px; column-gap: 32px; }
+  .r-heading { font-size: 12.8px; font-weight: 700; }
+  .r-name { font-weight: 600; }`,
+});

@@ -27,7 +27,7 @@ export default defineLook({
   ],
   size: 14,
   css: `--l-pad: 62px;
-  --l-rail: 130px;
+  --l-rail: 156px;
   .r-name { font-weight: 500; }
   .r-role { font-style: italic; font-weight: 400; }
   .r-heading { font-size: 12.8px; }`,

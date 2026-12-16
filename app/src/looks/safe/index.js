@@ -12,5 +12,10 @@ import chapter from "./chapter";
 import column from "./column";
 import compass from "./compass";
 import cloister from "./cloister";
+import daybook from "./daybook";
+import docket from "./docket";
+import dossier from "./dossier";
+import eaves from "./eaves";
+import edition from "./edition";
 
-export default [alder, archive, atlas, bench, binder, birch, brief, cedar, chapter, column, compass, cloister];
+export default [alder, archive, atlas, bench, binder, birch, brief, cedar, chapter, column, compass, cloister, daybook, docket, dossier, eaves, edition];
