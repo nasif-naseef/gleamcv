@@ -18,6 +18,8 @@ import { FRAGMENT, VERTEX, ramp } from "./shader";
 const FRAME = 0.03; // seconds between drawn frames: about 30 a second
 const SPREAD = 1.25; // seconds for a colour change to cross the screen
 const SLOW = 0.06; // an average frame this long (under 17 a second) is too slow
+const SETTLE = 600; // ms after the start or a resize in which slow frames are not counted
+const JUDGE = 6; // frames to average before deciding a machine is too slow
 const MIN_SCALE = 0.45; // below this resolution scale, stop moving
 const IGNORE = "button,a,input,textarea,select,summary,[role=button],.glass,.sheet";
 
@@ -80,8 +82,9 @@ export function createRoom(host, options = {}) {
   let holding = false;
   let gaveUp = false;
   let dead = false;
-  let slow = 0;
-  let seen = 0;
+  let slow = 0; // the recent average frame time, in seconds
+  let seen = 0; // frames counted since the last step
+  let settleAt = 0; // timestamp before which frames are not judged; 0: set on the next frame
   let states = []; // the colours on screen: the last one is the newest, earlier ones are being covered
   let from = [0, 0]; // where the last click was, in picture coordinates
 
@@ -118,6 +121,9 @@ export function createRoom(host, options = {}) {
     });
   }
 
+  // A colour spreading or a tap ringing: still worth drawing while the picture holds.
+  const busy = () => states.length > 1 || taps.some((tap) => tap[3] && tap[2] < 5);
+
   function frame(now) {
     raf = 0;
     if (dead) return;
@@ -127,12 +133,16 @@ export function createRoom(host, options = {}) {
       return;
     }
     last = now;
-    // A slower machine gets a softer picture first, then a still one.
-    if (++seen > 20) {
-      slow = slow * 0.94 + dt * 0.06;
-      if (slow > SLOW && seen > 60) {
+    // A slower machine gets a softer picture first, then a still one. The
+    // slower the machine, the sooner it is judged (a few frames, not a count of
+    // seconds), so the page is not left slow while the room makes up its mind.
+    if (!settleAt) settleAt = now + SETTLE;
+    if (!gaveUp && now > settleAt) {
+      slow = slow ? slow * 0.85 + dt * 0.15 : dt;
+      if (++seen >= JUDGE && slow > SLOW) {
         seen = 0;
         slow = 0;
+        settleAt = 0;
         if (scale > MIN_SCALE) {
           scale *= 0.7;
           size();
@@ -151,7 +161,7 @@ export function createRoom(host, options = {}) {
     const top = states.findLastIndex((state) => state.t >= 1);
     if (top > 0) states.splice(0, top);
     paint();
-    const moving = rate > 0.02 || want > 0 || states.length > 1 || taps.some((tap) => tap[3] && tap[2] < 5);
+    const moving = rate > 0.02 || want > 0 || busy();
     if (moving && !doc.hidden) raf = win.requestAnimationFrame(frame);
   }
 
@@ -196,6 +206,15 @@ export function createRoom(host, options = {}) {
   function still(ms = 1600) {
     if (calm || gaveUp || dead) return;
     want = 0;
+    // Stop at once: easing to a stop kept drawing for a second or more under
+    // the first keys, and some of those draws landed on a key's paint.
+    if (rate > 0.02) {
+      rate = 0;
+      if (raf && !busy()) {
+        win.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    }
     holding = true;
     win.clearTimeout(holdTimer);
     holdTimer = win.setTimeout(() => {
@@ -204,7 +223,6 @@ export function createRoom(host, options = {}) {
       want = 1;
       wake();
     }, ms);
-    if (rate > 0.02) wake();
   }
 
   const onDown = (event) => {
@@ -223,6 +241,9 @@ export function createRoom(host, options = {}) {
     aim[1] = 0.5 - event.clientY / win.innerHeight;
   };
   const onResize = () => {
+    seen = 0;
+    slow = 0;
+    settleAt = 0;
     size();
     paint();
     wake();

@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { spring } from "./spring";
+import { SHEET_QUERY } from "./layout";
 
 // On a phone the panel is a sheet with three heights, dragged by its handle:
 // tall (the panel's top is under the bar), half, and low (just the handle and
 // the section bar show). The sheet is moved with one CSS variable, --y, set on
 // the panel and the section bar only (never on <html>, which would restyle the
 // whole page for every frame of a drag).
-export const SHEET_QUERY = "(max-width: 820px)";
+export { SHEET_QUERY };
 export const SHEET_NAMES = ["Tall", "Half", "Low"];
 const stopsFor = (height) => [0, height * 0.4, height * 0.66];
 
 export function usePhoneSheet() {
   const els = useRef(new Set());
   const [phone, setPhone] = useState(() => window.matchMedia?.(SHEET_QUERY).matches === true);
-  const [stop, setStopState] = useState(1);
+  // Half height; on a screen too short for that (a phone on its side) the writing comes first.
+  const [stop, setStopState] = useState(() => (window.matchMedia?.("(max-height: 500px)").matches ? 0 : 1));
   const drag = useRef(null);
   const motion = useRef(null);
   if (!motion.current) {
@@ -75,14 +77,23 @@ export function usePhoneSheet() {
       d.t = e.timeStamp;
       motion.current.set(Math.max(-12, d.from + e.clientY - d.y));
     },
-    onPointerUp() {
+    onPointerUp(e) {
       const d = drag.current;
       if (!d) return;
       drag.current = null;
+      // A tap, not a drag: lift a low sheet, step a half one up, bring a tall one back to half.
+      if (Math.abs(e.clientY - d.y) < 8) {
+        setStop(current.current === 1 ? 0 : 1);
+        return;
+      }
       const stops = stopsFor(window.innerHeight);
       const aim = motion.current.value + d.v * 0.16;
       const nearest = stops.reduce((best, y, i) => (Math.abs(y - aim) < Math.abs(stops[best] - aim) ? i : best), 0);
       setStop(nearest, d.v);
+    },
+    onPointerCancel() {
+      drag.current = null;
+      setStop(current.current);
     },
     // The keyboard: arrows and Home or End pick a height, Enter or Space steps to the next.
     onKeyDown(e) {

@@ -73,11 +73,14 @@ export function useScheme() {
     setPick(value);
   }, []);
   // The change crosses the screen as a fade where the browser can do it.
+  // Flipping back to what the device shows goes back to following the device,
+  // so a later change of the device's theme is not ignored.
   const toggle = useCallback(() => {
     const next = scheme === "dark" ? "light" : "dark";
+    const pick = next === device ? null : next;
     const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (document.startViewTransition && !calm) document.startViewTransition(() => set(next));
-    else set(next);
-  }, [scheme, set]);
+    if (document.startViewTransition && !calm) document.startViewTransition(() => set(pick));
+    else set(pick);
+  }, [scheme, device, set]);
   return { scheme, pick, set, toggle };
 }

@@ -130,6 +130,38 @@ describe("createRoom", () => {
     room.destroy();
   });
 
+  it("judges a very slow machine in seconds: the slower it is, the sooner", () => {
+    const onSlow = vi.fn();
+    const room = createRoom(document.createElement("div"), { onSlow });
+    const first = room.info.width;
+    tick(200, 12); // five frames a second: about two and a half seconds
+    expect(room.info.width).toBeLessThan(first);
+    tick(200, 40); // and a few more seconds to the end of the steps
+    expect(room.info.gaveUp).toBe(true);
+    expect(onSlow).toHaveBeenCalledTimes(1);
+    room.destroy();
+  });
+
+  it("does not step down for a hitch or two on a machine that is keeping up", () => {
+    const room = createRoom(document.createElement("div"));
+    const first = room.info.width;
+    tick(34, 30);
+    tick(120, 2); // two long frames, say a heavy render
+    tick(34, 60);
+    expect(room.info.width).toBe(first);
+    room.destroy();
+  });
+
+  it("stops at the first key instead of easing out under the next ones", () => {
+    window.cancelAnimationFrame.mockImplementation(() => frames.splice(0));
+    const room = createRoom(document.createElement("div"));
+    tick(34, 10);
+    room.still(1700);
+    expect(frames).toHaveLength(0);
+    expect(room.info.rate).toBe(0);
+    room.destroy();
+  });
+
   it("draws the new colour on top of the old one when the resume's colour changes", () => {
     const room = createRoom(document.createElement("div"));
     tick(34, 3);

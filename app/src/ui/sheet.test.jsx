@@ -62,6 +62,24 @@ describe("the phone sheet", () => {
     expect(screen.getByTestId("panel").style.getPropertyValue("--y")).toBe("528px");
   });
 
+  it("opens a low sheet when the handle is tapped, and steps a half one up and a tall one back to half", () => {
+    render(<Sheet />);
+    const handle = screen.getByRole("slider");
+    const y = () => screen.getByTestId("panel").style.getPropertyValue("--y");
+    const tap = () => {
+      fireEvent.pointerDown(handle, { clientY: 700, pointerId: 1, timeStamp: 0 });
+      fireEvent.pointerUp(handle, { clientY: 702, pointerId: 1 });
+    };
+    fireEvent.keyDown(handle, { key: "End" });
+    expect(y()).toBe("528px");
+    tap(); // low -> half
+    expect(y()).toBe("320px");
+    tap(); // half -> tall
+    expect(y()).toBe("0px");
+    tap(); // tall -> half
+    expect(y()).toBe("320px");
+  });
+
   it("is not a sheet on a wide screen", () => {
     media(() => false);
     render(<Sheet />);
