@@ -16,6 +16,8 @@
 //   --only rail,classic,auto,layout:rail     run only scenarios whose name starts with one of these,
 //                                            or whose template uses that layout (layout:<id>)
 //   --reuse before                           keep the "before" PDFs already in <out>/before
+//   --tip                                    also print Maya with 0 to 24 extra bullet lines on the
+//                                            twelve layouts' A4 (the page edge, where a page break moves)
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { createServer } from "node:http";
@@ -105,6 +107,15 @@ export async function legacyProof(argv = process.argv.slice(2)) {
     for (const id of subset) for (const who of ["pm", "nurse"]) mk(`${id}.${who}.a4`, await person(who), id, "a4");
     for (const who of ["student", "pm", "nurse", "developer"]) mk(`auto.${who}.a4`, await person(who), "auto", "a4");
     for (const id of args.quick ? layouts.slice(0, 3) : layouts) for (const who of ["student", "pm", "nurse", "developer"]) mk(`${id}.${who}.letter`, await person(who), id, "letter");
+    if (args.tip) {
+      for (const id of layouts) {
+        for (let n = 0; n <= 24; n++) {
+          const r = await person("pm");
+          r.experience[0].expdesc += `\n${Array(n).fill("An extra line about the work that wraps across the column once it gets long enough").join("\n")}`.replace(/\n$/, "");
+          mk(`${id}.tip${n}.a4`, r, id, "a4");
+        }
+      }
+    }
     for (const id of args.quick ? layouts.slice(0, 3) : layouts) {
       for (const c of ["photo", "custom-section", "arabic"]) mk(`${id}.${c}.a4`, await harness.tool("caseResume", c, "pm"), id, "a4");
       for (const c of ["no-title", "minus-bullet"]) mk(`${id}.${c}.a4`, await harness.tool("caseResume", c, "pm"), id, "a4", true);

@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { PAPERS, PRINT_MARGIN_MM } from "../../resume/paper";
 
 // The sheet at 96dpi (paper.js: A4 794 x 1122.5px, Letter 816 x 1056px). These
@@ -143,6 +143,7 @@ function Paper({ children, onPages, paper = PAPERS.a4 }) {
   // --page-w and --page-h size the frame, the sheet and the measuring box (app.css).
   const size = { "--page-w": `${paper.width}px`, "--page-h": `${paper.height}px` };
   const sheetHeight = pages > 1 ? CONTENT_TOP + pages * content + PRINT_MARGIN : paper.height;
+  const pageInfo = useMemo(() => ({ pages, content, sheet: sheetHeight }), [pages, content, sheetHeight]);
   return (
     <div className="paper-frame" ref={frameRef} style={{ height, ...size }} data-pages={pages}>
       <div
@@ -155,7 +156,7 @@ function Paper({ children, onPages, paper = PAPERS.a4 }) {
           minHeight: pages > 1 ? CONTENT_TOP + pages * content + PRINT_MARGIN : undefined,
         }}
       >
-        <PageContext.Provider value={{ pages, content, sheet: sheetHeight }}>{children}</PageContext.Provider>
+        <PageContext.Provider value={pageInfo}>{children}</PageContext.Provider>
         {layout.breaks.map((top, i) => (
           <div key={i} className="page-break" style={{ top: CONTENT_TOP + top }} aria-hidden="true">
             <span>Page {i + 2}</span>

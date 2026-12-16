@@ -28,11 +28,13 @@ describe("what a new template's page root carries", () => {
     expect(container.querySelector(".resume").style.getPropertyValue("--sheet-h")).toBe(`${PAPERS.letter.height}px`);
   });
 
-  it("a band head asks for a first page with no top margin, and a plain head does not", () => {
-    const band = render(<ResumePreview resume={resume("band")} />).container;
-    expect([...band.querySelectorAll("style")].some((s) => s.textContent.includes("@page :first"))).toBe(true);
-    const quiet = render(<ResumePreview resume={resume("quiet")} />).container;
-    expect([...quiet.querySelectorAll("style")].some((s) => s.textContent.includes("@page"))).toBe(false);
+  it("a band head on the page asks for a first page with no top margin; a plain head, or a small picture of the page, does not", () => {
+    const rule = (container) => [...container.querySelectorAll("style")].some((s) => s.textContent.includes("@page"));
+    const page = (name) => render(<Paper paper={PAPERS.a4}><ResumePreview resume={resume(name)} /></Paper>).container;
+    expect(rule(page("band"))).toBe(true);
+    expect(rule(page("quiet"))).toBe(false);
+    // @page is global: a band thumbnail in the gallery must not take the top margin off every print.
+    expect(rule(render(<ResumePreview resume={resume("band")} />).container)).toBe(false);
   });
 
   it("an old template's root gets none of it", () => {

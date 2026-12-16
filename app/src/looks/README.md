@@ -59,7 +59,7 @@ All run from the repository root and need Chrome or Chromium (`SHORTLIST_CHROME=
 
 - `npm test`: records, parts, contrast, look-alikes by parts, fit, the print-check logic.
 - `npm run looks:sheet`: pictures of page one, with four people, and every page of the long one.
-- `npm run looks:print`: the print check (overlap, margins, lone heading, blank page, a gap at the foot, order, spaces, fonts, text size, page count). A full run is every person and hard case on both papers, and the other two font and colour pairs. `--quick` is the four people, the twelve-job resume, a long name, Arabic and the other pairs (a fifth of the prints; it still finds each kind of problem). `--part section=all`, `--json report.json`. Exit 1 on a problem.
+- `npm run looks:print`: the print check (overlap, margins, lone heading, blank page, a gap at the foot, order, spaces, fonts, text size, page count). A full run is every person and hard case on both papers, and the other two font and colour pairs. `--quick` is the four people, the twelve-job resume, a long name, Arabic and the other pairs (a fifth of the prints; it still finds each kind of problem). `--part section=all`, `--json report.json`. Exit 1 on a problem. `--legacy` runs the old templates through the same checks and reports their known limits (variable fonts as Type 3, text under 9.5pt, fused words), which are not fixed; read only its "page count" lines.
 - `npm run looks:fit`: pads a resume until it spills onto a second page and checks `fitToPage` and the printed page count.
 - `npm run looks:alike`: closest pairs by picture. `--top 15`, `--min 12`.
 - `npm run looks:faces`: rewrites `app/src/fonts/looks.css` from `faces.js`. `--check` fails if it is stale.

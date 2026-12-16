@@ -164,10 +164,12 @@ function ResumePreview({ resume, ref }) {
   const look = template.look;
   const finish = look ? scopeFinish(look.id, look.css) : "";
   const zoom = TEXT_SIZE[theme.size] ?? 1;
-  const page = look ? pageRule(look) : "";
   // A template that fills its pages needs their count and height (outside a Paper, one page of this paper).
   const paper = paperFor(resume);
-  const sizes = usePage() ?? { pages: 1, content: pageContent(paper), sheet: paper.height };
+  const inPaper = usePage();
+  const sizes = inPaper ?? { pages: 1, content: pageContent(paper), sheet: paper.height };
+  // The first page's margin is for the page that prints, not for a small picture of it: an @page rule is global.
+  const page = look && inPaper ? pageRule(look) : "";
 
   // The head: name, role, photo and summary, then the contacts. A template
   // whose side column starts at the top keeps the head inside the main column.
