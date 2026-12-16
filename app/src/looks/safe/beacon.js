@@ -32,5 +32,6 @@ export default defineLook({
   .r-role { font-size: 17px; color: var(--r-primary); font-weight: 500; }
   .r-contacts { padding-block-end: 16px; border-block-end: 1px solid var(--l-rule); }
   .r-heading { font-size: 15px; }
-  .r-side { padding-inline-start: 22px; border-inline-start: 1px solid var(--l-rule); }`,
+  .r-side { padding-inline-start: 22px; border-inline-start: 1px solid var(--l-rule); }
+  .r-main { font-size: 1.14em; }`,
 });

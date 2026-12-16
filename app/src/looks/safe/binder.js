@@ -28,12 +28,13 @@ export default defineLook({
   size: 14.8,
   css: `--l-pad: 50px; --l-to: left;
   --l-side: 196px; --l-colgap: 36px;
-  --l-sec: 28px; --l-ent: 26px; --l-bul: 6px;
+  --l-sec: 31px; --l-ent: 28px; --l-bul: 6px;
   line-height: 1.64;
   &[dir="rtl"] { --l-to: right; }
   .r-body { grid-template-columns: var(--l-side) minmax(0, 1fr); }
   .r-main { grid-column: 2; }
   .r-side { grid-column: 1; }
   .r-name { font-size: calc(46px * var(--l-nm)); font-weight: 700; }
-  .r-heading { font-size: 15px; }`,
+  .r-heading { font-size: 15px; }
+  .r-main { font-size: 1.12em; }`,
 });

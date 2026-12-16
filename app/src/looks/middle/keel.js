@@ -30,5 +30,6 @@ export default defineLook({
   background-image: linear-gradient(to var(--l-to), transparent calc(100% - var(--l-strip)), var(--r-secondary) 0, var(--r-secondary) calc(100% - var(--l-strip) + 6px), var(--l-tint) 0);
   .r-name { font-size: calc(58px * var(--l-nm)); font-weight: 600; letter-spacing: -0.035em; color: var(--r-primary); }
   .r-role { font-size: 19px; color: var(--l-ink); }
-  .r-heading { font-size: 16px; }`,
+  .r-heading { font-size: 16px; }
+  .r-main { font-size: 1.06em; }`,
 });

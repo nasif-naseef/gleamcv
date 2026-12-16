@@ -26,8 +26,8 @@ export default defineLook({
     ["#8a4a10", "#a9641f"],
   ],
   size: 14,
-  css: `--l-pad: 54px; --l-side: 180px; --l-colgap: 36px;
-  --l-sec: 18px; --l-ent: 12px; line-height: 1.46;
+  css: `--l-pad: 54px; --l-side: 216px; --l-colgap: 36px;
+  --l-sec: 27px; --l-ent: 18px; line-height: 1.46;
   header { text-align: center; padding-block: 18px 16px; }
   .r-header { justify-content: center; }
   .r-summary { margin-inline: auto; text-align: center; }
@@ -35,5 +35,6 @@ export default defineLook({
   .r-name { font-size: calc(48px * var(--l-nm)); font-weight: 600; letter-spacing: -0.02em; }
   .r-role { font-size: 16px; }
   .r-body { margin-block-start: 22px; }
-  .r-heading { font-size: 16px; }`,
+  .r-heading { font-size: 16px; }
+  .r-main { font-size: 1.2em; line-height: 1.5; }`,
 });

@@ -31,5 +31,6 @@ export default defineLook({
   .r-summary { font-size: 1.2em; }
   .r-body { border-block-start: 5px solid var(--r-secondary); padding-block-start: 22px; margin-block-start: 22px; }
   .r-side { padding-inline-end: 22px; border-inline-end: 1px solid var(--l-rule); margin-inline-end: -15px; }
-  .r-heading { font-size: 13.5px; }`,
+  .r-heading { font-size: 13.5px; }
+  .r-main { font-size: 1.14em; line-height: 1.46; }`,
 });

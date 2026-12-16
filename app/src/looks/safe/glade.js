@@ -30,5 +30,6 @@ export default defineLook({
   --l-pad: 54px;
   --l-side: 206px;
   .r-heading { font-size: 14.5px; }
-  .r-side { padding-inline-end: 20px; border-inline-end: 5px solid var(--r-secondary); margin-inline-end: -4px; }`,
+  .r-side { padding-inline-end: 20px; border-inline-end: 5px solid var(--r-secondary); margin-inline-end: -4px; }
+  .r-main { font-size: 1.12em; }`,
 });

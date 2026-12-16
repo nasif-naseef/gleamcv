@@ -5,9 +5,9 @@ export default defineLook({
   name: "Orbit",
   tier: "middle",
   fits: ["creative", "first-job"],
-  summary: "A large round portrait and name over a tinted column of facts at the end, with jobs beside it.",
+  summary: "A large round portrait and name, jobs beside a tinted strip of facts that runs down the page.",
   head: "photo-start",
-  body: "side-end",
+  body: "tint",
   section: "caps",
   entry: "stack",
   tags: "list",
@@ -26,11 +26,12 @@ export default defineLook({
     ["#662162", "#894684"],
   ],
   size: 13.8,
-  css: `--l-size: 13.8px; --l-pad: 50px; --l-side: 200px; --l-colgap: 30px; --l-sec: 16px; --l-ent: 10px; line-height: 1.34;
+  css: `--l-size: 13.8px; --l-pad: 50px; --l-side: 236px; --l-colgap: 30px; --l-sec: 31px; --l-ent: 20px; line-height: 1.34;
   .r-photo { width: 104px; height: 104px; }
   .r-name { font-size: calc(54px * var(--l-nm)); font-weight: 400; }
   .r-role { font-size: 19px; }
-  .r-side { background: var(--l-tint-2); padding: 18px 18px 22px; border-radius: 40px 4px 4px 4px; }
+  .r-side { padding-inline: 4px 0; }
   .r-heading { font-size: 13px; }
-  .r-side .r-col { gap: 16px; }`,
+  .r-side .r-col { gap: 16px; }
+  .r-main { font-size: 1.2em; line-height: 1.44; }`,
 });

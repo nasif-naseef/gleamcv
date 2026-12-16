@@ -26,10 +26,11 @@ export default defineLook({
     ["#8a4a10", "#a9641f"],
   ],
   size: 14.2,
-  css: `--l-pad: 56px; --l-side: 184px; --l-colgap: 36px; --l-gut: 0px;
-  --l-sec: 24px; --l-ent: 16px; line-height: 1.54;
+  css: `--l-pad: 56px; --l-side: 220px; --l-colgap: 36px; --l-gut: 0px;
+  --l-sec: 42px; --l-ent: 28px; line-height: 1.54;
   .r-name { font-size: calc(58px * var(--l-nm)); font-weight: 700; letter-spacing: -0.03em; line-height: 0.98; }
   .r-role { font-size: 19px; }
   .r-contacts { margin-block-start: 14px; padding-block-start: 12px; border-block-start: 5px solid var(--r-primary); }
-  .r-body { margin-block-start: 22px; }`,
+  .r-body { margin-block-start: 22px; }
+  .r-main { font-size: 1.22em; }`,
 });

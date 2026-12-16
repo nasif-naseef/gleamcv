@@ -26,10 +26,11 @@ export default defineLook({
     ["#973023", "#b24e40"],
   ],
   size: 13.8,
-  css: `--l-size: 13.8px; line-height: 1.36; --l-pad: 52px; --l-side: 208px; --l-colgap: 30px; --l-sec: 10px; --l-ent: 6px;
+  css: `--l-size: 13.8px; line-height: 1.36; --l-pad: 52px; --l-side: 244px; --l-colgap: 30px; --l-sec: 40px; --l-ent: 26px;
   .r-photo { width: 88px; height: 88px; }
   .r-name { font-size: calc(48px * var(--l-nm)); font-weight: 700; }
   .r-side { background: var(--l-tint); border: 2px solid var(--l-rule); border-radius: 10px; padding: 18px 18px 20px; }
   .r-side .r-col { gap: 18px; }
-  .r-heading { font-size: 14px; }`,
+  .r-heading { font-size: 14px; }
+  .r-main { font-size: 1.22em; line-height: 1.44; }`,
 });

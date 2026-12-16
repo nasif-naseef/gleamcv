@@ -27,10 +27,11 @@ export default defineLook({
   ],
   size: 14.6,
   css: `--l-pad: 54px; --l-side: 188px; --l-colgap: 40px;
-  --l-sec: 32px; --l-ent: 22px; --l-bul: 5px; line-height: 1.6;
+  --l-sec: 41px; --l-ent: 28px; --l-bul: 5px; line-height: 1.6;
   .r-header { align-items: flex-start; justify-content: space-between; gap: 24px; }
   .r-photo { order: 2; width: 94px; height: 124px; border-radius: 3px; object-fit: cover; }
   .r-name { font-size: calc(60px * var(--l-nm)); font-weight: 700; letter-spacing: -0.01em; }
   .r-role { font-size: 21px; font-weight: 600; }
-  .r-heading { font-size: 16px; }`,
+  .r-heading { font-size: 16px; }
+  .r-main { font-size: 1.1em; }`,
 });

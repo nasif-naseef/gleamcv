@@ -5,7 +5,7 @@ export default defineLook({
   name: "Spot",
   tier: "daring",
   fits: ["creative", "first-job"],
-  summary: "One big round dot of the accent colour sits behind the name; for brand and social media people.",
+  summary: "One big solid dot of the accent colour beside the name; for brand and social media people.",
   head: "plain",
   body: "one",
   section: "big",
@@ -32,10 +32,7 @@ export default defineLook({
   --l-hd: 6px;
   line-height: 1.4;
   --l-pad: 54px;
-  header { min-block-size: 190px; }
-  header::before { content: ""; display: block; inline-size: 190px; block-size: 190px; margin-block-end: -190px; margin-inline-start: -30px; border-radius: 50%; background: color-mix(in srgb, var(--r-secondary) 30%, #fff); }
-  .r-ident { padding-block-start: 44px; }
-  .r-summary { margin-block-start: 34px; }
+  header::before { content: ""; display: block; inline-size: 64px; block-size: 64px; margin-block-end: -64px; margin-inline-start: auto; border-radius: 50%; background: var(--r-secondary); }
   .r-photo { margin-block-start: 16px; }
   .r-name { font-size: calc(56px * var(--l-nm)); font-weight: 800; letter-spacing: -0.045em; }
   .r-role { font-size: 18px; font-weight: 600; }`,

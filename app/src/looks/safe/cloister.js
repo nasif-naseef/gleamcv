@@ -30,5 +30,6 @@ export default defineLook({
   --l-side: 185px;
   .r-name { font-size: calc(40px * var(--l-nm)); font-weight: 500; }
   .r-section { text-align: start; }
-  .r-heading { font-size: 14.5px; }`,
+  .r-heading { font-size: 14.5px; }
+  .r-main { font-size: 1.14em; line-height: 1.5; }`,
 });

@@ -29,8 +29,8 @@ export default defineLook({
   css: `--l-pad: 52px;
   --l-side: 212px;
   --l-colgap: 40px;
-  --l-sec: 34px;
-  --l-ent: 26px;
+  --l-sec: 37px;
+  --l-ent: 28px;
   --l-bul: 6px;
   line-height: 1.62;
   --l-hd: 11px;
@@ -39,5 +39,6 @@ export default defineLook({
   .r-summary { font-size: 1.04em; margin-block-start: 16px; }
   .r-main { padding-block-start: 4px; }
   .r-side .r-heading { font-size: 14px; }
-  .r-heading { font-size: 16px; }`,
+  .r-heading { font-size: 16px; }
+  .r-main { font-size: 1.1em; }`,
 });

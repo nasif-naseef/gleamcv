@@ -26,9 +26,10 @@ export default defineLook({
     ["#005459","#1d7074"],
   ],
   size: 15,
-  css: `--l-pad: 54px; --l-sec: 30px; --l-ent: 28px; --l-bul: 6px; line-height: 1.68;
-  --l-side: 180px;
+  css: `--l-pad: 54px; --l-sec: 42px; --l-ent: 36px; --l-bul: 6px; line-height: 1.68;
+  --l-side: 216px;
   .r-name { font-size: calc(52px * var(--l-nm)); }
   .r-heading { font-size: 14.5px; }
-  .r-side { padding-inline-start: 24px; border-inline-start: 6px solid var(--r-primary); margin-inline-start: -24px; }`,
+  .r-side { padding-inline-start: 24px; border-inline-start: 6px solid var(--r-primary); margin-inline-start: -24px; }
+  .r-main { font-size: 1.14em; }`,
 });
