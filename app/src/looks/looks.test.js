@@ -67,8 +67,9 @@ describe("template records", () => {
     expect(headFont(quiet, "Georgia")).toBe("Georgia");
   });
 
-  it("text can be made smaller and stay at 9.5pt or more when the look is 13.6px", () => {
-    expect(bodyPoints({ size: 13.6 }, "small")).toBeGreaterThanOrEqual(9.45);
+  it("text can be made smaller and stay at 9.5pt or more only from 13.7px", () => {
+    expect(bodyPoints({ size: 13.8 }, "small")).toBeGreaterThanOrEqual(9.5);
+    expect(bodyPoints({ size: 13.6 }, "small")).toBeLessThan(9.5);
     expect(bodyPoints({ size: 13.4 }, "medium")).toBeCloseTo(10.05, 1);
   });
 });

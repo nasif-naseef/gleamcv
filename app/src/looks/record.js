@@ -11,13 +11,15 @@
 //   head body section entry tags bullet    one part of each (parts.js)
 //   pairs     three [heading face, body face] pairs from faces.js; the first is the default
 //   colours   six [primary, accent] pairs: primary 4.5:1 on white (text), accent 3:1 (marks)
-//   size      body text in px at "medium" (13.6 lets the text be made smaller and still be 9.5pt)
+//   size      body text in px at "medium". Fit to page may use the "small" size (0.93 of it) only
+//             when that is still 9.5pt, which takes 13.7px or more (fit.js)
 //   spacing, margins   the page options it starts with
 //   css       optional finish, scoped to this template
 import { FACES, GENERIC, faceOf, isFace } from "./faces";
 import { FITS, INCOMPATIBLE, PART_KINDS, PARTS, SIDE_SECTIONS, TIERS, hasSide } from "./parts";
 import { lintFinish } from "./scope";
 import { MINIMUM, worstContrastOnWhite } from "../resume/contrast";
+import { contrastProblems } from "./contrast";
 
 export const TEXT_MIN_PT = 9.5;
 
@@ -25,7 +27,7 @@ export const TEXT_MIN_PT = 9.5;
 export function defineLook(spec) {
   const two = hasSide(spec.body);
   return Object.freeze({
-    size: 13.6,
+    size: 13.8,
     spacing: "normal",
     margins: "normal",
     ...spec,
@@ -72,6 +74,7 @@ export function lookProblems(look) {
       if (worstContrastOnWhite(accent) < MINIMUM.secondary) say(`colour ${i + 1} accent ${accent} is under 3:1 on paper`);
     });
     if (new Set(look.colours.map((c) => c.join())).size !== 6) say("the six colours must differ");
+    for (const problem of contrastProblems(look)) say(problem);
   }
   if (!(look.size >= 12 && look.size <= 15)) say("size must be between 12 and 15 px");
   for (const problem of lintFinish(look.css, { families: FACES.map((f) => f.family) })) say(`css: ${problem}`);

@@ -75,3 +75,28 @@ export const thumbnail = (pdf, width = 96, height = 136) =>
   });
 
 export { readFile };
+
+// Page pictures as raw pixels, one { width, height, data } per page (RGB), for exact comparison.
+export const pixels = (pdf, dpi = 50) =>
+  withPdf(pdf, async (path) => {
+    const { stdout } = await run("pdftoppm", ["-r", String(dpi), path], { encoding: "buffer", maxBuffer: MAX });
+    // Several PPM (P6) images one after another: "P6\nW H\n255\n" then W*H*3 bytes.
+    const out = [];
+    let at = 0;
+    while (at < stdout.length) {
+      const token = () => {
+        while (stdout[at] === 0x20 || stdout[at] === 0x0a) at++;
+        let s = "";
+        while (stdout[at] !== 0x20 && stdout[at] !== 0x0a) s += String.fromCharCode(stdout[at++]);
+        return s;
+      };
+      token();
+      const width = Number(token());
+      const height = Number(token());
+      token();
+      at++;
+      out.push({ width, height, data: stdout.subarray(at, at + width * height * 3) });
+      at += width * height * 3;
+    }
+    return out;
+  });

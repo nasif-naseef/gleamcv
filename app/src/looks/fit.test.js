@@ -19,18 +19,21 @@ describe("the changes to try", () => {
       { spacing: "compact", margins: "normal" },
       { spacing: "compact", margins: "narrow" },
       { spacing: "compact", margins: "narrow", size: "medium" },
+      { spacing: "compact", margins: "narrow", size: "small" },
     ]);
   });
 
   it("start from what is set", () => {
-    expect(fitSteps(quiet({ spacing: "compact", margins: "narrow" }))).toEqual([]);
+    expect(fitSteps(quiet({ spacing: "compact", margins: "narrow" }))).toEqual([{ size: "small" }]);
+    expect(fitSteps(resume({ template: "band", spacing: "compact", margins: "narrow" }))).toEqual([]);
     expect(fitSteps(quiet({ spacing: "compact" })).at(0)).toEqual({ margins: "narrow" });
   });
 
   it("only shrink the text when it stays at 9.5pt or more", () => {
-    // Masthead's text is 13.8px, so its small size is 9.6pt; Quiet at 13.6px would be 9.5pt less a hair.
+    // Masthead's text is 13.8px, so its small size is 9.6pt; Band's 13.4px would give 9.3pt.
     const small = (template) => fitSteps(resume({ template, spacing: "compact", margins: "narrow" })).some((s) => s.size === "small");
     expect(small("masthead")).toBe(true);
+    expect(small("quiet")).toBe(true);
     expect(small("band")).toBe(false);
   });
 

@@ -9,7 +9,7 @@
    changes the text order. A marker is drawn with ::before and never carries
    text, because pseudo-element text would print into the PDF. */
 .resume--look {
-  --l-size: 13.6px;
+  --l-size: 13.8px;
   --l-pad: 60px;
   --r-pad-x: var(--l-pad);
   --l-ink: var(--r-ink);

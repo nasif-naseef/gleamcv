@@ -7,10 +7,12 @@
 // `space` is the narrowest space the face has at any weight, in em (see
 // wordSpacing). `family` is the CSS name and what theme.fontFamily stores. `pkg` is the
 // @fontsource package the files come from. `bundled` lists the weights that
-// app/src/main.jsx already loads, so fonts/looks.css skips them. Every face
-// has its licence text in app/src/fonts/OFL-<licence>.txt. The browser only
-// downloads a file when a page uses its weight, so a face costs nothing until
-// a template picks it. `npm run looks:faces` rewrites fonts/looks.css from this list.
+// app/src/main.jsx already loads, so fonts/looks.css skips them. A face the older templates
+// load too (IBM Plex Sans, IBM Plex Serif, Atkinson Hyperlegible) gets no other weight and no
+// italic here: one more file would change what they print, and they must print as they did.
+// Every face has its licence text in app/src/fonts/OFL-<licence>.txt. The browser only
+// downloads a file when a page uses its weight, so a face costs nothing until a template
+// picks it. `npm run looks:faces` rewrites fonts/looks.css from this list.
 export const FACES = [
   { family: "IBM Plex Sans", space: 0.236, pkg: "ibm-plex-sans", kind: "sans", weights: [400, 500, 600, 700], bundled: [400, 500, 600, 700], licence: "IBMPlex" },
   { family: "Atkinson Hyperlegible", space: 0.28, pkg: "atkinson-hyperlegible", kind: "sans", weights: [400, 700], bundled: [400, 700], licence: "Atkinson" },
@@ -24,7 +26,7 @@ export const FACES = [
   { family: "Source Serif 4", space: 0.211, pkg: "source-serif-4", kind: "serif", weights: [400, 500, 600, 700], italic: [400], licence: "SourceSerif" },
   { family: "Literata", space: 0.19, pkg: "literata", kind: "serif", weights: [400, 500, 600, 700], italic: [400], licence: "Literata" },
   { family: "EB Garamond", space: 0.2, pkg: "eb-garamond", kind: "serif", weights: [400, 500, 600, 700], italic: [400], licence: "EBGaramond" },
-  { family: "IBM Plex Serif", space: 0.232, pkg: "ibm-plex-serif", kind: "serif", weights: [400, 500, 600, 700], italic: [400], bundled: [400, 600], licence: "IBMPlex" },
+  { family: "IBM Plex Serif", space: 0.232, pkg: "ibm-plex-serif", kind: "serif", weights: [400, 600], bundled: [400, 600], licence: "IBMPlex" },
   { family: "Instrument Serif", space: 0.17, pkg: "instrument-serif", kind: "serif", weights: [400], italic: [400], licence: "InstrumentSerif" },
   { family: "Newsreader", space: 0.205, pkg: "newsreader", kind: "serif", weights: [400, 500, 600, 700], italic: [400], licence: "Newsreader" },
   { family: "Fraunces", space: 0.2035, pkg: "fraunces", kind: "serif", weights: [400, 500, 600, 700], licence: "Fraunces" },

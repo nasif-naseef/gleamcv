@@ -32,7 +32,7 @@ import CoverLetter from "../../component/preview/CoverLetter";
 import { PAPERS, pageStyle } from "../../resume/paper";
 import { normalizeResume } from "../../resume/model";
 import { restyle } from "../../resume/styles";
-import { TEMPLATES } from "../../resume/templates";
+import { LAYOUT_IDS, LEGACY_IDS, TEMPLATES } from "../../resume/templates";
 import { defineLook } from "../record";
 import { LOOKS } from "../index";
 import { PEOPLE, PEOPLE_IDS, CASE_IDS, caseResume } from "./people";
@@ -60,6 +60,8 @@ window.__tools = {
   cases: () => CASE_IDS,
   person: (id) => PEOPLE[id](),
   caseResume: (id, person) => caseResume(id, person),
+  legacyIds: () => LEGACY_IDS,
+  layoutIds: () => LAYOUT_IDS,
 };
 
 // normalizeResume only knows the listed templates; an unlisted one (from __define) is put back after.

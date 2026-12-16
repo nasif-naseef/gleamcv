@@ -25,7 +25,13 @@
     "sync:skills": "node scripts/sync-skills.js",
     "check:skills": "node scripts/sync-skills.js --check",
     "sync:mocks": "node scripts/eval-mocks.js",
-    "check:mocks": "node scripts/eval-mocks.js --check"
+    "check:mocks": "node scripts/eval-mocks.js --check",
+    "looks:faces": "node app/src/looks/tools/faces-css.mjs",
+    "looks:sheet": "node app/src/looks/tools/contact-sheet.mjs",
+    "looks:print": "node app/src/looks/tools/print-check.mjs",
+    "looks:fit": "node app/src/looks/tools/fit-check.mjs",
+    "looks:alike": "node app/src/looks/tools/alike.mjs",
+    "looks:legacy": "node app/src/looks/tools/legacy-proof.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.3.1",
