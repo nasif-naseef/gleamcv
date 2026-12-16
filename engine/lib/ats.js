@@ -5,7 +5,7 @@
 // critique skill.
 import { render } from "./render.js";
 import { extractText, listFonts } from "./text.js";
-import { CUSTOM_EDITOR, ENTRY_EDITORS, FONT_OPTIONS, getMode, getTemplate, strings, stripInline, visibleSections, weakColors } from "../dist/model.js";
+import { CUSTOM_EDITOR, ENTRY_EDITORS, FONT_OPTIONS, bulletLines, getMode, getTemplate, strings, stripInline, visibleSections, weakColors } from "../dist/model.js";
 
 const ENTRY_DATES = new Set(["experience", "education", "volunteering"]);
 // The line under an entry's title, and its bullets or description, per section.
@@ -27,7 +27,7 @@ export const flat = (text) =>
     .trim();
 
 const prettyUrl = (v) => v.trim().replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-const lines = (text) => String(text ?? "").split("\n").map((l) => l.replace(/^\s*(?:[-•]\s*|\*\s+)/, "").trim()).filter(Boolean);
+const lines = bulletLines;
 
 // What the page should say, section by section, in print order.
 export function expectedContent(resume) {

@@ -170,7 +170,7 @@ export function emptyResume(paper) {
   return restyle(resume);
 }
 
-const hasText = (obj) =>
+export const hasText = (obj) =>
   Object.values(obj).some((v) => (typeof v === "string" ? v.trim() !== "" : Array.isArray(v) && v.some((x) => isObject(x) && hasText(x))));
 
 export const isLetterEmpty = (resume) => !hasText(resume.letter);

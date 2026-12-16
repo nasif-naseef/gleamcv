@@ -62,3 +62,17 @@ describe("docxBuffer", () => {
     expect((await unpack(r)).xml).toContain('w:w="12240"');
   });
 });
+
+describe("entries typed without a title", () => {
+  it("prints a job with a company but no title, and keeps a minus sign in a bullet", async () => {
+    const r = resume({
+      experience: [
+        { postname: "", company: "Acme", from: "2020", to: "2022", expdesc: "-30% load time" },
+        { postname: "", company: "", from: "", to: "", expdesc: "" },
+      ],
+    });
+    const { xml } = await unpack(r);
+    expect(text(xml)).toContain("Acme");
+    expect(text(xml)).toContain("-30% load time");
+  });
+});

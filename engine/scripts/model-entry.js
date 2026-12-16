@@ -25,6 +25,7 @@ export { ENTRY_EDITORS, CUSTOM_EDITOR } from "../../app/src/component/editor/sec
 export { LANGUAGES, strings } from "../../app/src/resume/i18n.js";
 export { getMode } from "../../app/src/resume/modes.js";
 export { stripInline } from "../../app/src/resume/inlineText.js";
+export { bulletLines } from "../../app/src/resume/bullets.js";
 export { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS } from "../../app/src/resume/library.js";
 export { MODES } from "../../app/src/resume/modes.js";
 export { TEMPLATES, LAYOUT_IDS, MODE_TEMPLATES, getTemplate, inSideColumn } from "../../app/src/resume/templates.js";

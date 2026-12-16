@@ -8,8 +8,9 @@ import PreviewSection from "./PreviewSection";
 import EntryItem from "./EntryItem";
 import { getMode } from "../../resume/modes";
 import { getTemplate, inSideColumn } from "../../resume/templates";
-import { fontStack, isCustom, startsNewPage, visibleSections } from "../../resume/model";
+import { fontStack, hasText, isCustom, startsNewPage, visibleSections } from "../../resume/model";
 import { renderInline } from "../../resume/inline";
+import { hasOwnText, headOf, languageHead, present } from "../../resume/entries";
 import Typed, { RtlPage } from "./Typed";
 import { direction, strings } from "../../resume/i18n";
 import { lookRoot } from "../../looks/attrs";
@@ -18,66 +19,79 @@ import { scopeFinish } from "../../looks/scope";
 
 export const TEXT_SIZE = { small: 0.93, medium: 1, large: 1.07 };
 
-const filled = (list, key) => list.filter((item) => item[key]);
-
 // Each section knows how to render itself; the audience mode decides the order
 // and columns, and the page language its heading (i18n.js).
 const SECTIONS = {
   experience: {
-    items: (r) => filled(r.experience, "postname"),
+    items: (r) => r.experience.filter(hasText),
     // Earlier roles at the same company print as their own items, each with
     // the company, so a parser ties every role to its employer; .r-earlier only
     // tucks them under the latest one visually.
     render: (e, i, t) => [
-      <EntryItem key={i} title={e.postname} org={e.company} from={e.from} to={t.end(e.to)} desc={e.expdesc} bullets />,
-      ...filled(e.roles ?? [], "postname").map((r, k) => (
-        <EntryItem key={`${i}-${k}`} className="r-earlier" title={r.postname} org={e.company} from={r.from} to={t.end(r.to)} desc={r.expdesc} bullets />
+      ...(hasOwnText(e) ? [headOf(e, "experience")] : []).map((h) => (
+        <EntryItem key={i} title={h.title} org={h.org} from={e.from} to={t.end(e.to)} desc={e.expdesc} bullets />
       )),
+      ...present(e.roles).map((r, k) => {
+        const h = headOf({ ...r, company: e.company }, "experience");
+        return <EntryItem key={`${i}-${k}`} className="r-earlier" title={h.title} org={h.org} from={r.from} to={t.end(r.to)} desc={r.expdesc} bullets />;
+      }),
     ],
   },
   education: {
-    items: (r) => filled(r.education, "school"),
-    render: (e, i, t) => <EntryItem key={i} title={e.school} org={e.course} from={e.from} to={t.end(e.to)} desc={e.ach} bullets />,
+    items: (r) => present(r.education),
+    render: (e, i, t) => {
+      const h = headOf(e, "education");
+      return <EntryItem key={i} title={h.title} org={h.org} from={e.from} to={t.end(e.to)} desc={e.ach} bullets />;
+    },
   },
   projects: {
-    items: (r) => filled(r.projects, "name"),
+    items: (r) => present(r.projects),
     render: (p, i, t) => <EntryItem key={i} title={p.name} link={p.link} metaLabel={t.builtWith} meta={p.tech} desc={p.desc} />,
   },
   certificates: {
-    items: (r) => filled(r.certificates, "name"),
+    items: (r) => present(r.certificates),
     render: (c, i, t) => <EntryItem key={i} title={c.name} link={c.link} metaLabel={t.issuedBy} meta={c.certified} desc={c.desc} />,
   },
   volunteering: {
-    items: (r) => filled(r.volunteering, "role"),
-    render: (v, i, t) => <EntryItem key={i} title={v.role} org={v.org} from={v.from} to={t.end(v.to)} desc={v.desc} bullets />,
+    items: (r) => present(r.volunteering),
+    render: (v, i, t) => {
+      const h = headOf(v, "volunteering");
+      return <EntryItem key={i} title={h.title} org={h.org} from={v.from} to={t.end(v.to)} desc={v.desc} bullets />;
+    },
   },
   languages: {
-    items: (r) => filled(r.languages, "name"),
+    items: (r) => present(r.languages),
     // A compact list: "Spanish  Fluent".
     wrap: (children) => <ul className="r-langs">{children}</ul>,
-    render: (l, i, t) => (
-      <li key={i}>
-        <span className="r-lang">{l.name}</span>
-        {l.level && <span className="r-level">{t.level(l.level)}</span>}
-      </li>
-    ),
+    render: (l, i, t) => {
+      const h = languageHead(l, t);
+      return (
+        <li key={i}>
+          <span className="r-lang">{h.title}</span>
+          {h.org && <span className="r-level">{h.org}</span>}
+        </li>
+      );
+    },
   },
   references: {
-    items: (r) => filled(r.references, "name"),
+    items: (r) => present(r.references),
     wrap: (children) => <div className="r-refs">{children}</div>,
-    render: (ref, i) => (
-      <article key={i} className="r-ref">
-        <h3 className="r-item-title">{ref.name}</h3>
-        {ref.relation && <p className="r-org">{ref.relation}</p>}
-        {(ref.email || ref.phone) && (
-          <p className="r-meta">
-            {ref.email && <a href={`mailto:${ref.email.trim()}`}>{ref.email}</a>}
-            {ref.email && ref.phone && " · "}
-            {ref.phone}
-          </p>
-        )}
-      </article>
-    ),
+    render: (ref, i) => {
+      const h = headOf(ref, "references");
+      return (
+        <article key={i} className="r-ref">
+          <h3 className="r-item-title">{h.title}</h3>
+          {h.org && <p className="r-org">{h.org}</p>}
+          {(ref.email || ref.phone) && (
+            <p className="r-meta">
+              {ref.email && <a href={`mailto:${ref.email.trim()}`}>{ref.email}</a>}
+              {ref.email && ref.phone && " · "}
+              {ref.phone}
+            </p>
+          )}
+        </article>
+      );
+    },
   },
   skills: { items: (r) => r.skills, tags: true },
   interests: { items: (r) => r.interests, tags: true },
@@ -92,8 +106,11 @@ function customSection(resume, id, t) {
   const section = resume.custom.find((c) => c.id === id);
   return {
     title: section?.title.trim() || t.other,
-    items: () => (section ? section.entries.filter((e) => e.title) : []),
-    render: (e, i, tr) => <EntryItem key={i} title={e.title} org={e.subtitle} from={e.from} to={tr.end(e.to)} desc={e.desc} bullets />,
+    items: () => present(section?.entries),
+    render: (e, i, tr) => {
+      const h = headOf(e, "custom");
+      return <EntryItem key={i} title={h.title} org={h.org} from={e.from} to={tr.end(e.to)} desc={e.desc} bullets />;
+    },
   };
 }
 

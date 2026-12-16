@@ -176,3 +176,18 @@ describe("several roles at one company", () => {
     expect(resume.experience.map((e) => e.postname)).toEqual(["A", "B", "C", "D"]);
   });
 });
+
+describe("entries typed without a title", () => {
+  it("exports a job that has a company but no title, and skips a blank card", () => {
+    const r = normalizeResume({
+      experience: [
+        { postname: "", company: "Acme", from: "2020", to: "2022", expdesc: "-30% load time\n- Shipped it" },
+        { postname: "", company: "", from: "", to: "", expdesc: "" },
+      ],
+      education: [{ school: "", course: "Maths", from: "", to: "", ach: "" }],
+    });
+    const json = toJsonResume(r);
+    expect(json.work).toEqual([{ name: "Acme", startDate: "2020", endDate: "2022", highlights: ["-30% load time", "Shipped it"] }]);
+    expect(json.education).toEqual([{ area: "Maths" }]);
+  });
+});

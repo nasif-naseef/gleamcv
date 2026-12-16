@@ -414,9 +414,9 @@
   font-weight: 500;
   /* 0.08em is the widest tracking that still extracts as words ("SENIOR",
      not "S E N I O R") in pdf.js and pdftotext; wider breaks ATS parsing.
-     engine/test/ats.test.js checks it. */
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+     engine/test/ats.test.js checks it. The role prints as typed: a
+     text-transform would put capitals in the PDF text that nobody wrote. */
+  letter-spacing: 0.04em;
   color: var(--r-ink-3);
 }
 .resume--rail .r-summary {
@@ -1176,8 +1176,7 @@
   font-size: 27px;
   font-weight: 700;
   line-height: 1.1;
-  letter-spacing: 0.06em; /* under the ATS limit: see .resume--rail .r-role */
-  text-transform: uppercase;
+  letter-spacing: 0.02em; /* under the ATS limit: see .resume--rail .r-role */
 }
 .resume--classic .r-role {
   margin-top: 6px;
