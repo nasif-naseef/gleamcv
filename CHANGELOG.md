@@ -2,6 +2,8 @@
 
 What changed in Shortlist and `shortlist-resume`, newest first. The reasons behind each change are in `docs/plans/`.
 
+Each released version starts with a few plain sentences before its first heading: what changed for the person using it. The release workflow uses them as the GitHub release's text.
+
 ## Unreleased
 
 ### Web app
