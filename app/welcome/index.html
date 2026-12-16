@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="en" data-type="software" data-radius="soft" data-ground="sage" data-buttons="pill" data-motion>
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Shortlist: a free resume builder for students, professionals and developers</title>
-<meta name="description" content="Write your resume in the browser, see it on a real A4 or US Letter page as you type, pick a template, then print it or save a PDF. No account, no server.">
+<meta name="description" content="Write your resume in the browser, see it on a real A4 or US Letter page as you type, pick a template, then print it or save a PDF. Free and open source, with no account.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Shortlist: a free resume builder for students, professionals and developers">
-<meta property="og:description" content="Write your resume in the browser and see it on a real A4 or US Letter page as you type. No account, no server.">
+<meta property="og:description" content="Write your resume in the browser and see it on a real A4 or US Letter page as you type. Free and open source, with no account.">
 <meta property="og:url" content="https://nasif-naseef.github.io/shortlist-resume/welcome/">
 <meta property="og:image" content="https://nasif-naseef.github.io/shortlist-resume/welcome/share.jpg">
 <meta property="og:image:width" content="1200">
@@ -18,409 +18,443 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="../favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#f7f9fa">
+<meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="https://nasif-naseef.github.io/shortlist-resume/welcome/">
-<meta name="site-kind" content="software">
-<meta name="page-type" content="software">
-<!-- Fonts: the dealt pairing (Manrope + JetBrains Mono), self-hosted from fonts/ instead of the Google Fonts link -->
-<link rel="preload" href="fonts/manrope-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="assets/system.css">
-<link rel="stylesheet" href="assets/ui/cards.css">
-<link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="assets/ui/chat/fragment.css">
-<link rel="stylesheet" href="assets/motion/motion.css">
-<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
-<link rel="stylesheet" href="assets/layout/layout.css">
-<link rel="stylesheet" href="assets/icons/icon.css">
-<link rel="stylesheet" href="tokens.css">
-<!-- tokens.css comes after layout.css, which resets --ly-scale -->
-<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
-<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
-<link rel="modulepreload" href="assets/moments/moments.js">
-<link rel="modulepreload" href="assets/moments/lib.js">
-<link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
-<!-- page CSS: only what sits inside a visual (the app's screenshots in their frames) and the group heights -->
-<style>
-  /* a screenshot of the real app: one window, one radius, a 1px line, cut by its frame */
-  .shot { display: block; max-width: none; height: auto; border-radius: 12px; border: 1px solid color-mix(in oklab, var(--p-ink) 14%, transparent); box-shadow: 0 1px 2px rgb(20 30 36 / .06), 0 12px 32px -12px rgb(20 30 36 / .22); background: #fff; }
-  /* hero: the editor and its A4 sheet on the lit ground, cut by the frame's right and bottom edges */
-  #hero-shot { background: var(--ground-bg, #cdd6c6); }
-  #hero-shot .shot { width: 1040px; }
-  @media (max-width: 1023px) { #hero-shot .shot { width: 880px; } }
-  @media (max-width: 639px) { #hero-shot .stage > .at-corner { left: 16px; right: auto; top: 16px; } #hero-shot .shot { width: 640px; } }
-  /* the editor section: the whole app window across the .wrap, cut by the frame's foot */
-  .app-shot { position: relative; margin-top: var(--s-7); overflow: hidden; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--p-surface); }
-  .app-shot > .stage { inset: 0; }
-  .app-shot .shot { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-  @media (max-width: 639px) { .app-shot .shot--wide { display: none; } }
-  @media (min-width: 640px) { .app-shot .shot--phone { display: none; } }
-  .app-shot .shot--phone { width: 100%; }
-  /* the template gallery: one shot at every width, cut by the frame's foot */
-  .app-shot .shot--all { display: block; }
-  /* the cover letter: the editor window rising out of the lit ground */
-  #apply-visual { background: var(--ground-bg); }
-  /* AI assistant tools: one chat on the lit ground, across the .wrap under the heading, cut by the frame's foot */
-  #agents-visual { position: relative; margin-top: var(--s-7); min-height: 340px; background: var(--ground-bg); }
-  #apply-visual .shot { width: 100%; }
-  /* the three modes: one A4 sheet per card, cropped to its top */
-  #modes .panel { --p-h: 400px; }
-  #modes .panel > .frame__img { object-fit: cover; }
-  @media (min-width: 1024px) and (max-width: 1279px) { #modes .panel { --p-h: clamp(400px, calc(100svh - 318px), 560px); } }
-  @media (min-width: 640px) and (max-width: 1023px) { #modes .panel { --p-h: clamp(300px, calc(67svh - 249px), 600px); } }
-  @media (max-width: 639px) { #modes .panel { --p-h: 300px; } }
-  /* the details 2x2 */
-  #details .panel { --p-h: 300px; }
-  #details .panel > .frame__img { object-fit: cover; }
-  @media (min-width: 640px) and (max-width: 1023px) { #details .panel { --p-h: clamp(300px, calc(77svh - 349px), 580px); } #details .wrap > .grid .panel { --p-h: clamp(300px, calc(77svh - 99px), 840px); } }
-  @media (max-width: 639px) { #details .panel { --p-h: 150px; } }
-  /* print: the printed page rising out of the fluted glass */
-  #print-visual .shot { width: 100%; }
-  :is(#local-visual, #faq-visual, #print-visual, #apply-visual) .stage > .at-rise { width: var(--w); max-width: calc(100% - 48px); }
-  #local-visual .shot { width: 100%; }
-  #faq .span-5 { display: flex; flex-direction: column; }
-  @media (min-width: 1024px) { #faq .span-5 { align-self: stretch; } }
-  #faq-visual { flex: 1 1 auto; min-height: 320px; margin-top: var(--s-5); }
-  #faq-visual .shot { width: 100%; }
-  /* the tablet stacks the questions under their heading: a shorter frame keeps them on one screen */
-  @media (min-width: 640px) and (max-width: 1023px) { #faq-visual { flex: none; min-height: 0; height: clamp(160px, calc(100svh - 860px), 280px); } #faq-visual .stage > .at-rise { --ay: 24px !important; --w: 360px !important; bottom: 0; } #faq-visual .shot { height: 100%; object-fit: cover; object-position: 50% 0; } }
-  @media (max-width: 639px) { #faq-visual { min-height: clamp(300px, calc(173.5svh - 710px), 760px); } #faq-visual .stage > .at-rise { --w: 320px !important; } }
-  /* the tablet stacks the storage section: the phone grows to fill its frame */
-  @media (min-width: 640px) and (max-width: 1023px) { #local-visual .stage > .at-rise { --w: min(680px, calc((200svh - 760px) / 2.2)) !important; } }
-  /* the tablet stacks the three mode cards: two screens there and on a phone */
-  @media (max-width: 1279px) { #modes { --h: 2; } }
-  @media (max-width: 1023px) { #local { --h: 2; } }
-  /* the open-source row under the specs */
-  .ic-inline { width: 20px; height: 20px; vertical-align: -4px; margin-right: 8px; }
-</style>
+<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="page.css">
+<script>
+// "js": page.js will run, so the scroll reveals may start hidden (page.css).
+// Safety: if the reveal observer has not reported 3 s after load, show
+// everything; browsers driven by automation (screenshots) skip the reveals.
+(function (root) {
+  root.classList.add("js");
+  if (navigator.webdriver) root.classList.add("reveal-all");
+  addEventListener("load", function () {
+    setTimeout(function () {
+      if (!root.classList.contains("reveal-on")) root.classList.add("reveal-all");
+    }, 3000);
+  });
+  addEventListener("beforeprint", function () { root.classList.add("reveal-all"); });
+})(document.documentElement);
+</script>
 </head>
 <body>
-<!-- type: software (site-kind software; an open-source web app)
-     deal: hero split (deal.mjs --type software --has ui), nav nav-mega, close close-type, footer footer-dark,
-           rhythm surface-pairs (#modes and #agents on .ground-surface), buttons pill, mark: the Shortlist S icon (docs/brand/icon.svg), lit ground sage,
-           palette cool-white-slate, type manrope (self-hosted), radius soft
-     effect: fluted-glass, held still, in the one [data-visual] frame (#print); no card grounds; no CSS grounds dealt
-     moments: iris-opens on #modes (the page turns to the surface ground as the three modes open)
-     screens at 1440x900: hero 1, editor 1, modes 1, templates 1, local 1, apply 1, agents 1, details 2, print 1, faq 1, footer 1 = 12 -->
-<header class="nav">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
   <div class="wrap nav__bar">
-    <a class="skip-link" href="#top">Skip to content</a>
-    <a class="nav__logo" href="#top"><img src="favicon.svg" alt="" width="24" height="24">Shortlist</a>
-    <nav class="nav__links" aria-label="Main">
-      <div class="nav__item"><a class="nav__link" href="#editor">Editor</a></div>
-      <div class="nav__item">
-        <a class="nav__link" href="#modes">Modes <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <div class="menu-col span-3">
-              <p class="t-label">Modes</p>
-              <a href="#modes">Student<span>Education and projects first</span></a>
-              <a href="#modes">Professional<span>Experience first, one column</span></a>
-              <a href="#modes">Developer<span>Projects first, two columns</span></a>
-            </div>
-            <div class="menu-col span-3">
-              <p class="t-label">On the page</p>
-              <a href="#templates">Templates<span>Many looks, a few picked per mode</span></a>
-              <a href="#details">Theme<span>Colours and fonts</span></a>
-              <a href="#details">Pages<span>Count and page breaks</span></a>
-              <a href="#print">Print<span>On paper or as a PDF</span></a>
-            </div>
-            <a class="menu-card span-3 start-10" href="#details">
-              <div class="panel"><img class="frame__img" src="shots/phone-student.webp" alt="The resume editor on a phone screen" width="640" height="1385" loading="lazy" decoding="async" style="object-position: 50% 0"></div>
-              <span class="t-card">Works on phones</span>
-              <span class="t-small muted">Write and check the page on the go</span>
-            </a>
-          </div>
-        </div>
-      </div>
-      <div class="nav__item"><a class="nav__link" href="#templates">Templates</a></div>
-      <div class="nav__item"><a class="nav__link" href="#apply">Cover letters</a></div>
-      <div class="nav__item"><a class="nav__link" href="#details">Details</a></div>
-      <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
-    </nav>
-    <div class="nav__actions">
-      <a class="nav__link" href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a>
-      <a class="btn btn--primary" href="../">Open the editor</a>
-    </div>
-    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    <a class="nav__brand" href="#top">
+      <svg class="nav__mark" viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><rect class="nav__tile" width="512" height="512" rx="112"/><g class="nav__bars"><rect x="112" y="132" width="288" height="56" rx="28"/><rect x="112" y="228" width="200" height="56" rx="28"/><rect x="112" y="324" width="112" height="56" rx="28"/></g><circle class="nav__dot" cx="372" cy="352" r="40"/></svg>
+      <span class="nav__name">Shortlist</span>
+    </a>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-controls="nav-menu">
+      <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path class="nav__bar1" d="M3 7h14"/><path class="nav__bar2" d="M3 13h14"/></svg>
+      <span class="sr-only">Menu</span>
     </button>
+    <nav class="nav__menu" id="nav-menu" aria-label="Main">
+      <ul class="nav__links">
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#modes">Modes</a></li>
+        <li><a href="#templates">Templates</a></li>
+        <li><a href="#agents">Connect your AI</a></li>
+        <li><a href="#local">Privacy</a></li>
+        <li><a href="#faq">Questions</a></li>
+        <li class="nav__gh"><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li>
+      </ul>
+    </nav>
+    <a class="btn btn--primary nav__cta" href="../">Open the editor</a>
   </div>
 </header>
 
-<main id="top">
-  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
-    <div class="wrap"><div class="hero-text grid hero__grid">
-      <div class="hero__text span-5">
-        <h1 id="hero-h">Resume builder for grads, pros and developers</h1>
-        <p class="hero__lead">Type in the editor and watch it set on a real A4 or US Letter page. Pick a mode and a template, add a matching cover letter, then print or save a PDF. Free, with no account.</p>
-        <div class="btn-row">
-          <a class="btn btn--primary" href="../">Open the editor<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-          <a class="btn btn--secondary" href="https://github.com/nasif-naseef/shortlist-resume"><img class="ic ic-ink ic-inline" src="assets/icons/github.svg" alt="" width="20" height="20">See the code on GitHub</a>
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="hero-h">
+    <div class="wrap grid hero__grid">
+      <h1 class="hero__h" id="hero-h">Resume builder for grads, pros and developers</h1>
+      <div class="hero__side">
+        <p class="lead hero__lead">Type in the editor and watch it set on a real A4 or US Letter page. Pick a mode and a template, add a matching cover letter, then print or save a PDF. Free, with no account.</p>
+        <div class="actions hero__actions">
+          <a class="btn btn--primary" href="../">Open the editor</a>
+          <a class="btn btn--secondary" href="https://github.com/nasif-naseef/shortlist-resume"><svg class="btn__icon" viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>See the code on GitHub</a>
         </div>
       </div>
-      <div class="hero__media span-6 start-7" id="hero-shot" data-enter-media>
-        <div class="stage stage--fade-br"><div class="at-corner" style="--ax:24px;--ay:48px">
-          <img class="shot" src="shots/hero-professional.webp" srcset="shots/hero-professional-1280.webp 1280w, shots/hero-professional.webp 2000w" sizes="(max-width: 639px) 640px, (max-width: 1023px) 880px, 1040px" alt="The resume editor: the form on the left, the A4 sheet with a sample resume on the right" width="2000" height="1520" fetchpriority="high">
-        </div></div>
-        <div class="ly-float">
-          <div class="ly-float__row"><span class="ly-live">Saved</span><span>Browser storage</span></div>
-          <div class="ly-float__title">Kept on this device, not on a server</div>
-        </div>
-      </div>
-    </div></div>
-  </section>
-
-  <section class="section" id="editor" aria-labelledby="editor-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <h2 id="editor-h" class="span-5">The form on the left, the A4 page on the right</h2>
-        <div class="span-6 start-7 stack-4">
-          <p>Fill in each part of the form. The sheet beside it sets every line as you type, at A4 size, the way it will print.</p>
-          <p><a class="link" href="#modes">See the three modes</a></p>
-        </div>
-      </div>
-      <div class="app-shot fill frame" role="img" aria-label="The app at full width in Developer mode: the profile form, the mode switch and the two-column A4 sheet">
-        <div class="stage stage--fade-b">
-          <img class="shot shot--wide" src="shots/desktop-developer.webp" srcset="shots/desktop-developer-1280.webp 1280w, shots/desktop-developer.webp 2560w" sizes="(max-width: 639px) 1px, 1280px" alt="" width="2560" height="1600" loading="lazy" decoding="async">
-          <img class="shot shot--phone" src="shots/phone-professional-preview.webp" srcset="shots/phone-professional-preview-520.webp 520w, shots/phone-professional-preview.webp 740w" sizes="(max-width: 639px) 342px, 1px" alt="" width="740" height="1601" loading="lazy" decoding="async">
+    </div>
+    <div class="hero__desk">
+      <div class="wrap">
+        <div class="crop crop--hero">
+          <img class="shot hero__shot" src="shots/hero-professional.webp" srcset="shots/hero-professional-1280.webp 1280w, shots/hero-professional.webp 2000w" sizes="(max-width: 639px) 600px, (max-width: 1199px) 92vw, 1120px" alt="The resume editor: the form on the left, the A4 sheet with a sample resume on the right" width="2000" height="1520" fetchpriority="high" decoding="async">
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section ground-surface" id="modes" aria-labelledby="modes-h" data-moment="iris-opens" data-moment-opts='{"from": "base"}'>
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="modes-h">One resume, three modes</h2>
-        <p>Each mode sets its own section order, layout and look. Pick the one that fits the job you want.</p>
-      </div>
-      <div class="grid">
-        <article class="card card--row card--open m-nolift span-4">
-          <h3>Student resume</h3>
-          <p>Education and projects come first, in a soft, friendly look.</p>
-          <div class="panel"><img class="frame__img" src="shots/sheet-student.webp" srcset="shots/sheet-student-640.webp 640w, shots/sheet-student.webp 1200w" sizes="(max-width: 639px) 342px, (max-width: 1279px) 880px, 410px" alt="A student resume: education and projects at the top of the A4 sheet" width="1200" height="1176" loading="lazy" decoding="async" style="object-position: 50% 0"></div>
-        </article>
-        <article class="card card--row card--open m-nolift span-4">
-          <h3>Professional resume</h3>
-          <p>Experience first, in one column that applicant-tracking systems read cleanly.</p>
-          <div class="panel"><img class="frame__img" src="shots/sheet-professional.webp" srcset="shots/sheet-professional-640.webp 640w, shots/sheet-professional.webp 1200w" sizes="(max-width: 639px) 342px, (max-width: 1279px) 880px, 410px" alt="A professional resume: experience first in a single column" width="1200" height="1176" loading="lazy" decoding="async" style="object-position: 50% 0"></div>
-        </article>
-        <article class="card card--row card--open m-nolift span-4">
-          <h3>Developer resume</h3>
-          <p>Projects and skills first, in two columns with GitHub near the top.</p>
-          <div class="panel"><img class="frame__img" src="shots/sheet-developer.webp" srcset="shots/sheet-developer-640.webp 640w, shots/sheet-developer.webp 1200w" sizes="(max-width: 639px) 342px, (max-width: 1279px) 880px, 410px" alt="A developer resume: projects and skills in two columns, GitHub link at the top" width="1200" height="1176" loading="lazy" decoding="async" style="object-position: 50% 0"></div>
-        </article>
+  <section class="section how" id="how" aria-labelledby="how-h">
+    <div class="wrap grid split">
+      <h2 class="h2 split__head" id="how-h">Three steps from a blank form to a PDF</h2>
+      <div class="split__body">
+        <p class="lead">Nothing to install and nothing to sign up for. Open the editor in your browser and start with the first step.</p>
       </div>
     </div>
+    <ol class="wrap steps">
+      <li class="step" data-reveal="step">
+        <h3 class="step__h"><span class="step__verb">Pick</span> <span class="step__rest">who the resume is for</span></h3>
+        <div class="step__body">
+          <p>Student, Professional or Developer. Each mode puts the right sections first and gives the page its own look. Switch at any time, and every word you wrote stays.</p>
+          <ul class="swatches" aria-label="The three modes">
+            <li><a class="swatch swatch--student" href="#mode-student"><span class="swatch__tile" aria-hidden="true"></span>Student</a></li>
+            <li><a class="swatch swatch--professional" href="#mode-professional"><span class="swatch__tile" aria-hidden="true"></span>Professional</a></li>
+            <li><a class="swatch swatch--developer" href="#mode-developer"><span class="swatch__tile" aria-hidden="true"></span>Developer</a></li>
+          </ul>
+        </div>
+      </li>
+      <li class="step" data-reveal="step">
+        <h3 class="step__h"><span class="step__verb">Type</span> <span class="step__rest">and watch the page set</span></h3>
+        <div class="step__body">
+          <p>Fill in each part of the form. The sheet beside it sets every line as you type, marks where each page breaks and counts the pages, so you know when it runs long.</p>
+        </div>
+      </li>
+      <li class="step" data-reveal="step">
+        <h3 class="step__h"><span class="step__verb">Print</span> <span class="step__rest">or save a PDF</span></h3>
+        <div class="step__body">
+          <p>Print on paper, or choose Save as PDF in the print dialog. A cover letter that matches the resume prints the same way, on the same A4 or US Letter page.</p>
+        </div>
+      </li>
+    </ol>
+  </section>
+
+  <section class="section section--ruled" id="editor" aria-labelledby="editor-h">
+    <div class="wrap grid split">
+      <h2 class="h2 split__head" id="editor-h">The form on the left, the A4 page on the right</h2>
+      <div class="split__body">
+        <p>Fill in each part of the form. The sheet beside it sets every line as you type, at A4 or US Letter size, the way it will print. To keep a file, choose Save as PDF in the print dialog.</p>
+        <dl class="spec">
+          <div><dt>Sheet</dt><dd>A4, 210 × 297 mm, or US Letter</dd></div>
+          <div><dt>Page breaks</dt><dd>Marked on the sheet</dd></div>
+          <div><dt>Length</dt><dd>Pages counted as you type</dd></div>
+          <div><dt>Theme</dt><dd>Colour, font, text size and spacing</dd></div>
+          <div><dt>Print</dt><dd>On paper, or Save as PDF</dd></div>
+          <div><dt>Undo</dt><dd>Puts a removed entry back where it was</dd></div>
+        </dl>
+        <p><a class="link" href="#modes">See the three modes</a></p>
+      </div>
+    </div>
+    <div class="wrap">
+      <div class="desk desk--app" data-reveal="feed">
+        <div class="crop crop--app">
+          <picture>
+            <source media="(max-width: 639px)" srcset="shots/phone-professional-preview-520.webp 520w, shots/phone-professional-preview.webp 740w" sizes="300px" width="740" height="1601">
+            <img class="shot feed" src="shots/desktop-developer.webp" srcset="shots/desktop-developer-1280.webp 1280w, shots/desktop-developer.webp 2560w" sizes="(max-width: 1199px) 88vw, 1184px" alt="The editor: the form, the mode switch and the A4 sheet it fills in" width="2560" height="1600" loading="lazy" decoding="async">
+          </picture>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="modes" id="modes" aria-labelledby="modes-h">
+    <div class="wrap grid split modes__intro">
+      <h2 class="h2 split__head" id="modes-h">One resume, three modes</h2>
+      <div class="split__body">
+        <p class="lead">Each mode sets its own section order and layout, and the editor takes on its look. Pick the one that fits the job you want. Switching never touches what you wrote.</p>
+      </div>
+    </div>
+
+    <article class="band band--student" id="mode-student" data-hand="student" data-reveal="band" aria-labelledby="mode-student-h">
+      <div class="wrap grid band__grid">
+        <h3 class="band__name" id="mode-student-h">Student</h3>
+        <div class="band__text">
+          <p class="band__line">Education and projects come first, in a soft, friendly look.</p>
+          <dl class="facts">
+            <div><dt>Section order</dt><dd>Education, projects, skills, then experience</dd></div>
+            <div><dt>Layout</dt><dd>Soft card, one column</dd></div>
+            <div><dt>Editor look</dt><dd>Funnel type, mint on a sage desk, round corners</dd></div>
+          </dl>
+        </div>
+        <figure class="band__sheet">
+          <img src="shots/sheet-student.webp" srcset="shots/sheet-student-640.webp 640w, shots/sheet-student.webp 1200w" sizes="(max-width: 899px) 90vw, 620px" alt="A student resume: education and projects at the top of the A4 sheet" width="1200" height="1176" loading="lazy" decoding="async">
+        </figure>
+      </div>
+    </article>
+
+    <article class="band band--professional" id="mode-professional" data-hand="professional" data-reveal="band" aria-labelledby="mode-professional-h">
+      <div class="wrap grid band__grid">
+        <h3 class="band__name" id="mode-professional-h">Professional</h3>
+        <div class="band__text">
+          <p class="band__line">Experience first, in one column that applicant-tracking systems read cleanly.</p>
+          <dl class="facts">
+            <div><dt>Section order</dt><dd>Experience, skills, then education</dd></div>
+            <div><dt>Layout</dt><dd>Label rail, one column</dd></div>
+            <div><dt>Editor look</dt><dd>Geist, cool greys, hairlines</dd></div>
+          </dl>
+        </div>
+        <figure class="band__sheet">
+          <img src="shots/sheet-professional.webp" srcset="shots/sheet-professional-640.webp 640w, shots/sheet-professional.webp 1200w" sizes="(max-width: 899px) 90vw, 560px" alt="A professional resume: experience first in a single column" width="1200" height="1176" loading="lazy" decoding="async">
+        </figure>
+      </div>
+    </article>
+
+    <article class="band band--developer" id="mode-developer" data-hand="developer" data-reveal="band" aria-labelledby="mode-developer-h">
+      <div class="wrap grid band__grid">
+        <h3 class="band__name" id="mode-developer-h">Developer</h3>
+        <div class="band__text">
+          <p class="band__line">Projects and skills first, in two columns with GitHub near the top.</p>
+          <dl class="facts">
+            <div><dt>Section order</dt><dd>Projects, skills, then experience</dd></div>
+            <div><dt>Layout</dt><dd>Two columns, with a side column</dd></div>
+            <div><dt>Editor look</dt><dd>Public Sans, hard rules, one orange signal</dd></div>
+          </dl>
+        </div>
+        <figure class="band__sheet">
+          <img src="shots/sheet-developer.webp" srcset="shots/sheet-developer-640.webp 640w, shots/sheet-developer.webp 1200w" sizes="(max-width: 899px) 90vw, 620px" alt="A developer resume: projects and skills in two columns, GitHub link at the top" width="1200" height="1176" loading="lazy" decoding="async">
+        </figure>
+      </div>
+    </article>
   </section>
 
   <section class="section" id="templates" aria-labelledby="templates-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <h2 id="templates-h" class="span-5">Templates for every kind of resume</h2>
-        <div class="span-6 start-7 stack-4">
-          <p>The template gallery draws every template with your own resume, and a few picked for your mode come first. Style ideas deals you a hand of five looks from a seed: the one the seed rolls, Shortlist's own pick, two that argue with it and a plain resume. Re-roll it safer or bolder, say what you want in your own words, or change a look before you use it. The same seed always deals the same hand.</p>
-          <p>Quiet one-column pages, a classic ruled resume, bold banners and two-column layouts with a side panel. Search the gallery, or filter it by layout and by serif or sans type.</p>
-        </div>
+    <div class="wrap grid split">
+      <h2 class="h2 split__head" id="templates-h">Templates for every kind of resume</h2>
+      <div class="split__body">
+        <p>The gallery draws every template with your own resume, and puts the few picked for your mode first. Style ideas deals you a hand of five looks from a seed: the one the seed rolls, Shortlist’s own pick, two that argue with it and a plain resume. Re-roll it safer or bolder, say what you want in your own words, or change a look before you use it. The same seed always deals the same hand.</p>
+        <p>Quiet one-column pages, a classic ruled resume, bold banners and two columns with a side panel. Search the gallery, or filter it by layout and by serif or sans type.</p>
       </div>
-      <div class="app-shot fill frame" role="img" aria-label="The template gallery: a hand of style ideas dealt from a seed, each a look with its own colours and font, with ways to re-roll it">
-        <div class="stage stage--fade-b">
-          <img class="shot shot--all" src="shots/gallery.webp" srcset="shots/gallery-1280.webp 1280w, shots/gallery.webp 2400w" sizes="(max-width: 639px) 640px, 1280px" alt="" width="2400" height="1640" loading="lazy" decoding="async">
+    </div>
+    <div class="wrap">
+      <div class="desk desk--app" data-reveal="feed">
+        <div class="crop crop--gallery">
+          <img class="shot feed" src="shots/gallery.webp" srcset="shots/gallery-1280.webp 1280w, shots/gallery.webp 2400w" sizes="(max-width: 639px) 640px, (max-width: 1199px) 88vw, 1184px" alt="The template gallery: a hand of style ideas dealt from a seed, each a look with its own colours and font, with ways to re-roll it" width="2400" height="1640" loading="lazy" decoding="async">
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section" id="local" aria-labelledby="local-h">
-    <div class="wrap">
-      <div class="grid grid--top fill">
-        <div class="span-5 stack-5">
-          <h2 id="local-h">Your resume stays in this browser</h2>
-          <p>There is no account and no server. What you type is kept in your browser's storage on this device, and nowhere else.</p>
-        <ul class="rows rows--spec">
-          <li><span class="rows__name">Account</span><span class="rows__value">None</span></li>
-          <li><span class="rows__name">Server</span><span class="rows__value">None</span></li>
-          <li><span class="rows__name">Saved in</span><span class="rows__value">Browser storage</span></li>
-          <li><span class="rows__name">Screens</span><span class="rows__value">Desktop and phone</span></li>
-          <li><span class="rows__name">Source code</span><span class="rows__value"><a class="link" href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></span></li>
-        </ul>
-        </div>
-        <div class="frame frame--split frame--lit frame--fill span-6 start-7" id="local-visual">
-          <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--w:300px;--ay:48px">
-            <img class="shot shot--device" src="shots/phone-professional.webp" alt="The editor open on a phone in Professional mode, its form filled in" width="640" height="1385" loading="lazy" decoding="async">
-          </div></div>
-        </div>
+  <section class="section section--ruled" id="apply" aria-labelledby="apply-h">
+    <div class="wrap grid pair pair--flip">
+      <div class="pair__text">
+        <h2 class="h2" id="apply-h">A cover letter for every resume</h2>
+        <p>Each letter matches its resume, with the same name, contacts and colours, on the same page size. The Applications tab tracks where you applied, and checks a job ad’s keywords against your resume.</p>
+        <dl class="spec">
+          <div><dt>Cover letter</dt><dd>One per resume</dd></div>
+          <div><dt>Applications</dt><dd>Wishlist to offer</dd></div>
+          <div><dt>Job ad</dt><dd>Keyword match</dd></div>
+        </dl>
+      </div>
+      <div class="desk pair__desk pair__desk--letter" data-reveal="feed">
+        <img class="shot feed" src="shots/letter.webp" srcset="shots/letter-800.webp 800w, shots/letter.webp 1390w" sizes="(max-width: 899px) 80vw, 480px" alt="A cover letter on its A4 page, with the same name, contacts and colours as the resume" width="1390" height="1450" loading="lazy" decoding="async">
       </div>
     </div>
   </section>
 
-  <section class="section" id="apply" aria-labelledby="apply-h">
-    <div class="wrap">
-      <div class="grid grid--top fill">
-        <div class="span-5 stack-5">
-          <h2 id="apply-h">A cover letter for every resume</h2>
-          <p>Each letter matches its resume on A4. The Applications tab tracks where you applied.</p>
-        <ul class="rows rows--spec">
-          <li><span class="rows__name">Cover letter</span><span class="rows__value">One per resume</span></li>
-          <li><span class="rows__name">Applications</span><span class="rows__value">Wishlist to offer</span></li>
-          <li><span class="rows__name">Job ad</span><span class="rows__value">Keyword match</span></li>
-        </ul>
-        </div>
-        <div class="frame frame--split frame--lit frame--fill span-6 start-7" id="apply-visual">
-          <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--w:78%;--ay:48px">
-            <img class="shot" src="shots/letter.webp" srcset="shots/letter-800.webp 800w, shots/letter.webp 1390w" sizes="(max-width: 639px) 320px, 520px" alt="A cover letter on its A4 page, with the same name, contacts and colours as the resume" width="1390" height="1450" loading="lazy" decoding="async">
-          </div></div>
-        </div>
+  <section class="connect" id="agents" aria-labelledby="agents-h">
+    <div class="wrap grid split connect__intro">
+      <h2 class="connect__h" id="agents-h">Connect your AI</h2>
+      <div class="split__body">
+        <p class="lead">Let an AI assistant read and edit your resume. Ask it to tailor a copy for a job ad, tighten your summary, track where you applied or try new looks. There are two ways to connect it.</p>
       </div>
     </div>
-  </section>
 
-  <section class="section ground-surface" id="agents" aria-labelledby="agents-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <h2 id="agents-h" class="span-5">Work on your resume with your AI assistant</h2>
-        <div class="span-6 start-7 stack-4">
-          <p>Ask your assistant to tailor a copy for a job, track where you applied, or try new looks from a seed. It works in Claude Code, Claude Desktop, Cursor, Codex and Gemini CLI.</p>
-          <a class="link" href="https://github.com/nasif-naseef/shortlist-resume/tree/main/engine#readme">Set it up on GitHub</a>
-        </div>
+    <div class="wrap route route--chat" aria-labelledby="route-chat-h">
+      <div class="route__head">
+        <h3 class="route__h" id="route-chat-h">In a chat app</h3>
+        <p class="route__apps">Claude, ChatGPT, Cursor or Claude Code</p>
       </div>
-      <div class="frame frame--lit fill" id="agents-visual">
-        <div class="stage stage--fade-b"><div class="at-rise to-edge fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:40px;--ay-sm:24px">
-            <div class="ui ui-panel ui-chat" data-ui="chat">
-              <div class="ui-head"><span class="ui-agent" aria-hidden="true"></span><div class="ui-title">AI assistant</div><span class="ui-chat__online">Shortlist tools</span><span class="ui-spacer"></span></div>
-              <div class="ui-chat__body">
-                <div class="ui-chat__day">Today, 9:41</div>
-                <div class="ui-msg ui-msg--me" data-chat-q><span class="ui-msg__text">Make a copy of my resume for the Ferrow Labs analyst ad, and track it.</span></div>
-                <div class="ui-msg ui-msg--bot" data-chat-a>
-                  <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                  <span class="ui-msg__col">
-                    <span class="ui-chat__typing" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <span class="ui-chat__answer">Done. The copy leads with <b>SQL and dashboards</b>, and Ferrow Labs is on your list as Applied.</span>
-                    <span class="ui-chat__srcs"><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M4 2.5h5l3 3v8H4z"/><path d="M9 2.5v3h3"/></svg>resume.ferrow.json</span><span class="ui-chat__src"><svg class="ui-icon" viewBox="0 0 16 16"><path d="M5.5 4.5h7M5.5 8h7M5.5 11.5h7M3 4.5h.5M3 8h.5M3 11.5h.5"/></svg>applications.json</span></span>
-                  </span>
-                </div>
-                <div class="ui-msg ui-msg--me"><span class="ui-msg__text">Deal me some looks from the seed early-summit-84.</span></div>
-                <div class="ui-msg ui-msg--bot">
-                  <span class="ui-agent ui-msg__av" aria-hidden="true"></span>
-                  <span class="ui-msg__col"><span class="ui-chat__answer">Your seed rolled <b>Blueprint</b>. My pick is Race card, and Botanic garden and Tailor's label argue with it. Want one, or a bolder hand?</span></span>
-                </div>
-              </div>
-              <div class="ui-chat__input"><span class="ui-chat__ph">Write a message</span><span class="ui-chat__send" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 13V3.5M3.8 7.5 8 3.3l4.2 4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></div>
-            </div>
-        </div></div>
-      </div>
+      <ol class="route__steps">
+        <li>
+          <p class="route__step">Press Connect your AI</p>
+          <p>In the editor, press Connect your AI and start a live session. It gives you a personal address.</p>
+        </li>
+        <li>
+          <p class="route__step">Paste the address</p>
+          <p>In Claude, on claude.ai or in the desktop app: Customize &gt; Connectors &gt; Add custom connector. In ChatGPT, turn on developer mode and add it as a custom MCP server. Cursor takes it as an MCP server, and Claude Code gets a command to run.</p>
+        </li>
+        <li>
+          <p class="route__step">Ask for a change</p>
+          <p>The AI reads and edits the resume you have open. Each change shows on the page for you to keep or undo.</p>
+        </li>
+      </ol>
+      <p class="route__note">While you’re connected, the resume is kept on Shortlist’s server so the AI can reach it. It’s deleted when you press End, or after the session goes idle. Anyone with the address can read and edit the resume until then, so keep it to yourself.</p>
     </div>
-  </section>
 
-  <section class="section g2" id="details" aria-labelledby="details-h">
-    <div class="wrap">
-      <div class="group">
-        <div class="section-head">
-          <h2 id="details-h">Colours, fonts and page breaks. <span class="muted">Each one shows on the A4 page at once.</span></h2>
-        </div>
-        <div class="grid">
-          <article class="card card--row card--open m-nolift span-6">
-            <h3>Theme colours and fonts</h3>
-            <p>Pick a theme colour, a serif or sans font, the text size and spacing, and the sheet takes them as you choose.</p>
-            <div class="panel"><img class="frame__img" src="shots/theme.webp" srcset="shots/theme-700.webp 700w, shots/theme.webp 1300w" sizes="(max-width: 639px) 342px, (max-width: 1023px) 700px, 628px" alt="The theme panel open beside the A4 sheet, with colour palettes and font choices" width="1300" height="1163" loading="lazy" decoding="async" style="object-position: 62% 10%"></div>
-          </article>
-          <article class="card card--row card--open m-nolift span-6">
-            <h3>Page breaks on the A4 sheet</h3>
-            <p>The page count stays up to date, and a marker shows where each new page starts.</p>
-            <div class="panel"><img class="frame__img" src="shots/pages.webp" srcset="shots/pages-700.webp 700w, shots/pages.webp 1300w" sizes="(max-width: 639px) 342px, (max-width: 1023px) 700px, 628px" alt="The A4 sheet with a dashed marker where page 2 starts" width="1300" height="1173" loading="lazy" decoding="async" style="object-position: 50% 50%"></div>
-          </article>
-        </div>
+    <div class="wrap route route--agent grid" aria-labelledby="route-agent-h">
+      <div class="route__head route__head--agent">
+        <h3 class="route__h" id="route-agent-h">In a coding agent or the terminal</h3>
+        <p class="route__apps">The <a class="link link--inline" href="https://www.npmjs.com/package/shortlist-resume">shortlist-resume</a> package on npm works on files on your own computer.</p>
       </div>
-      <div class="grid">
-        <article class="card card--row card--open m-nolift span-6">
-          <h3>Undo in the editor</h3>
-          <p>Remove an entry by mistake and Undo puts it back where it was.</p>
-          <div class="panel"><img class="frame__img" src="shots/undo.webp" srcset="shots/undo-700.webp 700w, shots/undo.webp 1300w" sizes="(max-width: 639px) 342px, (max-width: 1023px) 700px, 628px" alt="A notice reading Experience removed, with an Undo button" width="1300" height="1159" loading="lazy" decoding="async" style="object-position: 38% 96%"></div>
-        </article>
-        <article class="card card--row card--open m-nolift span-6">
-          <h3>The editor on a phone</h3>
-          <p>Write on a small screen and check the A4 preview there too.</p>
-          <div class="panel"><img class="frame__img" src="shots/phone-developer.webp" alt="The editor on a phone in Developer mode" width="640" height="1385" loading="lazy" decoding="async" style="object-position: 50% 0"></div>
-        </article>
-      </div>
-    </div>
-  </section>
 
-  <section class="section" id="print" aria-labelledby="print-h">
-    <div class="wrap">
-      <div class="grid grid--top fill">
-        <div class="span-5 stack-5">
-          <h2 id="print-h">One A4 page for print and PDF</h2>
-          <p class="t-lead">The sheet you see is the sheet that prints, in your colour and font. To keep a file, choose Save as PDF in the print dialog.</p>
-          <p class="muted">A4, 210 × 297 mm</p>
-          <p><a class="link" href="#faq">Read the questions</a></p>
-        </div>
-        <div class="frame frame--split frame--fill span-6 start-7" id="print-visual" data-visual data-fx="fluted-glass" data-fx-seed="7" data-fx-palette='{"bg":"#cdd6c6","surface":"#dce3d6","ink":"#262d24","accent":"#6c8e63"}' data-fx-params='{"speed":0,"drift":0}'>
-          <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--w:68%;--ay:48px">
-            <img class="shot" src="shots/print.webp" srcset="shots/print-480.webp 480w, shots/print.webp 900w" sizes="(max-width: 639px) 240px, (max-width: 1023px) 500px, 440px" alt="The A4 sheet of the sample resume, as it prints" width="900" height="1273" loading="lazy" decoding="async">
-          </div></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" id="faq" aria-labelledby="faq-h" style="--hm: 2">
-    <div class="wrap">
-      <div class="grid grid--top fill">
-        <div class="span-5 stack-4">
-          <h2 id="faq-h">Questions</h2>
-          <p><a class="link" href="https://github.com/nasif-naseef/shortlist-resume">Read the code on GitHub</a></p>
-          <div class="frame frame--lit faq-visual" id="faq-visual">
-            <div class="stage stage--fade-b"><div class="at-rise to-edge" style="--w:240px;--ay:32px">
-              <img class="shot" src="shots/phone-student-preview.webp" srcset="shots/phone-student-preview-520.webp 520w, shots/phone-student-preview.webp 740w" sizes="(max-width: 639px) 320px, (max-width: 1023px) 360px, 240px" alt="The A4 preview of a student resume on a phone screen" width="740" height="1601" loading="lazy" decoding="async">
-            </div></div>
+      <div class="cmds">
+        <div class="cmd">
+          <p class="cmd__label">Claude Code plugin</p>
+          <div class="cmd__box">
+            <code class="cmd__code" id="cmd-plugin">/plugin install shortlist --marketplace nasif-naseef/shortlist-resume</code>
+            <button class="copy" type="button" data-copy="cmd-plugin" hidden><span class="copy__word">Copy</span><span class="sr-only"> the Claude Code plugin command</span></button>
           </div>
         </div>
-        <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Is the editor free?</h3><p>Yes, and the code is open source.</p></div>
-          <div class="faq__item"><h3>Where is my resume saved?</h3><p>In this browser's storage on this device. Clearing browser data clears it too, so save a backup file from the resume menu.</p></div>
-          <div class="faq__item"><h3>Can my resume print in another language?</h3><p>Yes, its headings come in seven languages.</p></div>
-          <div class="faq__item"><h3>Can I take my resume to another tool?</h3><p>Yes. Save a backup file, or save it as JSON Resume, which many other resume tools read. Either kind of file opens here again as a new resume.</p></div>
-          <div class="faq__item"><h3>How do I save my resume as a PDF?</h3><p>Print it and choose Save as PDF in the print dialog.</p></div>
+        <div class="cmd">
+          <p class="cmd__label">Cursor, Copilot and other agents that read skills</p>
+          <div class="cmd__box">
+            <code class="cmd__code" id="cmd-skills">npx skills add nasif-naseef/shortlist-resume</code>
+            <button class="copy" type="button" data-copy="cmd-skills" hidden><span class="copy__word">Copy</span><span class="sr-only"> the skills command</span></button>
+          </div>
+        </div>
+        <div class="cmd">
+          <p class="cmd__label">MCP server, for the agent’s MCP settings</p>
+          <div class="cmd__box">
+            <code class="cmd__code" id="cmd-mcp">npx -y shortlist-resume mcp</code>
+            <button class="copy" type="button" data-copy="cmd-mcp" hidden><span class="copy__word">Copy</span><span class="sr-only"> the MCP server command</span></button>
+          </div>
+        </div>
+        <div class="cmd">
+          <p class="cmd__label">Command line</p>
+          <div class="cmd__box">
+            <code class="cmd__code" id="cmd-cli">npx shortlist-resume --help</code>
+            <button class="copy" type="button" data-copy="cmd-cli" hidden><span class="copy__word">Copy</span><span class="sr-only"> the command line command</span></button>
+          </div>
+          <p class="cmd__note">Renders PDFs, counts pages, checks what an applicant-tracking system reads (<code>ats-check</code>) and matches a resume to a job ad (<code>match</code>).</p>
+        </div>
+        <div class="cmd">
+          <p class="cmd__label">Claude Desktop extension</p>
+          <p class="cmd__note">Download <code>shortlist-resume.mcpb</code> from the <a class="link link--inline" href="https://github.com/nasif-naseef/shortlist-resume/releases/latest">latest GitHub release</a> and open it.</p>
+        </div>
+        <p class="sr-only" id="copy-status" aria-live="polite"></p>
+      </div>
+
+      <div class="connect__desk" data-reveal="chat">
+        <div class="chat" role="group" aria-label="An example conversation with an AI assistant that uses Shortlist’s tools">
+          <div class="chat__head">
+            <span class="chat__title">Your AI assistant</span>
+            <span class="chat__tools">Shortlist tools</span>
+          </div>
+          <ol class="chat__log">
+            <li class="msg msg--you"><span class="sr-only">You: </span>Make a copy of my resume for the Ferrow Labs analyst ad, and track it.</li>
+            <li class="msg msg--ai">
+              <span class="sr-only">Assistant: </span>Done. The copy leads with <strong>SQL and dashboards</strong>, and Ferrow Labs is on your list as Applied.
+              <span class="msg__files"><span class="file">resume.ferrow.json</span><span class="file">applications.json</span></span>
+            </li>
+            <li class="msg msg--you"><span class="sr-only">You: </span>Deal me some looks from the seed early-summit-84.</li>
+            <li class="msg msg--ai"><span class="sr-only">Assistant: </span>Your seed rolled <strong>Blueprint</strong>. My pick is Race card, and Botanic garden and Tailor’s label argue with it. Want one, or a bolder hand?</li>
+          </ol>
         </div>
       </div>
+    </div>
+
+    <div class="wrap connect__more">
+      <a class="link" href="https://github.com/nasif-naseef/shortlist-resume/tree/main/engine#readme">Read the setup guide on GitHub</a>
+    </div>
+  </section>
+
+  <section class="section privacy" id="local" aria-labelledby="local-h">
+    <div class="wrap grid privacy__grid">
+      <div class="privacy__head">
+        <h2 class="privacy__h" id="local-h">Your resume stays on your device</h2>
+        <p class="lead">Resumes are kept in your browser’s storage on this device. There’s no account to make, and the page has no ads, analytics or tracking.</p>
+      </div>
+      <dl class="ways">
+        <div class="way">
+          <dt>While you write</dt>
+          <dd>Kept in this browser’s storage on this device, and sent nowhere. Clearing your browser data clears it too, so save a backup file from the resume menu now and then.</dd>
+        </div>
+        <div class="way">
+          <dt>When you make a share link</dt>
+          <dd>The resume is packed into the link itself, and nothing is uploaded. Anyone you give the link to can read it.</dd>
+        </div>
+        <div class="way">
+          <dt>When you connect your AI</dt>
+          <dd>The resume is kept on Shortlist’s server for the live session, so the AI can reach it. It’s deleted when you press End, or after the session goes idle.</dd>
+        </div>
+      </dl>
+      <p class="privacy__link"><a class="link" href="privacy.html">Read the privacy page</a></p>
+      <div class="desk privacy__desk" data-reveal="feed">
+        <img class="shot feed" src="shots/phone-professional.webp" alt="The editor open on a phone in Professional mode, its form filled in" width="640" height="1385" loading="lazy" decoding="async">
+      </div>
+    </div>
+  </section>
+
+  <section class="ledger" aria-label="Shortlist in short">
+    <ul class="wrap ledger__list">
+      <li><strong>Free</strong> and open source on GitHub</li>
+      <li><strong>No account</strong> to make before you start</li>
+      <li><strong>A4 or US Letter</strong> with page breaks marked</li>
+      <li><strong>Ten languages</strong> for headings, with Arabic, Hebrew and Persian set right to left</li>
+      <li><strong>Three modes</strong> and a gallery of templates</li>
+    </ul>
+  </section>
+
+  <section class="section faq-section" id="faq" aria-labelledby="faq-h">
+    <div class="wrap grid faq">
+      <div class="faq__head">
+        <h2 class="h2" id="faq-h">Questions</h2>
+        <p><a class="link" href="https://github.com/nasif-naseef/shortlist-resume">Read the code on GitHub</a></p>
+      </div>
+      <div class="faq__list">
+        <details open>
+          <summary><span class="faq__q">Is the editor free?</span><span class="faq__mark" aria-hidden="true"></span></summary>
+          <p>Yes, and the code is open source.</p>
+        </details>
+        <details>
+          <summary><span class="faq__q">Where is my resume saved?</span><span class="faq__mark" aria-hidden="true"></span></summary>
+          <p>In this browser’s storage on this device. Clearing browser data clears it too, so save a backup file from the resume menu.</p>
+        </details>
+        <details>
+          <summary><span class="faq__q">Is my resume sent anywhere?</span><span class="faq__mark" aria-hidden="true"></span></summary>
+          <p>Only when you choose. A share link carries the resume inside the link, so nothing is uploaded. A live session for your AI keeps it on Shortlist’s server until you press End or the session goes idle, and then it’s deleted. The privacy page has the details.</p>
+        </details>
+        <details>
+          <summary><span class="faq__q">What does Connect your AI do?</span><span class="faq__mark" aria-hidden="true"></span></summary>
+          <p>It lets an AI app such as Claude or ChatGPT read and edit the resume you have open. Press Connect your AI in the editor, start a live session and paste the personal address it gives you into your AI app. Each change the AI makes shows on the page for you to keep or undo.</p>
+        </details>
+        <details>
+          <summary><span class="faq__q">Can my resume print in another language?</span><span class="faq__mark" aria-hidden="true"></span></summary>
+          <p>Yes. Its headings come in ten languages, including Arabic, Hebrew and Persian, which set the page right to left.</p>
+        </details>
+        <details>
+          <summary><span class="faq__q">Can I take my resume to another tool?</span><span class="faq__mark" aria-hidden="true"></span></summary>
+          <p>Yes. Save a backup file, or save it as JSON Resume, which many other resume tools read. Either kind of file opens here again as a new resume.</p>
+        </details>
+        <details>
+          <summary><span class="faq__q">How do I save my resume as a PDF?</span><span class="faq__mark" aria-hidden="true"></span></summary>
+          <p>Print it and choose Save as PDF in the print dialog.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing on-ink" id="start" aria-labelledby="close-h">
+    <div class="wrap grid closing__grid">
+      <h2 class="closing__h" id="close-h">Start your resume in this browser</h2>
+      <p class="closing__sub">Free and open source, with no account to make.</p>
+      <a class="btn btn--xl closing__cta" href="../">Open the editor</a>
     </div>
   </section>
 </main>
 
-<footer class="footer closing footer--dark ground-inverse g2m" id="contact" aria-labelledby="close-h">
-  <div class="wrap">
-    <div class="closing__cta close--type">
-      <div class="section-head">
-        <h2 id="close-h">Start your resume in this browser</h2>
-        <p>Free and open source. No account, no server.</p>
-      </div>
-      <a class="btn btn--primary btn--xl btn--wide" href="../">Open the editor<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+<footer class="footer on-ink">
+  <div class="wrap grid footer__grid">
+    <div class="footer__brand">
+      <a class="footer__name" href="#top">Shortlist</a>
+      <p>A resume editor with a live A4 or US Letter page.</p>
     </div>
-    <div class="closing__links">
-      <div class="grid">
-        <div class="span-4 stack-4">
-          <a class="nav__logo" href="#top"><img src="favicon.svg" alt="" width="24" height="24">Shortlist</a>
-          <p class="footer__lede">A resume editor with a live A4 page.</p>
-        </div>
-        <div class="span-2 footer__col"><h3>Editor</h3><ul><li><a href="#editor">Form and page</a></li><li><a href="#templates">Templates</a></li><li><a href="#print">Print and PDF</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Modes</h3><ul><li><a href="#modes">Student</a></li><li><a href="#modes">Professional</a></li><li><a href="#modes">Developer</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Details</h3><ul><li><a href="#details">Theme and fonts</a></li><li><a href="#apply">Cover letters</a></li><li><a href="#local">Storage</a></li></ul></div>
-        <div class="span-2 footer__col"><h3>Project</h3><ul><li><a href="#faq">Questions</a></li><li><a href="#agents">AI assistants</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li><li><a href="privacy.html">Privacy</a></li></ul></div>
+    <nav class="footer__nav" aria-label="Footer">
+      <div class="footer__group">
+        <p class="footer__label" id="f-editor">Editor</p>
+        <ul aria-labelledby="f-editor"><li><a href="#how">How it works</a></li><li><a href="#editor">Form and page</a></li><li><a href="#templates">Templates</a></li><li><a href="#apply">Cover letters</a></li></ul>
       </div>
-      <div class="footer__legal">
-        <span>&copy; 2026 Shortlist · <a href="privacy.html">Privacy</a></span>
-        <div class="socials"></div>
-        <span>GitHub is a trademark of its owner.</span>
+      <div class="footer__group">
+        <p class="footer__label" id="f-modes">Modes</p>
+        <ul aria-labelledby="f-modes"><li><a href="#mode-student">Student</a></li><li><a href="#mode-professional">Professional</a></li><li><a href="#mode-developer">Developer</a></li></ul>
       </div>
+      <div class="footer__group">
+        <p class="footer__label" id="f-details">Your data</p>
+        <ul aria-labelledby="f-details"><li><a href="#local">Storage</a></li><li><a href="#agents">Connect your AI</a></li><li><a href="privacy.html">Privacy page</a></li></ul>
+      </div>
+      <div class="footer__group">
+        <p class="footer__label" id="f-project">Project</p>
+        <ul aria-labelledby="f-project"><li><a href="#faq">Questions</a></li><li><a href="https://github.com/nasif-naseef/shortlist-resume">GitHub</a></li><li><a href="https://www.npmjs.com/package/shortlist-resume">npm package</a></li></ul>
+      </div>
+    </nav>
+    <div class="footer__legal">
+      <span>© 2026 Shortlist · <a href="privacy.html">Privacy</a></span>
+      <span>GitHub is a trademark of its owner.</span>
     </div>
   </div>
 </footer>
-
-<nav class="actionbar" aria-label="Quick actions">
-  <a class="btn btn--primary" href="../">Open the editor</a>
-</nav>
 
 <script>
 // On GitHub Pages, "Open the editor" goes to the editor's own address, unless
@@ -439,8 +473,6 @@
   });
 })();
 </script>
-<script type="module" src="assets/system.js"></script>
-<script type="module" src="assets/motion/motion.js"></script>
-<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="page.js"></script>
 </body>
 </html>

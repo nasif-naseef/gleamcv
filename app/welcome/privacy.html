@@ -7,33 +7,82 @@
 <meta name="description" content="What Shortlist does with your data: your resumes stay in your browser, and the hosted server keeps nothing except a live session's resume, which is deleted when the session ends.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="canonical" href="https://nasif-naseef.github.io/shortlist-resume/welcome/privacy.html">
-<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="preload" href="fonts/archivo-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+<meta name="theme-color" content="#ffffff">
 <style>
+  /* The landing page's direction, "Ink, paper and three hands": ink on paper,
+     set in Archivo (self-hosted, latin and latin-ext), 4px corners, no accent. */
+  @font-face {
+    font-family: "Archivo";
+    font-style: normal;
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: swap;
+    src: url("fonts/archivo-latin-ext-wdth-normal.woff2") format("woff2");
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+  }
+  @font-face {
+    font-family: "Archivo";
+    font-style: normal;
+    font-weight: 100 900;
+    font-stretch: 62% 125%;
+    font-display: swap;
+    src: url("fonts/archivo-latin-wdth-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+  }
   :root {
-    --bg: #f7f9fa; --ink: #1f3038; --muted: #5d6b72; --accent: #0d7480; --rule: #d6dde0;
+    --paper: #ffffff; --desk: #eceef1; --ink: #111216; --ink-2: #4a4d55; --rule: #d6d9de;
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
     color-scheme: light;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 "Manrope", system-ui, sans-serif; }
-  main { max-width: 42rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.6 "Archivo", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-stretch: 100%; font-kerning: normal; -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--ink); color: var(--paper); }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  main { max-width: calc(42rem + 2 * clamp(20px, 4vw, 40px)); margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px) 4rem; }
   header { margin-bottom: 2.5rem; }
-  .home { display: inline-flex; align-items: center; gap: .5rem; color: var(--ink); font-weight: 600; text-decoration: none; }
-  h1 { font-size: 2.4rem; line-height: 1.15; letter-spacing: -0.035em; font-weight: 500; margin: 1.5rem 0 .5rem; }
-  h2 { font-size: 1.25rem; letter-spacing: -0.02em; font-weight: 600; margin: 2.5rem 0 .5rem; }
-  p, li { max-width: 38rem; }
+  .home {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 64px;
+    color: var(--ink); text-decoration: none;
+    font-size: 21px; font-stretch: 120%; font-weight: 680; letter-spacing: -0.01em;
+    transition: transform 160ms var(--ease);
+  }
+  .home svg { display: block; flex: none; }
+  .home:active { transform: scale(0.97); }
+  h1 {
+    margin: 2rem 0 .75rem; padding-top: 2rem; border-top: 2px solid var(--ink);
+    font-size: clamp(44px, 9vw, 88px); font-stretch: 122%; font-weight: 660;
+    line-height: .95; letter-spacing: -0.02em; text-wrap: balance;
+  }
+  h2 {
+    margin: 3rem 0 .75rem; padding-top: 1.25rem; border-top: 1px solid var(--rule);
+    font-size: clamp(22px, 2.6vw, 28px); font-stretch: 116%; font-weight: 640;
+    line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance;
+  }
+  p, li { max-width: 38rem; text-wrap: pretty; }
+  p { margin: .75rem 0; }
   ul { padding-left: 1.25rem; }
   li { margin: .35rem 0; }
-  a { color: var(--accent); }
-  code { font: .9em "JetBrains Mono", ui-monospace, monospace; background: #ecf0f2; padding: .05em .3em; border-radius: 4px; }
-  .lede { font-size: 1.15rem; color: var(--ink); }
-  .meta { color: var(--muted); font-size: .95rem; }
-  footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: .95rem; }
+  a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 4px; overflow-wrap: anywhere; }
+  @media (hover: hover) and (pointer: fine) { a:hover { text-decoration-thickness: 2px; } }
+  strong { font-weight: 640; }
+  code { font: .88em ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace; background: var(--desk); padding: .05em .35em; border-radius: 4px; overflow-wrap: anywhere; }
+  .lede { font-size: clamp(19px, 1.6vw, 22px); line-height: 1.5; color: var(--ink); }
+  .meta { color: var(--ink-2); font-size: .95rem; margin: 0; }
+  footer { margin-top: 4rem; padding-top: 1.25rem; border-top: 2px solid var(--ink); color: var(--ink-2); font-size: .95rem; }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  @media (prefers-reduced-motion: reduce) { .home:active { transform: none; } }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <a class="home" href="./"><img src="favicon.svg" alt="" width="24" height="24">Shortlist</a>
+    <a class="home" href="./"><svg viewBox="0 0 512 512" width="28" height="28" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#111216"/><g transform="translate(-16 -12)"><path d="M350 146H184a54 54 0 0 0 0 108h132a54 54 0 0 1 0 108H138" fill="none" stroke="#fff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/><circle cx="410" cy="388" r="30" fill="#fff"/></g></svg>Shortlist</a>
     <h1>Privacy</h1>
     <p class="meta">Last updated 16 December 2026</p>
   </header>
