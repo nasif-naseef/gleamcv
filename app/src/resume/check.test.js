@@ -41,6 +41,8 @@ describe("faults", () => {
     expect(linkProblem("github.com/maya", { needsPath: true })).toBeNull();
     expect(linkProblem("https://example.com")).toBeNull();
     expect(linkProblem("maya")).toMatch(/site name/);
+    expect(linkProblem("linkedin.com/in/", { needsPath: true })).toMatch(/last part/);
+    expect(linkProblem("linkedin.com/in/maya-okafor", { needsPath: true })).toBeNull();
   });
 
   it("finds a broken link typed inside a point", () => {

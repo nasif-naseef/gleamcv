@@ -298,6 +298,8 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     saveState,
     savedLine,
     saveCount,
+    // The logo's lit bar steps out and back once (the Saved screen asks for it).
+    bumpSaved: () => setSaveCount((n) => n + 1),
     safety: {
       blocked,
       stale,

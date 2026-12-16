@@ -133,7 +133,9 @@ export function linkProblem(value, { needsPath = false } = {}) {
     return "It is not a whole web address.";
   }
   if (!/^[a-z\d-]+(\.[a-z\d-]+)*\.[a-z]{2,}$/i.test(parsed.hostname)) return "The part before the first slash is not a site name, like github.com.";
-  if (needsPath && (parsed.pathname === "/" || parsed.pathname === "") && !parsed.search) return "It is missing the last part of the address.";
+  const path = parsed.pathname.replace(/\/+$/, "");
+  // A profile address ends with the person's name: github.com/maya, linkedin.com/in/maya.
+  if (needsPath && (!path || /^\/(in|company|school|pub|profile)$/i.test(path)) && !parsed.search) return "It is missing the last part of the address.";
   return null;
 }
 
