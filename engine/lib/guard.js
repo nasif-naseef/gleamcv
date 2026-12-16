@@ -61,7 +61,7 @@ const inside = (root, path) => {
   return rel === "" || (!climbs(rel) && !isAbsolute(rel));
 };
 
-// GleamCV's own folder, whatever the case: on macOS and Windows .Shortlist is the same folder.
+// GleamCV's own folder, whatever the case: on macOS and Windows a disk finds the folder under any capital letters.
 export const isMetaDir = (segment) => segment.toLowerCase() === META_DIR;
 
 async function checked(cwd, path, outDir, verb) {

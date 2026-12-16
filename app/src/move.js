@@ -34,6 +34,9 @@ export const EDITOR_ORIGIN = new URL(EDITOR_URL).origin;
 export const MOVED_KEY = "shortlist:moved";
 // On the editor: the moves already taken in, so a repeated one adds nothing.
 export const MOVED_IN_KEY = "shortlist:moved-in";
+// A move's id as contentId makes it ("c" and base 36 digits), and how many taken moves are remembered.
+const MOVE_ID = /^c[a-z0-9]{1,24}$/;
+const MOVED_IN_KEPT = 20;
 // On the editor: set once the leftovers of the first, two-tab move are tidied.
 export const TIDIED_KEY = "shortlist:moved-tidied";
 const MOVE_PREFIX = "#move=";
@@ -166,7 +169,9 @@ const same = (a, b) => JSON.stringify(normalizeResume(a)) === JSON.stringify(nor
 // with goes. Returns how many resumes and applications were added, or null for
 // something that isn't a move.
 export function receiveMove(payload, storage) {
-  if (!payload || typeof payload.id !== "string" || !Array.isArray(payload.resumes)) return null;
+  // The id is one this file makes (contentId), nothing else: a space in it, or a long one, could make
+  // a later real move look taken, or grow the list without end.
+  if (!payload || typeof payload.id !== "string" || !MOVE_ID.test(payload.id) || !Array.isArray(payload.resumes)) return null;
   if ((storage.getItem(MOVED_IN_KEY) || "").split(" ").includes(payload.id)) return { resumes: 0, jobs: 0 };
   let index = loadIndex(storage);
   const have = index.items.map((i) => ({ id: i.id, resume: loadResume(storage, keyFor(i.id)) }));
@@ -203,7 +208,7 @@ export function receiveMove(payload, storage) {
   // Storage filled up: the move is not recorded as taken in, so offering it
   // again adds the rest (resumes already here are skipped by content).
   if (full) return { resumes, jobs: added, full: true };
-  storage.setItem(MOVED_IN_KEY, [storage.getItem(MOVED_IN_KEY), payload.id].filter(Boolean).join(" "));
+  storage.setItem(MOVED_IN_KEY, [...(storage.getItem(MOVED_IN_KEY) || "").split(" "), payload.id].filter(Boolean).slice(-MOVED_IN_KEPT).join(" "));
   return { resumes, jobs: added };
 }
 

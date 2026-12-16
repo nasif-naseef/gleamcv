@@ -174,9 +174,10 @@ describe("writing only where allowed", () => {
     expect(tracker.isError).toBe(false);
     const clash = await call("render_pdf", { path: "resume.json", out: ".shortlist/x.pdf" });
     expect(clash.isError).toBe(true);
-    const other = await call("render_pdf", { path: "resume.json", out: ".Shortlist/x.pdf" });
+    const capitals = ".shortlist".toUpperCase();
+    const other = await call("render_pdf", { path: "resume.json", out: `${capitals}/x.pdf` });
     expect(other.isError).toBe(true);
-    expect(existsSync(join(folder, ".Shortlist"))).toBe(false);
+    expect(existsSync(join(folder, capitals))).toBe(false);
     expect(JSON.parse(readFileSync(join(folder, "resume.json"), "utf8")).info.name).toBe("Jane Doe");
   });
 

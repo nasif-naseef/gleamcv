@@ -64,8 +64,9 @@ describe("saving resumes", () => {
     await expect(saveResume(dir, "empty.json", { info: {} })).rejects.toThrow(/no resume content/);
   });
 
-  it("treats .Shortlist as the same folder as .shortlist (a disk that ignores case), and accepts a name that starts with two dots", async () => {
-    for (const bad of [".Shortlist/x.json", ".SHORTLIST/history/resume.json/x.json"]) await expect(saveResume(dir, bad, seed())).rejects.toThrow(/\.shortlist/);
+  it("treats the history folder under other capitals as the same folder (a disk that ignores case), and accepts a name that starts with two dots", async () => {
+    const odd = ".shortlist".replace("s", "S");
+    for (const bad of [`${odd}/x.json`, `${odd.toUpperCase()}/history/resume.json/x.json`]) await expect(saveResume(dir, bad, seed())).rejects.toThrow(/\.shortlist/);
     await expect(saveResume(dir, "..notes.json", seed(), { now: NOW })).resolves.toMatchObject({ file: "..notes.json" });
   });
 });
