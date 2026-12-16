@@ -16,8 +16,10 @@ function withEntries(r, section, list) {
 }
 
 // Holds the whole resume in one piece of state and saves it on every change.
-// `key` is the resume's storage key (see library.js).
-export function useResume(key = STORAGE_KEY) {
+// `key` is the resume's storage key (see library.js). `locked` stops saving
+// (an older tab that has met a newer saved copy waits for its owner; see
+// ui/safety): nothing is written until it is false again.
+export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
   // Lazy initialiser: read storage once, synchronously, before the first render.
   const [resume, setResume] = useState(() => loadResume(window.localStorage, key));
   const [saved, setSaved] = useState(true);
@@ -26,8 +28,9 @@ export function useResume(key = STORAGE_KEY) {
   const [removed, setRemoved] = useState(null);
 
   useEffect(() => {
+    if (locked) return;
     setSaved(saveResume(resume, window.localStorage, key));
-  }, [resume, key]);
+  }, [resume, key, locked]);
 
   const setInfo = useCallback(
     (field, value) => setResume((r) => ({ ...r, info: { ...r.info, [field]: value } })),

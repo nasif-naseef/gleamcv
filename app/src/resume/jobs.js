@@ -57,10 +57,15 @@ const ITEM_LABELS = { interviews: "Interview removed", contacts: "Contact remove
 const isBlankItem = (item) => Object.entries(item).every(([k, v]) => k === "id" || k === "kind" || !String(v).trim());
 const mapItems = (jobId, list, fn) => (jobs) => jobs.map((j) => (j.id === jobId ? { ...j, [list]: fn(j[list]) } : j));
 
-export function useJobs() {
+// `locked` stops saving, like useResume's (an older tab that met a newer list).
+export function useJobs({ locked = false } = {}) {
   const [jobs, setJobs] = useState(() => loadJobs());
   const [saved, setSaved] = useState(true);
-  useEffect(() => setSaved(saveJobs(jobs)), [jobs]);
+  useEffect(() => {
+    if (!locked) setSaved(saveJobs(jobs));
+  }, [jobs, locked]);
+  // The whole list, replaced (loading the newer copy another tab saved).
+  const replaceJobs = useCallback((next) => setJobs(normalizeJobs(next)), []);
 
   // Newest first: the one you just added is the one you're about to fill in.
   const add = useCallback((resume) => {
@@ -129,7 +134,7 @@ export function useJobs() {
   );
 
   return useMemo(
-    () => ({ jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem }),
-    [jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem]
+    () => ({ jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem, replaceJobs }),
+    [jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem, replaceJobs]
   );
 }
