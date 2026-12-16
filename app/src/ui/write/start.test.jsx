@@ -46,12 +46,13 @@ describe("Start", () => {
     expect(within(bar).getAllByRole("button").map((b) => b.textContent)).toEqual(["About you", "Education", "Projects", "Skills", "Experience", "More"]);
   });
 
-  it("shows only light or dark in the top bar, and no resume name", async () => {
+  it("shows only light or dark in the right bar, and the resume name and save line in the left one", async () => {
     mount({ initial: { view: "start" } });
     await ready();
     expect(screen.queryByRole("group", { name: "Page tools" })?.querySelectorAll("button")).toHaveLength(1);
     expect(screen.getByRole("button", { name: /Switch to (light|dark)/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Your resumes/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Your resumes/ })).toBeInTheDocument();
+    expect(document.querySelector(".saved")).toHaveTextContent("Saves on this device");
     expect(screen.queryByRole("button", { name: "Save as PDF" })).toBeNull();
   });
 

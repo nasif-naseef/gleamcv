@@ -12,14 +12,15 @@ const homeHref = () => (awayFromSite(window.location) ? SITE_URL : new URL("welc
 function SavedState({ short }) {
   const app = useApp();
   const ok = app.saveState === "saved";
-  // Nothing written yet means nothing to say: "Saved on this device" over a blank page would not be true.
+  // Nothing written yet: say what will happen, not that something was saved.
   const idle = ok && isResumeEmpty(app.resume);
+  const line = idle ? "Saves on this device" : app.savedLine;
   return (
-    <span className="saved" data-state={app.saveState} data-idle={idle || undefined} role="status">
-      {ok && <Icon name="check" size={17} />}
-      <span className="saved-long">{app.savedLine}</span>
+    <span className="saved" data-state={app.saveState} data-idle={idle || undefined} role="status" title={line}>
+      {ok && !idle && <Icon name="check" size={17} />}
+      <span className="saved-long">{line}</span>
       <span className="saved-short" aria-hidden="true">
-        {short}
+        {idle ? "Saves here" : short}
       </span>
     </span>
   );
@@ -36,18 +37,16 @@ export function LeftBar({ menuOpen, onMenu, follow }) {
         <Mark size={28} saved={app.saveCount} />
         <span className="brand-name">GleamCV</span>
       </a>
-      {app.view !== "start" && (
-        <button
-          type="button"
-          className="who press"
-          onClick={() => app.go(app.view === "resumes" ? "write" : "resumes")}
-          aria-label={`${app.resumeTitle}. Your resumes`}
-          aria-pressed={app.view === "resumes"}
-        >
-          <span>{app.resumeTitle}</span>
-          <Icon name="down" size={16} />
-        </button>
-      )}
+      <button
+        type="button"
+        className="who press"
+        onClick={() => app.go(app.view === "resumes" ? "write" : "resumes")}
+        aria-label={`${app.resumeTitle}. Your resumes`}
+        aria-pressed={app.view === "resumes"}
+      >
+        <span>{app.resumeTitle}</span>
+        <Icon name="down" size={16} />
+      </button>
       {waiting > 0 ? (
         <button type="button" className="saved review-link press" onClick={() => app.go("review")}>
           <Icon name="spark" size={17} />

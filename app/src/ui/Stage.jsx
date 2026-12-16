@@ -87,13 +87,16 @@ export default function Stage() {
 
   // Scrolls the page to that part when the section changes (not on every keystroke).
   // A resume that has just opened starts at the top of its page, whichever section it opens on.
+  // (Cleared a moment later, not in the effect itself: development builds run effects twice.)
   const opened = useRef(true);
+  useEffect(() => {
+    const t = setTimeout(() => (opened.current = false), 0);
+    return () => clearTimeout(t);
+  }, []);
   useEffect(() => {
     const el = stage.current;
     const root = previewRef.current;
-    const justOpened = opened.current;
-    opened.current = false;
-    if (!el || !root || !group || justOpened) return;
+    if (!el || !root || !group || opened.current) return;
     const [first] = findSections(root, resume, group);
     // Nothing of this section on the page yet: leave the page where it is.
     if (!first && group !== "about") return;

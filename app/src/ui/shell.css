@@ -87,8 +87,8 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  /* The name gives way to the status line only down to here. */
-  min-width: 9.4rem;
+  /* A long name ends in an ellipsis and gives way to the status line, which never wraps or spills out. */
+  min-width: 3.2rem;
   flex: 0 1 auto;
   min-height: 44px;
   padding: 0 6px 0 8px;
@@ -97,6 +97,7 @@
   color: var(--ink2);
 }
 .who span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -111,8 +112,9 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  /* Long lines ("Not saving: changed in another tab") wrap to two instead of crushing the name. */
-  flex: 0 1 auto;
+  /* The state is one line and always whole: the name is what gives way. */
+  flex: none;
+  white-space: nowrap;
   min-width: 0;
   font-size: 13.5px;
   line-height: 1.2;
@@ -122,11 +124,8 @@
 .saved svg {
   flex: none;
 }
-.saved[data-state="saved"] {
-  white-space: nowrap;
-}
-.saved[data-idle] > * {
-  display: none;
+.saved[data-idle] {
+  color: var(--ink2);
 }
 .saved[data-state="stale"],
 .saved[data-state="memory"],
@@ -169,7 +168,8 @@
   height: 22px;
   border-radius: 8px;
   background: var(--swatch);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+  /* A light ring in the dark, so a deep colour still shows on the dark bar. */
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18), 0 0 0 1.5px light-dark(rgb(0 0 0 / 0.12), rgb(255 255 255 / 0.7));
   flex: none;
 }
 .bar-right .btn {
