@@ -30,8 +30,17 @@ const CACHE = "shortlist-" + VERSION;
 const PRECACHE = ${JSON.stringify(urls)};
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: "reload" })))));
+  event.waitUntil(caches.open(CACHE).then((cache) => Promise.all(PRECACHE.map((url) => store(cache, new Request(url, { cache: "reload" }))))));
 });
+
+// Like cache.add, but a redirected response is stored as a plain copy: browsers
+// refuse a redirected one for a page load, and Cloudflare redirects x.html to x.
+async function store(cache, request) {
+  const response = await fetch(request);
+  if (!response.ok) throw new Error("Not cached: " + request.url + " (" + response.status + ")");
+  const { status, statusText, headers } = response;
+  await cache.put(request, response.redirected ? new Response(response.body, { status, statusText, headers }) : response);
+}
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
