@@ -12,5 +12,11 @@ import ticker from "./ticker";
 import spine from "./spine";
 import stripe from "./stripe";
 import snap from "./snap";
+import reel from "./reel";
+import rack from "./rack";
+import initial from "./initial";
+import tabloid from "./tabloid";
+import sprint from "./sprint";
+import scale from "./scale";
 
-export default [quote, slab, tower, stencil, zenith, verso, quarter, tile, ticker, spine, stripe, snap];
+export default [quote, slab, tower, stencil, zenith, verso, quarter, tile, ticker, spine, stripe, snap, reel, rack, initial, tabloid, sprint, scale];
