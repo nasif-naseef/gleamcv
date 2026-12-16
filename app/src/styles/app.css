@@ -2901,6 +2901,7 @@ textarea.input {
     background: none;
   }
   .topbar,
+  .shared-bar,
   .editor,
   .view-switch,
   .preview-bar,
@@ -2913,7 +2914,8 @@ textarea.input {
     display: none !important;
   }
   .workspace,
-  .preview-pane {
+  .preview-pane,
+  .shared-page {
     display: block !important;
     padding: 0;
     overflow: visible;
