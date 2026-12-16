@@ -6,6 +6,12 @@ Each released version starts with a few plain sentences before its first heading
 
 ## Unreleased
 
+### Jobs, sharing, connecting an AI and review (new interface)
+- Jobs: the list is ordered by what to do next. Adding a job asks only for the company and the role. Each application has dates, interviews, contacts, notes, the resume sent and the job ad with its keyword match; an ad mostly in another script says what the match cannot see and lists the resume's skills the ad names. Interviews and follow-up dates go to any calendar as one `.ics` file. The spreadsheet file now opens correctly in Excel.
+- Share has the photo off by default, plain wording and a QR code named after the person in any script. Connect your AI shows the address, steps for Claude and ChatGPT (checked on 16 December 2026), what is stored and for how long, the live state and a stop button. Review lists the changes an agent made, one by one, with Keep and Undo; a resume opened from the command line with an earlier version opens on it.
+- Live sessions: typing is sent at once and then at a limited pace, and an agent's edit that arrives while typing is unsent is merged field by field, so typing is never overwritten or listed as the agent's change.
+- Changing what a resume is for keeps a custom section order; a message offers the new audience's order and can be undone. The toast's Undo stays 15 seconds after a keyboard action and announces Ctrl+Z.
+
 ### Hosted server and website
 - The site sends security headers: a content policy with no inline scripts (the landing page's two inline scripts moved to files), no framing by other sites, no content sniffing and no referrer. GitHub Pages gets the same policy in a meta tag. The server's own answers carry them too. Checked in Chrome with the policy on: photo upload, Letter paper, the share QR code and its download, and the landing page.
 - A live session ends 30 minutes after its page closes, whatever an agent does: only the page keeps it alive. A session whose page never opened ends after two minutes.

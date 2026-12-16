@@ -51,3 +51,26 @@
   .jobs-item { border: 1px solid CanvasText; box-shadow: none; }
   .jobs-chips li { border: 1px solid CanvasText; box-shadow: none; }
 }
+/* A job row: the title, then what to do next under it, the status on the right. Text wraps instead of being cut. */
+.jobs-view .jobs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding-block: 10px;
+}
+.jobs-view .jobs-row b,
+.jobs-view .jobs-row > span:not(.jobs-status) {
+  grid-column: 1;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.jobs-view .jobs-row .jobs-status {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  overflow: visible;
+  color: inherit;
+}

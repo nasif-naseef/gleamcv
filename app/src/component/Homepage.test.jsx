@@ -193,7 +193,7 @@ test("sections can be hidden, reordered and reset to the mode's order", async ()
   expect(tab(/^skills/i)).toHaveAttribute("data-n", "03");
 });
 
-test("switching audience mode drops a custom order but keeps hidden sections", async () => {
+test("switching audience mode keeps a custom order and hidden sections", async () => {
   const user = userEvent.setup();
   render(<Homepage />);
   await user.click(screen.getByRole("button", { name: /add & arrange/i }));
@@ -201,7 +201,8 @@ test("switching audience mode drops a custom order but keeps hidden sections", a
   await user.click(screen.getByLabelText("Show Achievements"));
   await user.click(screen.getByRole("radio", { name: /student/i }));
   const saved = JSON.parse(localStorage.getItem("resume:v2"));
-  expect(saved.sections).toEqual({ order: null, hidden: ["achievements"], added: [], newPage: [] });
+  expect(saved.sections.order[0]).toBe("skills");
+  expect(saved.sections).toMatchObject({ hidden: ["achievements"], added: [], newPage: [] });
 });
 
 test("'Present' marks a current role and locks its end date", async () => {
