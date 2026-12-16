@@ -63,7 +63,7 @@ All run from the repository root and need Chrome or Chromium (`SHORTLIST_CHROME=
 - `npm run looks:fit`: pads a resume until it spills onto a second page and checks `fitToPage` and the printed page count.
 - `npm run looks:alike`: closest pairs by picture. `--top 15`, `--min 12`.
 - `npm run looks:faces`: rewrites `app/src/fonts/looks.css` from `faces.js`. `--check` fails if it is stale.
-- `npm run looks:legacy -- --before <built old app> --after build --out <folder>`: prints the old templates with both builds and compares text and pixels. `--only rail,classic,auto,layout:rail` runs some; `--reuse before` keeps the old build's PDFs.
+- `npm run looks:legacy -- --before <built old app> --after build --out <folder>`: prints the old templates with both builds and compares text and pixels. `--only rail,classic,auto,layout:rail` runs some; `--reuse before` keeps the old build's PDFs. `--tip` prints Maya with 0 to 24 extra lines on four layouts, to find a page that breaks in a different place (how the Rail regression showed).
 
 ## Fit to page, and where it stops
 
