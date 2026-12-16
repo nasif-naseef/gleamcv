@@ -84,8 +84,9 @@ export default function View() {
 
   // ---- font, spacing and the rest ----
   const pairs = pairingsOf(entry);
-  const fonts = pairs.length ? pairs.map((p) => ({ value: p.value, label: p.label })) : FONT_OPTIONS.slice(0, 3).map((f) => ({ value: f.value, label: f.label }));
-  if (!fonts.some((f) => f.value === resume.theme.fontFamily)) fonts.unshift({ value: resume.theme.fontFamily, label: faceLabel(resume.theme.fontFamily) });
+  const short = (name) => name.replace(/^IBM /, "").replace(/ Sans$/, "").replace(/ \d+$/, "");
+  const fonts = pairs.length ? pairs.map((p) => ({ value: p.value, label: short(p.label) })) : FONT_OPTIONS.slice(0, 3).map((f) => ({ value: f.value, label: short(f.label) }));
+  if (!fonts.some((f) => f.value === resume.theme.fontFamily)) fonts.unshift({ value: resume.theme.fontFamily, label: short(faceLabel(resume.theme.fontFamily)) });
   const fontValue = fonts.some((f) => f.value === resume.theme.fontFamily) ? resume.theme.fontFamily : undefined;
   const sizes = [
     ["small", "Small"],
@@ -110,18 +111,18 @@ export default function View() {
   };
 
   return (
-    <ViewFrame title="Choose a look" dock={false} sheet="half" note={<FitNote />} next={{ label: "Done", icon: "check", onClick: done }} className="look-view">
-      <div className="look-filters" role="radiogroup" aria-label="Show templates that are">
-        {FILTERS.map((f) => (
-          <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className="look-filter press" onClick={() => setFilter(f.id)} id={`${filterId}-${f.id}`}>
-            {f.label}
-          </button>
-        ))}
-      </div>
-      <p className="visually-hidden" role="status">{`${entries.length} ${entries.length === 1 ? "template" : "templates"} shown`}</p>
-      <LookGrid entries={entries} selected={selected} onPick={pickTemplate} base={base} live={live} content={content} />
-
-      <div className="look-tools">
+    <ViewFrame title="Choose a look" dock={false} sheet="look" note={<FitNote />} next={{ label: "Done", icon: "check", onClick: done }} className="look-view">
+      <div className="look-bar">
+        <label className="look-show">
+          <span>Show</span>
+          <select className="input look-select" value={filter} onChange={(e) => setFilter(e.target.value)} id={`${filterId}-filter`}>
+            {FILTERS.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.label}
+              </option>
+            ))}
+          </select>
+        </label>
         <Button variant="line" icon="spark" onClick={deal}>
           Surprise me
         </Button>
@@ -131,31 +132,39 @@ export default function View() {
           </TextButton>
         )}
       </div>
+      <p className="look-count visually-hidden" role="status">{`${entries.length} ${entries.length === 1 ? "template" : "templates"} shown`}</p>
       {note && (
         <p className="look-note" role="status">
           {note}
         </p>
       )}
+      <LookGrid entries={entries} selected={selected} onPick={pickTemplate} base={base} live={live} content={content} />
 
-      <Subheading>Colour</Subheading>
-      <div className="look-colours">
-        <ColourDots label="Colour" colours={colours} value={custom ? null : colours.find((c) => c.value.toLowerCase() === resume.theme.primary.toLowerCase())?.value} onPick={pickColour} />
-        <label className="look-own press" data-on={custom ? "" : undefined}>
-          <input type="color" value={/^#[\da-f]{6}$/i.test(resume.theme.primary) ? resume.theme.primary : "#34678c"} onChange={(e) => ownColour(e.target.value)} />
-          <i style={custom ? { "--dot": resume.theme.primary } : undefined} aria-hidden="true">{custom ? null : <Icon name="plus" size={16} />}</i>
-          <span>Your own colour</span>
-        </label>
+      <div className="look-rows">
+        <div className="look-row">
+          <span className="look-label" aria-hidden="true">Colour</span>
+          <div className="look-colours">
+            <ColourDots label="Colour" colours={colours} value={custom ? null : colours.find((c) => c.value.toLowerCase() === resume.theme.primary.toLowerCase())?.value} onPick={pickColour} />
+            <label className="look-own press" data-on={custom ? "" : undefined} title="Your own colour">
+              <input type="color" aria-label="Your own colour" value={/^#[\da-f]{6}$/i.test(resume.theme.primary) ? resume.theme.primary : "#34678c"} onChange={(e) => ownColour(e.target.value)} />
+              <i style={custom ? { "--dot": resume.theme.primary } : undefined} aria-hidden="true">{custom ? null : <Icon name="plus" size={16} />}</i>
+            </label>
+          </div>
+        </div>
+        {weak.length > 0 && <Notice tone="warn" title="This colour is pale on paper">It may be hard to read when printed. A little darker would be safer.</Notice>}
+        <div className="look-row">
+          <span className="look-label" aria-hidden="true">Font</span>
+          <Segmented label="Font" value={fontValue} options={fonts} onChange={(v) => setLook({ fontFamily: v })} />
+        </div>
+        <div className="look-row">
+          <span className="look-label" aria-hidden="true">Spacing</span>
+          <Segmented label="Spacing" value={resume.theme.spacing} options={[{ value: "compact", label: "Tight" }, { value: "normal", label: "Normal" }, { value: "relaxed", label: "Roomy" }]} onChange={(v) => setLook({ spacing: v })} />
+        </div>
+        <div className="look-row">
+          <span className="look-label" aria-hidden="true">Paper</span>
+          <Segmented label="Paper" value={resume.theme.paper} options={[{ value: "a4", label: "A4" }, { value: "letter", label: "US Letter" }]} onChange={(v) => setLook({ paper: v })} />
+        </div>
       </div>
-      {weak.length > 0 && <Notice tone="warn" title="This colour is pale on paper">It may be hard to read when printed. A little darker would be safer.</Notice>}
-
-      <Subheading>Font</Subheading>
-      <Segmented label="Font" value={fontValue} options={fonts} onChange={(v) => setLook({ fontFamily: v })} />
-
-      <Subheading>Spacing</Subheading>
-      <Segmented label="Spacing" value={resume.theme.spacing} options={[{ value: "compact", label: "Tight" }, { value: "normal", label: "Normal" }, { value: "relaxed", label: "Roomy" }]} onChange={(v) => setLook({ spacing: v })} />
-
-      <Subheading>Paper</Subheading>
-      <Segmented label="Paper" value={resume.theme.paper} options={[{ value: "a4", label: "A4" }, { value: "letter", label: "US Letter" }]} onChange={(v) => setLook({ paper: v })} />
 
       <details className="look-more">
         <summary>More page options</summary>

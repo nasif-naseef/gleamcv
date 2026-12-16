@@ -1,22 +1,42 @@
 /* The Look screen: the filters, the grid of small pages, the tools under it. */
-.look-filters {
+/* One compact row: which templates to show, and a dealt idea. */
+.look-bar {
+  margin-block-end: 8px;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-block-end: 14px;
+  align-items: center;
+  gap: 8px 12px;
 }
-.look-filter {
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid var(--sel-edge);
-  background: var(--field);
+.look-show {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-weight: 560;
   font-size: 14.5px;
 }
-.look-filter[aria-checked="true"] {
-  background: var(--sel);
-  box-shadow: inset 0 0 0 1px var(--edge);
+.look-show .look-select {
+  inline-size: auto;
+  min-inline-size: 9.5em;
+}
+.look-count {
+  margin: 0;
+}
+/* The templates scroll in their own box: two rows and a hint of the third, so the controls under
+   them stay in view. A row is the picture (a crop of the top of the page), its name and the gap. */
+.look-box {
+  --row: calc(var(--thumb) * 1px * 0.85 + 44px);
+  max-block-size: clamp(calc(var(--row) * 1.5), calc(100dvh - 575px), calc(var(--row) * 2.3));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-inline: -8px;
+  padding: 6px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+  border-radius: 12px;
+}
+.look-box:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: -2px;
 }
 .look-grid {
   display: grid;
@@ -47,7 +67,7 @@
   position: relative;
   display: block;
   inline-size: 100%;
-  block-size: calc(var(--thumb) * 1px * var(--page-h, 1123) / var(--page-w, 794));
+  block-size: calc(var(--thumb) * 1px * 0.85);
   overflow: hidden;
   border-radius: 6px;
   background: #fff;
@@ -80,12 +100,25 @@
 .look-card:hover:not([aria-checked="true"]) .look-thumb {
   outline-color: var(--edge);
 }
-.look-tools {
-  display: flex;
-  flex-wrap: wrap;
+.look-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin-block-start: 10px;
+}
+.look-row {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr);
   align-items: center;
-  gap: 8px 14px;
-  margin-block: 18px 4px;
+  gap: 8px;
+  min-block-size: 44px;
+}
+.look-label {
+  font-weight: 560;
+  font-size: 15.5px;
+}
+.look-row .seg {
+  min-inline-size: 0;
 }
 .look-note,
 .look-hint {
@@ -97,7 +130,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
+  gap: 0 4px;
+  min-inline-size: 0;
 }
 .look-own {
   position: relative;
@@ -170,9 +204,6 @@
   .look-card:focus-visible .look-thumb {
     outline: 3px solid Highlight;
   }
-  .look-filter[aria-checked="true"] {
-    outline: 2px solid Highlight;
-  }
   .look-thumb {
     forced-color-adjust: none;
   }
@@ -182,26 +213,30 @@
     transition: outline-color 0.2s;
   }
 }
-.look-view .sub {
-  margin-block: 22px 8px;
-}
 .look-view .seg + .look-hint {
   margin-block-end: 0;
 }
-/* On a phone the filters are one row that scrolls sideways, so the grid keeps its room. */
 @media (max-width: 1000px) {
-  .look-filters {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    margin-inline: -18px;
-    padding-inline: 18px;
-    scrollbar-width: none;
+  .look-box {
+    --row: calc(var(--thumb) * 1px * 0.72 + 44px);
+    max-block-size: calc(var(--row) * 2);
   }
-  .look-filters::-webkit-scrollbar {
-    display: none;
+  .look-thumb {
+    block-size: calc(var(--thumb) * 1px * 0.72);
   }
-  .look-filter {
-    flex: none;
-    min-height: 40px;
+  /* The menu's name stays for screen readers; the row has room for the menu and the button side by side. */
+  .look-show > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .look-show .look-select {
+    min-inline-size: 0;
+    inline-size: 9em;
+  }
+  .look-row {
+    grid-template-columns: 4.2rem minmax(0, 1fr);
   }
 }

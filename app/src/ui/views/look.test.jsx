@@ -22,7 +22,7 @@ describe("Look", () => {
   it("shows the templates with the current one first and picks one", async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(screen.getByRole("radio", { name: "All" }));
+    await user.selectOptions(screen.getByLabelText("Show"), "all");
     expect(cards()).toHaveLength(LOOKS.length);
     const second = cards()[1];
     await user.click(second);
@@ -34,7 +34,7 @@ describe("Look", () => {
   it("keeps the colour and font the person chose when another template is picked", async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(screen.getByRole("radio", { name: "All" }));
+    await user.selectOptions(screen.getByLabelText("Show"), "all");
     const dots = within(screen.getByRole("group", { name: "Colour" })).getAllByRole("button");
     await user.click(dots[3]);
     await user.click(within(screen.getByRole("radiogroup", { name: "Font" })).getAllByRole("radio")[1]);
@@ -51,7 +51,7 @@ describe("Look", () => {
   it("filters, and says how many it shows", async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(screen.getByRole("radio", { name: "Daring" }));
+    await user.selectOptions(screen.getByLabelText("Show"), "daring");
     expect(screen.getByText(/\d+ templates? shown/)).toBeInTheDocument();
     const names = cards().slice(1).map((c) => c.getAttribute("aria-checked"));
     expect(names.every((x) => x === "false")).toBe(true);
@@ -91,7 +91,7 @@ describe("Look", () => {
   it("moves between templates with the arrow keys", async () => {
     const user = userEvent.setup();
     await open();
-    await user.click(screen.getByRole("radio", { name: "All" }));
+    await user.selectOptions(screen.getByLabelText("Show"), "all");
     cards()[0].focus();
     await user.keyboard("{ArrowRight}");
     expect(cards()[1]).toHaveFocus();
@@ -102,5 +102,26 @@ describe("Look", () => {
     await open();
     await waitFor(() => expect(document.querySelector(".look-thumb .resume")).toBeInTheDocument());
     expect(document.querySelector(".look-thumb").textContent).toContain("Maya Okafor");
+  });
+
+  it("keeps the filters in one menu and the templates in their own scrolling box, with Colour, Font, Spacing and Paper after them", async () => {
+    await open();
+    expect(screen.getByLabelText("Show").tagName).toBe("SELECT");
+    expect(screen.queryByRole("radiogroup", { name: "Show templates that are" })).toBeNull();
+    const box = document.querySelector(".look-box");
+    expect(box).toContainElement(screen.getByRole("radiogroup", { name: "Templates" }));
+    for (const name of ["Colour", "Font", "Spacing", "Paper"]) {
+      const group = name === "Colour" ? screen.getByRole("group", { name }) : screen.getByRole("radiogroup", { name });
+      expect(box.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    // Short font names fit one line.
+    for (const radio of within(screen.getByRole("radiogroup", { name: "Font" })).getAllByRole("radio")) expect(radio.textContent.length).toBeLessThan(14);
+  });
+
+  it("says how many templates the menu's choice shows", async () => {
+    const user = userEvent.setup();
+    await open();
+    await user.selectOptions(screen.getByLabelText("Show"), "all");
+    expect(screen.getByText(`${LOOKS.length} templates shown`)).toBeInTheDocument();
   });
 });

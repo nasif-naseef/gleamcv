@@ -14,7 +14,7 @@ import { Button } from "./controls";
 //
 // - title: plain words, a question where a question helps. Never blank.
 // - dock: false hides the section bar (every screen that is not writing).
-// - sheet: "full", "half" or "writing" (half when coming from another kind of screen; a height the person chose while writing stays), where the phone sheet goes when this screen opens.
+// - sheet: "full", "half", "look" (half, but higher up) or "writing" (half when coming from another kind of screen; a height the person chose while writing stays), where the phone sheet goes when this screen opens.
 // - next: { label, onClick, icon } the footer's main button; icon is "next", "check" or "save".
 // When a screen opens, the panel scrolls to the top and focus moves to the
 // heading (unless the move asked to keep focus where it was).

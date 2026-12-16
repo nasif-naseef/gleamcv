@@ -9,13 +9,17 @@ import { SHEET_QUERY } from "./layout";
 // whole page for every frame of a drag).
 export { SHEET_QUERY };
 export const SHEET_NAMES = ["Tall", "Middle", "Low"];
-const stopsFor = (height) => [0, height * 0.4, height * 0.66];
+// The middle height is 40% down; Look opens higher (26%) so a row of templates and the colours fit under the page.
+export const MIDDLE = 0.4;
+export const MIDDLE_HIGH = 0.26;
+const stopsFor = (height, middle = MIDDLE) => [0, height * middle, height * 0.66];
 
 export function usePhoneSheet() {
   const els = useRef(new Set());
   const [phone, setPhone] = useState(() => window.matchMedia?.(SHEET_QUERY).matches === true);
   // Half height; on a screen too short for that (a phone on its side) the writing comes first.
   const [stop, setStopState] = useState(() => (window.matchMedia?.("(max-height: 500px)").matches ? 0 : 1));
+  const middle = useRef(MIDDLE);
   const drag = useRef(null);
   const motion = useRef(null);
   if (!motion.current) {
@@ -38,7 +42,7 @@ export function usePhoneSheet() {
   // Keep the sheet at its stop when the screen is turned or resized.
   useEffect(() => {
     if (!phone) return undefined;
-    const place = () => motion.current.set(stopsFor(window.innerHeight)[current.current]);
+    const place = () => motion.current.set(stopsFor(window.innerHeight, middle.current)[current.current]);
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
@@ -50,15 +54,16 @@ export function usePhoneSheet() {
   const follow = useCallback((el) => {
     if (!el) return undefined;
     els.current.add(el);
-    el.style.setProperty("--y", `${motion.current.value ?? stopsFor(window.innerHeight)[current.current]}px`);
+    el.style.setProperty("--y", `${motion.current.value ?? stopsFor(window.innerHeight, middle.current)[current.current]}px`);
     return () => els.current.delete(el);
   }, []);
 
-  const setStop = useCallback((index, velocity) => {
+  const setStop = useCallback((index, velocity, high) => {
+    if (high !== undefined) middle.current = high ? MIDDLE_HIGH : MIDDLE;
     const next = Math.max(0, Math.min(2, index));
     setStopState(next);
     current.current = next;
-    motion.current.to(stopsFor(window.innerHeight)[next], velocity);
+    motion.current.to(stopsFor(window.innerHeight, middle.current)[next], velocity);
   }, []);
 
   // Dragging the handle: follows the finger, then settles on the nearest stop,
@@ -86,7 +91,7 @@ export function usePhoneSheet() {
         setStop(current.current === 1 ? 0 : 1);
         return;
       }
-      const stops = stopsFor(window.innerHeight);
+      const stops = stopsFor(window.innerHeight, middle.current);
       const aim = motion.current.value + d.v * 0.16;
       const nearest = stops.reduce((best, y, i) => (Math.abs(y - aim) < Math.abs(stops[best] - aim) ? i : best), 0);
       setStop(nearest, d.v);

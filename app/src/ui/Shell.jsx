@@ -40,7 +40,7 @@ export default function Shell() {
         // Between writing screens the height the person chose stays; coming from anywhere else it opens at the middle.
         if (name === "writing" && inWriting.current) return;
         inWriting.current = name === "writing";
-        sheet.setStop(name === "full" ? 0 : 1);
+        sheet.setStop(name === "full" ? 0 : 1, undefined, name === "look");
       },
       // A notice that needs seeing lifts a sheet that is down to its handle.
       raiseSheet: () => sheet.phone && sheet.stop === 2 && sheet.setStop(1),

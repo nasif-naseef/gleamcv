@@ -30,7 +30,8 @@ export default function LookGrid({ entries, selected, onPick, base, live, conten
     onPick(entries[to].id);
   };
   return (
-    <div className="look-grid" role="radiogroup" aria-label="Templates" ref={grid} style={{ "--thumb": thumb }}>
+    <div className="look-box" style={{ "--thumb": thumb }}>
+    <div className="look-grid" role="radiogroup" aria-label="Templates" ref={grid}>
       {entries.map((entry, i) => {
         const on = entry.id === selected;
         return (
@@ -52,6 +53,7 @@ export default function LookGrid({ entries, selected, onPick, base, live, conten
           </button>
         );
       })}
+    </div>
     </div>
   );
 }
