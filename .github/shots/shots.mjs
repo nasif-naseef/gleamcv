@@ -166,6 +166,21 @@ await step("landing-assets", async () => {
   }
 });
 
+// Icon concepts: each at 128, 64, 32 and 16 px, on a light and a dark tab
+await step("icons", async () => {
+  const { readdirSync } = await import("node:fs");
+  const dir = `${repo}/docs/brand/concepts-2026-12`;
+  const files = readdirSync(dir).filter((f) => f.endsWith(".svg")).sort();
+  const row = (svg, bg) => `<div style="display:flex;gap:24px;align-items:center;padding:20px;background:${bg}">${[128, 64, 32, 16].map((n) => `<div style="width:${n}px;height:${n}px">${svg.replace("<svg ", `<svg width="${n}" height="${n}" `)}</div>`).join("")}</div>`;
+  const html = files.map((f) => { const svg = readFileSync(`${dir}/${f}`, "utf8"); return `<section style="display:flex;align-items:center;gap:0;border-bottom:1px solid #ccc"><p style="width:200px;font:14px system-ui;margin:0 20px">${f}</p>${row(svg, "#ffffff")}${row(svg, "#202124")}</section>`; }).join("");
+  const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 }, deviceScaleFactor: 2 });
+  const p = await ctx.newPage();
+  await p.setContent(`<body style="margin:0">${html}</body>`);
+  await p.screenshot({ path: `${out}/icon-concepts.png`, fullPage: true });
+  await ctx.close();
+  log("ok icons");
+});
+
 // Brand exports from docs/brand (icons and the share image)
 await step("brand", async () => {
   const { pathToFileURL } = await import("node:url");
