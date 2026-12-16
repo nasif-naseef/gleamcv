@@ -1415,7 +1415,10 @@ html[data-hand="developer"] .nav {
   font-family: var(--mono);
   font-size: 14px;
   line-height: 1.5;
-  overflow-wrap: anywhere;
+  /* One line, as it will be pasted: scroll sideways rather than break at a hyphen. */
+  white-space: pre;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .cmd__note {
