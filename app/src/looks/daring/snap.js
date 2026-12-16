@@ -27,11 +27,12 @@ export default defineLook({
   ],
   size: 13.7,
   css: `--l-pad: 54px;
-  --l-side: 196px;
-  .r-header { gap: 30px; }
-  .r-photo { inline-size: 132px; block-size: 132px; border-radius: 0; }
-  .r-name { font-size: calc(52px * var(--l-nm)); font-weight: 800; line-height: 0.98; letter-spacing: -0.035em; }
-  .r-role { font-size: 19px; }
+  --l-side: 200px;
+  .r-header { gap: 32px; align-items: flex-start; }
+  .r-photo { inline-size: 190px; block-size: 190px; border-radius: 0; }
+  .r-header:not(:has(.r-photo))::before { content: ""; flex: none; inline-size: 96px; block-size: 96px; background: var(--r-secondary); }
+  .r-name { font-size: calc(62px * var(--l-nm)); font-weight: 800; line-height: 0.95; letter-spacing: -0.04em; }
+  .r-role { font-size: 20px; }
   .r-summary { border-block-start: 6px solid var(--r-secondary); padding-block-start: 14px; font-size: 1.06em; }
   .r-heading { font-size: 22px; }`,
 });

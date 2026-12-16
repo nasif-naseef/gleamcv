@@ -34,7 +34,7 @@ export default defineLook({
   .r-contacts { margin-block-start: 14px; }
   .r-contacts li + li::before { content: ""; display: inline-block; inline-size: 4px; block-size: 4px; margin-inline-end: 20px; vertical-align: middle; background: var(--r-secondary); }
   .r-contacts { gap: 2px 20px; }
-  .r-heading { font-size: 17px; font-weight: 400; font-style: normal; }
+  .r-heading { font-size: 22px; font-weight: 400; font-style: normal; }
   .r-item-title { font-weight: 600; }
   .r-items { gap: 0; }`,
 });

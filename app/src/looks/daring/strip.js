@@ -8,7 +8,7 @@ export default defineLook({
   summary: "Each date sits in a film frame with sprocket holes, and the frames stack into a strip down the left.",
   head: "plain",
   body: "one",
-  section: "rule-above",
+  section: "plain",
   entry: "dates-start",
   tags: "dots",
   bullet: "chevron",
@@ -25,13 +25,17 @@ export default defineLook({
     ["#33210a", "#c26a00"],
     ["#1a1d3a", "#4a54d6"],
   ],
-  size: 13.7,
-  css: `--l-pad: 56px;
-  --l-date: 124px;
-  .r-items { gap: 6px; }
-  .r-name { font-size: calc(54px * var(--l-nm)); font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  size: 13.5,
+  css: `--l-size: 13.5px;
+  --l-sec: 10px;
+  --l-ent: 6px;
+  --l-hd: 6px;
+  --l-pad: 47px;
+  --l-date: 138px;
+  .r-items { gap: 2px; }
+  .r-name { font-size: calc(42px * var(--l-nm)); font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
   .r-role { font-size: 18px; font-weight: 600; color: var(--r-secondary); }
-  .r-dates { align-self: start; padding: 5px 8px; border-inline: 3px solid var(--l-ink); border-block: 7px dotted var(--l-ink); background: var(--l-tint); color: var(--l-ink); font-weight: 700; text-align: center; line-height: 1.25; }
-  .r-items > article { column-gap: 24px; padding-block-end: 8px; }
-  .r-heading { font-size: 17px; }`,
+  .r-dates { align-self: start; white-space: nowrap; padding: 1px 6px; border-inline: 9px solid transparent; background: linear-gradient(var(--l-tint), var(--l-tint)) padding-box, repeating-linear-gradient(180deg, var(--l-ink) 0 5px, #fff 5px 9px) border-box; color: var(--l-ink); font-weight: 700; text-align: center; line-height: 1.25; }
+  .r-items > article { column-gap: 18px; padding-block-end: 4px; }
+  .r-heading { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; padding-block-end: 3px; border-block-end: 3px solid var(--l-ink); }`,
 });

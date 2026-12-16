@@ -32,5 +32,7 @@ export default defineLook({
   .r-name { font-size: calc(62px * var(--l-nm)); font-weight: 800; line-height: 0.96; letter-spacing: -0.04em; }
   .r-role { font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
   .r-contacts { border-inline-start: 4px solid var(--r-secondary); padding-inline-start: 16px; margin-block-start: 8px; font-size: 0.96em; color: var(--l-ink); }
+  .r-header { gap: 24px; align-items: flex-start; }
+  .r-photo { order: -1; inline-size: 104px; block-size: 104px; border-radius: 0; }
   .r-heading { border-block-end-width: 3px; font-size: 17px; }`,
 });

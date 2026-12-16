@@ -25,8 +25,13 @@ export default defineLook({
     ["#33210a", "#c26a00"],
     ["#1a1d3a", "#4a54d6"],
   ],
-  size: 13.7,
-  css: `--l-pad: 56px;
+  size: 13.5,
+  css: `--l-size: 13.5px;
+  --l-sec: 15px;
+  --l-ent: 9px;
+  --l-hd: 6px;
+  line-height: 1.4;
+  --l-pad: 56px;
   --l-rail: 210px;
   --l-railgap: 30px;
   .r-zoom { column-gap: 30px; }

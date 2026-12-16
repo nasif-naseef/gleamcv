@@ -25,8 +25,13 @@ export default defineLook({
     ["#2a2a12", "#8a7a00"],
     ["#1c1c24", "#d03050"],
   ],
-  size: 13.7,
-  css: `--l-pad: 52px;
+  size: 13.5,
+  css: `--l-size: 13.5px;
+  --l-sec: 16px;
+  --l-ent: 9px;
+  --l-hd: 6px;
+  line-height: 1.4;
+  --l-pad: 52px;
   .r-name { font-size: calc(56px * var(--l-nm)); font-weight: 800; letter-spacing: -0.04em; }
   .r-col > .r-section:nth-of-type(4n+2) { margin-inline-start: 36px; }
   .r-col > .r-section:nth-of-type(4n+3) { margin-inline-start: 72px; }

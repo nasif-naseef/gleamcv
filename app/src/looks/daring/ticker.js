@@ -32,5 +32,6 @@ export default defineLook({
   .r-heading { font-size: 12.7px; font-weight: 600; letter-spacing: 0; color: var(--r-secondary); padding-block-end: 4px; border-block-end: 1px dashed var(--l-rule); }
   .r-dates { font-family: var(--r-head); font-size: 0.86em; color: var(--r-primary); }
   .r-contacts { font-family: var(--r-head); font-size: 0.86em; }
-  .r-skill { font-size: 0.96em; }`,
+  .r-skill { font-size: 0.96em; }
+  &[dir="rtl"] :is(.r-dates, .r-contacts, .r-skill) { font-family: inherit; }`,
 });

@@ -25,13 +25,17 @@ export default defineLook({
     ["#2a2012", "#b86400"],
     ["#1d1d22", "#c0243b"],
   ],
-  size: 13.7,
-  css: `--l-pad: 62px;
-  .r-name { font-size: calc(30px * var(--l-nm)); font-weight: 600; letter-spacing: -0.02em; }
-  .r-role { font-size: 15px; margin-block-start: 4px; }
-  .r-summary { order: -1; margin-block: 0 22px; padding-block-start: 18px; border-block-start: 5px solid var(--r-secondary); max-inline-size: none; font-family: var(--r-head); word-spacing: var(--l-wsh, 0em); font-size: 31px; font-weight: 400; font-style: italic; line-height: 1.22; letter-spacing: -0.012em; color: var(--r-primary); }
-  .r-contacts { margin-block-start: 10px; }
-  .r-heading { color: var(--r-primary); font-size: 12.7px; }
-  .r-heading::before { content: ""; display: inline-block; inline-size: 18px; block-size: 3px; margin-inline-end: 8px; vertical-align: middle; background: var(--r-secondary); }
-  .r-dates { color: var(--l-soft); font-weight: 500; }`,
+  size: 13.5,
+  css: `--l-size: 13.5px;
+  --l-sec: 14px;
+  --l-ent: 9px;
+  --l-hd: 6px;
+  --l-pad: 56px;
+  line-height: 1.4;
+  .r-name { font-size: calc(44px * var(--l-nm)); font-weight: 400; letter-spacing: -0.025em; line-height: 1.02; }
+  .r-role { font-size: 16px; font-weight: 600; margin-block-start: 6px; }
+  .r-summary { margin-block: 16px 4px; padding-inline-start: 26px; border-inline-start: 8px solid var(--r-secondary); max-inline-size: none; font-family: var(--r-head); word-spacing: var(--l-wsh, 0em); font-size: 21.5px; font-weight: 400; font-style: italic; line-height: 1.26; letter-spacing: -0.01em; color: var(--r-primary); }
+  .r-contacts { margin-block-start: 14px; }
+  .r-heading { color: var(--r-primary); font-size: 17px; font-weight: 700; padding-block-end: 4px; border-block-end: 3px solid var(--r-secondary); }
+  .r-dates { color: var(--r-primary); font-weight: 600; }`,
 });

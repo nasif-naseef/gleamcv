@@ -25,12 +25,17 @@ export default defineLook({
     ["#34220c", "#c46b08"],
     ["#1b1b3c", "#5248d6"],
   ],
-  size: 13.7,
-  css: `--l-pad: 54px;
+  size: 13.5,
+  css: `--l-size: 13.5px;
+  --l-sec: 15px;
+  --l-ent: 9px;
+  --l-hd: 6px;
+  line-height: 1.4;
+  --l-pad: 54px;
   --l-date: 176px;
   --l-gut: calc(var(--l-date) + 26px);
   .r-name { font-size: calc(46px * var(--l-nm)); font-weight: 800; letter-spacing: -0.03em; }
   .r-heading { font-size: 22px; font-weight: 800; }
-  .r-dates { font-family: var(--r-head); word-spacing: var(--l-wsh, 0em); font-size: 20px; font-weight: 700; line-height: 1.1; color: var(--r-primary); }
+  .r-dates { font-family: var(--r-head); word-spacing: var(--l-wsh, 0em); font-size: 17px; font-weight: 700; line-height: 1.1; color: var(--r-primary); }
   .r-item-title { font-size: 1.08em; }`,
 });

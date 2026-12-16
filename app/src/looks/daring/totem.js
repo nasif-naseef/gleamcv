@@ -5,12 +5,12 @@ export default defineLook({
   name: "Totem",
   tier: "daring",
   fits: ["creative", "tech"],
-  summary: "The name is broken into one word per line and set very large, like a totem pole, beside a small summary.",
-  head: "name-rail",
-  body: "side-start",
-  section: "caps",
-  entry: "date-under",
-  tags: "run",
+  summary: "A thick colour bar runs down the left of every page like a pole, and the name and every section hang from it.",
+  head: "plain",
+  body: "one",
+  section: "plain",
+  entry: "stack",
+  tags: "dots",
   bullet: "square",
   pairs: [
     ["Barlow Condensed", "Work Sans"],
@@ -25,13 +25,19 @@ export default defineLook({
     ["#2a2a12", "#8a7a00"],
     ["#1c1c24", "#d03050"],
   ],
-  size: 13.7,
-  css: `--l-pad: 52px;
-  --l-rail: 290px;
-  --l-side: 190px;
-  .r-zoom { column-gap: 34px; }
-  .r-name { font-size: calc(68px * var(--l-nm)); font-weight: 800; line-height: 0.88; letter-spacing: -0.03em; overflow-wrap: break-word; }
-  .r-role { font-size: 18px; font-weight: 700; color: var(--r-secondary); }
-  .r-summary { font-size: 1.1em; padding-block-start: 12px; border-block-start: 6px solid var(--r-secondary); margin-block-start: 8px; }
-  .r-heading { font-size: 12.7px; }`,
+  size: 13.5,
+  css: `--l-size: 13.5px;
+  --l-sec: 16px;
+  --l-ent: 9px;
+  --l-hd: 6px;
+  --l-pad: 50px;
+  line-height: 1.4;
+  header, .r-contacts, .r-section { margin-inline: 0; padding-inline: 30px 0; border-inline-start: 16px solid var(--r-secondary); }
+  header { padding-block-end: 4px; }
+  .r-contacts { margin-block: 0; padding-block-end: 22px; }
+  .r-col { gap: 0; }
+  .r-section { padding-block-end: calc(var(--l-sec) - 6px); }
+  .r-name { font-size: calc(58px * var(--l-nm)); font-weight: 800; line-height: 0.95; letter-spacing: -0.035em; }
+  .r-role { font-size: 19px; font-weight: 700; color: var(--r-secondary); }
+  .r-heading { font-size: 23px; font-weight: 800; letter-spacing: -0.02em; }`,
 });

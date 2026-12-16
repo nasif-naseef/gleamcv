@@ -36,5 +36,5 @@ export default defineLook({
   .r-role { color: #ffffffe6; font-size: 17px; margin-block-start: 14px; }
   .r-summary { color: #fff; font-style: italic; margin-block-start: 18px; }
   .r-body { margin-block-start: 34px; }
-  .r-heading { font-size: 12.7px; }`,
+  .r-heading { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }`,
 });
