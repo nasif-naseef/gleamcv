@@ -86,5 +86,7 @@ export default defineConfig({
     setupFiles: here("app/src/setupTests.js"),
     // Tests are found under app/ only; designs/ has its own configs and test runs.
     exclude: ["**/node_modules/**"],
+    // jsdom has no IntersectionObserver, so the look tests draw all 108 templates: 2 s alone, over 5 s on a busy machine.
+    testTimeout: 15_000,
   },
 });
