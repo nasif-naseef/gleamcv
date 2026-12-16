@@ -1,6 +1,6 @@
 {
   "name": "gleamcv",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "mcpName": "io.github.nasif-naseef/gleamcv",
   "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind GleamCV.",
   "license": "MIT",

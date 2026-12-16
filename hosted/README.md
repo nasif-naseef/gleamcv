@@ -1,13 +1,22 @@
 # GleamCV MCP server, hosted
 
-A remote [MCP](https://modelcontextprotocol.io) server for GleamCV, so web chats (claude.ai, ChatGPT) can use it as a connector with nothing installed. It runs on Cloudflare Workers (free plan) as `shortlist-resume-mcp`.
+A remote [MCP](https://modelcontextprotocol.io) server for GleamCV, so web chats (claude.ai, ChatGPT) can use it as a connector with nothing installed. It runs on Cloudflare Workers (free plan) as `shortlist-resume-mcp` (the Worker keeps its old name: a Worker's name is its address and the Pages project's service binding, and renaming it would drop both). People reach it through the website at `https://gleamcv.pages.dev/mcp`, where a Cloudflare Pages function passes the request on (`pages/`, below).
 
-- **Endpoint:** `https://shortlist-resume-mcp.<your-workers-subdomain>.workers.dev/mcp` (Streamable HTTP, POST, JSON responses, no session, no sign-in).
-- **The website, on the same address:** `/` is the GleamCV editor (the app's `build/`, served as Workers static assets), `/welcome/` the landing page. Share links from this server open here.
+- **Endpoint:** `https://gleamcv.pages.dev/mcp` (Streamable HTTP, POST, JSON responses, no session, no sign-in). Connectors set up on the Worker's own address (`https://shortlist-resume-mcp.shortlist-resume.workers.dev/mcp`) keep working, and hand out share links to the new home.
+- **The website:** a Cloudflare Pages project `gleamcv` (`pages/`) serves the app's `build/` as static files at `https://gleamcv.pages.dev/`: `/` is the editor, `/welcome/` the landing page. Only `/mcp`, `/mcp/*`, `/api/*` and `/.well-known/*` run code (`app/public/_routes.json`, which `hosted/test/pages.test.js` keeps equal to the Worker's `run_worker_first`).
 - **`GET /mcp` in a browser:** a short text page saying what this is, with the endpoint.
 - **Live sessions (`/mcp/s/<id>`, `/api/live`):** "Connect your AI" in the editor on this address. See below.
 
-This address is GleamCV's one home: the landing page, the editor, the privacy page and the MCP server. The old GitHub Pages address (`https://gleamcv.pages.dev/`) only forwards here (`app/forward/`, built by `npm run build:forward`): share links keep their `#r=` part, a visitor with nothing saved goes to the same page here, and a visitor with resumes saved there has them carried over in the address (`app/src/move.js`). The resumes stay there until the person deletes that copy, and the forwarding page offers them again on every visit. The npm package and the claude.ai skill still link to GitHub Pages and arrive here.
+`https://gleamcv.pages.dev/` is GleamCV's one home: the landing page, the editor, the privacy page and the MCP server. The two earlier addresses only forward there (`app/forward/`, built by `npm run build:forward` for GitHub Pages and `npm run build:forward:worker` for the Worker's own address, which this Worker serves as its static assets): share links keep their `#r=` part, a visitor with nothing saved goes to the same page at the home, and a visitor with resumes saved at an old address has them carried over in the address (`app/src/move.js`). The resumes stay at the old address until the person deletes that copy, and the forwarding page offers them again on every visit. The npm package and the claude.ai skill link to the home.
+
+## How a request gets to the Worker
+
+`pages/functions/{mcp,api,.well-known}/[[path]].js` call `pages/proxy.js`, which passes the request, unchanged, to this Worker through the service binding `MCP` (`pages/wrangler.jsonc`). Unchanged means:
+
+- **The same address:** the Worker sees `https://gleamcv.pages.dev/...`, so `Origin` checks (`src/guard.js`, the live-session API) compare against the home, the live session's MCP address uses the home host, and `SITE_ORIGIN` / `ALLOWED_ORIGINS` in `wrangler.jsonc` name it too.
+- **WebSockets** (`/api/live/<id>`) pass through the binding.
+- **The caller's address for the rate limits:** `cf-connecting-ip` travels with the request. The function also sends a copy in `x-gleamcv-client-ip`, which the Worker reads only when `cf-connecting-ip` is missing (a caller's own copy is always replaced). Tested in `test/pages.test.js` and `test/guard.test.js`. After the first deploy, check that two different callers are counted apart: call `/mcp` 301 times a minute from one machine and see 429 only there.
+- **Headers:** Pages applies `_headers` to static files only, not to what a function answers; the Worker sets its own on its answers (`HARDEN` in `src/index.js`).
 
 The local server (`npx gleamcv mcp`, in `engine/`) stays the full one: it reads and writes files, prints PDFs and keeps a workspace. This one is for chats that have no files and no shell.
 
@@ -69,26 +78,34 @@ npm ci --prefix hosted
 npm run test:hosted                 # vitest, calls the Worker's fetch handler directly
 node hosted/scripts/smoke.mjs <url> # checks a deployed copy end to end (the deploy workflow runs it)
 node hosted/scripts/try-live.mjs <url> out  # tries every tool like a web chat, prints each look from its share link and reads the PDFs back (needs Chrome and npm run build:engine; Actions > Try the hosted server runs it)
-npm run build                       # the website the Worker serves (build/); needed before dev, check and deploy
+npm run build                       # the website (build/) that Pages serves
+npm run build:forward:worker        # the forwarding pages the Worker serves on its own address (build-forward-worker/); needed before dev, check and deploy
 npm run dev --prefix hosted         # wrangler dev: the Worker in local workerd at http://localhost:8787
 npm run check --prefix hosted       # wrangler deploy --dry-run --outdir dist: bundles, deploys nothing
+# the whole site locally, with a live session through the function (two terminals):
+#   cd hosted && npx wrangler dev --var SITE_ORIGIN:http://localhost:8788 --var ALLOWED_ORIGINS:http://localhost:8788
+#   cd pages && ../hosted/node_modules/.bin/wrangler pages dev ../build --service MCP=shortlist-resume-mcp --port 8788
+#   node hosted/scripts/smoke.mjs http://localhost:8788 && node hosted/scripts/try-session.mjs http://localhost:8788
 ```
 
 `hosted/` has its own `package.json` and lockfile, so the root install doesn't pull in wrangler.
 
 ## Deploy
 
-`.github/workflows/deploy-hosted.yml` builds the app (`npm run build`, for the website) and deploys on every push to `main`, and on demand (workflow_dispatch). It uses `cloudflare/wrangler-action@v4` with two repository secrets; without them the job prints a notice and skips.
+`.github/workflows/deploy.yml` runs on every push to `main` and on demand. In order, stopping at the first failure: wait for CI on the commit, build once, deploy this Worker (still serving the app on its own address), create the Pages project `gleamcv` if it is missing, deploy Pages, check `https://gleamcv.pages.dev` from outside (`scripts/smoke.mjs`, `scripts/try-session.mjs`), and only then switch the Worker's own address to its forwarding pages and publish the GitHub Pages forwarder. A failed check puts the previous Pages deployment and Worker version back. Without the two secrets the Cloudflare steps print a notice and skip. `docs/release-0.2.0.md` has the first-time set-up.
 
 1. A Cloudflare account (free plan is enough). If it has never used Workers, open **Workers & Pages** once and pick the account's `workers.dev` subdomain: in CI, Wrangler won't create one and the first deploy fails with "You need to register a workers.dev subdomain before publishing to workers.dev".
-2. An account API token for Workers: the **Edit Cloudflare Workers** template works; the minimum is **Account > Workers Scripts > Edit** on that account (no zone permission is needed, since there are no routes). With Cloudflare's newer Workers roles, the first deploy (which creates the Worker) needs **Admin** at the Workers product scope, and later deploys need **Editor** on this Worker.
+2. An account API token with **Account > Workers Scripts > Edit** and **Account > Cloudflare Pages > Edit** on that account, and nothing else (no zone or DNS permission: there are no routes and no custom domain). The Pages permission covers creating the project, deploying and rolling back a production deployment. With Cloudflare's newer Workers roles, the first deploy (which creates the Worker) needs **Admin** at the Workers product scope, and later deploys need **Editor** on this Worker.
 3. Repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (Settings > Secrets and variables > Actions).
-4. Push, or run the workflow by hand. The URL is `https://shortlist-resume-mcp.<subdomain>.workers.dev/mcp`.
+4. Push, or run the workflow by hand. The site is `https://gleamcv.pages.dev/`, the server `https://gleamcv.pages.dev/mcp`.
 
-Sources: [GitHub Actions for Workers](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [Workers roles and permissions](https://developers.cloudflare.com/workers/authorization/), [workers.dev](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/), [API token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
+The Pages project name is global to Cloudflare: if `gleamcv` is taken, the project gets another address and the workflow stops before deploying to it.
+
+Sources: [GitHub Actions for Workers](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/), [Workers roles and permissions](https://developers.cloudflare.com/workers/authorization/), [Pages functions bindings](https://developers.cloudflare.com/pages/functions/bindings/), [Pages routing (_routes.json)](https://developers.cloudflare.com/pages/functions/routing/), [Pages headers](https://developers.cloudflare.com/pages/configuration/headers/), [Pages serving rules](https://developers.cloudflare.com/pages/configuration/serving-pages/), [API token permissions](https://developers.cloudflare.com/fundamentals/api/reference/permissions/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
 
 ## Headers, unknown paths and limits
 
-- `app/public/_headers` sets the site's security headers on Cloudflare (static files only); `src/index.js` sets them on the Worker's own answers. The policy allows no inline scripts. `vite.config.js` copies it into a meta tag for GitHub Pages.
-- Unknown addresses get `404.html` and status 404 (`not_found_handling: "404-page"`). `/mcp`, `/mcp/` and `/.well-known/*` run the Worker first. For ChatGPT's domain check, set the `OPENAI_APPS_CHALLENGE` variable to the token it gives; the Worker serves it at `/.well-known/openai-apps-challenge`.
+- `app/public/_headers` sets the site's security headers on Pages (static files only; at most 100 rules and 2000 characters a line) and removes the `Access-Control-Allow-Origin: *` that Pages adds to static files; `src/index.js` sets headers on the Worker's own answers. The policy allows no inline scripts. `vite.config.js` also copies it into a meta tag.
+- Pages shows `/welcome/privacy.html` at `/welcome/privacy` (it redirects `.html` addresses to the plain one); the sitemap and canonical links use the plain form.
+- Unknown addresses get `404.html` and status 404: on Pages because the build has a top-level `404.html`, which switches off Pages' single-page fallback (without it Pages would answer every unknown address with the editor and a 200); on the Worker's own address with `not_found_handling: "404-page"`. `/mcp`, `/mcp/`, `/api/*` and `/.well-known/*` run the Worker first. For ChatGPT's domain check, set the `OPENAI_APPS_CHALLENGE` variable to the token it gives; the Worker serves it at `/.well-known/openai-apps-challenge`.
 - When a Durable Object call fails (a free-plan limit), the API answers 503 and the tools return "busy right now" text.

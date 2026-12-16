@@ -30,7 +30,7 @@ const ALLOWED = [
   { re: /\.shortlist\b/g, why: "the history folder in a resume folder" },
   { re: /\bshortlist:(?:theme|moved-tidied|moved-in|moved|review|live-probe|live|handoff|check|backup|persist|probe|import|\*)/g, why: "storage keys" },
   { re: /\b__SHORTLIST_IMPORT__\b/g, why: "the command line's hand-off to the app" },
-  { re: /"?shortlist-files"?|"shortlist-meta"|"shortlist-"|shortlist-\*/g, why: "the IndexedDB and cache names", files: /^app\/src\/(offline|ui\/safety|resume\/library)/ },
+  { re: /"?shortlist-files"?|"shortlist-meta"|"shortlist-"|shortlist-\*/g, why: "the IndexedDB and cache names", files: /^(app\/src\/(offline|ui\/safety|resume\/library)|scripts\/try-forward\.mjs$)/ },
   { re: /(?<!shortlist)@shortlist\b/g, why: "calendar event ids" },
   { re: /const KEY = "shortlist"|shortlist: \{ view|under "shortlist"/g, why: "the history entry the editor keeps" },
   // Old settings and the old command, still read.
@@ -40,10 +40,12 @@ const ALLOWED = [
   { re: /nasif-naseef(?:\.github\.io)?\/shortlist-resume/g, why: "the repository and its Pages address" },
   { re: /shortlist-resume-mcp(?:\.shortlist-resume\.workers\.dev)?|shortlist-resume\.workers\.dev/g, why: "the Worker and its address" },
   { re: /shortlist-resume-v\d/g, why: "old release tags" },
+  // The folder the old Pages address serves from, and the old npm package, named where they are forwarded or marked as moved.
+  { re: /\bshortlist-resume\b/g, why: "the old address's folder and the old package", files: /^(\.github\/workflows\/|scripts\/(old-pages-site\.js|try-forward\.mjs)$|docs\/(old-pages-address\/README|release-0\.2\.0)\.md$)/ },
   { re: /\/shortlist-resume\//g, why: "the folder the old Pages address serves from (site.js: LANDING_PATH)" },
   // Words that explain the rename.
-  { re: /\bShortlist(?: is now GleamCV|, a free resume builder, is now called| before 0\.2\.0)/g, why: "the old address's notice", files: /^(app\/(forward|welcome)\/|hosted\/scripts\/smoke\.mjs$|\.github\/workflows\/deploy-site\.yml$)/ },
-  { re: /\bShortlist\b/g, why: "the rename, explained", files: /^(app\/src\/resume\/library\.js|README\.md)$/ },
+  { re: /\bShortlist(?: is now GleamCV|, a free resume builder, is now called| before 0\.2\.0)/g, why: "the old address's notice", files: /^(app\/(forward|welcome)\/|hosted\/scripts\/smoke\.mjs$|\.github\/workflows\/(deploy|health)\.yml$)/ },
+  { re: /\bShortlist\b/g, why: "the rename, explained", files: /^(app\/src\/resume\/library\.js|README\.md|\.github\/workflows\/release\.yml|scripts\/old-pages-site\.js|docs\/(old-pages-address\/README|release-0\.2\.0)\.md)$/ },
   { re: /\bshortlist(?:ed|ing)\b/gi, why: "the ordinary word" },
 ];
 

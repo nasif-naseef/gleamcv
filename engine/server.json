@@ -9,12 +9,12 @@
     "subfolder": "engine"
   },
   "websiteUrl": "https://gleamcv.pages.dev/",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "gleamcv",
-      "version": "0.1.2",
+      "version": "0.2.0",
       "transport": { "type": "stdio" },
       "packageArguments": [
         { "type": "positional", "value": "mcp" }
