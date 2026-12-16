@@ -62,3 +62,17 @@ describe("docxBuffer", () => {
     expect((await unpack(r)).xml).toContain('w:w="12240"');
   });
 });
+
+describe("links in Word", () => {
+  it("keeps only http, https, mailto and tel links, as the printed page does", async () => {
+    const r = resume({
+      info: { name: "Ada", userdesc: "[a](javascript:alert(1)) [b](file:///C:/x) [c](ms-msdt:/id) [d](https://ok.example) [e](mailto:a@b.co)" },
+      projects: [{ name: "P", link: "file:///C:/x", tech: "", desc: "" }, { name: "Q", link: "javascript:alert(3)", tech: "", desc: "" }, { name: "R", link: "ok.example/r", tech: "", desc: "" }],
+      certificates: [{ name: "C", link: "ms-msdt:/id", certified: "", desc: "" }],
+    });
+    const { files } = await unpack(r);
+    const rels = strFromU8(files["word/_rels/document.xml.rels"]);
+    const targets = [...rels.matchAll(/Target="([^"]+)"[^>]*TargetMode="External"/g)].map((m) => m[1]);
+    expect(targets.sort()).toEqual(["https://ok.example", "https://ok.example/r", "https://p.org", "mailto:a@b.co"].sort());
+  });
+});

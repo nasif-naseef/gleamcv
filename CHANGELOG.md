@@ -7,6 +7,13 @@ Each released version starts with a few plain sentences before its first heading
 ## Unreleased
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- `compare` checks short lines too: a skill, a title, a school or a company deleted from a copy is now reported, and the result says how many lines it judged out of how many there were. It reads figures in Persian, Arabic-Indic, Devanagari and full-width digits, and judges Chinese, Japanese and Thai lines (by pairs of characters, the same on every machine).
+- `match` finds the tools in a bulleted stack ("Tech stack:" and the lines under it), keeps `.NET` and `CI/CD` whole, lists up to 40 names and says when it cut some off (`truncated`), does not read the photo as words, reads Chinese, Japanese and Thai ads, takes an attached Arabic or Hebrew "and" or "in" off a Latin name, and no longer lists ordinary German, Spanish, French, Italian, Portuguese or Dutch words as skills.
+- `text`, `ats-check` and `compare` read Chinese and Japanese names that PDF readers return as Kangxi radicals. `ats-check` reports the file's size (a note above 100 KB, a warning above 2.5 MB; it never fails on size).
+- PDFs from `render` and `render_pdf` are tagged (headings, lists and links are marked, which screen readers use) and carry the page language. The text read back is the same; the file is about 12 KB larger. `--no-tags` (MCP: `tagged: false`) turns it off.
+- `export` to JSON Resume writes Shortlist's extras under `meta.shortlist` (custom sections, the look, the letter, reference contacts, notes, which entries have no end date on purpose), so a file Shortlist wrote opens again unchanged; it no longer turns one-date entries into "Present" or adds "Courses:". It writes ISO dates for month names of the page languages and `2021年1月`, leaves out the end date for any language's word for "present", and writes only http, https, mailto and tel links. `validate` names every profile a JSON Resume file has no place for.
+- The Word export keeps only http, https, mailto and tel links, as the printed page does.
+- CLI: `--help` lists `export` once and `--pages`; a wrong option gets a plain message; `export --format text --json` prints `{text}`; a closed pipe ends quietly.
 - The MCP tools write only inside the resume folder (links followed first), or the one extra folder named with `SHORTLIST_OUT_DIR`. `render_pdf` and `export_resume` no longer write one level up, replace a resume, or write `applications.json` or `.shortlist/`; `fit_to_pages` with `apply` and `apply_style` keep the version they replace, and `compare_resumes` reads only inside the same folders. The command line, run by the person, still writes anywhere.
 
 ## 0.1.2 (2026-12-16)

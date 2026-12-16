@@ -3,7 +3,7 @@
 // passed in rather than imported, so the app can load it only when someone
 // saves a Word file (it stays out of the main bundle) and the engine can use
 // its own copy. Content comes from resumeDocument, the same as the plain text.
-import { DEFAULT_FONT } from "./model";
+import { DEFAULT_FONT, safeUrl } from "./model";
 import { inlineRuns, resumeDocument } from "./plaintext";
 
 // The font Word should ask for: the variable web fonts are installed under
@@ -55,7 +55,7 @@ export function buildDocx(resume, docx) {
       for (const e of s.entries) {
         const head = [new TextRun(e.title)];
         if (e.org && s.kind !== "references") head.push(new TextRun({ text: `, ${e.org}`, bold: false }));
-        if (e.link) head.push(new TextRun({ text: "  " }), new ExternalHyperlink({ link: e.link, children: [new TextRun({ text: e.link, style: "Hyperlink", bold: false })] }));
+        if (e.link && safeUrl(e.link)) head.push(new TextRun({ text: "  " }), new ExternalHyperlink({ link: safeUrl(e.link), children: [new TextRun({ text: e.link, style: "Hyperlink", bold: false })] }));
         if (e.dates) head.push(new TextRun({ text: `  |  ${e.dates}`, bold: false }));
         body.push(para(head, { heading: HeadingLevel.HEADING_2 }));
         if (s.kind === "references" && e.org) body.push(para([new TextRun(e.org)]));

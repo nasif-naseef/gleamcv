@@ -248,12 +248,13 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
         out: z.string().describe("Where to write the PDF, e.g. cv.pdf. Relative to the project folder."),
         letter: z.boolean().default(false).describe("Render the cover letter instead of the resume."),
         paper,
+        tagged: z.boolean().default(true).describe("Mark headings, lists and links in the PDF and set its language, which screen readers use. false for a PDF without them."),
         include_source: z.boolean().default(true).describe("Attach the resume's data to the PDF so it can be opened and edited again. false for a PDF without it."),
       },
     },
-    tool(async ({ out, letter, paper: size, include_source, ...args }) => {
+    tool(async ({ out, letter, paper: size, include_source, tagged, ...args }) => {
       const { resume, name } = await load(args, cwd);
-      const result = await render(resume, { out: await writable(out, ".pdf", "The PDF"), doc: letter ? "letter" : "resume", paper: size, name, source: include_source });
+      const result = await render(resume, { out: await writable(out, ".pdf", "The PDF"), doc: letter ? "letter" : "resume", paper: size, name, source: include_source, tagged });
       return { ...result, out };
     })
   );

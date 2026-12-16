@@ -91,7 +91,9 @@ export async function pages(resume, { paper, ...options } = {}) {
 // leaves it out), so the PDF opens again as an editable resume; `name` is the
 // name it gets when opened.
 // `paper` ("a4" or "letter") overrides the resume's own; pageSize is the PDF's, in points.
-export async function render(resume, { out, doc = "resume", paper, source = true, name = "" } = {}) {
+// By default the PDF is tagged (headings, lists and links are marked, which screen
+// readers use) and carries the page language; `tagged: false` leaves both out.
+export async function render(resume, { out, doc = "resume", paper, source = true, name = "", tagged = true } = {}) {
   if (out) checkOut(out, ".pdf", "The PDF");
   resume = onPaper(resume, paper);
   return withLoadedApp(resume, { doc }, async (page) => {
@@ -101,12 +103,14 @@ export async function render(resume, { out, doc = "resume", paper, source = true
     // prints ("Jane Doe", "Jane Doe – cover letter"), not "Shortlist".
     const person = resume.info.name.trim();
     await page.evaluate((t) => (document.title = t), doc === "letter" ? `${person || "Cover"} – cover letter` : person || "Resume");
-    const printedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
+    // The PDF's language is the page's language, not the app's own (English).
+    if (tagged) await page.evaluate((lang) => document.documentElement.setAttribute("lang", lang), resume.theme?.language || "en");
+    const printedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged });
     const pdf = source ? await attachSource(printedPdf, resume, { name }) : printedPdf;
     if (out) await writeFile(out, pdf);
     const printed = await countPdfPages(pdf);
     const pageSize = await pdfPageSize(pdf);
-    const result = { out, pages: printed, previewPages: preview, match: preview === printed, paper: paperOf(resume), pageSize, bytes: pdf.length, source: Boolean(source) };
+    const result = { out, pages: printed, previewPages: preview, match: preview === printed, paper: paperOf(resume), pageSize, bytes: pdf.length, source: Boolean(source), tagged: Boolean(tagged) };
     // The PDF itself, for callers that check it further (ats-check); not for printing as JSON.
     Object.defineProperty(result, "pdf", { value: pdf, enumerable: false });
     return result;

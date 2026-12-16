@@ -104,6 +104,14 @@ export function normalizeUrl(value) {
   return `https://${v.replace(/^\/+/, "")}`;
 }
 
+// An address a link may point to: http(s), mailto and tel only (the printed page and
+// every export agree), normalised; null for anything else (javascript:, file:, ms-msdt:, \\host\share).
+const SAFE_LINK = /^(https?:|mailto:|tel:)/i;
+export function safeUrl(value) {
+  const url = normalizeUrl(String(value ?? ""));
+  return SAFE_LINK.test(url) ? url : null;
+}
+
 const fromKeys = (keys) => Object.fromEntries(keys.map((k) => [k, ""]));
 
 // An experience entry can hold earlier roles at the same company (a

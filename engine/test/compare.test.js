@@ -11,6 +11,53 @@ const example = new URL("../examples/professional.json", import.meta.url).pathna
 const cli = new URL("../cli.js", import.meta.url).pathname;
 const backup = () => JSON.parse(readFileSync(example, "utf8"));
 
+describe("compare: short lines and other scripts", () => {
+  it("notices skills, education and a company that were deleted", async () => {
+    const source = await readContent(example);
+    const copy = backup();
+    copy.resume.skills = [];
+    copy.resume.education = [];
+    const result = compareContent(source, contentOf(copy));
+    expect(result.ok).toBe(false);
+    expect(result.source.exactChecked).toBeGreaterThan(3);
+    expect(result.source.total).toBeGreaterThan(result.source.lines);
+    const gone = backup().resume.skills[0].replace(/\*\*/g, "");
+    expect(result.missing.map((m) => m.line)).toContain(gone);
+    const noCompany = backup();
+    const last = noCompany.resume.experience.length - 1;
+    const company = noCompany.resume.experience[last].company;
+    noCompany.resume.experience[last].company = "";
+    noCompany.resume.experience.forEach((e) => (e.expdesc = e.expdesc.replaceAll(company, "it")));
+    expect(compareContent(source, contentOf(noCompany)).missing.map((m) => m.line)).toContain(company);
+  });
+
+  it("doesn't flag a reformatted date or a page number", () => {
+    const source = { kind: "text", lines: ["04/2022 – 06/2023", "Jan 2021", "3"] };
+    expect(compareContent(source, { kind: "text", lines: ["Apr 2022 to Jun 2023"] }).ok).toBe(true);
+  });
+
+  it("sees a changed number in Persian, Arabic-Indic, Devanagari and full-width digits", () => {
+    for (const [a, b] of [["۴۵٪", "۹۵٪"], ["٤٥٪", "٩٥٪"], ["४५%", "९५%"], ["４５％", "９５％"], ["۴۰٬۰۰۰", "۴۰۰٬۰۰۰"]]) {
+      const r = compareContent({ kind: "text", lines: [`Cut costs by ${a} in one year`] }, { kind: "text", lines: [`Cut costs by ${b} in one year`] });
+      expect(r.newNumbers.length, a).toBeGreaterThan(0);
+    }
+    const same = compareContent({ kind: "text", lines: ["Cut costs by ۴۵٪ in one year"] }, { kind: "text", lines: ["Cut costs by 45% in one year"] });
+    expect(same.newNumbers).toEqual([]);
+  });
+
+  it("judges Chinese and Japanese lines, so a resume with its content deleted is not approved", () => {
+    const zh = { kind: "text", lines: ["负责公司数据平台的开发和维护工作", "软件工程师", "把延迟降低了百分之四十"] };
+    expect(compareContent(zh, { kind: "text", lines: ["姓名"] }).ok).toBe(false);
+    expect(compareContent(zh, zh).ok).toBe(true);
+    const ja = { kind: "text", lines: ["データ基盤の開発と保守を担当しました", "ソフトウェアエンジニア"] };
+    expect(compareContent(ja, { kind: "text", lines: ["氏名"] }).missing.length).toBe(2);
+  });
+
+  it("reads Kangxi radicals as the letters they stand for", () => {
+    expect(compareContent({ kind: "text", lines: ["软件工程师"] }, { kind: "text", lines: ["软件⼯程师"] }).ok).toBe(true);
+  });
+});
+
 describe("compare", () => {
   it("finds nothing to report between a resume and itself", async () => {
     const result = await compareFiles(example, example);

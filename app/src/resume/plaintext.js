@@ -5,7 +5,7 @@
 // hidden sections stay out, a custom order or the mode's order decides the
 // sequence, and earlier roles at a company print as their own entries.
 import { getMode } from "./modes";
-import { isCustom, normalizeUrl, visibleSections } from "./model";
+import { isCustom, normalizeUrl, safeUrl, visibleSections } from "./model";
 import { strings } from "./i18n";
 import { TOKEN } from "./inlineText";
 
@@ -31,7 +31,8 @@ export function inlineRuns(text) {
     const [, bold, italic, label, url] = m;
     if (bold !== undefined) runs.push({ text: bold, bold: true });
     else if (italic !== undefined) runs.push({ text: italic, italic: true });
-    else runs.push({ text: inlineText(m[0]), link: url });
+    else if (safeUrl(url)) runs.push({ text: inlineText(m[0]), link: safeUrl(url) });
+    else runs.push({ text: m[0] }); // an unsafe address stays plain text, as on the printed page
     last = m.index + m[0].length;
   }
   if (last < s.length) runs.push({ text: s.slice(last) });

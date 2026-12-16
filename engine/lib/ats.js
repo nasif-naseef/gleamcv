@@ -16,8 +16,23 @@ const TAGS = new Set(["skills", "interests", "achievements"]);
 // Text as a parser compares it: no formatting markers, one case, one kind of
 // dash and quote, single spaces (PDF lines wrap anywhere), and no zero-width
 // joiners (invisible, so a PDF's text often has none: Persian "مهارت‌ها").
+// Digits of other scripts (Persian ۴۵, Arabic-Indic ٤٥, Devanagari ४५) count as 0 to 9, and
+// the Arabic thousands and decimal marks as "," and ".", so a changed figure is seen in any script.
+const DIGIT_ZEROS = [0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20, 0x1040, 0x17e0, 0x1810];
+const asciiDigits = (text) =>
+  text.replace(/\p{Nd}|[\u066a-\u066c]/gu, (ch) => {
+    const cp = ch.codePointAt(0);
+    if (cp === 0x66a) return "%";
+    if (cp === 0x66b) return ".";
+    if (cp === 0x66c) return ",";
+    const zero = DIGIT_ZEROS.find((z) => cp >= z && cp <= z + 9);
+    return zero === undefined ? ch : String(cp - zero);
+  });
+
+// NFKC makes the compatibility forms one: full-width letters and digits, and the
+// Kangxi radicals some PDF readers return for Chinese and Japanese (⼩ for 小).
 export const flat = (text) =>
-  stripInline(String(text))
+  asciiDigits(stripInline(String(text)).normalize("NFKC"))
     .replace(/[\u200b-\u200d\u2060\ufeff]/g, "")
     .toLowerCase()
     .replace(/[‘’‛]/g, "'")
@@ -107,12 +122,12 @@ export async function atsCheck(resume, options = {}) {
   const rendered = await render(resume);
   const { pages } = await extractText(rendered.pdf);
   const fonts = await listFonts(rendered.pdf);
-  return analyze(resume, { pages, fonts, pageCount: rendered.pages }, options);
+  return analyze(resume, { pages, fonts, pageCount: rendered.pages, bytes: rendered.bytes }, options);
 }
 
 // The checks themselves, on already-extracted text: pure, so each failure can
 // be tested without a browser.
-export function analyze(resume, { pages, fonts, pageCount }, { keywords = [] } = {}) {
+export function analyze(resume, { pages, fonts, pageCount, bytes }, { keywords = [] } = {}) {
   const rendered = { pages: pageCount };
   const raw = pages.join("\n");
   const text = flat(raw);
@@ -288,7 +303,20 @@ export function analyze(resume, { pages, fonts, pageCount }, { keywords = [] } =
     checks.push(check("photo", "info", "Has a photo", "Common in some countries, discouraged in others (US, UK).", "Remove it for applications where photos aren't expected."));
   }
 
-  // 9. Keywords from the job ad, if given.
+  // 9. File size: a few systems cap what they read. Nothing here fails on size alone.
+  if (Number.isFinite(bytes)) {
+    const kb = Math.max(1, Math.round(bytes / 1000));
+    const photoNote = info.photourl ? " The photo is most of the size; leaving it off makes the file much smaller." : "";
+    checks.push(
+      bytes > 2_500_000
+        ? check("size", "warn", `File size ${(bytes / 1e6).toFixed(1)} MB`, `Greenhouse can't read files over 2.5 MB.${photoNote}`, "Use fewer pages or a smaller photo.")
+        : bytes > 100_000
+          ? check("size", "info", `File size ${kb} KB`, `Oracle Taleo's guide says a resume can't exceed 100 KB unless its administrator sets another size; Greenhouse reads files up to 2.5 MB. Most portals allow more.${photoNote}`, "Only worth acting on if a portal rejects the file: fewer pages or a lighter look make it smaller.")
+          : check("size", "pass", `File size ${kb} KB`, "Under 100 KB, the smallest limit known.")
+    );
+  }
+
+  // 10. Keywords from the job ad, if given.
   const wanted = keywords.map((k) => k.trim()).filter(Boolean);
   if (wanted.length) {
     const missing = wanted.filter((k) => !new RegExp(`(^|[^a-z0-9])${flat(k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`).test(text));
