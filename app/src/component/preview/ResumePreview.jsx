@@ -11,6 +11,7 @@ import { getTemplate, inSideColumn } from "../../resume/templates";
 import { fontStack, hasText, isCustom, startsNewPage, visibleSections } from "../../resume/model";
 import { renderInline } from "../../resume/inline";
 import { hasOwnText, headOf, languageHead, present } from "../../resume/entries";
+import { scriptLang } from "../../resume/scriptLang";
 import Typed, { RtlPage } from "./Typed";
 import { pageContent, usePage } from "./Paper";
 import { paperFor } from "../../resume/paper";
@@ -18,6 +19,23 @@ import { direction, strings } from "../../resume/i18n";
 import { lookRoot } from "../../looks/attrs";
 import { headInMain, pageRule } from "../../looks/parts";
 import { scopeFinish } from "../../looks/scope";
+
+// The page's lang: its language setting, unless the person wrote in a script that setting does not
+// cover (the mark picks the letterforms: Chinese text marked English prints with Japanese ones).
+// Right-to-left pages keep their own.
+const pageLang = (resume) => {
+  const { language } = resume.theme;
+  if (direction(language) === "rtl") return language;
+  const { info } = resume;
+  return scriptLang([info.name, info.subtitle, info.userdesc, ...(resume.experience ?? []).flatMap((e) => [e.postname, e.company, e.expdesc])]) ?? language;
+};
+
+// A name in another script than the page (Chinese name on an English page) carries its own mark,
+// so it prints with its own letterforms.
+const nameLang = (name, page) => {
+  const own = scriptLang([name]);
+  return own && own !== page ? own : undefined;
+};
 
 export const TEXT_SIZE = { small: 0.93, medium: 1, large: 1.07 };
 
@@ -180,7 +198,7 @@ function ResumePreview({ resume, ref }) {
           <div className="r-header">
             <div className="r-ident">
               {info.name && (
-                <h1 className="r-name">
+                <h1 className="r-name" lang={nameLang(info.name, pageLang(resume))}>
                   <NameText name={info.name} />
                 </h1>
               )}
@@ -207,7 +225,7 @@ function ResumePreview({ resume, ref }) {
   return (
     <div
       className={`resume resume--${template.base}${root.className}`}
-      lang={theme.language}
+      lang={pageLang(resume)}
       dir={direction(theme.language)}
       data-layout={template.layout}
       {...root.attrs}

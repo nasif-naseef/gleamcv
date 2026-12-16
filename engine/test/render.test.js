@@ -255,6 +255,14 @@ describe("cover letter", () => {
   });
 });
 
+// The name on the resume that is open, read from storage: the editor's field labels belong to the writing screens.
+const openName = (page) =>
+  page.evaluate(() => {
+    const index = JSON.parse(localStorage.getItem("resumes:index"));
+    const key = index.active === "main" ? "resume:v2" : `resume:v2:${index.active}`;
+    return JSON.parse(localStorage.getItem(key))?.info?.name ?? "";
+  });
+
 describe("open", () => {
   it("serves the editor with the file imported once, as a new resume", async () => {
     const server = await openInEditor(seedPath, { launch: false });
@@ -262,9 +270,7 @@ describe("open", () => {
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(server.url);
-      // The editor opens on Experience; the name is on About you.
-      await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: "About you" }).click();
-      await expect.poll(() => page.getByLabel("Your name").inputValue()).toBe("Jane Doe");
+      await expect.poll(() => openName(page)).toBe("Jane Doe");
       await page.reload();
       const index = await page.evaluate(() => JSON.parse(localStorage.getItem("resumes:index")));
       expect(index.items).toHaveLength(2); // the empty first resume and the imported one, not a second copy
@@ -284,9 +290,9 @@ describe("open", () => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(server.url);
       const panel = page.getByRole("region", { name: /to review/i });
-      await expect.poll(() => panel.getByText("Profile › name changed").count()).toBe(1);
-      await panel.getByRole("button", { name: /undo: profile › name/i }).click();
-      await expect.poll(() => page.locator('input[autocomplete="name"]').first().inputValue()).toBe("Jane Roe");
+      await expect.poll(() => panel.getByText("About you › name changed").count()).toBe(1);
+      await panel.getByRole("button", { name: /undo: about you › name/i }).click();
+      await expect.poll(() => openName(page)).toBe("Jane Roe");
     } finally {
       await browser.close();
       await server.close();

@@ -7,11 +7,13 @@
 // GitHub Pages copy and this computer's copy answer 404 and show no button.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { normalizeResume } from "./model";
+import { merge3 } from "./merge";
 
 const apiUrl = (path = "") => new URL(`api/live${path}`, document.baseURI);
 const socketUrl = (id) => apiUrl(`/${id}`).href.replace(/^http/, "ws");
 const sessionKey = (key) => `shortlist:live:${key}`;
-// Typing is sent at most this often, as the whole resume.
+// Typing is sent at once, then at most this often (a trailing send follows), as the whole resume. Sending at
+// once keeps the window in which an agent could edit over it small; the pace stays under the server's limit.
 export const SEND_DELAY = 800;
 // A socket that closes before it opens (the server restarting or redeploying, a
 // rate limit, a laptop just woken) is tried again after each of these waits, a
@@ -105,6 +107,7 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
   const socket = useRef(null);
   const retry = useRef(null);
   const lastSent = useRef(null); // the resume as the session last had it, as JSON
+  const lastSentAt = useRef(0);
   const latest = useRef({ resume, onAgentEdit });
   latest.current = { resume, onAgentEdit };
 
@@ -135,9 +138,13 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
           if (json === lastSent.current) return;
           // Otherwise the first message is the session's copy: an agent may have
           // edited it while this tab was closed or on another resume.
-          if (json !== JSON.stringify(latest.current.resume)) {
+          const current = latest.current.resume;
+          if (json !== JSON.stringify(current)) {
+            const base = lastSent.current ? JSON.parse(lastSent.current) : null;
+            const typed = base && JSON.stringify(current) !== lastSent.current;
             lastSent.current = json;
-            latest.current.onAgentEdit(incoming);
+            // Typing the session has not seen stays: only the agent's own changes are applied over it.
+            latest.current.onAgentEdit(typed ? normalizeResume(merge3(base, incoming, current)) : incoming);
           } else lastSent.current = json;
         } else if (message.type === "ended") {
           ended = true;
@@ -182,12 +189,15 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
     if (state.status !== "live") return;
     const json = JSON.stringify(resume);
     if (json === lastSent.current) return;
+    // The first change goes out at once; later ones keep SEND_DELAY between sends.
+    const wait = Math.max(0, lastSentAt.current + SEND_DELAY - Date.now());
     const timer = setTimeout(() => {
       const ws = socket.current;
       if (ws?.readyState !== 1) return;
       ws.send(JSON.stringify({ type: "update", resume }));
       lastSent.current = json;
-    }, SEND_DELAY);
+      lastSentAt.current = Date.now();
+    }, wait);
     return () => clearTimeout(timer);
   }, [resume, state.status]);
 

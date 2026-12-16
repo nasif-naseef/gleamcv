@@ -49,6 +49,7 @@
     { "name": "share_link", "description": "A read-only link that opens the resume in the Shortlist web app." },
     { "name": "pdf_text", "description": "The text of a PDF in reading order, as a parser reads it." },
     { "name": "ats_check", "description": "Checks a PDF for problems applicant tracking systems have." },
+    { "name": "check_resume", "description": "What to fix before saving, gentle wording questions and what is fine; no score." },
     { "name": "match_job_ad", "description": "Which terms in a job ad the resume has or lacks." },
     { "name": "compare_resumes", "description": "Compares two versions of a resume." },
     { "name": "preview_resume", "description": "Shows the printed pages of a resume in the chat, with its page count." },

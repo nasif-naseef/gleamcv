@@ -108,7 +108,7 @@ describe("the faint example on the page", () => {
     mount({ initial: { view: "look" } });
     await screen.findByRole("heading", { name: /look/i });
     expect(samples()).toHaveLength(0);
-    expect(document.querySelector(".resume").textContent).not.toContain("Maya");
+    expect(document.querySelector(".stage .resume").textContent).not.toContain("Maya");
   });
 
   it("is left out of print and out of the page count", () => {

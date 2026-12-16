@@ -21,7 +21,7 @@ import { INDEX_KEY, backupFile, createResume, deleteResumeWithUndo, describe, im
 import { isLetterEmpty, isResumeEmpty, loadResume } from "../resume/model";
 
 // "Jane Doe (copy)": a duplicate is named after what it was copied from.
-const copyName = (index, from) => `${describe(index.items.find((i) => i.id === from)).title} (copy)`;
+const copyName = (index, from, onScreen) => `${describe(index.items.find((i) => i.id === from), window.localStorage, onScreen).title} (copy)`;
 
 // The list of resumes and which one is open. The editor under it is keyed by
 // the open resume, so every switch, delete and undo starts from storage.
@@ -45,7 +45,21 @@ function useLibrary(lock) {
     () => ({
       index,
       open: (id) => setIndex((i) => ({ ...i, active: id })),
-      create: (from) => setIndex(createResume(index, from ? { from, name: copyName(index, from) } : {})),
+      // Returns false when there was no room for a copy. `onScreen`: the resume on screen, for a
+      // copy made while the last write failed and the stored copy is behind.
+      create: (from, onScreen) => {
+        const next = createResume(index, from ? { from, name: copyName(index, from, onScreen), resume: onScreen } : {});
+        if (next === index) return false;
+        setIndex(next);
+        return true;
+      },
+      // A copy of `onScreen` kept in the list without opening it (Clear leaves the old resume here).
+      keepCopy: (name, onScreen) => {
+        const next = createResume(index, { name, resume: onScreen });
+        if (next === index) return false;
+        setIndex({ ...next, active: index.active });
+        return true;
+      },
       rename: (id, name) => setIndex((i) => renameResume(i, id, name)),
       remove: (id) => {
         const result = deleteResumeWithUndo(index, id);
@@ -97,6 +111,9 @@ const keyOf = (object) => {
 // The resume that is open, and everything that belongs to it. Remounted (by
 // key) when the person switches resume, so every piece of state starts fresh
 // from that resume's storage.
+// Opens the review once per page load, for the command line's hand-off.
+let openedReview = false;
+
 function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   const id = library.index.active;
   const storageKey = keyFor(id);
@@ -121,6 +138,13 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   // "Connect your AI": an agent's edits arrive as changes to keep or undo.
   const liveInfo = useLiveAvailable();
   const session = useLiveSession({ key: storageKey, resume, onAgentEdit: review.applyAgentEdit });
+
+  // A resume the command line opened with an earlier version beside it: the changes come first.
+  useEffect(() => {
+    if (openedReview || !window.__SHORTLIST_IMPORT__ || !review.count || !nav.view.startsWith("write")) return;
+    openedReview = true;
+    nav.go("review", {}, { replace: true });
+  }, [review.count, nav]);
 
   // ---- the page: printing, length, colour ----
   const isLetter = nav.view === "letter";
@@ -163,10 +187,12 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   });
   // The backup is of what is on screen, not of the last copy that reached
   // storage (which is older when the device is full).
+  const [backedUp, setBackedUp] = useState(null); // the version of the resume the last backup file held
   const backupNow = useCallback(() => {
     const { filename, text } = library.backup(id, resume);
     downloadText(filename, text);
     backup.mark();
+    setBackedUp(resume);
   }, [library, id, resume, backup]);
 
   // A number that goes up a moment after the last edit has been kept: the logo shows it.
@@ -177,6 +203,9 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     const t = setTimeout(() => setSaveCount((n) => n + 1), 1200);
     return () => clearTimeout(t);
   }, [resume, store.saved, resumeLock.locked]);
+
+  const resumeRef = useRef(resume);
+  resumeRef.current = resume;
 
   // ---- toasts: one undo, and plain messages ----
   const [message, setMessage] = useState(null);
@@ -241,7 +270,20 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     label: getMode(resume.mode).label,
     choice: audienceFor(resume.mode),
     choices: AUDIENCES,
-    choose: store.setMode,
+    // A custom section order is kept; the toast offers the new audience's order, and that can be undone.
+    choose: (mode) => {
+      const mine = resume.sections?.order;
+      store.setMode(mode);
+      if (!mine || mode === resume.mode) return;
+      toast("Your section order is kept.", {
+        label: "Use its order",
+        onClick: () => {
+          const current = resumeRef.current;
+          store.replaceResume({ ...current, sections: { ...current.sections, order: null } });
+          toast("Section order reset.", { label: "Undo", onClick: () => store.replaceResume({ ...resumeRef.current, sections: { ...resumeRef.current.sections, order: mine } }) });
+        },
+      });
+    },
   };
 
   // ---- what the bar says about saving ----
@@ -303,12 +345,16 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     saveState,
     savedLine,
     saveCount,
+    // The logo's lit bar steps out and back once (the Saved screen asks for it).
+    bumpSaved: () => setSaveCount((n) => n + 1),
     safety: {
       blocked,
       stale,
       lastBackup: backup.at,
       backupLine: backup.line,
       backupNow,
+      // Whether the backup file made last holds what is on screen (an edit after it makes this false).
+      backedUp: backedUp === resume,
       file: fileSave,
     },
   };

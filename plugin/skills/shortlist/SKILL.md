@@ -23,7 +23,7 @@ Shortlist helps someone get shortlisted: it writes and checks the resume with th
 
 ## Tools
 
-Use the Shortlist MCP tools when they are available: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `export_resume` (Word, plain text or JSON Resume), `pdf_text`, `ats_check`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style`, `share_link`, `open_editor`.
+Use the Shortlist MCP tools when they are available: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `export_resume` (Word, plain text or JSON Resume), `pdf_text`, `ats_check`, `check_resume` (what to fix, and questions about the wording, before saving; no score), `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style`, `share_link`, `open_editor`.
 They also keep a workspace in the project folder: `workspace_status` (start here: every resume, its tailored copies, applications and follow-ups), `save_resume` and `patch_resume` (each keeps the version it replaces), `list_versions` and `restore_version`, `tailor_resume` (a copy for one job that remembers its master), `track_application` and `list_applications`, and `list_templates`. Use them instead of writing those files by hand, so nothing an agent changes is lost. After you change a resume, tell the user they can review your changes in the editor: `open_editor` (or `npx -y shortlist-resume open <file>`) on a workspace file shows what changed since its previous version, with Keep or Undo for each change.
 
 Otherwise run the same operations with the command line, adding `--json` when you need to read the result:
@@ -37,6 +37,7 @@ npx -y shortlist-resume render resume.json --out cv.pdf
 npx -y shortlist-resume export resume.json --out cv.docx      # Word; --format text for plain text to paste
 npx -y shortlist-resume fit resume.json --pages 1            # tighten spacing, margins, size to fit
 npx -y shortlist-resume ats-check resume.json --keywords "SQL, Kafka"
+npx -y shortlist-resume check resume.json     # what to fix before saving, and wording questions; no score
 npx -y shortlist-resume compare resume.json <the copy>   # what a copy lost, and numbers or names it added
 npx -y shortlist-resume open resume.json    # the user polishes it in the visual editor
 ```

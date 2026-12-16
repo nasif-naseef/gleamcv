@@ -12,6 +12,7 @@ import { formatGuide } from "../../engine/lib/format.js";
 import { EXAMPLE_MODES } from "../../engine/lib/examples.js";
 import { changes, parseResumeText } from "../../engine/lib/resume-file.js";
 import { matchAd } from "../../engine/lib/match.js";
+import { checkResume } from "../../engine/lib/check.js";
 import { REGISTER_IDS, applyStyle, deal } from "../../engine/lib/styles.js";
 import { SHARE_BASE, shareLinkFor } from "../../engine/lib/share.js";
 import { templateList } from "../../engine/lib/workspace.js";
@@ -121,6 +122,21 @@ export function createServer({ site = SITE_URL, live = null } = {}) {
     tool(async ({ resume: given }) => {
       const { resume, raw, name, format } = await load(given);
       return { ok: true, format, name, person: resume.info.name, mode: resume.mode, note: DATA_NOTE, changes: changes(raw, resume).filter(standInKept) };
+    })
+  );
+
+  server.registerTool(
+    "check_resume",
+    {
+      title: "Check a resume before saving",
+      description:
+        "What is wrong with a resume (a missing name or contact, a link that cannot open, an email or phone that looks wrong, a job with no dates or title, an end before a start, a cut summary, a photo where the country advises against it, and, if you pass pages, too many pages), gentle wording hints that quote the person's own text and ask a question (English text only), and what is fine. Each item says where it is. There is no score. This server cannot count pages: pass pages if you know the number. Show faults first, then hints; the hints are questions for the person, not edits to make.",
+      inputSchema: { resume: resumeArg, pages: z.number().int().min(1).optional().describe("The page count, if you know it.") },
+      annotations: readOnly,
+    },
+    tool(async ({ resume, pages }) => {
+      const { text, ...result } = await checkResume((await load(resume)).resume, { pages });
+      return result;
     })
   );
 

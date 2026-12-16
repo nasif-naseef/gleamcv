@@ -12,6 +12,7 @@ import { changes, parseResumeText, readResumeFile } from "./resume-file.js";
 import { pages, render } from "./render.js";
 import { fit, fitFile } from "./fit.js";
 import { matchAd } from "./match.js";
+import { checkResume } from "./check.js";
 import { extractText } from "./text.js";
 import { openInEditor } from "./open.js";
 import { EXPORT_FORMATS, EXTENSIONS, exportAs, exportTo } from "./export.js";
@@ -352,6 +353,22 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     tool(async ({ keywords, ...args }) => {
       const { resume } = await load(args, readable);
       return atsCheck(resume, { keywords });
+    })
+  );
+
+  server.registerTool(
+    "check_resume",
+    {
+      title: "Check a resume before saving",
+      description:
+        "What is wrong with a resume (a missing name or contact, a link that cannot open, an email or phone that looks wrong, a job with no dates or title, an end before a start, a cut summary, too many pages, a photo where the country advises against it), gentle wording hints that quote the person's own text and ask a question (English text only), and what is fine. Each item says where it is. There is no score. It reads the resume's data; ats_check prints the PDF and reads its text. Show faults first, then hints; the hints are questions for the person, not edits to make.",
+      inputSchema: { ...source, pages: z.number().int().min(1).optional().describe("The page count, if you know it. Otherwise it is counted by printing (needs a browser)."), paper },
+      annotations: { readOnlyHint: true },
+    },
+    tool(async ({ pages: given, paper: size, ...args }) => {
+      const { resume } = await load(args, readable);
+      const { text, ...result } = await checkResume(resume, { pages: given, count: (r) => pages(r, { doc: "resume", paper: size }) });
+      return result;
     })
   );
 

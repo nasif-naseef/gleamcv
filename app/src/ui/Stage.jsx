@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useApp } from "./context";
-import { findSections, groupAt } from "./findSection";
+import { findSections, findSectionsByIds, groupAt } from "./findSection";
 import { isWriteView } from "./registry";
 import { MARK, withExample } from "./write/example";
 import { spring } from "./spring";
@@ -60,6 +60,26 @@ export default function Stage() {
     for (let i = shownExamples.length - 1; i >= 0 && root.offsetHeight > limit; i--) shownExamples[i].style.display = "none";
   });
 
+  // While an AI's changes are being reviewed, the parts of the page it changed are marked.
+  const reviewing = app.view === "review";
+  const changes = app.review.panel.changes;
+  useLayoutEffect(() => {
+    const root = previewRef.current;
+    if (!root) return undefined;
+    const marked = [];
+    if (reviewing) {
+      for (const c of changes) {
+        const [first, second] = c.path;
+        const els = first === "info" ? findSections(root, resume, "about") : findSectionsByIds(root, resume, [first === "custom" ? (c.id ?? second) : first]);
+        els.forEach((el) => {
+          el.setAttribute("data-changed", "");
+          marked.push(el);
+        });
+      }
+    }
+    return () => marked.forEach((el) => el.removeAttribute("data-changed"));
+  });
+
   if (!scroller.current) scroller.current = spring((y) => stage.current && (stage.current.scrollTop = y), { response: 0.6 });
 
   // Scrolls the page to that part when the section changes (not on every keystroke).
@@ -76,6 +96,15 @@ export default function Stage() {
     // Only when the section changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [group]);
+
+  // Screens that are not writing (Look, Check, Review...) show the page from its top, with the name large,
+  // not where the last section left it.
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || writing || el.scrollTop === 0) return;
+    scroller.current.set(el.scrollTop);
+    scroller.current.to(0);
+  }, [writing, app.view]);
 
   // The person's own scrolling wins over the spring.
   const interrupt = () => scroller.current.stop();
@@ -106,7 +135,7 @@ export default function Stage() {
 
   const letter = app.isLetter;
   return (
-    <div className="stage" ref={stage} onWheel={interrupt} onTouchStart={interrupt} onKeyDown={interrupt} onClick={onClick} tabIndex={0} role="region" aria-label={letter ? "Your letter" : "Your page"} aria-describedby={sampled ? "example-note" : undefined} data-writing={writing || undefined}>
+    <div className="stage" ref={stage} onWheel={interrupt} onTouchStart={interrupt} onKeyDown={interrupt} onClick={onClick} tabIndex={0} aria-describedby={sampled ? "example-note" : undefined} role="region" aria-label={letter ? "Your letter" : "Your page"} data-writing={writing || undefined} data-reviewing={reviewing || undefined}>
       <div className="stage-page">
         {/* The browser's own Print takes its paper from here; paper.css has A4. */}
         <style>{`@media print { @page { size: ${app.paper.css}; } }`}</style>

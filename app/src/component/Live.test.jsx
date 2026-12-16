@@ -111,15 +111,15 @@ test("an agent's edit shows up as a change to keep or undo", async () => {
   expect(ws.sent).toHaveLength(0);
 });
 
-test("typing on the page goes to the session, batched", async () => {
+test("typing on the page goes to the session at once, then at a limited pace", async () => {
   serve();
   const user = userEvent.setup();
   render(<Homepage />);
   const ws = await startSession(user);
   await user.click(screen.getByRole("button", { name: "Close" }));
   await user.type(nameInput(), "Grace");
-  await vi.waitFor(() => expect(ws.sent.length).toBeGreaterThan(0), { timeout: 2000 });
-  expect(ws.sent.length).toBeLessThan(3);
+  await vi.waitFor(() => expect(ws.sent.at(-1)).toMatchObject({ resume: { info: { name: "Grace" } } }), { timeout: 3000 });
+  expect(ws.sent.length).toBeLessThan(4);
   expect(ws.sent.at(-1)).toMatchObject({ type: "update", resume: { info: { name: "Grace" } } });
 });
 

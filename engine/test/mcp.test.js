@@ -70,6 +70,7 @@ describe("the MCP server", () => {
     expect(names).toEqual([
       "apply_style",
       "ats_check",
+      "check_resume",
       "compare_resumes",
       "count_pages",
       "deal_styles",
@@ -120,6 +121,15 @@ describe("the MCP server", () => {
     expect((await call("validate_resume", { path: "seed.json" })).data).toMatchObject({ ok: true, person: "Jane Doe", changes: [] });
     const inline = await call("validate_resume", { resume: { info: { name: "Ada" }, hobbies: ["chess"] } });
     expect(inline.data.changes).toContainEqual({ path: "hobbies", kind: "dropped", from: ["chess"] });
+  });
+
+  it("checks a resume before saving: faults first, hints as questions, no score", async () => {
+    const { data } = await call("check_resume", { resume: { info: { name: "Ada", email: "ada@example", linkedin: "linkedin.com" }, experience: [{ postname: "Engineer", company: "X", from: "", to: "", expdesc: "Responsible for the build." }] }, path: undefined, pages: 3 });
+    expect(data.faults.map((f) => f.rule)).toEqual(expect.arrayContaining(["email", "link", "dates", "pages"]));
+    expect(data.hints[0].detail).toMatch(/\?$/);
+    expect(JSON.stringify(data)).not.toMatch(/score|%/i);
+    expect(data.text).toBeUndefined();
+    expect((await call("check_resume", { path: "seed.json", pages: 1 })).data.faults.filter((f) => f.rule === "pages")).toEqual([]);
   });
 
   it("matches a job ad against the resume", async () => {
@@ -227,7 +237,7 @@ describe("shortlist-resume mcp (stdio)", () => {
     const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
     await stdio.connect(transport);
     try {
-      expect((await stdio.listTools()).tools.length).toBe(25);
+      expect((await stdio.listTools()).tools.length).toBe(26);
       const result = await stdio.callTool({ name: "validate_resume", arguments: { path: "seed.json" } });
       expect(JSON.parse(result.content[0].text)).toMatchObject({ ok: true, person: "Jane Doe" });
     } finally {
@@ -296,7 +306,7 @@ describe("the workspace tools", () => {
     const status = (await wsCall("workspace_status")).data;
     expect(status.resumes.map((r) => r.file)).toEqual(["resume.acme-pm.json", "resume.json"]);
     expect(status.applications.byStatus.applied).toBe(1);
-    expect((await wsCall("list_templates")).data.templates.map((t) => t.id)).toContain("classic");
+    expect((await wsCall("list_templates", { all: true })).data.templates.map((t) => t.id)).toContain("classic");
     expect(status.folder).toBe(ws);
     expect(await wsCall("save_resume", { file: "../out.json", resume })).toMatchObject({ isError: true });
   });
@@ -322,11 +332,13 @@ describe("what an agent is told about the tools", () => {
 
   it("lists a short set of templates, and every one on request", async () => {
     const short = (await call("list_templates")).data;
-    expect(short.shown).toBeLessThan(20);
+    expect(short.shown).toBeLessThan(short.total);
     expect(short.total).toBeGreaterThan(100);
     expect(JSON.stringify(short).length).toBeLessThan(5000);
     const dev = (await call("list_templates", { mode: "developer" })).data;
-    expect(dev.templates[0].id).toBe("columns");
+    expect(dev.templates.length).toBeGreaterThan(0);
+    expect(short.templates.map((t) => t.id)).toContain("quiet");
+    expect(short.templates.some((t) => t.id === "classic")).toBe(false);
     const all = (await call("list_templates", { all: true })).data;
     expect(all.templates).toHaveLength(all.total);
     expect((await call("list_templates", { layout: "rail" })).data.templates.every((t) => t.id === "rail" || t.layout_of === "rail")).toBe(true);

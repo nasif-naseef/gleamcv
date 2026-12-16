@@ -108,6 +108,11 @@ export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
   }, [removed]);
 
   const dismissUndo = useCallback(() => setRemoved(null), []);
+  // Once something is typed into a cleared resume, Undo is no longer offered: it would put the old
+  // resume over the new words. (Clear keeps a copy of the old one in the Resumes list.)
+  useEffect(() => {
+    if (removed?.section === "all" && JSON.stringify(resume) !== removed.clearedJson) setRemoved(null);
+  }, [resume, removed]);
 
   const moveEntry = useCallback(
     (section, index, step) =>
@@ -178,11 +183,9 @@ export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
     []
   );
 
-  // A new audience brings its own section order; hidden sections stay hidden.
-  const setMode = useCallback(
-    (mode) => setResume((r) => withAudience({ ...r, sections: { ...r.sections, order: null } }, mode)),
-    []
-  );
+  // A new audience brings its own hints and suggested look; a section order the person made, and the
+  // hidden sections, stay (the screen offers the new audience's order, with an undo).
+  const setMode = useCallback((mode) => setResume((r) => withAudience(r, mode)), []);
 
   // Moves a section one place up or down the printed page. The first move
   // copies the mode's order, so the resume then keeps its own.
@@ -270,8 +273,9 @@ export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
   const reset = useCallback(() => {
     clearResume(window.localStorage, key);
     setResume((r) => {
-      setRemoved({ section: "all", resume: r });
-      return newResume(r.theme.paper, r.mode);
+      const cleared = newResume(r.theme.paper, r.mode);
+      setRemoved({ section: "all", resume: r, clearedJson: JSON.stringify(cleared) });
+      return cleared;
     });
   }, [key]);
 

@@ -103,6 +103,14 @@ describe("storage that is blocked or full", () => {
     expect(win.localStorage.length).toBe(0);
   });
 
+  it("gives a blocked session copy a memory copy too, so reading it cannot stop the page", () => {
+    const win = blockedWindow();
+    Object.defineProperty(win, "sessionStorage", { configurable: true, get: () => { throw new DOMException("blocked", "SecurityError"); } });
+    installStorageFallback(win);
+    win.sessionStorage.setItem("a", "1");
+    expect(win.sessionStorage.getItem("a")).toBe("1");
+  });
+
   it("leaves working or full storage alone (the data layer reports a full one as not saved)", () => {
     const win = fullWindow();
     const before = win.localStorage;

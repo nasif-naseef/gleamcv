@@ -9,15 +9,21 @@ import { idsIn } from "./sections";
 export function findSections(root, resume, group) {
   if (!root) return [];
   if (group === "about") return [...root.querySelectorAll("header, .r-contacts")].filter((el) => !el.closest(".r-section"));
+  return findSectionsByIds(root, resume, idsIn(group, resume));
+}
+
+// The same, for particular section ids ("experience", "custom-3").
+export function findSectionsByIds(root, resume, ids) {
+  if (!root) return [];
   const t = strings(resume.theme.language);
   const wanted = new Map();
-  for (const id of idsIn(group, resume)) {
+  for (const id of ids) {
     const custom = resume.custom.find((c) => c.id === id);
     wanted.set(custom ? custom.title.trim() || t.other : t[id], id);
   }
   return [...root.querySelectorAll(".r-section")].filter((el) => {
     const tagged = el.dataset.section;
-    if (tagged) return idsIn(group, resume).includes(tagged);
+    if (tagged) return ids.includes(tagged);
     return wanted.has(el.querySelector(".r-heading")?.textContent.trim());
   });
 }

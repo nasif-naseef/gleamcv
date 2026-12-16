@@ -13,6 +13,12 @@ Each released version starts with a few plain sentences before its first heading
 - More starts with "Add a section", then lists your sections, their order, and what the resume is for. Projects have their own place in the bar for students and tech.
 - A job, school or project with no title says what it will print under. Ctrl+B, I and K keep Ctrl+Z working. Focus stays put after adding, moving and deleting.
 
+### Jobs, sharing, connecting an AI and review (new interface)
+- Jobs: the list is ordered by what to do next. Adding a job asks only for the company and the role. Each application has dates, interviews, contacts, notes, the resume sent and the job ad with its keyword match; an ad mostly in another script says what the match cannot see and lists the resume's skills the ad names. Interviews and follow-up dates go to any calendar as one `.ics` file. The spreadsheet file now opens correctly in Excel.
+- Share has the photo off by default, plain wording and a QR code named after the person in any script. Connect your AI shows the address, steps for Claude and ChatGPT (checked on 16 December 2026), what is stored and for how long, the live state and a stop button. Review lists the changes an agent made, one by one, with Keep and Undo; a resume opened from the command line with an earlier version opens on it.
+- Live sessions: typing is sent at once and then at a limited pace, and an agent's edit that arrives while typing is unsent is merged field by field, so typing is never overwritten or listed as the agent's change.
+- Changing what a resume is for keeps a custom section order; a message offers the new audience's order and can be undone. The toast's Undo stays 15 seconds after a keyboard action and announces Ctrl+Z.
+
 ### Hosted server and website
 - The site sends security headers: a content policy with no inline scripts (the landing page's two inline scripts moved to files), no framing by other sites, no content sniffing and no referrer. GitHub Pages gets the same policy in a meta tag. The server's own answers carry them too. Checked in Chrome with the policy on: photo upload, Letter paper, the share QR code and its download, and the landing page.
 - A live session ends 30 minutes after its page closes, whatever an agent does: only the page keeps it alive. A session whose page never opened ends after two minutes.
@@ -39,6 +45,8 @@ Each released version starts with a few plain sentences before its first heading
 - A mode, template or style named like a built-in object member (`constructor`, `toString`) is dropped instead of crashing the app.
 
 ### Engine, CLI and MCP (`shortlist-resume`)
+- New `check` command and `check_resume` tool (local and hosted): what to fix before saving (a missing name or contact, a link that cannot open, an email or phone that looks wrong, a job with no dates or title, an end before a start, a cut summary, too many pages, a photo where English-speaking countries advise against one), wording hints that quote the text and ask a question (English only), and what is fine. Each item says where it is. There is no score. `check` exits 1 when something needs fixing. The editor's Check screen runs the same code.
+- `engine/scripts/build.js` copies `early.js` (the theme script the page loads), which the engine's copy of the app was missing, so printing through the engine failed with a 404.
 - `compare` checks short lines too: a skill, a title, a school or a company deleted from a copy is now reported, and the result says how many lines it judged out of how many there were. It reads figures in Persian, Arabic-Indic, Devanagari and full-width digits, and judges Chinese, Japanese and Thai lines (by pairs of characters, the same on every machine).
 - `match` finds the tools in a bulleted stack ("Tech stack:" and the lines under it), keeps `.NET` and `CI/CD` whole, lists up to 40 names and says when it cut some off (`truncated`), does not read the photo as words, reads Chinese, Japanese and Thai ads, takes an attached Arabic or Hebrew "and" or "in" off a Latin name, and no longer lists ordinary German, Spanish, French, Italian, Portuguese or Dutch words as skills.
 - `text`, `ats-check` and `compare` read Chinese and Japanese names that PDF readers return as Kangxi radicals. `ats-check` reports the file's size (a note above 100 KB, a warning above 2.5 MB; it never fails on size).

@@ -41,6 +41,7 @@ Only tools that work on the JSON the chat passes in:
 | `resume_format` | The resume format: every field and allowed value |
 | `example_resume` | A complete example for student, professional or developer |
 | `validate_resume` | What the app would drop or change in a resume |
+| `check_resume` | What to fix before saving, gentle wording questions and what is fine; no score |
 | `match_job_ad` | Which of a job ad's terms the resume has |
 | `list_templates` | The templates and worlds |
 | `deal_styles`, `apply_style` | Style ideas from a seed, and putting one on the resume |

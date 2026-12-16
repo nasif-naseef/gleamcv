@@ -11,6 +11,14 @@ const sample = () => {
 };
 
 describe("share links", () => {
+  it("counts the items the size limits cut, and none when nothing is cut", async () => {
+    const r = sample();
+    expect((await decodeShare(await encodeShare({ resume: r }))).dropped).toBe(0);
+    const raw = JSON.stringify({ ...r, skills: Array.from({ length: 400 }, (_, i) => `Skill ${i}`) });
+    const payload = "0" + btoa(String.fromCharCode(...new TextEncoder().encode(raw))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    expect((await decodeShare(payload)).dropped).toBeGreaterThan(0);
+  });
+
   it("round-trips a resume through the fragment, without the photo by default", async () => {
     const payload = await encodeShare({ resume: sample(), name: "Mine" });
     expect(payload).toMatch(/^[01][A-Za-z0-9_-]+$/);

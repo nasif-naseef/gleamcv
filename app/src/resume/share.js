@@ -8,7 +8,7 @@
 // Incoming links are untrusted: size caps before and while decoding, then the
 // app's normaliser, which also keeps only safe links.
 
-import { normalizeResume, isResumeEmpty } from "./model";
+import { normalizeResume, isResumeEmpty, ENTRY_SECTIONS, TAG_SECTIONS } from "./model";
 import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS } from "./library";
 
 export const SHARE_PARAM = "r";
@@ -101,6 +101,20 @@ export function readShareHash(hash) {
 
 // Payload back to { resume, name }. Throws ShareError with a message for the
 // person who opened the link. The resume is normalised (safe to render).
+// How many filled-in entries and list items the reader's size limits cut from a link's resume,
+// so the page can say the copy is not complete. Blank items never count.
+const filled = (item) => (typeof item === "string" ? item.trim() !== "" : isObject(item) && Object.values(item).some((v) => typeof v === "string" && v.trim() !== ""));
+export function droppedItems(raw, kept) {
+  if (!isObject(raw)) return 0;
+  const count = (list) => (Array.isArray(list) ? list.filter(filled).length : 0);
+  let lost = 0;
+  for (const id of [...ENTRY_SECTIONS, ...TAG_SECTIONS]) lost += Math.max(0, count(raw[id]) - count(kept[id]));
+  const rawCustom = Array.isArray(raw.custom) ? raw.custom.filter(isObject) : [];
+  lost += Math.max(0, rawCustom.length - (kept.custom ?? []).length);
+  for (const c of rawCustom) lost += Math.max(0, count(c.entries) - count((kept.custom ?? []).find((k) => k.id === c.id)?.entries));
+  return lost;
+}
+
 export async function decodeShare(payload) {
   if (typeof payload !== "string" || payload.length < 2) throw new ShareError("This share link is empty or cut short.");
   if (payload.length > SHARE_MAX_PAYLOAD) throw new ShareError("This share link is too large to open.");
@@ -130,5 +144,5 @@ export async function decodeShare(payload) {
   const wrapped = data.format === BACKUP_FORMAT || LEGACY_BACKUP_FORMATS.includes(data.format);
   const resume = normalizeResume(wrapped ? data.resume : data);
   if (isResumeEmpty(resume)) throw new ShareError("This share link has no resume content in it.");
-  return { resume, name: wrapped && typeof data.name === "string" ? data.name.slice(0, 200) : "" };
+  return { resume, dropped: droppedItems(wrapped ? data.resume : data, resume), name: wrapped && typeof data.name === "string" ? data.name.slice(0, 200) : "" };
 }

@@ -90,3 +90,15 @@ describe("entries typed without a title", () => {
     expect(text(xml)).toContain("-30% load time");
   });
 });
+
+describe("right-to-left pages in Word", () => {
+  it("sets paragraph direction and the language for Arabic and Hebrew", async () => {
+    for (const [language, tag] of [["ar", "ar-SA"], ["he", "he-IL"]]) {
+      const { xml, styles } = await unpack(resume({ theme: { language } }));
+      expect(xml).toContain("<w:bidi");
+      expect(xml).toContain("<w:rtl");
+      expect(styles).toContain(tag);
+    }
+    expect((await unpack(resume())).xml).not.toContain("<w:bidi");
+  });
+});

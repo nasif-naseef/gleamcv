@@ -1,0 +1,67 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mount, sampleResume, seed } from "../testing";
+
+const heading = () => document.querySelector("[data-panel-heading]").textContent;
+beforeEach(() => {
+  localStorage.clear();
+  window.history.replaceState(null, "", "/");
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+  URL.createObjectURL = vi.fn(() => "blob:x");
+  URL.revokeObjectURL = vi.fn();
+});
+
+describe("Share as a link", () => {
+  it("makes a link, leaves the photo off, and names the QR file in any script", async () => {
+    seed({ ...sampleResume, info: { ...sampleResume.info, name: "山田太郎", photourl: "data:image/png;base64,AAAA" } });
+    mount({ initial: { view: "share" } });
+    const link = await screen.findByLabelText("Your link");
+    expect(link.value).toMatch(/#r=/);
+    const photoSwitch = screen.getByRole("switch", { name: "Include my photo" });
+    expect(photoSwitch.getAttribute("aria-checked")).toBe("false");
+    expect(heading()).toBe("Share as a link");
+  });
+});
+
+describe("Connect your AI", () => {
+  it("says what is stored and for how long, and that this copy has no sessions", async () => {
+    seed();
+    mount({ initial: { view: "connect" } });
+    await waitFor(() => expect(heading()).toBe("Connect your AI"));
+    expect(screen.getByText(/deleted when you press Stop/)).toBeTruthy();
+    expect(screen.getByText("Not on this copy")).toBeTruthy();
+  });
+});
+
+describe("Changes to review", () => {
+  it("keeps or undoes one change at a time", async () => {
+    const user = userEvent.setup();
+    seed();
+    localStorage.setItem("shortlist:review:main", JSON.stringify({ before: { ...sampleResume, info: { ...sampleResume.info, name: "Maya Old" } }, kept: [] }));
+    mount({ initial: { view: "review" } });
+    const panel = await screen.findByRole("region", { name: /to review/i });
+    expect(within(panel).getByText("About you › name changed")).toBeTruthy();
+    await user.click(within(panel).getByRole("button", { name: /undo: about you › name/i }));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Maya Old"));
+    expect(await screen.findByText(/Nothing to review/)).toBeTruthy();
+  });
+});
+
+describe("Changing what the resume is for", () => {
+  it("keeps a custom section order, and offers the new order with an undo", async () => {
+    const user = userEvent.setup();
+    const order = ["skills", "experience", "education"];
+    seed({ ...sampleResume, sections: { order, hidden: [], added: [], newPage: [] } });
+    mount({ initial: { view: "start" } });
+    await user.click(await screen.findByRole("button", { name: /A job in tech/ }));
+    const saved = () => JSON.parse(localStorage.getItem("resume:v2"));
+    await waitFor(() => expect(saved().mode).toBe("developer"));
+    expect(saved().sections.order.slice(0, 3)).toEqual(order);
+    const kept = saved().sections.order;
+    await user.click(await screen.findByRole("button", { name: "Use its order" }));
+    await waitFor(() => expect(saved().sections.order).toBeNull());
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(saved().sections.order).toEqual(kept));
+  });
+});

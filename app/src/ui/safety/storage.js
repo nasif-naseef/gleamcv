@@ -35,6 +35,17 @@ export function storageState(win = window) {
 
 // Returns { blocked }. When blocked, window.localStorage is replaced by memory.
 export function installStorageFallback(win = window) {
+  // A browser that blocks site data blocks the session's copy too: reading it throws, which would
+  // stop the page before it draws. It gets a memory copy as well.
+  try {
+    win.sessionStorage.getItem(PROBE);
+  } catch {
+    try {
+      Object.defineProperty(win, "sessionStorage", { configurable: true, value: memoryStorage() });
+    } catch {
+      // The property cannot be replaced.
+    }
+  }
   const state = storageState(win);
   if (state !== "blocked") return { blocked: false, state };
   const memory = memoryStorage();

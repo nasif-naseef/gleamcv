@@ -113,3 +113,38 @@
     color: GrayText;
   }
 }
+
+/* Reviewing an AI's changes: the parts of the page it changed are outlined and named.
+   Only on screen, in the review; never on the printed page. */
+.stage[data-reviewing] .resume :is(.r-zoom > header, .r-section)[data-changed] {
+  position: relative;
+  outline: 2px solid var(--acc-ink, #1d6fb8);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+.stage[data-reviewing] .resume [data-changed]:not(.r-contacts)::after {
+  content: "Changed by your AI";
+  position: absolute;
+  inset-block-start: -22px;
+  inset-inline-end: 0;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--acc-ink, #1d6fb8);
+  color: #fff;
+  font: 600 11px/18px system-ui, sans-serif;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .stage[data-reviewing] .resume [data-changed] {
+    outline-color: Highlight;
+  }
+}
+@media print {
+  .stage .resume [data-changed] {
+    outline: 0 !important;
+  }
+  .stage .resume [data-changed]::after {
+    display: none !important;
+  }
+}
