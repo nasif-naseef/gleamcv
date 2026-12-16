@@ -73,6 +73,9 @@
       var(--l-box) 0 10px / 1px 100% no-repeat,
       var(--l-box) 100% 10px / 1px 100% no-repeat;
   }
+  /* A section of one entry or one block stays whole. Its bottom padding must fit too, and when only the
+     padding does not, the entry is pushed to the next page and the heading is left behind. */
+  .r-section:is(:has(.r-items > article:only-child), :has(.r-content > :only-child:not(.r-items))) { break-inside: avoid; }
   .r-heading {
     display: block; inline-size: max-content; max-inline-size: 100%; margin-block: 0 calc(var(--l-hd) + 8px); margin-inline: -4px 0; padding-inline: 8px; background: #fff; font-size: 14px; font-weight: 700; line-height: 1.5;
   }
