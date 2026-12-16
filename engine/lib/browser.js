@@ -13,7 +13,7 @@ export async function launchBrowser() {
   const tried = [];
   const attempts = [];
   const chrome = setting("CHROME");
-  if (chrome) attempts.push(["GLEAMCV_CHROME", { executablePath: chrome }]);
+  if (chrome) attempts.push([process.env.GLEAMCV_CHROME ? "GLEAMCV_CHROME" : "SHORTLIST_CHROME", { executablePath: chrome }]);
   attempts.push(["Playwright's Chromium", {}], ["Google Chrome", { channel: "chrome" }], ["Microsoft Edge", { channel: "msedge" }]);
   for (const [label, options] of attempts) {
     try {

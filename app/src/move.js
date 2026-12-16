@@ -172,6 +172,7 @@ export function receiveMove(payload, storage) {
   const have = index.items.map((i) => ({ id: i.id, resume: loadResume(storage, keyFor(i.id)) }));
   let resumes = 0;
   let open = null;
+  let full = false;
   for (const item of payload.resumes) {
     let resume;
     try {
@@ -185,7 +186,10 @@ export function receiveMove(payload, storage) {
       continue;
     }
     const id = Math.random().toString(36).slice(2, 10);
-    if (!saveResume(resume, storage, keyFor(id))) break;
+    if (!saveResume(resume, storage, keyFor(id))) {
+      full = true;
+      break;
+    }
     index = { ...index, items: [...index.items, { id, name: typeof item.name === "string" ? item.name : "" }] };
     have.push({ id, resume });
     resumes += 1;
@@ -196,6 +200,9 @@ export function receiveMove(payload, storage) {
   saveIndex(index, storage);
   const { jobs, added } = mergeJobs(loadJobs(storage), normalizeJobs(payload.jobs));
   if (added) saveJobs(jobs, storage);
+  // Storage filled up: the move is not recorded as taken in, so offering it
+  // again adds the rest (resumes already here are skipped by content).
+  if (full) return { resumes, jobs: added, full: true };
   storage.setItem(MOVED_IN_KEY, [storage.getItem(MOVED_IN_KEY), payload.id].filter(Boolean).join(" "));
   return { resumes, jobs: added };
 }
@@ -216,7 +223,7 @@ export function answerMove(accept, storage = window.localStorage) {
   pending = null;
   if (!accept || !waiting) return null;
   const moved = receiveMove(waiting.payload, storage);
-  if (moved && (moved.resumes || moved.jobs)) notice = moved;
+  if (moved && (moved.resumes || moved.jobs || moved.full)) notice = moved;
   return moved;
 }
 
@@ -240,7 +247,7 @@ export async function takeMove(win = window, storage = win.localStorage) {
       const payload = await readMoveHash(hash);
       if (oldHome(from)) {
         const moved = receiveMove(payload, storage);
-        if (moved && (moved.resumes || moved.jobs)) notice = moved;
+        if (moved && (moved.resumes || moved.jobs || moved.full)) notice = moved;
       } else if (!from && payload && Array.isArray(payload.resumes) && payload.resumes.length) {
         pending = { payload };
       }
@@ -267,7 +274,8 @@ export async function takeMove(win = window, storage = win.localStorage) {
 let notice = null;
 export function movedNotice() {
   if (!notice) return null;
-  const { resumes, jobs } = notice;
+  const { resumes, jobs, full } = notice;
+  if (full) return `${resumes ? `${resumes} of your resumes came from the old address, but the rest did not fit:` : "Your resumes from the old address did not come across:"} this browser has no more room. Free some space, then open GleamCV from the old address again to add the rest. Nothing was removed there.`;
   const things = [resumes && (resumes === 1 ? "Your resume" : "Your resumes"), jobs && (resumes ? "job applications" : "Your job applications")].filter(Boolean);
   return `${things.join(" and ")} from the old address ${resumes === 1 && !jobs ? "is" : "are"} here now. A copy stays at the old address until you delete it there.`;
 }

@@ -58,7 +58,7 @@ async function main() {
     show("choices", false);
     show("going");
     if (!(await moveAway(window, storage))) {
-      choices("Your resumes are too big to carry in an address. Save them as files, then add them in GleamCV with Import.");
+      choices("Your resumes are too big to carry in an address. Save them as files, then open them in GleamCV from Your resumes, with Open file.");
     }
   };
   $("open").addEventListener("click", open);
