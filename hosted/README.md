@@ -7,7 +7,7 @@ A remote [MCP](https://modelcontextprotocol.io) server for Shortlist, so web cha
 - **`GET /mcp` in a browser:** a short text page saying what this is, with the endpoint.
 - **Live sessions (`/mcp/s/<id>`, `/api/live`):** "Connect your AI" in the editor on this address. See below.
 
-The GitHub Pages site (`https://nasif-naseef.github.io/shortlist-resume/`) stays as it is: resumes are saved in each address's own browser storage, so moving people from one to the other would hide what they saved. The npm package and the claude.ai skill still link there.
+The GitHub Pages site (`https://nasif-naseef.github.io/shortlist-resume/`) is the landing page, and this address runs the editor. On GitHub Pages, the landing page's "Open the editor" and every share link go to this address (`app/src/move.js`, `app/welcome/index.html`). Resumes are saved in each address's own browser storage, so someone who already has resumes on GitHub Pages keeps the editor there with an offer to move them here once; after the move, the old address opens this one. The npm package and the claude.ai skill still link to GitHub Pages and arrive here.
 
 The local server (`npx shortlist-resume mcp`, in `engine/`) stays the full one: it reads and writes files, prints PDFs and keeps a workspace. This one is for chats that have no files and no shell.
 
