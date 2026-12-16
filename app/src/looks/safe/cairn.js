@@ -4,32 +4,33 @@ export default defineLook({
   id: "cairn",
   name: "Cairn",
   tier: "safe",
-  fits: ["long-career","next-job","tech"],
-  summary: "A small compact head with plain section names, so the dates column does the work.",
-  head: "lead-line",
-  body: "one",
-  section: "plain",
-  entry: "dates-start",
-  tags: "run",
-  bullet: "dash",
+  fits: ["tech", "creative", "next-job"],
+  summary: "A tall portrait beside the name, a plain side column set off by one line, and no colour beyond the headings.",
+  head: "plain",
+  body: "split",
+  section: "run-in",
+  entry: "stack",
+  tags: "list",
+  bullet: "chevron",
   pairs: [
-    ["Barlow Condensed","Source Serif 4"],
-    ["Newsreader","Work Sans"],
-    ["Literata","Libre Franklin"],
+    ["Barlow Condensed", "Source Serif 4"],
+    ["Mona Sans", "Instrument Sans"],
+    ["Archivo", "Work Sans"],
   ],
   colours: [
-    ["#2c2e33","#53555b"],
-    ["#005459","#1d7074"],
-    ["#934319","#aa5c37"],
-    ["#183356","#2e496b"],
-    ["#542a57","#704672"],
-    ["#1d4e2b","#3c6a46"],
+    ["#3b4a1a", "#65792f"],
+    ["#1f4e79", "#3d78ad"],
+    ["#23603a", "#3f8359"],
+    ["#444e5e", "#5f6a7a"],
+    ["#6a3975", "#83548e"],
+    ["#8a4a10", "#a9641f"],
   ],
-  size: 13.8,
-  css: `--l-sec: 20px; --l-ent: 11px; --l-hd: 8px; --l-bul: 2px;
-  --l-pad: 52px;
-  --l-date: 118px;
-  .r-heading { font-size: 15px; }
-  .r-name { font-size: calc(36px * var(--l-nm)); }
-  .r-dates { font-size: 0.92em; }`,
+  size: 14.6,
+  css: `--l-pad: 54px; --l-side: 188px; --l-colgap: 40px;
+  --l-sec: 32px; --l-ent: 22px; --l-bul: 5px; line-height: 1.6;
+  .r-header { align-items: flex-start; justify-content: space-between; gap: 24px; }
+  .r-photo { order: 2; width: 94px; height: 124px; border-radius: 3px; object-fit: cover; }
+  .r-name { font-size: calc(60px * var(--l-nm)); font-weight: 700; letter-spacing: -0.01em; }
+  .r-role { font-size: 21px; font-weight: 600; }
+  .r-heading { font-size: 16px; }`,
 });

@@ -31,7 +31,9 @@ export default defineLook({
   --l-railgap: 32px;
   --l-sec: 18px;
   --l-ent: 11px;
-  .r-name { font-size: calc(56px * var(--l-nm)); font-weight: 500; letter-spacing: -0.045em; }
+  .r-name { font-size: 56px; font-weight: 500; letter-spacing: -0.045em; }
+  &[data-name="long"] .r-name { font-size: 44px; }
+  &[data-name="xlong"] .r-name { font-size: 34px; }
   .r-role { font-size: 17px; font-weight: 500; }
   .r-summary { font-size: 1.04em; max-inline-size: 70ch; }
   .r-contacts { margin-block-start: 10px; }

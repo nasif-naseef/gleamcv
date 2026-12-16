@@ -43,5 +43,6 @@ export default defineLook({
   .r-section > .r-heading { padding-inline-start: var(--l-gut); }
   .r-items { margin-inline-start: calc(-1 * var(--l-gut)); gap: calc(var(--l-ent) + 4px); }
   .r-items > article::before { margin-block-end: calc(-1 * (var(--l-ent) + 4px)); }
-  .r-items > article:last-child::before { margin-block-end: 0; }`,
+  .r-items > article:last-child::before { margin-block-end: 0; }
+  .r-zoom::before { content: ""; display: block; block-size: 7px; margin-inline: calc(-1 * var(--r-pad-x) / var(--r-zoom, 1)); margin-block-end: 20px; background: var(--r-secondary); }`,
 });

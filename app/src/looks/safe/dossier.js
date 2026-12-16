@@ -29,5 +29,7 @@ export default defineLook({
   css: `--l-pad: 60px;
   --l-rail: 126px;
   .r-name { font-size: calc(40px * var(--l-nm)); }
-  .r-heading { font-size: 14.5px; }`,
+  .r-heading { font-size: 14.5px; }
+  .r-items > article { border-inline-start-width: 4px; }
+  header { background: var(--l-tint); margin-inline: calc(-1 * var(--r-pad-x) / var(--r-zoom, 1)); padding-inline: calc(var(--r-pad-x) / var(--r-zoom, 1)); padding-block: 14px; }`,
 });

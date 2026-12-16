@@ -4,30 +4,32 @@ export default defineLook({
   id: "fennel",
   name: "Fennel",
   tier: "safe",
-  fits: ["tech","next-job","creative"],
-  summary: "The head lines up with the text column, and a quiet side column holds skills and education.",
+  fits: ["next-job", "creative", "formal"],
+  summary: "A deep ink name in a bold serif, a thick rule, and a slim end column for the quick facts.",
   head: "aligned",
   body: "side-end",
-  section: "plain",
+  section: "bar",
   entry: "stack",
   tags: "run",
-  bullet: "dot",
+  bullet: "dash",
   pairs: [
-    ["Instrument Sans","Instrument Sans"],
-    ["Fraunces","Source Serif 4"],
-    ["Space Grotesk","Literata"],
+    ["Fraunces", "Instrument Sans"],
+    ["Newsreader", "Work Sans"],
+    ["Source Serif 4", "Libre Franklin"],
   ],
   colours: [
-    ["#1d4e2b","#3c6a46"],
-    ["#393f9d","#535eb9"],
-    ["#934319","#aa5c37"],
-    ["#444e5e","#5f6a7a"],
-    ["#7f1e30","#9d404c"],
-    ["#00437f","#2766a1"],
+    ["#5a1f2e", "#8c3f52"],
+    ["#1f4e79", "#3d78ad"],
+    ["#23603a", "#3f8359"],
+    ["#444e5e", "#5f6a7a"],
+    ["#6a3975", "#83548e"],
+    ["#8a4a10", "#a9641f"],
   ],
-  size: 13.8,
-  css: `--l-pad: 56px;
-  --l-side: 178px;
-  .r-name { font-size: calc(38px * var(--l-nm)); }
-  .r-heading { font-size: 14.5px; }`,
+  size: 14.2,
+  css: `--l-pad: 56px; --l-side: 184px; --l-colgap: 36px; --l-gut: 0px;
+  --l-sec: 24px; --l-ent: 16px; line-height: 1.54;
+  .r-name { font-size: calc(58px * var(--l-nm)); font-weight: 700; letter-spacing: -0.03em; line-height: 0.98; }
+  .r-role { font-size: 19px; }
+  .r-contacts { margin-block-start: 14px; padding-block-start: 12px; border-block-start: 5px solid var(--r-primary); }
+  .r-body { margin-block-start: 22px; }`,
 });

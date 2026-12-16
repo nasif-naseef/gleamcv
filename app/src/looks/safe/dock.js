@@ -28,5 +28,7 @@ export default defineLook({
   size: 13.8,
   css: `--l-pad: 58px;
   --l-rail: 132px;
-  .r-heading { font-size: 14.5px; }`,
+  .r-heading { font-size: 14.5px; }
+  .r-ident { border-inline-start-width: 22px; padding-inline-start: 22px; }
+  .r-name { font-size: calc(50px * var(--l-nm)); }`,
 });

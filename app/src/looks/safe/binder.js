@@ -4,29 +4,36 @@ export default defineLook({
   id: "binder",
   name: "Binder",
   tier: "safe",
-  fits: ["formal","care","next-job"],
-  summary: "Dark underlined headings and a ruled side column for skills and education.",
+  fits: ["first-job", "next-job", "tech"],
+  summary: "The work in the main column, and a tinted column on the left for skills, school and awards.",
   head: "plain",
-  body: "side-end",
+  body: "tint",
   section: "rule-under",
   entry: "stack",
-  tags: "run",
-  bullet: "square",
+  tags: "list",
+  bullet: "dot",
   pairs: [
-    ["Libre Franklin","Libre Franklin"],
-    ["Source Serif 4","IBM Plex Sans"],
-    ["Fraunces","Literata"],
+    ["Libre Franklin", "Libre Franklin"],
+    ["Source Serif 4", "Work Sans"],
+    ["Archivo", "Atkinson Hyperlegible"],
   ],
   colours: [
-    ["#183356","#2e496b"],
-    ["#08633d","#307954"],
-    ["#7f1e30","#9d404c"],
-    ["#2c2e33","#53555b"],
-    ["#005459","#1d7074"],
-    ["#542a57","#704672"],
+    ["#23603a", "#3f8359"],
+    ["#1f4e79", "#3d78ad"],
+    ["#7f1e30", "#a04353"],
+    ["#444e5e", "#5f6a7a"],
+    ["#6a3975", "#83548e"],
+    ["#8a4a10", "#a9641f"],
   ],
-  size: 13.8,
-  css: `--l-pad: 56px;
-  --l-side: 190px;
-  .r-name { font-size: calc(42px * var(--l-nm)); }`,
+  size: 14.8,
+  css: `--l-pad: 50px; --l-to: left;
+  --l-side: 196px; --l-colgap: 36px;
+  --l-sec: 28px; --l-ent: 26px; --l-bul: 6px;
+  line-height: 1.64;
+  &[dir="rtl"] { --l-to: right; }
+  .r-body { grid-template-columns: var(--l-side) minmax(0, 1fr); }
+  .r-main { grid-column: 2; }
+  .r-side { grid-column: 1; }
+  .r-name { font-size: calc(46px * var(--l-nm)); font-weight: 700; }
+  .r-heading { font-size: 15px; }`,
 });

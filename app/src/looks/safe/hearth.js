@@ -4,30 +4,36 @@ export default defineLook({
   id: "hearth",
   name: "Hearth",
   tier: "safe",
-  fits: ["care","first-job","next-job"],
-  summary: "A centred head over a left column, with ruled section names and a warm serif.",
-  head: "centred",
+  fits: ["formal", "care", "long-career"],
+  summary: "A newspaper nameplate over a warm serif page, with a narrow column for skills and credentials.",
+  head: "rules",
   body: "side-start",
-  section: "lined",
-  entry: "stack",
+  section: "rule-under",
+  entry: "date-under",
   tags: "run",
-  bullet: "dot",
+  bullet: "square",
   pairs: [
-    ["Fraunces","Literata"],
-    ["Newsreader","Instrument Sans"],
-    ["Source Serif 4","Work Sans"],
+    ["Fraunces", "Literata"],
+    ["Source Serif 4", "Source Serif 4"],
+    ["Newsreader", "Libre Franklin"],
   ],
   colours: [
-    ["#934319","#aa5c37"],
-    ["#1d4e2b","#3c6a46"],
-    ["#542a57","#704672"],
-    ["#005459","#1d7074"],
-    ["#183356","#2e496b"],
-    ["#982f49","#b04b60"],
+    ["#8a3b12", "#a9552a"],
+    ["#1f4e79", "#3d78ad"],
+    ["#23603a", "#3f8359"],
+    ["#444e5e", "#5f6a7a"],
+    ["#6a3975", "#83548e"],
+    ["#8a4a10", "#a9641f"],
   ],
-  size: 13.8,
-  css: `--l-pad: 56px;
-  --l-side: 206px;
-  .r-name { font-weight: 500; }
-  .r-heading { font-size: 14.5px; }`,
+  size: 14,
+  css: `--l-pad: 54px; --l-side: 180px; --l-colgap: 36px;
+  --l-sec: 18px; --l-ent: 12px; line-height: 1.46;
+  header { text-align: center; padding-block: 18px 16px; }
+  .r-header { justify-content: center; }
+  .r-summary { margin-inline: auto; text-align: center; }
+  .r-contacts { justify-content: center; }
+  .r-name { font-size: calc(48px * var(--l-nm)); font-weight: 600; letter-spacing: -0.02em; }
+  .r-role { font-size: 16px; }
+  .r-body { margin-block-start: 22px; }
+  .r-heading { font-size: 16px; }`,
 });

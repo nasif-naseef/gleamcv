@@ -32,5 +32,7 @@ export default defineLook({
   .r-contacts { overflow-wrap: break-word; padding-inline-start: 16px; font-size: 0.94em; }
   .r-contacts a { overflow-wrap: break-word; }
   .r-heading { font-size: 12.8px; font-weight: 700; }
-  .r-name { font-weight: 600; overflow-wrap: normal; }`,
+  .r-name { font-weight: 600; overflow-wrap: normal; }
+  .r-contacts { background: var(--r-primary); color: #fff; border: 0; padding: 12px 14px; }
+  .r-contacts a { color: #fff; }`,
 });

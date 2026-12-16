@@ -8,7 +8,7 @@ export default defineLook({
   summary: "A plain main column and a plain side column, divided by a single hairline.",
   head: "plain",
   body: "split",
-  section: "rule-above",
+  section: "run-in",
   entry: "date-under",
   tags: "run",
   bullet: "chevron",
@@ -25,9 +25,10 @@ export default defineLook({
     ["#444e5e","#5f6a7a"],
     ["#005459","#1d7074"],
   ],
-  size: 13.8,
-  css: `--l-pad: 56px;
+  size: 15,
+  css: `--l-pad: 54px; --l-sec: 30px; --l-ent: 28px; --l-bul: 6px; line-height: 1.68;
   --l-side: 180px;
-  .r-name { font-size: calc(40px * var(--l-nm)); }
-  .r-heading { font-size: 14.5px; }`,
+  .r-name { font-size: calc(52px * var(--l-nm)); }
+  .r-heading { font-size: 14.5px; }
+  .r-side { padding-inline-start: 24px; border-inline-start: 6px solid var(--r-primary); margin-inline-start: -24px; }`,
 });

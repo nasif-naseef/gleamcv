@@ -29,5 +29,8 @@ export default defineLook({
   css: `--l-sec: 17px; --l-ent: 10px; --l-hd: 7px; --l-bul: 2px;
   --l-pad: 60px;
   .r-name { font-size: calc(38px * var(--l-nm)); }
-  .r-heading { font-size: 15px; }`,
+  .r-heading { font-size: 15px; }
+  header, .r-contacts { background: var(--r-primary); color: #fff; }
+  .r-name, .r-role, .r-summary, .r-contacts, .r-contacts a { color: #fff; }
+  .r-name { font-size: calc(44px * var(--l-nm)); }`,
 });
