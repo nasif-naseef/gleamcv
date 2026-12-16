@@ -195,7 +195,7 @@ describe.each([
 
 describe("a very large resume", () => {
   it.each(["student", "professional", "developer"])("keeps the preview's page count and every line in the %s layout", async (mode) => {
-    const experience = Array.from({ length: 150 }, (_, i) => ({
+    const experience = Array.from({ length: 100 }, (_, i) => ({
       postname: `Role ${i}`,
       company: `Company ${i}`,
       from: "2010",
@@ -207,8 +207,8 @@ describe("a very large resume", () => {
     expect(result.pages).toBeGreaterThan(10);
     expect(result.match).toBe(true);
     const text = (await extractText(out)).pages.join("\n");
-    expect(text).toContain("Role 149");
-    expect(text).toMatch(/•Bullet 5 of role 149/);
+    expect(text).toContain("Role 99");
+    expect(text).toMatch(/•Bullet 5 of role 99/);
   }, 60000);
 });
 

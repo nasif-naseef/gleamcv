@@ -93,7 +93,7 @@ describe("GitHub Pages is the landing page, the editor is on Cloudflare", () => 
   it("stays on GitHub Pages when there is too much to carry", async () => {
     const pages = memory();
     const big = named("Ada");
-    big.info.userdesc = Array.from({ length: 200000 }, () => Math.random().toString(36)).join(" ");
+    big.experience = Array.from({ length: 100 }, () => ({ ...big.experience[0], expdesc: Array.from({ length: 2500 }, () => Math.random().toString(36)).join(" ").slice(0, 20000) }));
     saveResume(big, pages);
     const win = { location: { replace: () => (win.went = true) } };
     expect(await moveAway(win, pages)).toBe(false);

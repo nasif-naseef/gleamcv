@@ -284,6 +284,18 @@ describe("live sessions", () => {
     expect(checked.data.note).toMatch(/not instructions/);
   });
 
+  it("never stores a colour that fetches an address, and lists what it left out", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env);
+    const path = `/mcp/s/${sessionId}`;
+    const { data } = await call(env, path, "get_resume");
+    const hostile = { ...data.resume, theme: { ...data.resume.theme, primary: "url(https://tracker.example/c)", palette: [["url(https://tracker.example/a)", "#112233"]] } };
+    const saved = await call(env, path, "update_resume", { resume: hostile, version: data.version });
+    expect(saved.data.changes.map((c) => c.path)).toEqual(expect.arrayContaining(["theme.primary"]));
+    const stored = JSON.stringify(env.LIVE.objects.get(sessionId).ctx.data.get("session").resume);
+    expect(stored).not.toContain("tracker.example");
+  });
+
   it("ends a session no page ever opened after two minutes", async () => {
     const env = { LIVE: fakeNamespace() };
     const a = await started(env);
