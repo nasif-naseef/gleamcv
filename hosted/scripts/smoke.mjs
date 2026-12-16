@@ -1,0 +1,49 @@
+// Checks a deployed copy of the hosted server from outside, the way a web chat
+// uses it: node hosted/scripts/smoke.mjs https://shortlist-resume-mcp.<subdomain>.workers.dev
+// Exits non-zero on the first thing that doesn't work. Sends only the fictional example resume.
+const base = (process.argv[2] || "").replace(/\/+$/, "");
+if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(base + "/")) {
+  console.error("Usage: node hosted/scripts/smoke.mjs https://<worker address>");
+  process.exit(2);
+}
+const check = (cond, what) => {
+  if (!cond) throw new Error(`Failed: ${what}`);
+  console.log(`ok - ${what}`);
+};
+let id = 0;
+const rpc = async (method, params) => {
+  const res = await fetch(`${base}/mcp`, {
+    method: "POST",
+    headers: { "content-type": "application/json", accept: "application/json, text/event-stream" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, ...(params ? { params } : {}) }),
+  });
+  check(res.ok, `${method} answers HTTP ${res.status}`);
+  const body = await res.json();
+  if (body.error) throw new Error(`${method}: ${JSON.stringify(body.error)}`);
+  return body.result;
+};
+const call = async (name, args) => {
+  const r = await rpc("tools/call", { name, arguments: args });
+  check(!r.isError, `${name} succeeds`);
+  return JSON.parse(r.content[0].text);
+};
+
+const root = await fetch(`${base}/`);
+check(root.ok && (await root.text()).includes("/mcp"), "GET / describes the server");
+check((await fetch(`${base}/mcp`)).status === 405, "GET /mcp is refused (POST only)");
+const init = await rpc("initialize", {
+  protocolVersion: "2025-06-18",
+  capabilities: {},
+  clientInfo: { name: "shortlist-smoke", version: "1" },
+});
+check(init.serverInfo?.name === "shortlist", `initialize names the server (version ${init.serverInfo?.version})`);
+const { tools } = await rpc("tools/list");
+check(tools.some((t) => t.name === "share_link") && tools.some((t) => t.name === "validate_resume"), `tools/list has ${tools.length} tools`);
+const example = await call("example_resume", { mode: "professional" });
+const valid = await call("validate_resume", { resume: example });
+check(valid.ok === true, "the example resume validates");
+const share = await call("share_link", { resume: example });
+check(share.url?.startsWith("https://nasif-naseef.github.io/shortlist-resume/#r="), "share_link returns a site link");
+const { prompts } = await rpc("prompts/list");
+check(prompts.length >= 4, `prompts/list has ${prompts.length} prompts`);
+console.log("The hosted server works end to end.");
