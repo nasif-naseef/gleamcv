@@ -56,6 +56,48 @@ describe("worker sources", () => {
   });
 });
 
+describe("worker install", () => {
+  // Runs the worker's install step against a fake host and returns what it stored.
+  const install = async (urls, fetch) => {
+    const stored = new Map();
+    const cache = {
+      put: async (request, response) => void stored.set(request.url, response),
+      addAll: async (requests) => {
+        for (const request of requests) stored.set(request.url, await fetch(request));
+      },
+    };
+    const on = {};
+    const self = { addEventListener: (type, run) => (on[type] = run), location: new URL("https://x.io/") };
+    const Request = function (url) {
+      this.url = url;
+    };
+    new Function("self", "caches", "fetch", "Request", workerSource({ version: "abc", urls }))(self, { open: async () => cache }, fetch, Request);
+    let done;
+    on.install({ waitUntil: (promise) => (done = promise) });
+    await done;
+    return stored;
+  };
+
+  // Cloudflare answers welcome/privacy.html with a redirect to welcome/privacy,
+  // and a browser refuses a redirected response as the answer to a page load.
+  it("stores a redirected page as a plain response", async () => {
+    const stored = await install(["./", "welcome/privacy.html"], async ({ url }) => {
+      const response = new Response(`page ${url}`, { headers: { "content-type": "text/html" } });
+      if (url.endsWith(".html")) Object.defineProperty(response, "redirected", { value: true });
+      return response;
+    });
+    const page = stored.get("welcome/privacy.html");
+    expect(page.redirected).toBe(false);
+    expect(page.headers.get("content-type")).toBe("text/html");
+    expect(await page.text()).toBe("page welcome/privacy.html");
+    expect(await stored.get("./").text()).toBe("page ./");
+  });
+
+  it("fails when a file is missing, so a broken version never takes over", async () => {
+    await expect(install(["gone.js"], async () => new Response("", { status: 404 }))).rejects.toThrow("gone.js");
+  });
+});
+
 describe("shouldRegister", () => {
   const at = (href) => new URL(href);
   const base = { prod: true, hasWorker: true, handoff: false };
