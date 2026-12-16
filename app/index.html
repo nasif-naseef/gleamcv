@@ -17,7 +17,8 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
     <title>Shortlist</title>
-    <!-- Paints before any script or style arrives, so a dark device never sees a white screen
+    <!-- early.js sets the person's own light or dark choice; it is a file because the site allows no inline scripts.
+         Paints before any script or style arrives, so a dark device never sees a white screen
          while the editor loads. These are the room's colours at its default tint (ui/tokens.css). -->
     <style>
       :root { color-scheme: light dark; background: #c0d7e3; }
@@ -25,12 +26,7 @@
       :root[data-theme="light"] { color-scheme: light; background: #c0d7e3; }
       :root[data-theme="dark"] { color-scheme: dark; background: #0e1b23; }
     </style>
-    <script>
-      try {
-        var theme = localStorage.getItem("shortlist:theme");
-        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
-      } catch (e) {}
-    </script>
+    <script src="/early.js"></script>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
