@@ -54,6 +54,15 @@ describe("job tracker data", () => {
     expect(result.jobs.map((j) => j.company)).toEqual(["New", "Edited here"]);
   });
 
+  it("names the resume that was sent in the spreadsheet, not its internal id", () => {
+    const jobs = normalizeJobs([{ id: "a", company: "Acme", resume: "main" }, { id: "b", company: "Beta", resume: "gone" }]);
+    const names = { main: "Maya, product" };
+    const lines = applicationsCsv(jobs, (id) => names[id]).text.split("\r\n");
+    expect(lines[1]).toContain(',"Maya, product",');
+    expect(lines[1]).not.toContain("main");
+    expect(lines[2]).not.toContain("gone");
+  });
+
   it("writes a spreadsheet copy, quoting cells and defusing formulas", () => {
     const jobs = normalizeJobs([
       { id: "a", status: "interview", company: 'Acme, "Inc"', role: "=HYPERLINK(1)", notes: "line1\nline2", ad: "never exported" },

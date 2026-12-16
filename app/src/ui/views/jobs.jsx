@@ -229,8 +229,12 @@ export default function View() {
     setAdding(false);
     app.go("jobs", { id });
   };
+  const nameOf = (id) => {
+    const item = library.index.items.find((i) => i.id === (id || library.index.active));
+    return item ? describe(item, window.localStorage, item.id === library.index.active ? app.resume : undefined).title : "";
+  };
   const save = (file, type) => {
-    const { filename, text } = file(jobs.jobs);
+    const { filename, text } = file(jobs.jobs, nameOf);
     downloadText(filename, text, type);
   };
   const onFile = async (e) => {
@@ -301,7 +305,7 @@ export default function View() {
         <Button variant="line" icon="file" onClick={() => fileInput.current?.click()}>
           Open file
         </Button>
-        <Button variant="line" icon="save" disabled={!count} onClick={() => save(applicationsCsv, "text/csv;charset=utf-8")}>
+        <Button variant="line" icon="save" disabled={!count} onClick={() => save((list, nameOf) => applicationsCsv(list, nameOf), "text/csv;charset=utf-8")}>
           Spreadsheet
         </Button>
         <Button variant="line" icon="save" disabled={!calendar.count} onClick={() => downloadText(calendar.filename, calendar.text, "text/calendar;charset=utf-8")}>

@@ -105,7 +105,8 @@ const cell = (value) => {
   const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
-export function applicationsCsv(jobs) {
+// `resumeName(id)`: the resume's name for the "Resume" column (the stored value is an internal id).
+export function applicationsCsv(jobs, resumeName = (id) => id) {
   const rows = [
     ["Company", "Role", "Status", "Date", "Link", "Resume", "Notes", "Follow up", "Interviews", "Contacts"],
     ...jobs.map((j) => [
@@ -114,7 +115,7 @@ export function applicationsCsv(jobs) {
       STATUS_LABELS[j.status] ?? j.status,
       j.date,
       j.link,
-      j.resume,
+      resumeName(j.resume) ?? "",
       j.notes,
       j.followUp ?? "",
       (j.interviews ?? [])
