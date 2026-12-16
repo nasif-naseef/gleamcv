@@ -53,10 +53,16 @@ export async function allowedRoots(cwd, outDir = setting("OUT_DIR")) {
   return roots;
 }
 
+// A relative path that climbs out of its start: ".." or "../x", but not a name like "..notes".
+export const climbs = (rel) => rel === ".." || rel.startsWith(`..${sep}`);
+
 const inside = (root, path) => {
   const rel = relative(root, path);
-  return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+  return rel === "" || (!climbs(rel) && !isAbsolute(rel));
 };
+
+// GleamCV's own folder, whatever the case: on macOS and Windows .Shortlist is the same folder.
+export const isMetaDir = (segment) => segment.toLowerCase() === META_DIR;
 
 async function checked(cwd, path, outDir, verb) {
   const name = String(path ?? "");
@@ -67,7 +73,7 @@ async function checked(cwd, path, outDir, verb) {
   if (!root) {
     throw new PathError(`"${name}" is outside the resume folder, so it can't be ${verb} here. Use a path inside the folder${roots.length > 1 ? " or the output folder" : ""}; the person can name one more folder with GLEAMCV_OUT_DIR.`);
   }
-  if (relative(root, full).split(sep)[0] === META_DIR) throw new PathError(`"${name}": the .shortlist folder is GleamCV's own.`);
+  if (isMetaDir(relative(root, full).split(sep)[0])) throw new PathError(`"${name}": the .shortlist folder is GleamCV's own.`);
   return full;
 }
 
