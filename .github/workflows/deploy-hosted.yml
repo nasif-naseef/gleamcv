@@ -61,6 +61,7 @@ jobs:
       - if: steps.secrets.outputs.ready == 'true'
         run: npm test --prefix hosted
       - if: steps.secrets.outputs.ready == 'true'
+        id: deploy
         uses: cloudflare/wrangler-action@v4
         env:
           WRANGLER_SEND_METRICS: "false"
@@ -69,3 +70,11 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: hosted
           command: deploy
+      - name: Check the live server end to end
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: |
+          test -n "$URL" || { echo "::error::wrangler gave no deployment URL"; exit 1; }
+          sleep 10
+          node hosted/scripts/smoke.mjs "$URL"
