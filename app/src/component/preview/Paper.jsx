@@ -13,6 +13,9 @@ export const pageContent = (paper = PAPERS.a4) => paper.height - 2 * PRINT_MARGI
 export const PAGE_WIDTH = PAPERS.a4.width;
 export const PAGE_CONTENT = pageContent(PAPERS.a4);
 
+// How long typing must pause before the pages are measured again.
+export const MEASURE_DELAY = 150;
+
 // Leaf elements used to find where each page starts.
 const LEAVES = "h1, h2, h3, p, li, .r-dates, img";
 
@@ -84,24 +87,39 @@ function Paper({ children, onPages, paper = PAPERS.a4 }) {
         );
       }
     };
+    // Measuring clones the whole resume, so while someone types it waits for a pause
+    // (data-measuring on the frame says one is pending). A resized pane or a loaded font
+    // measures at once.
     let frameId = 0;
-    const schedule = () => {
+    let timer = 0;
+    const now = () => {
+      clearTimeout(timer);
+      timer = 0;
       cancelAnimationFrame(frameId);
-      frameId = requestAnimationFrame(update);
+      frameId = requestAnimationFrame(() => {
+        update();
+        if (!timer) frame.removeAttribute("data-measuring");
+      });
     };
-    const ro = new ResizeObserver(schedule);
+    const later = () => {
+      clearTimeout(timer);
+      frame.setAttribute("data-measuring", "");
+      timer = setTimeout(now, MEASURE_DELAY);
+    };
+    const ro = new ResizeObserver((entries) => (entries.some((e) => e.target === frame) ? now() : later()));
     ro.observe(frame);
     ro.observe(sheet);
     const resume = sheet.querySelector(".resume");
     if (resume) ro.observe(resume);
     // Content can change without changing the height (a reorder, a new font).
-    const mo = new MutationObserver(schedule);
+    const mo = new MutationObserver(later);
     if (resume) mo.observe(resume, { subtree: true, childList: true, characterData: true, attributes: true });
     // Web fonts change line wrapping once they arrive.
-    document.fonts?.ready.then(schedule);
+    document.fonts?.ready.then(now);
     update();
     return () => {
       cancelAnimationFrame(frameId);
+      clearTimeout(timer);
       ro.disconnect();
       mo.disconnect();
     };

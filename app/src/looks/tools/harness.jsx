@@ -37,6 +37,7 @@ import { defineLook } from "../record";
 import { LOOKS } from "../index";
 import { PEOPLE, PEOPLE_IDS, CASE_IDS, caseResume } from "./people";
 import { partSpecs, selectLooks } from "./select";
+import { fitToPage } from "../fit";
 
 const root = createRoot(document.getElementById("root"));
 const style = document.head.appendChild(document.createElement("style"));
@@ -61,10 +62,18 @@ window.__tools = {
   caseResume: (id, person) => caseResume(id, person),
 };
 
-window.__draw = async ({ resume, paper = "a4", letter = false }) => {
-  // normalizeResume only knows the listed templates; an unlisted one (from __define) is put back after.
+// normalizeResume only knows the listed templates; an unlisted one (from __define) is put back after.
+const prepare = (resume, paper) => {
   const clean = normalizeResume({ ...resume, theme: { ...resume.theme, paper } });
-  const r = restyle({ ...clean, theme: { ...clean.theme, template: resume.theme.template ?? clean.theme.template } });
+  return restyle({ ...clean, theme: { ...clean.theme, template: resume.theme.template ?? clean.theme.template } });
+};
+// fitToPage on a resume, as the editor would call it.
+window.__tools.fit = (resume, paper = "a4") => fitToPage(prepare(resume, paper));
+// The resume as the editor holds it: normalised, with its template's look put on.
+window.__tools.prepare = prepare;
+
+window.__draw = async ({ resume, paper = "a4", letter = false }) => {
+  const r = prepare(resume, paper);
   style.textContent = pageStyle(paper);
   const reports = [];
   const View = letter ? CoverLetter : ResumePreview;
