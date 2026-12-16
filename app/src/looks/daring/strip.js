@@ -27,15 +27,15 @@ export default defineLook({
   ],
   size: 13.5,
   css: `--l-size: 13.5px;
-  --l-sec: 10px;
-  --l-ent: 6px;
+  --l-sec: 8px;
+  --l-ent: 4px;
   --l-hd: 6px;
   --l-pad: 47px;
-  --l-date: 138px;
+  --l-date: 168px;
   .r-items { gap: 2px; }
-  .r-name { font-size: calc(42px * var(--l-nm)); font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+  .r-name { font-size: calc(38px * var(--l-nm)); font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
   .r-role { font-size: 18px; font-weight: 600; color: var(--r-secondary); }
-  .r-dates { align-self: start; white-space: nowrap; padding: 1px 6px; border-inline: 9px solid transparent; background: linear-gradient(var(--l-tint), var(--l-tint)) padding-box, repeating-linear-gradient(180deg, var(--l-ink) 0 5px, #fff 5px 9px) border-box; color: var(--l-ink); font-weight: 700; text-align: center; line-height: 1.25; }
-  .r-items > article { column-gap: 18px; padding-block-end: 4px; }
-  .r-heading { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; padding-block-end: 3px; border-block-end: 3px solid var(--l-ink); }`,
+  .r-dates { align-self: start; padding: 1px 6px; font-size: 0.94em; inline-size: 100%; box-sizing: border-box; border-inline: 9px solid transparent; background: linear-gradient(var(--l-tint), var(--l-tint)) padding-box, repeating-linear-gradient(180deg, var(--l-ink) 0 5px, #fff 5px 9px) border-box; color: var(--l-ink); font-weight: 700; text-align: center; line-height: 1.25; }
+  .r-items > article { column-gap: 18px; padding-block-end: 2px; }
+  .r-heading { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; padding-block-end: 3px; border-block-end: 3px solid var(--l-ink); }`,
 });

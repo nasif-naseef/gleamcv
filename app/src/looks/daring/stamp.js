@@ -26,7 +26,7 @@ export default defineLook({
     ["#222127", "#5b4bb3"],
   ],
   size: 13.7,
-  css: `--l-pad: 54px;
+  css: `--l-bul: 2px; --l-ent: 8px; --l-sec: 14px; line-height: 1.38; --l-pad: 54px;
   --l-side: 186px;
   header { padding: 28px 34px 26px; border: 12px solid transparent; background: linear-gradient(#fff, #fff) padding-box, radial-gradient(circle at 50% 50%, #fff 0 4px, var(--l-tint-2) 4.5px) 0 0 / 16px 16px border-box; box-shadow: inset 0 0 0 2px var(--r-primary); }
   .r-name { font-size: calc(44px * var(--l-nm)); }

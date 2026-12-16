@@ -4,29 +4,31 @@ export default defineLook({
   id: "ground",
   name: "Ground",
   tier: "safe",
-  fits: ["first-job","care","next-job"],
-  summary: "Section names sit on a ruled line, and each job hangs from a thin line at the left.",
+  fits: ["next-job", "care", "first-job"],
+  summary: "The page rests on a shaded foot of tinted section names, with thin lines marking each entry.",
   head: "plain",
   body: "one",
-  section: "lined",
+  section: "tab",
   entry: "indent",
   tags: "run",
   bullet: "dot",
   pairs: [
-    ["Work Sans","Work Sans"],
-    ["Source Serif 4","IBM Plex Sans"],
-    ["Fraunces","Newsreader"],
+    ["Work Sans", "Work Sans"],
+    ["Source Serif 4", "Instrument Sans"],
+    ["Literata", "Libre Franklin"],
   ],
   colours: [
-    ["#005d8b","#04729e"],
-    ["#542a57","#704672"],
-    ["#365b1e","#53783e"],
-    ["#444e5e","#5f6a7a"],
-    ["#934319","#aa5c37"],
-    ["#1d4e2b","#3c6a46"],
+    ["#34503a", "#5b7d60"],
+    ["#1f4e79", "#3d78ad"],
+    ["#23603a", "#3f8359"],
+    ["#444e5e", "#5f6a7a"],
+    ["#6a3975", "#83548e"],
+    ["#8a4a10", "#a9641f"],
   ],
-  size: 13.8,
-  css: `--l-sec: 21px; --l-ent: 12px; --l-hd: 8px; --l-bul: 2px;
-  --l-pad: 60px;
-  .r-heading { font-size: 14.5px; }`,
+  size: 14,
+  css: `--l-pad: 52px; --l-sec: 16px; --l-ent: 11px; --l-hd: 6px; line-height: 1.42;
+  --l-tint: color-mix(in srgb, var(--r-primary) 8%, #fff);
+  .r-name { font-size: calc(44px * var(--l-nm)); font-weight: 700; }
+  .r-heading { font-size: 14px; padding: 2px 10px; margin-block-end: 6px; }
+  .r-body { margin-block-start: 14px; }`,
 });

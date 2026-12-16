@@ -26,7 +26,8 @@ export default defineLook({
     ["#444e5e","#5f6a7a"],
   ],
   size: 13.8,
-  css: `--l-sec: 21px; --l-ent: 12px; --l-hd: 8px; --l-bul: 2px;
+  css: `--l-sec: 18px; --l-ent: 11px; --l-hd: 7px; --l-bul: 2px; line-height: 1.42;
   --l-pad: 60px;
-  .r-heading { font-size: 15.5px; }`,
+  .r-heading { font-size: 15.5px; }
+  .r-contacts { padding-block-end: 14px; border-block-end: 5px solid var(--r-primary); }`,
 });

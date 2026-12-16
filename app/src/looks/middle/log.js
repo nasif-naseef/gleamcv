@@ -5,12 +5,12 @@ export default defineLook({
   name: "Log",
   tier: "middle",
   fits: ["formal","long-career"],
-  summary: "A small name and one line for each job, dates, title and employer side by side.",
-  head: "compact",
+  summary: "Name and summary at the left, contacts at the right, solid section tabs and one line for each job.",
+  head: "split",
   body: "one",
-  section: "caps",
+  section: "tab",
   entry: "compact-row",
-  tags: "ruled",
+  tags: "columns",
   bullet: "dash",
   pairs: [
     ["IBM Plex Sans", "IBM Plex Sans"],
@@ -25,11 +25,8 @@ export default defineLook({
     ["#662162", "#894684"],
     ["#343843", "#595d69"],
   ],
-  size: 13.7,
-  css: `--l-pad: 50px;
-  line-height: 1.33;
-  --l-sec: 15px;
-  --l-ent: 8px;
-  --l-date: 150px;
-  .r-heading { font-size: 13px; letter-spacing: 0.06em; }`,
+  size: 14.4,
+  css: `--l-pad: 50px; --l-ent: 7px; line-height: 1.4; --l-sec: 16px; --l-date: 138px;
+  .r-zoom { grid-template-columns: minmax(0, 1fr) 232px; column-gap: 24px; }
+  .r-name { font-size: calc(42px * var(--l-nm)); font-weight: 700; letter-spacing: -0.03em; }`,
 });

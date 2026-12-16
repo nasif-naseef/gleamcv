@@ -26,12 +26,12 @@ export default defineLook({
     ["#1c1c24", "#d03050"],
   ],
   size: 13.7,
-  css: `--l-pad: 54px;
+  css: `--l-bul: 2px; --l-hd: 5px; --l-ent: 9px; --l-sec: 16px; line-height: 1.36; --l-pad: 54px;
   header, .r-contacts { background: var(--l-tint-2); margin-inline: -30px; padding-inline: 30px; }
-  header { border-inline-start: 0; padding-block: 30px 22px; border-block-start: 10px solid var(--r-secondary); border-radius: 0; }
+  header { border-inline-start: 0; padding-block: 20px 14px; border-block-start: 10px solid var(--r-secondary); border-radius: 0; }
   header:not(:has(+ .r-contacts)) { border-radius: 0; }
-  .r-contacts { padding-block-end: 24px; border-radius: 0; }
-  .r-name { font-size: calc(58px * var(--l-nm)); font-weight: 800; letter-spacing: -0.04em; color: var(--r-primary); }
+  .r-contacts { padding-block-end: 16px; border-radius: 0; }
+  .r-name { font-size: calc(50px * var(--l-nm)); font-weight: 800; letter-spacing: -0.04em; color: var(--r-primary); }
   .r-role { font-size: 20px; font-weight: 600; color: var(--l-ink); }
   .r-heading { font-size: 20px; }
   .r-heading::after { block-size: 3px; opacity: 1; }`,

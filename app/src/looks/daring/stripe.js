@@ -26,8 +26,7 @@ export default defineLook({
     ["#171a3d", "#4f46d9"],
   ],
   size: 13.5,
-  css: `--l-size: 13.5px;
-  line-height: 1.42;
+  css: `--l-bul: 2px; --l-ent: 8px; --l-sec: 14px; line-height: 1.38; --l-size: 13.5px;
   --l-pad: 54px;
   .r-name { font-size: calc(54px * var(--l-nm)); font-weight: 800; letter-spacing: -0.04em; }
   .r-role { font-size: 19px; font-weight: 600; }

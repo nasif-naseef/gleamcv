@@ -29,5 +29,6 @@ export default defineLook({
   css: `--l-sec: 20px; --l-ent: 11px; --l-hd: 8px; --l-bul: 2px; line-height: 1.42;
   --l-pad: 52px;
   .r-heading { font-size: 16px; }
-  .r-items > article { border-inline-start-color: var(--r-secondary); }`,
+  .r-items > article { border-inline-start-color: var(--r-secondary); }
+  .r-items > article { border-inline-start-width: 4px; padding-inline-start: 18px; }`,
 });

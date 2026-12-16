@@ -26,15 +26,15 @@ export default defineLook({
     ["#222127", "#5b4bb3"],
   ],
   size: 13.7,
-  css: `--l-pad: 52px;
+  css: `--l-sec: 11px; --l-bul: 2px; --l-hd: 5px; --l-ent: 9px; line-height: 1.36; --l-pad: 52px;
   header, .r-contacts { margin-inline: 0; padding-inline: 34px; background: var(--r-primary); color: #fff; }
-  header { padding-block: 46px 6px; }
+  header { padding-block: 22px 4px; }
   header:has(+ .r-contacts) { padding-block-end: 10px; }
-  .r-contacts { margin-block-start: 0; padding-block: 0 38px; color: #ffffffd9; }
+  .r-contacts { margin-block-start: 0; padding-block: 0 18px; color: #ffffffd9; }
   .r-contacts a { color: #ffffffd9; }
-  .r-name { color: #fff; font-size: calc(76px * var(--l-nm)); font-weight: 400; line-height: 1; letter-spacing: -0.03em; }
+  .r-name { color: #fff; font-size: calc(56px * var(--l-nm)); font-weight: 400; letter-spacing: -0.03em; }
   .r-role { color: #ffffffe6; font-size: 17px; margin-block-start: 14px; }
   .r-summary { color: #fff; font-style: italic; margin-block-start: 18px; }
-  .r-body { margin-block-start: 34px; }
+  .r-body { margin-block-start: 22px; }
   .r-heading { font-size: 17px; font-weight: 700; letter-spacing: 0.02em; }`,
 });

@@ -4,18 +4,18 @@ export default defineLook({
   id: "mosaic",
   name: "Mosaic",
   tier: "middle",
-  fits: ["creative","first-job"],
-  summary: "Name and role share a line, with a narrow side column of skills before the work.",
-  head: "lead-line",
+  fits: ["creative", "first-job"],
+  summary: "Every section is its own pale tile, a narrow column of tiles at the start and wider ones beside it.",
+  head: "tint",
   body: "side-start",
-  section: "bar",
+  section: "plain",
   entry: "stack",
-  tags: "run",
+  tags: "tinted",
   bullet: "diamond",
   pairs: [
-    ["Instrument Sans", "Instrument Sans"],
-    ["Fraunces", "Work Sans"],
-    ["Mona Sans", "Atkinson Hyperlegible"],
+    ["Space Grotesk", "Instrument Sans"],
+    ["Mona Sans", "Source Serif 4"],
+    ["Archivo", "Atkinson Hyperlegible"],
   ],
   colours: [
     ["#9e2d52", "#b94d6c"],
@@ -25,6 +25,14 @@ export default defineLook({
     ["#393f9d", "#535eb9"],
     ["#334a62", "#546b84"],
   ],
-  size: 13.7,
-  css: `--l-pad: 56px;`,
+  size: 13.8,
+  css: `--l-size: 13.8px; line-height: 1.34; --l-pad: 48px; --l-side: 204px; --l-colgap: 14px; --l-sec: 6px; --l-ent: 10px;
+  .r-body { margin-block-start: 14px; align-items: stretch; }
+  .r-col { display: flex; flex-direction: column; }
+  .r-col > .r-section:last-child { flex: 1; }
+  .r-name { font-size: calc(46px * var(--l-nm)); }
+  .r-section { background: var(--l-tint); padding: 7px 11px 8px; border-radius: 8px; box-decoration-break: clone; }
+  .r-side .r-section { background: var(--l-tint-2); }
+  .r-heading { font-size: 14.5px; }
+  .r-main { font-size: 1.14em; line-height: 1.42; }`,
 });

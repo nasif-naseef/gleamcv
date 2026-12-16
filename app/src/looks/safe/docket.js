@@ -28,7 +28,11 @@ export default defineLook({
   size: 13.8,
   css: `--l-sec: 20px; --l-ent: 11px; --l-hd: 8px; --l-bul: 2px; line-height: 1.42;
   --l-pad: 52px;
-  .r-zoom { grid-template-columns: minmax(0, 1fr) 190px; column-gap: 28px; }
+  .r-zoom { grid-template-columns: minmax(0, 1fr) 224px; column-gap: 24px; }
+  .r-contacts { overflow-wrap: break-word; padding-inline-start: 16px; font-size: 0.94em; }
+  .r-contacts a { overflow-wrap: break-word; }
   .r-heading { font-size: 12.8px; font-weight: 700; }
-  .r-name { font-weight: 600; overflow-wrap: normal; }`,
+  .r-name { font-weight: 600; overflow-wrap: normal; }
+  .r-contacts { background: var(--r-primary); color: #fff; border: 0; padding: 12px 14px; }
+  .r-contacts a { color: #fff; }`,
 });
