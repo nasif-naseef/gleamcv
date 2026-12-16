@@ -1,0 +1,28 @@
+# Weekly update pull requests for npm packages and GitHub Actions. Security
+# updates come as soon as an advisory is published (turn on Dependabot security
+# updates under Settings > Code security). Grouped so each week brings a few
+# pull requests, not dozens.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    groups:
+      development:
+        dependency-type: development
+      production:
+        dependency-type: production
+  - package-ecosystem: npm
+    directory: /hosted
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+    groups:
+      hosted:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ["*"]
