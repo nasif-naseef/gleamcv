@@ -1,6 +1,6 @@
 // Live sessions, with an in-memory stand-in for Cloudflare's Durable Object
 // storage. The page's WebSocket is tried end to end by scripts/try-session.mjs.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index.js";
 import { AGENT_PER_MINUTE, IDLE_MS, LiveSession, MAX_AGE_MS, isSessionId, newSessionId } from "../src/live.js";
 import professional from "../../engine/examples/professional.json";
@@ -50,6 +50,50 @@ function fakeNamespace() {
     },
   };
 }
+
+// Node has no WebSocketPair, and its Response refuses status 101: stand-ins for
+// both, which keep each pair so a test can read what the server side sent.
+const pairs = [];
+function upgradeStandIns() {
+  const end = () => ({
+    sent: [],
+    closed: null,
+    accepted: false,
+    accept() {
+      this.accepted = true;
+    },
+    send(text) {
+      this.sent.push(JSON.parse(text));
+    },
+    close(code, reason) {
+      this.closed = { code, reason };
+    },
+  });
+  class Pair {
+    constructor() {
+      this[0] = end();
+      this[1] = end();
+      pairs.push(this);
+    }
+  }
+  const Native = Response;
+  class UpgradeResponse extends Native {
+    constructor(body, init = {}) {
+      const { webSocket, ...rest } = init;
+      super(body, rest.status === 101 ? { ...rest, status: 200 } : rest);
+      if (rest.status === 101) {
+        Object.defineProperty(this, "status", { value: 101 });
+        this.webSocket = webSocket;
+      }
+    }
+  }
+  vi.stubGlobal("WebSocketPair", Pair);
+  vi.stubGlobal("Response", UpgradeResponse);
+}
+afterEach(() => {
+  pairs.length = 0;
+  vi.unstubAllGlobals();
+});
 
 const page = (env, path, init = {}) =>
   worker.fetch(new Request(`${ORIGIN}${path}`, { ...init, headers: { origin: ORIGIN, "content-type": "application/json", ...init.headers } }), env);
@@ -199,6 +243,44 @@ describe("live sessions", () => {
     for (let i = 0; i <= AGENT_PER_MINUTE; i++) answers.push((await stub.fetch("https://live/resume")).status);
     expect(answers.slice(0, AGENT_PER_MINUTE).every((s) => s === 200)).toBe(true);
     expect(answers.at(-1)).toBe(429);
+  });
+
+  it("gives the page's socket the session's resume, and keeps it open", async () => {
+    upgradeStandIns();
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env);
+    const response = await page(env, `/api/live/${sessionId}`, { headers: { upgrade: "websocket" } });
+    expect(response.status).toBe(101);
+    const object = env.LIVE.objects.get(sessionId);
+    expect(object.ctx.sockets).toHaveLength(1);
+    expect(object.ctx.sockets[0].sent[0]).toMatchObject({ type: "resume", by: "server", version: 1 });
+    expect(object.ctx.sockets[0].closed).toBeNull();
+  });
+
+  it("accepts the page's socket for a session it doesn't have, says it ended and closes, instead of a 404 the page can't tell from an outage", async () => {
+    upgradeStandIns();
+    const env = { LIVE: fakeNamespace() };
+    // Never started, ended with End, and expired.
+    const never = newSessionId();
+    const ended = (await started(env)).id;
+    await page(env, `/api/live/${ended}`, { method: "DELETE" });
+    const expired = (await started(env)).id;
+    env.LIVE.clock.now += IDLE_MS + 1000;
+    for (const sessionId of [never, ended, expired]) {
+      pairs.length = 0;
+      const response = await page(env, `/api/live/${sessionId}`, { headers: { upgrade: "websocket" } });
+      expect(response.status).toBe(101);
+      const [, server] = [pairs[0][0], pairs[0][1]];
+      expect(server.sent).toEqual([{ type: "ended" }]);
+      expect(server.closed).toMatchObject({ code: 1000 });
+    }
+  });
+
+  it("still answers a plain request about a session it doesn't have with 404, and a bad id with 404", async () => {
+    upgradeStandIns();
+    const env = { LIVE: fakeNamespace() };
+    expect((await page(env, `/api/live/${newSessionId()}`, { method: "DELETE" })).status).toBe(404);
+    expect((await page(env, "/api/live/nope", { headers: { upgrade: "websocket" } })).status).toBe(404);
   });
 
   it("answers 404 to an address that is not a session", async () => {

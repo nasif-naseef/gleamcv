@@ -114,7 +114,21 @@ export class LiveSession {
     }
 
     const session = await this.load();
-    if (!session) return json({ error: "This live session has ended. Ask the person to press Connect your AI again for a new address." }, 404);
+    if (!session) {
+      // A page's socket for a session this server doesn't have (it ended, it
+      // expired, or it never was): accept it, say so and close. A browser never
+      // sees the status of a refused upgrade, so a 404 here would look the same
+      // to the page as a server that is down, so only this message ends a
+      // session there. A page loaded before this treats it as any "ended".
+      if (request.headers.get("upgrade") === "websocket") {
+        const [client, server] = Object.values(new WebSocketPair());
+        server.accept();
+        server.send(JSON.stringify({ type: "ended" }));
+        server.close(1000, "ended");
+        return new Response(null, { status: 101, webSocket: client });
+      }
+      return json({ error: "This live session has ended. Ask the person to press Connect your AI again for a new address." }, 404);
+    }
 
     if (request.headers.get("upgrade") === "websocket") {
       const [client, server] = Object.values(new WebSocketPair());
