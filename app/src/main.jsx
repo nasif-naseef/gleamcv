@@ -30,8 +30,8 @@ import { startRoute } from "./ui/start";
 // A browser that blocks storage still gets a working editor, on memory (the page says so).
 const { blocked } = installStorageFallback();
 
-// GleamCV's one home is this address; GitHub Pages only forwards to it
-// (app/forward/). Resumes that GitHub Pages sent are added before the editor shows.
+// GleamCV's one home is this address; the two earlier addresses only
+// forward to it (app/forward/). Resumes that they sent are added before the editor shows.
 async function route() {
   try {
     await takeMove();

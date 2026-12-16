@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-> Scope: the whole product on one Cloudflare address: the editor, the landing and privacy pages,
+> Scope: the whole product on one Cloudflare Pages address (gleamcv.pages.dev): the editor, the landing and privacy pages,
 > the page a share link opens, the hosted MCP server and live AI sessions, and the npm package,
 > plugin and skills that share the engine. The contract for the current redesign is
 > `docs/plans/2026-12-16-window-light.md`; every fact below is taken from it or from the code.
@@ -50,7 +50,7 @@ There is one look for everyone, called window light (`DESIGN.md`): a resume page
 
 - Name: "GleamCV" (the web app); the Claude plugin is "GleamCV for Claude". Renamed from "Custom Resume Generator" on 2026-12-06; the GitHub repository keeps its old name until the owner renames it. A source link to the GitHub repository on the landing page.
 - No other binding brand assets. The old warm-paper editorial look (cream, serif display, ink-blue) remains an anti-reference *(from brief)*.
-- The approved prototype is `designs/window-light/`. The older redesign experiments in `designs/` are frozen and are not the product. One address is home (the Cloudflare one); GitHub Pages only forwards to it.
+- The approved prototype is `designs/window-light/`. The older redesign experiments in `designs/` are frozen and are not the product. One address is home (gleamcv.pages.dev); the two earlier addresses (GitHub Pages and the Worker's own) only forward to it.
 
 ## Evidence on Hand
 
