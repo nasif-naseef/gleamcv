@@ -7,6 +7,7 @@ Each released version starts with a few plain sentences before its first heading
 ## Unreleased
 
 ### Web app
+- A resume that runs onto a second page no longer prints text on top of other text, in the browser's PDF or the engine's. Page counts and one-page PDFs are unchanged.
 - The privacy page opens again after the editor has been loaded once. The offline copy kept the host's redirect, which browsers refuse for a page load.
 - A shared resume printed with the browser's own Print (Ctrl+P) prints just the resume, on its own paper (Letter or A4), without the bar at the top. The Print / PDF button already did.
 - Right-to-left page languages: Arabic, Hebrew and Persian. The printed resume and cover letter mirror in every template (dir="rtl"), with dates, emails, phone numbers and links kept left to right; Tajawal (Arabic), Beiruti (Persian) and Noto Sans Hebrew are bundled and used for those scripts after the chosen font; Arabic in the printed PDF reads back as text. On those pages each piece of typed text takes its own direction, so an English line keeps its full stop at its end. Editor fields follow the direction of what you type. The strings need a native speaker's review.
