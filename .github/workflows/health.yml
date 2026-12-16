@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      HOSTED_URL: ${{ vars.HOSTED_URL || 'https://shortlist-resume-mcp.naseef771.workers.dev' }}
+      HOSTED_URL: ${{ vars.HOSTED_URL || 'https://shortlist-resume-mcp.shortlist-resume.workers.dev' }}
       SITE_URL: https://nasif-naseef.github.io/shortlist-resume/
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

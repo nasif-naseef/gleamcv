@@ -5,7 +5,7 @@
 // links back to the website.
 export const SITE_URL = "https://nasif-naseef.github.io/shortlist-resume/";
 export const LANDING_ORIGIN = "https://nasif-naseef.github.io";
-export const EDITOR_URL = "https://shortlist-resume-mcp.naseef771.workers.dev/";
+export const EDITOR_URL = "https://shortlist-resume-mcp.shortlist-resume.workers.dev/";
 
 // True on this computer's copy, where the top bar offers the website.
 export const awayFromSite = (location) =>
