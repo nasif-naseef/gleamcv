@@ -86,3 +86,9 @@
     box-shadow: none;
   }
 }
+
+/* The room gave up moving (a slow machine): the cheaper blur, without the bent-light filter. */
+:root[data-cheap] .glass.lens {
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+}
