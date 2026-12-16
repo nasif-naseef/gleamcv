@@ -3,7 +3,8 @@ name: Release shortlist-resume
 # One button: Actions > Release shortlist-resume > Run workflow, with the
 # version that engine/package.json already has (bump it in a PR first).
 # It tests, publishes to npm, then creates the tag and the GitHub release
-# with notes generated since the previous release, and attaches the Claude
+# whose notes are the summary at the top of that version's section in
+# CHANGELOG.md (it stops before publishing if there is none), and attaches the Claude
 # Desktop bundle (and the claude.ai skill zip when the repo builds one).
 # Pushing a tag like shortlist-resume-v0.1.1 by hand does the same.
 # Publishing: npm trusted publishing (OIDC from this workflow, no stored
@@ -55,10 +56,14 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
             test "$(git rev-list -n1 "$tag")" = "$GITHUB_SHA" || { echo "::error::Tag $tag already exists on another commit."; exit 1; }
           fi
-          prev="$(git tag -l 'shortlist-resume-v*' --sort=-v:refname | grep -vx "$tag" | head -n1)"
           echo "version=$pkg" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          node scripts/release-notes.js "$VERSION" > "$RUNNER_TEMP/release-notes.md"
+          cat "$RUNNER_TEMP/release-notes.md"
       # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
       - run: npm install -g npm@11
       - run: npm ci
@@ -84,7 +89,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
-          PREV: ${{ steps.v.outputs.prev }}
           VERSION: ${{ steps.v.outputs.version }}
         run: |
           files=(engine/shortlist-resume.mcpb)
@@ -92,7 +96,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
           else
-            args=(--title "shortlist-resume $VERSION" --generate-notes --target "$GITHUB_SHA")
-            [ -n "$PREV" ] && args+=(--notes-start-tag "$PREV")
-            gh release create "$TAG" "${args[@]}" "${files[@]}"
+            gh release create "$TAG" --title "shortlist-resume $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" --target "$GITHUB_SHA" "${files[@]}"
           fi
