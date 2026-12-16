@@ -306,7 +306,7 @@ describe("the workspace tools", () => {
     const status = (await wsCall("workspace_status")).data;
     expect(status.resumes.map((r) => r.file)).toEqual(["resume.acme-pm.json", "resume.json"]);
     expect(status.applications.byStatus.applied).toBe(1);
-    expect((await wsCall("list_templates")).data.templates.map((t) => t.id)).toContain("classic");
+    expect((await wsCall("list_templates", { all: true })).data.templates.map((t) => t.id)).toContain("classic");
     expect(status.folder).toBe(ws);
     expect(await wsCall("save_resume", { file: "../out.json", resume })).toMatchObject({ isError: true });
   });
@@ -332,11 +332,13 @@ describe("what an agent is told about the tools", () => {
 
   it("lists a short set of templates, and every one on request", async () => {
     const short = (await call("list_templates")).data;
-    expect(short.shown).toBeLessThan(20);
+    expect(short.shown).toBeLessThan(short.total);
     expect(short.total).toBeGreaterThan(100);
     expect(JSON.stringify(short).length).toBeLessThan(5000);
     const dev = (await call("list_templates", { mode: "developer" })).data;
-    expect(dev.templates[0].id).toBe("columns");
+    expect(dev.templates.length).toBeGreaterThan(0);
+    expect(short.templates.map((t) => t.id)).toContain("quiet");
+    expect(short.templates.some((t) => t.id === "classic")).toBe(false);
     const all = (await call("list_templates", { all: true })).data;
     expect(all.templates).toHaveLength(all.total);
     expect((await call("list_templates", { layout: "rail" })).data.templates.every((t) => t.id === "rail" || t.layout_of === "rail")).toBe(true);

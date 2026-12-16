@@ -21,6 +21,7 @@ import {
   STATUSES,
   STYLE_KEYS,
   TEMPLATES,
+  LOOKS,
   applicationsFile,
   followUpDue,
   normalizeJobs,
@@ -508,11 +509,16 @@ export async function workspaceStatus(dir, { now = new Date() } = {}) {
 // The printed templates an agent can pick from (theme.template).
 const templateRow = ({ id, label, summary, layout, base }) => ({ id, label, summary, layout, ...(base !== id ? { layout_of: base } : {}) });
 
-// The templates, shortest first: by default the ones recommended for the audience modes (for
-// one mode when `mode` is given), with the total and how to get the rest. `layout` lists every
-// template on one layout; `all` lists every template. The full list is about 20,000 characters.
+// The jobs each audience mode usually means, to pick the looks that suit it (a look's `fits`).
+const MODE_FITS = { student: ["first-job", "academic"], professional: ["next-job", "long-career", "formal"], developer: ["tech", "next-job"] };
+const lookRow = (l) => ({ id: l.id, label: l.name, summary: l.summary, layout: l.layout, tier: l.tier, fits: l.fits });
+
+// The templates an agent can pick. By default (and for one `mode`) the current looks, which
+// is what the editor's Look screen shows; the older templates are only in `all` and in a
+// `layout` list. `layout` lists every template on one layout; `all` lists every template.
 export function templateList({ all = false, layout, mode } = {}) {
-  const everyone = Object.values(TEMPLATES);
+  const older = Object.values(TEMPLATES);
+  const everyone = [...LOOKS.map(lookRow), ...older.map(templateRow)];
   if (mode !== undefined && !Object.hasOwn(MODE_TEMPLATES, mode)) throw new WorkspaceError(`Unknown mode "${mode}": use ${Object.keys(MODE_TEMPLATES).join(", ")}.`);
   let chosen;
   let why;
@@ -520,18 +526,18 @@ export function templateList({ all = false, layout, mode } = {}) {
     chosen = everyone;
     why = "every template";
   } else if (layout) {
-    chosen = everyone.filter((t) => t.base === layout || t.layout === layout);
-    if (!chosen.length) throw new WorkspaceError(`Unknown layout "${layout}": use one of ${[...new Set(everyone.map((t) => t.base))].join(", ")}, or a kind: ${[...new Set(everyone.map((t) => t.layout))].join(", ")}.`);
+    chosen = everyone.filter((t) => t.id === layout || t.layout_of === layout || t.layout === layout);
+    if (!chosen.length) throw new WorkspaceError(`Unknown layout "${layout}": use one of ${[...new Set(older.map((t) => t.base))].join(", ")}, or a kind: ${[...new Set(everyone.map((t) => t.layout))].join(", ")}.`);
     why = `the templates on the ${layout} layout`;
   } else {
-    const ids = mode ? MODE_TEMPLATES[mode] : [...new Set(Object.values(MODE_TEMPLATES).flat())];
-    chosen = ids.map((id) => TEMPLATES[id]).filter(Boolean);
-    why = mode ? `the templates recommended for ${mode}, default first` : "the templates recommended for each mode";
+    const fit = mode ? LOOKS.filter((l) => l.fits?.some((f) => MODE_FITS[mode]?.includes(f))) : [];
+    chosen = (fit.length ? fit : LOOKS).map(lookRow);
+    why = mode ? `the looks that suit ${mode}` : "the current looks";
   }
   return {
     total: everyone.length,
     shown: chosen.length,
-    note: `${why}. ${all ? "" : `${everyone.length} templates in all: pass all: true for every one, or layout to see one family. `}Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.`,
-    templates: chosen.map(templateRow),
+    note: `${why}. ${all ? "" : `${everyone.length} templates in all, the older ones included: pass all: true for every one, or layout to see one family. `}Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.`,
+    templates: chosen,
   };
 }

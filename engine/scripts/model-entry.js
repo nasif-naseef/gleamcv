@@ -56,3 +56,5 @@ export { buildDocx, docxBuffer } from "../../app/src/resume/docx.js";
 // The check before saving: faults, gentle hints and what is fine (no score). Pure; the editor's
 // Check screen, the command line and both MCP servers all run this one.
 export { check, checkText } from "../../app/src/resume/check.js";
+export { LOOKS } from "../../app/src/looks/index.js";
+export { FITS } from "../../app/src/looks/parts.js";
