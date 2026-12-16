@@ -4,6 +4,7 @@ import { isZip, openZip } from "./zip.js";
 import { isLinkedinName, linkedinFromTexts, readLinkedinZip } from "./readLinkedin.js";
 import { readDocx } from "./readDocx.js";
 import { readPdf } from "./readPdf.js";
+import { readText } from "./readText.js";
 import { isPdf, sourceFromPdf } from "../resume/pdfSource.js";
 import { parseBackup } from "../resume/library.js";
 
@@ -38,7 +39,21 @@ export async function readFiles(files, options = {}) {
   const head = new TextDecoder("utf-8").decode(bytes.subarray(0, Math.min(bytes.length, 4096))).replace(/^﻿/, "").trimStart();
   if (head.startsWith("{")) return backup(new TextDecoder("utf-8").decode(bytes));
   if (/\.csv$/i.test(name)) return csvFiles(files);
+  // A plain text resume: by its name, or by being text all through (a file with no name ending).
+  if (/\.(txt|text|md)$/i.test(name) || (!/\.[a-z0-9]{1,5}$/i.test(name) && looksLikeText(bytes))) return readText(new TextDecoder("utf-8").decode(bytes));
   throw problems.wrongType(name);
+}
+
+// No control characters and no broken UTF-8: a person's own text, not a picture or a program.
+function looksLikeText(bytes) {
+  const head = bytes.subarray(0, Math.min(bytes.length, 4096));
+  if (head.some((b) => b === 0 || (b < 9) || (b > 13 && b < 32))) return false;
+  try {
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function csvFiles(files) {
