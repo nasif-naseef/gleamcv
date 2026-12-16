@@ -69,3 +69,4 @@ jobs:
           test -n "$URL" || { echo "::error::wrangler gave no deployment URL"; exit 1; }
           sleep 10
           node hosted/scripts/smoke.mjs "$URL"
+          node hosted/scripts/try-session.mjs "$URL"

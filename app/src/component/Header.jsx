@@ -77,7 +77,7 @@ function ClearButton({ onClear, onConfirmClear }) {
   );
 }
 
-function Header({ library, personName = "", theme, mode, saved, themeActions, onClear, onConfirmClear, onPrint, canPrint }) {
+function Header({ library, personName = "", theme, mode, saved, themeActions, onClear, onConfirmClear, onPrint, canPrint, onConnect, liveOn }) {
   return (
     <header className="topbar">
       <div className="brand">
@@ -130,6 +130,18 @@ function Header({ library, personName = "", theme, mode, saved, themeActions, on
           <Icon name="github" />
         </a>
         <span className="topbar-divider" aria-hidden="true" />
+        {/* Only where the server that serves this page offers live sessions. */}
+        {onConnect && (
+          <button
+            type="button"
+            className={liveOn ? "btn btn-ghost is-live" : "btn btn-ghost"}
+            onClick={onConnect}
+            data-tip={liveOn ? "An AI can edit this resume: see the address or end it" : "Let an AI chat or agent edit this resume"}
+          >
+            <Icon name="plug" />
+            <span className="btn-label-sm">{liveOn ? "AI connected" : "Connect your AI"}</span>
+          </button>
+        )}
         <ThemePicker theme={theme} mode={mode} {...themeActions} />
         <ClearButton onClear={onClear} onConfirmClear={onConfirmClear} />
         <button
