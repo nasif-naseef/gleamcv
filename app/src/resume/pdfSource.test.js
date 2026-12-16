@@ -34,11 +34,11 @@ describe("sourceFromPdf", () => {
     expect(await sourceFromPdf(await pdf({ attach: backup(), objectStreams: false }))).toBe(backup());
   });
 
-  it("says clearly when a PDF has no Shortlist data", async () => {
+  it("says clearly when a PDF has no GleamCV data", async () => {
     await expect(sourceFromPdf(await pdf())).rejects.toThrow(NO_SOURCE_MESSAGE);
   });
 
-  it("ignores attachments that aren't a Shortlist backup", async () => {
+  it("ignores attachments that aren't a GleamCV backup", async () => {
     await expect(sourceFromPdf(await pdf({ attach: '{"hello":1}' }))).rejects.toThrow(NO_SOURCE_MESSAGE);
     await expect(sourceFromPdf(await pdf({ attach: "not json" }))).rejects.toThrow(NO_SOURCE_MESSAGE);
   });

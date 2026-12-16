@@ -1,6 +1,6 @@
 // These start a real browser and print real PDFs through the built app, the
 // way users get them. They need dist/ (npm run build:engine at the repo root)
-// and a Chromium-based browser (see lib/browser.js; SHORTLIST_CHROME works).
+// and a Chromium-based browser (see lib/browser.js; GLEAMCV_CHROME works).
 import { afterAll, describe, expect, it } from "vitest";
 import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -32,7 +32,7 @@ const { resume: seed } = await readResumeFile(seedPath);
 // The fixture's own look, without the note of which template it was made for,
 // so a test's size and margins apply to whatever template it prints.
 const { styledFor: _for, styles: _styles, ...look } = seed.theme;
-const dir = mkdtempSync(join(tmpdir(), "shortlist-test-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 // A resume long enough to need more than one page.
@@ -129,7 +129,7 @@ describe("the resume inside the PDF", () => {
 
     const bare = join(dir, "bare.pdf");
     await render(seed, { out: bare, source: false });
-    await expect(readResumeFile(bare)).rejects.toThrow(/no Shortlist resume data/);
+    await expect(readResumeFile(bare)).rejects.toThrow(/no GleamCV resume data/);
     // The text an ATS reads is the same with or without it.
     expect((await extractText(out)).pages).toEqual((await extractText(bare)).pages);
   });

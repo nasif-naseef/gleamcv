@@ -19,7 +19,7 @@ export async function attachSource(pdf, resume, { name = "" } = {}) {
   const now = new Date();
   await doc.attach(new TextEncoder().encode(backupText(resume, name)), SOURCE_NAME, {
     mimeType: "application/json",
-    description: "The Shortlist resume this PDF was printed from. Open it in Shortlist to edit.",
+    description: "The GleamCV resume this PDF was printed from. Open it in GleamCV to edit.",
     creationDate: now,
     modificationDate: now,
     afRelationship: AFRelationship.Source,

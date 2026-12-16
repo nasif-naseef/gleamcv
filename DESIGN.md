@@ -1,5 +1,5 @@
 ---
-name: Shortlist
+name: GleamCV
 description: One look for everyone, called window light. A resume page on a desk, lit by sun through a window that moves a little, tinted by the resume's own colour.
 colour:
   hue: "--h (0 to 360), set from the resume's main colour; the default is 232"
@@ -9,13 +9,13 @@ type:
   headings: "108% wide, weight 560, tracking -0.028em"
 ---
 
-# Design System: Shortlist
+# Design System: GleamCV
 
 The contract is in `docs/plans/2026-12-16-window-light.md`. The approved prototype is `designs/window-light/` (open its HTML in Chrome; `pictures/` shows each screen). The code is in `app/src/ui/` (tokens, glass, the room, the shell) and `app/welcome/` (the landing and privacy pages). This file says what is true of them. If they disagree with this file, fix whichever is wrong and say so in the plan's log.
 
 ## Overview
 
-A nervous first-timer opens Shortlist, answers one question, writes one section at a time beside their real page, and saves a PDF they are proud of. The tool is calm and plain. The page is the hero: the sheet is drawn at its real size with its real page breaks, because the preview is the PDF.
+A nervous first-timer opens GleamCV, answers one question, writes one section at a time beside their real page, and saves a PDF they are proud of. The tool is calm and plain. The page is the hero: the sheet is drawn at its real size with its real page breaks, because the preview is the PDF.
 
 There is **one look**. It used to change with the audience mode (student, professional, developer); it no longer does. `resume.mode` stays in the data and still sets section order, writing hints and the suggested template, but nothing in the interface changes colour or shape with it. There is no theme or background setting.
 
@@ -65,7 +65,7 @@ About five parts and under about 600 words, in plain HTML and CSS with one scrip
 4. "What we store, and what we never see": the browser, share links, and the one server copy in a live AI session, with its 30 minutes.
 5. A closing Start.
 
-The menu is Templates, Connect AI and Privacy. Never invented users, quotes, logos or numbers. The privacy page is one screen of plain answers, then the detail. The shared-resume page (what a share link opens) is the resume, **Save as PDF**, **Make a copy to edit**, and one quiet line on what Shortlist is.
+The menu is Templates, Connect AI and Privacy. Never invented users, quotes, logos or numbers. The privacy page is one screen of plain answers, then the detail. The shared-resume page (what a share link opens) is the resume, **Save as PDF**, **Make a copy to edit**, and one quiet line on what GleamCV is.
 
 ## Touch, focus, keyboard
 

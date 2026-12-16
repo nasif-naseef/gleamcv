@@ -138,20 +138,20 @@ export function describeFormat() {
         `primary and secondary: colours for headings and accents, as #rgb, #rrggbb or rgb(r, g, b); any other value (a colour name, hsl, url()) is ignored and the template's own colour shows. Palettes: ${PALETTE_NAMES.map((n, i) => `${n} (${DEFAULT_PALETTE[i].join(", ")})`).join("; ")}.`,
         `fontFamily default: ${DEFAULT_FONT}.`,
         "Each template has its own look: colours, font, size, spacing, margins, header alignment and photo. A file whose theme sets none of those wears its template's look, so to restyle, set only theme.template and let it bring its look; set a style field only to change that one thing.",
-        "For ideas, the deal_styles tool deals a hand of whole looks from a seed (the seed's roll, Shortlist's pick, two challengers and the usual), re-rolls it the same, safer or bolder with a plain-words steer (keep the seed out of what you show the person), and apply_style puts the picked one on, as it is or with a change.",
-        "styledFor: the template the style fields belong to. styles: { templateId: {changed fields} }, the person's changes to other templates' looks, put back when that template is chosen again. Shortlist keeps both. When you change the template in a file, its look comes with it and the old fields are kept for the old template; to set the template and style fields together, set styledFor to the new template too.",
+        "For ideas, the deal_styles tool deals a hand of whole looks from a seed (the seed's roll, GleamCV's pick, two challengers and the usual), re-rolls it the same, safer or bolder with a plain-words steer (keep the seed out of what you show the person), and apply_style puts the picked one on, as it is or with a change.",
+        "styledFor: the template the style fields belong to. styles: { templateId: {changed fields} }, the person's changes to other templates' looks, put back when that template is chosen again. GleamCV keeps both. When you change the template in a file, its look comes with it and the old fields are kept for the old template; to set the template and style fields together, set styledFor to the new template too.",
       ],
     },
   };
 }
 
-// The same, as Markdown: what `shortlist-resume format` prints, and what the
+// The same, as Markdown: what `gleamcv format` prints, and what the
 // skills point agents to before they write a resume file.
 export function formatGuide() {
   const f = describeFormat();
   const list = (obj) => Object.entries(obj).map(([k, v]) => `  - \`${k}\`: ${v}`).join("\n");
   const out = [
-    "# The Shortlist resume file",
+    "# The GleamCV resume file",
     "",
     f.file,
     "",

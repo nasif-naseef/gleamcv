@@ -104,7 +104,7 @@ export function createFileSaver({ id, store = handleStore(), picker, onChange, o
       try {
         const picked = await picker({
           suggestedName,
-          types: [{ description: "Shortlist backup", accept: { "application/json": [".json"] } }],
+          types: [{ description: "GleamCV backup", accept: { "application/json": [".json"] } }],
         });
         handle = picked;
         await store.set(id, picked);

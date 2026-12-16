@@ -42,7 +42,7 @@ jobs:
         run: |
           code="$(curl -sS -o page.html -w '%{http_code}' --retry 2 --max-time 30 "$SITE_URL")"
           test "$code" = "200" || { echo "::error::$SITE_URL answered HTTP $code"; exit 1; }
-          grep -q "<title>Shortlist" page.html || { echo "::error::$SITE_URL doesn't look like Shortlist"; exit 1; }
+          grep -q "<title>GleamCV" page.html || { echo "::error::$SITE_URL doesn't look like GleamCV"; exit 1; }
           echo "ok - the website answers"
       - name: Open, update or close the health issue
         if: always()

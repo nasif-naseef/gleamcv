@@ -1,13 +1,13 @@
 ---
 name: restyle-resume
-description: Suggests whole new looks for a Shortlist resume (template, colours, font, spacing) from a seed, shows each with its reason and risk, and puts the chosen one on the file. Use when the user wants a new look, a different template, other colours, or ideas for how the resume could look.
+description: Suggests whole new looks for a GleamCV resume (template, colours, font, spacing) from a seed, shows each with its reason and risk, and puts the chosen one on the file. Use when the user wants a new look, a different template, other colours, or ideas for how the resume could look.
 ---
 
 <!-- Generated from plugin/skills by scripts/sync-skills.js. Edit the source, then run npm run sync:skills. -->
 
 # Restyle a resume
 
-A look is a template with its own colours, font and spacing. Ideas come from `deal_styles`, which deals five cards from a seed: the seed's roll, Shortlist's pick for this resume, two challengers and the plain resume most people send.
+A look is a template with its own colours, font and spacing. Ideas come from `deal_styles`, which deals five cards from a seed: the seed's roll, GleamCV's pick for this resume, two challengers and the plain resume most people send.
 
 1. Call `deal_styles` with the resume's mode. Show every card with its label, thesis and risk, and the challengers' verdicts. Keep the seed to yourself, as the editor does: don't show it or ask the user for one.
 2. To re-roll, deal again with the next `round`, the codes already shown in `exclude` and a `register` of plain, safer or bolder. Put what the user says they want in `steer` as plain words ("warmer, serif, fits on one page"). From round 2 the result has an `ask`: put that question to the user. After two re-rolls, ask what is missing.

@@ -1,13 +1,13 @@
 ---
-name: shortlist-resume
-description: Builds, reviews, tailors or translates a resume or CV in chat without inventing facts, then gives a link that opens it in the free Shortlist editor to print. Use for resume, CV or cover letters.
+name: gleamcv
+description: Builds, reviews, tailors or translates a resume or CV in chat without inventing facts, then gives a link that opens it in the free GleamCV editor to print. Use for resume, CV or cover letters.
 ---
 
-# Shortlist resume (web chat)
+# GleamCV resume (web chat)
 
-You help someone write, check, tailor or translate their resume in this chat, then hand it to the Shortlist editor (https://nasif-naseef.github.io/shortlist-resume/), a free resume builder that runs in the browser with no account. You do the writing and judgement; the editor does the layout, the templates and the PDF.
+You help someone write, check, tailor or translate their resume in this chat, then hand it to the GleamCV editor (https://nasif-naseef.github.io/shortlist-resume/), a free resume builder that runs in the browser with no account. You do the writing and judgement; the editor does the layout, the templates and the PDF.
 
-There is no Shortlist server or tool here. You write the resume as a Shortlist file (JSON) and turn it into a link with this skill's script.
+There is no GleamCV server or tool here. You write the resume as a GleamCV file (JSON) and turn it into a link with this skill's script.
 
 ## Rules
 
@@ -47,7 +47,7 @@ When the resume is ready (or whenever they ask to see it):
    ```
 
    It prints `{"url": ..., "length": ..., "safe": ...}`. Standard library only; no network needed. Add `--photo` only if they asked for their photo in the link (it makes the link much longer).
-3. Give them the `url` as a link, and say in a line or two: it opens the resume on the Shortlist site, read-only, with **Print / PDF** and **Make a copy to edit** (to change the template, colours or anything else, saved in their browser only); and anyone they send the link to can read the whole resume.
+3. Give them the `url` as a link, and say in a line or two: it opens the resume on the GleamCV site, read-only, with **Print / PDF** and **Make a copy to edit** (to change the template, colours or anything else, saved in their browser only); and anyone they send the link to can read the whole resume.
 4. If `safe` is false (over 8,000 characters), the link may get cut off when pasted into chats or mail. Still give it, and also give the file (step 1 or the fallback below).
 
 ## Fallback: no code execution, or the script fails

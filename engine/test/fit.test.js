@@ -7,7 +7,7 @@ import { fit, fitFile, normPages } from "../lib/fit.js";
 import { pages, render } from "../lib/render.js";
 import { parseResumeText } from "../lib/resume-file.js";
 
-const dir = mkdtempSync(join(tmpdir(), "shortlist-fit-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-fit-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 const example = (mode) => JSON.parse(readFileSync(new URL(`../examples/${mode}.json`, import.meta.url), "utf8"));
 

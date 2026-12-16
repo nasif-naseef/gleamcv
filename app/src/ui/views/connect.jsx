@@ -41,17 +41,17 @@ export default function View() {
   const idle = live.idleMinutes ?? 30;
   const hours = live.maxHours ?? 12;
   const running = live.mcp && !["off", "ended"].includes(live.status);
-  const command = live.mcp ? `claude mcp add --transport http shortlist ${live.mcp}` : "";
+  const command = live.mcp ? `claude mcp add --transport http gleamcv ${live.mcp}` : "";
 
   return (
     <ViewFrame title="Connect your AI" lede="Let an AI chat read and edit this resume while it is open here. Each change it makes is marked on the page, and you keep or undo it." dock={false} sheet="full" className="connect-view" next={{ label: "Back to my resume", onClick: () => app.go("write") }}>
       {!app.liveAvailable && (
         <Notice tone="info" title="Not on this copy">
-          Live sessions need Shortlist's server, so they are not on this copy of the app. Open the app at its own address to use them.
+          Live sessions need GleamCV's server, so they are not on this copy of the app. Open the app at its own address to use them.
         </Notice>
       )}
       <Notice tone="warn" title="What is stored, and for how long">
-        While connected, a copy of the resume is kept on Shortlist's server so the AI can reach it. It is deleted when you press Stop, {idle} minutes after you close this page, or after {hours} hours. Anyone who has the address can read and edit the resume until then, so keep it to yourself.
+        While connected, a copy of the resume is kept on GleamCV's server so the AI can reach it. It is deleted when you press Stop, {idle} minutes after you close this page, or after {hours} hours. Anyone who has the address can read and edit the resume until then, so keep it to yourself.
       </Notice>
 
       {app.liveAvailable && !running && (

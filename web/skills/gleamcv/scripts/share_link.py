@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Build a Shortlist share link for a resume file. Standard library only.
+"""Build a GleamCV share link for a resume file. Standard library only.
 
-The link opens the resume read-only on the Shortlist site, with Print and
+The link opens the resume read-only on the GleamCV site, with Print and
 "Make a copy to edit". The resume travels in the link's # part, which browsers
 never send to a server, so nothing is uploaded anywhere.
 
@@ -56,7 +56,7 @@ def warnings_for(resume):
     notes = []
     unknown = sorted(set(resume) - KNOWN_KEYS)
     if unknown:
-        notes.append("These fields aren't part of the Shortlist format and will be dropped: " + ", ".join(unknown))
+        notes.append("These fields aren't part of the GleamCV format and will be dropped: " + ", ".join(unknown))
     info = resume.get("info")
     if not isinstance(info, dict) or not str(info.get("name", "")).strip():
         notes.append("The resume has no name in info.name.")
@@ -85,8 +85,8 @@ def link(payload, base=BASE):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Make a Shortlist share link for a resume file.")
-    parser.add_argument("file", help="resume file (Shortlist backup or bare resume object), or - for stdin")
+    parser = argparse.ArgumentParser(description="Make a GleamCV share link for a resume file.")
+    parser.add_argument("file", help="resume file (GleamCV backup or bare resume object), or - for stdin")
     parser.add_argument("--name", help="label for the resume (default: the file's own name field)")
     parser.add_argument("--photo", action="store_true", help="keep the photo (makes the link much longer)")
     parser.add_argument("--plain", action="store_true", help="don't compress (longer link)")

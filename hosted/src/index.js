@@ -1,4 +1,4 @@
-// The Worker: the Shortlist website (static assets from ../build, served by
+// The Worker: the GleamCV website (static assets from ../build, served by
 // Cloudflare before this code runs) and a stateless MCP endpoint at /mcp
 // (Streamable HTTP, JSON responses, no session). A browser that opens /mcp gets
 // a short text page about the server. A fresh server and transport serve each
@@ -32,9 +32,9 @@ const text = (body, status = 200, headers = {}) =>
   new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8", ...headers } });
 
 function infoPage(origin) {
-  return `Shortlist MCP server ${VERSION}
+  return `GleamCV MCP server ${VERSION}
 
-This is a remote Model Context Protocol (MCP) server for Shortlist, a free,
+This is a remote Model Context Protocol (MCP) server for GleamCV, a free,
 local-first resume builder: ${origin}/
 
 Endpoint: ${origin}/mcp  (Streamable HTTP, no sign-in)
@@ -42,7 +42,7 @@ Endpoint: ${origin}/mcp  (Streamable HTTP, no sign-in)
 Add that address as a custom connector in claude.ai (Settings > Connectors) or
 in ChatGPT (developer mode). The chat can then read the resume format, check a
 resume, match it to a job ad, deal style ideas, export plain text, and make a
-link that opens the resume on the Shortlist website (${origin}/) to edit and print.
+link that opens the resume on the GleamCV website (${origin}/) to edit and print.
 
 Privacy: this /mcp address stores nothing. Each request is handled and forgotten:
 no database, no accounts, no logs of what you send. A share link carries the
@@ -59,14 +59,14 @@ const wantsPage = (request) =>
   (request.method === "GET" || request.method === "HEAD") && !(request.headers.get("accept") || "").includes("text/event-stream");
 
 function livePage(origin) {
-  return `Shortlist live session
+  return `GleamCV live session
 
 This is a personal MCP address that an editor page on ${origin}/ handed out
 with "Connect your AI". An AI agent connected to it can read and change the
 resume open on that page; the page shows each change to keep or undo.
 
 Add it as a custom connector (no sign-in) in claude.ai or ChatGPT, or in
-Claude Code: claude mcp add --transport http shortlist <this address>
+Claude Code: claude mcp add --transport http gleamcv <this address>
 
 The resume is kept on the server only while the session lasts: until End is
 pressed, 30 minutes after the page closes, or 12 hours at most. Anyone with
@@ -162,7 +162,7 @@ async function handleApiCall(request, env, url, id) {
   if (!id && (request.method === "GET" || request.method === "HEAD")) {
     return Response.json({ live: true, idleMinutes: IDLE_MS / 60000, maxHours: MAX_AGE_MS / 3600000 }, { headers: { "cache-control": "no-store" } });
   }
-  if (!sameOrigin(request, url.origin)) return apiError("Only the Shortlist editor on this address can do that.", 403);
+  if (!sameOrigin(request, url.origin)) return apiError("Only the GleamCV editor on this address can do that.", 403);
 
   if (!id && request.method === "POST") {
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
@@ -192,7 +192,7 @@ async function handleApiCall(request, env, url, id) {
   return apiError("Not found.", 404);
 }
 
-const NOT_FOUND = "Not found. The Shortlist editor is at /, the MCP endpoint at /mcp.\n";
+const NOT_FOUND = "Not found. The GleamCV editor is at /, the MCP endpoint at /mcp.\n";
 
 // Answers from this code get the headers above. The site's own files keep the ones
 // from app/public/_headers, so they go through untouched.

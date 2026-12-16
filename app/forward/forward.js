@@ -1,4 +1,4 @@
-// The forwarding page that stands where Shortlist used to live on GitHub Pages
+// The forwarding page that stands where GleamCV used to live on GitHub Pages
 // (see move.js for the whole story). It decides in this order:
 //
 //   a share link (#r=...)          -> the same link on the home address
@@ -58,7 +58,7 @@ async function main() {
     show("choices", false);
     show("going");
     if (!(await moveAway(window, storage))) {
-      choices("Your resumes are too big to carry in an address. Save them as files, then add them in Shortlist with Import.");
+      choices("Your resumes are too big to carry in an address. Save them as files, then add them in GleamCV with Import.");
     }
   };
   $("open").addEventListener("click", open);

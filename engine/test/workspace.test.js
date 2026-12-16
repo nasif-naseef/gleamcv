@@ -22,7 +22,7 @@ const NOW = new Date("2026-12-15T10:00:00Z");
 let dir;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "shortlist-ws-"));
+  dir = mkdtempSync(join(tmpdir(), "gleamcv-ws-"));
 });
 
 describe("overlapping changes", () => {
@@ -35,7 +35,7 @@ describe("overlapping changes", () => {
 });
 
 describe("saving resumes", () => {
-  it("writes a Shortlist backup file and reports what the app dropped", async () => {
+  it("writes a GleamCV backup file and reports what the app dropped", async () => {
     const result = await saveResume(dir, "resume.json", { ...seed(), hobbies: ["chess"] }, { now: NOW });
     expect(result).toMatchObject({ file: "resume.json", person: "Jane Doe", version: null });
     expect(result.changes).toContainEqual({ path: "hobbies", kind: "dropped", from: ["chess"] });

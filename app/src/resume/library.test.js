@@ -153,11 +153,11 @@ it("backups saved under the old name still import", () => {
   expect(name).toBe("Old file");
 });
 
-it("new backups use the shortlist format id", () => {
+it("new backups use the original format id", () => {
   expect(BACKUP_FORMAT).toBe("shortlist");
 });
 
-describe("consumeHandoff (shortlist-resume open)", () => {
+describe("consumeHandoff (gleamcv open)", () => {
   const backup = JSON.stringify({ format: "shortlist", version: 1, name: "From CLI", resume: { info: { name: "Ada" } } });
 
   it("imports the file as a new, active resume", () => {

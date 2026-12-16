@@ -8,7 +8,7 @@ const roles = (hand) => hand.cards.map((c) => c.role);
 const isSerif = (c) => [c.fontFamily, TEMPLATES[c.template].head].some((f) => SERIF_FONTS.includes(f));
 
 describe("a hand", () => {
-  it("is the dealt look, Shortlist's pick, two challengers and the usual", () => {
+  it("is the dealt look, GleamCV's pick, two challengers and the usual", () => {
     const hand = dealStyles({ seed: "early-summit-84" });
     expect(roles(hand)).toEqual(["dealt", "pick", "challenger", "challenger", "usual"]);
     expect(hand.cards.at(-1).template).toBe(USUAL);

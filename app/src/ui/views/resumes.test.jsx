@@ -238,7 +238,7 @@ describe("Your resumes", () => {
     mount({ initial: { view: "resumes" } });
     await waitFor(() => expect(heading()).toBe("Your resumes"));
     await user.upload(screen.getByLabelText("Open a resume backup file"), new File([await make()], "browser.pdf", { type: "application/pdf" }));
-    expect(await alertHere()).toHaveTextContent(/no Shortlist resume data/);
+    expect(await alertHere()).toHaveTextContent(/no GleamCV resume data/);
     const backup = { format: "shortlist", version: 1, name: "From PDF", resume: { info: { name: "Rae Park" } } };
     await user.upload(screen.getByLabelText("Open a resume backup file"), new File([await make(JSON.stringify(backup))], "cv.pdf", { type: "application/pdf" }));
     await waitFor(() => expect(index().items.at(-1).name).toBe("From PDF"));

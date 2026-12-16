@@ -1,10 +1,11 @@
 // A share link for a resume: the resume packed into the URL fragment (#r=...)
-// of the Shortlist website, so it is never sent to a server. Same encoder as
+// of the GleamCV website, so it is never sent to a server. Same encoder as
 // the editor's "Share by link" (app/src/resume/share.js, bundled in dist/).
 import { SHARE_SAFE_LENGTH, encodeShare, shareLink } from "../dist/model.js";
+import { SHARE_BASE } from "./site.js";
 import { parseResumeText, readResumeFile } from "./resume-file.js";
 
-export const SHARE_BASE = "https://nasif-naseef.github.io/shortlist-resume/";
+export { SHARE_BASE };
 
 export const SHARE_NOTE =
   "Anyone with the link can read the whole resume. Nothing is uploaded: the resume is in the link's # part, which browsers don't send to servers. Opening it shows a read-only page with Print and 'Make a copy to edit'.";

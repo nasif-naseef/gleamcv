@@ -2,7 +2,7 @@
 // fragment (#r=...), which browsers never send to a server. Format:
 //   "1" + base64url(deflate-raw(JSON))   when CompressionStream can deflate
 //   "0" + base64url(UTF-8 JSON)           the fallback, longer but plain
-// The JSON is a Shortlist backup ({format, version, name, resume}) without
+// The JSON is a GleamCV backup ({format, version, name, resume}) without
 // exportedAt. Pure: the editor and the engine (CLI `share`, MCP `share_link`)
 // both use this file, so links made by agents open in the app.
 // Incoming links are untrusted: size caps before and while decoding, then the
@@ -119,7 +119,7 @@ export async function decodeShare(payload) {
   if (typeof payload !== "string" || payload.length < 2) throw new ShareError("This share link is empty or cut short.");
   if (payload.length > SHARE_MAX_PAYLOAD) throw new ShareError("This share link is too large to open.");
   const kind = payload[0];
-  if (kind !== "0" && kind !== "1") throw new ShareError("This share link was made by a newer or different version of Shortlist.");
+  if (kind !== "0" && kind !== "1") throw new ShareError("This share link was made by a newer or different version of GleamCV.");
   let bytes;
   try {
     bytes = fromBase64Url(payload.slice(1));

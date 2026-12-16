@@ -1,4 +1,4 @@
-// `shortlist-resume doctor`: checks that this machine can print resumes.
+// `gleamcv doctor`: checks that this machine can print resumes.
 // Each check is {name, status: "pass" | "fail", detail, fix?}.
 import { launchBrowser } from "./browser.js";
 import { exampleText } from "./examples.js";

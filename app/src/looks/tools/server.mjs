@@ -1,6 +1,6 @@
 // One browser, one page, many resumes: the way every template tool draws.
 // It starts Vite's development server on a free local port, opens harness.html
-// in the browser the engine would use (SHORTLIST_CHROME, Playwright's, Chrome),
+// in the browser the engine would use (GLEAMCV_CHROME, Playwright's, Chrome),
 // and gives back draw() and pdf(). close() stops both; call it in a finally.
 import { createServer } from "vite";
 import { fileURLToPath } from "node:url";

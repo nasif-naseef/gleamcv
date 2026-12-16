@@ -1,6 +1,6 @@
 ---
 name: track-applications
-description: Keeps a simple job-application tracker in applications.json (company, role, status, date, link, resume sent, notes, follow-up date, interviews, contacts), the same fields as the Shortlist editor's Applications view. Use when the user applies somewhere, gets a reply, books an interview, meets a recruiter, asks what they've applied to, or wants follow-up reminders.
+description: Keeps a simple job-application tracker in applications.json (company, role, status, date, link, resume sent, notes, follow-up date, interviews, contacts), the same fields as the GleamCV editor's Applications view. Use when the user applies somewhere, gets a reply, books an interview, meets a recruiter, asks what they've applied to, or wants follow-up reminders.
 ---
 
 <!-- Generated from plugin/skills by scripts/sync-skills.js. Edit the source, then run npm run sync:skills. -->
@@ -47,11 +47,11 @@ description: Keeps a simple job-application tracker in applications.json (compan
 - `contacts` (optional): a list of `{id, name, role, contact}`; `contact` is an email or a link.
 - Ids inside the lists are 8 random lowercase letters and digits, unique in that list. Fields the editor doesn't know are dropped when it opens the file; older files without these fields load as they are.
 - Every other value is a string; use `""` when unknown. Newest first.
-- The Shortlist editor opens this file (Applications, then "Open file") and adds the applications it doesn't have yet; its "Save file" writes the same format. If the user tracks in the editor too, ask for the saved file and merge by `id` before changing anything.
+- The GleamCV editor opens this file (Applications, then "Open file") and adds the applications it doesn't have yet; its "Save file" writes the same format. If the user tracks in the editor too, ask for the saved file and merge by `id` before changing anything.
 
 ## With the MCP tools
 
-When the Shortlist MCP tools are available, use them instead of editing the file: `track_application` adds or updates (it finds the same company and role, dates status changes and keeps earlier notes; `followUp` sets the follow-up date, and `interview` and `contact` each add one to the lists), `list_applications` lists (`due: true` for follow-ups that have come), and `workspace_status` shows counts, follow-ups due and resume files that don't exist. They write the same file.
+When the GleamCV MCP tools are available, use them instead of editing the file: `track_application` adds or updates (it finds the same company and role, dates status changes and keeps earlier notes; `followUp` sets the follow-up date, and `interview` and `contact` each add one to the lists), `list_applications` lists (`due: true` for follow-ups that have come), and `workspace_status` shows counts, follow-ups due and resume files that don't exist. They write the same file.
 
 ## Steps
 

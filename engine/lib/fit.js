@@ -57,7 +57,7 @@ export async function fitFile(path, { pages: target, out, paper, beforeWrite } =
   const { resume, format } = parseResumeText(text);
   const result = await fit(resume, { pages: target, paper });
   if (out && result.fits && Object.keys(result.theme).length) {
-    if (format === "jsonresume") throw new ResumeFileError("Can't write page options into a JSON Resume file: it has no place for them. Import it into Shortlist first.");
+    if (format === "jsonresume") throw new ResumeFileError("Can't write page options into a JSON Resume file: it has no place for them. Import it into GleamCV first.");
     const data = JSON.parse(text);
     const holder = data.format === BACKUP_FORMAT || LEGACY_BACKUP_FORMATS.includes(data.format) ? data.resume : data;
     holder.theme = { ...(holder.theme ?? {}), ...result.theme };

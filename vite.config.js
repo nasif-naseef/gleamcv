@@ -11,14 +11,14 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 // The offline service worker: build/sw.js, with every file of this build in a
 // versioned precache.
-// SHORTLIST_SW=off writes the kill-switch worker instead (see the plan in
+// GLEAMCV_SW=off writes the kill-switch worker instead (see the plan in
 // docs/plans/2026-12-07-competitor-scan.md).
 const serviceWorker = () => ({
   name: "service-worker",
   apply: "build",
   closeBundle() {
     const out = here("build");
-    if (process.env.SHORTLIST_SW === "off") {
+    if (process.env.GLEAMCV_SW === "off") {
       writeFileSync(`${out}/sw.js`, killSwitchSource());
       return;
     }

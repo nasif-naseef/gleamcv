@@ -24,7 +24,7 @@ export function fontLicences(root) {
       add(file.replace(/^OFL-|\.txt$/g, ""), readFileSync(join(full, file), "utf8"));
     }
   }
-  const out = ["Fonts in Shortlist and their licences", "", "Every font below is licensed as the text after its name says. The texts are the ones that come with each font.", ""];
+  const out = ["Fonts in GleamCV and their licences", "", "Every font below is licensed as the text after its name says. The texts are the ones that come with each font.", ""];
   for (const { text, names } of [...groups.values()].sort((a, b) => a.names[0].localeCompare(b.names[0]))) {
     out.push("=".repeat(72), `Fonts: ${names.sort().join(", ")}`, "=".repeat(72), "", text.trim(), "");
   }

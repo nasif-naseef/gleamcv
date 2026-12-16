@@ -5,7 +5,7 @@ import { readFiles } from "./readFile.js";
 import { BACKUP_FORMAT } from "../resume/library.js";
 import { emptyResume } from "../resume/model.js";
 
-it("opens a Shortlist PDF's own data losslessly, and a Shortlist backup", async () => {
+it("opens a GleamCV PDF's own data losslessly, and a GleamCV backup", async () => {
   const resume = emptyResume();
   resume.info.name = "Ada Lovelace";
   const text = JSON.stringify({ format: BACKUP_FORMAT, version: 1, name: "Ada", resume });

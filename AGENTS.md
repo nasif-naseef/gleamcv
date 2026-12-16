@@ -1,6 +1,6 @@
-# Shortlist
+# GleamCV
 
-Shortlist (formerly Custom Resume Generator; the GitHub repo still has the old name) is a local-first resume builder. React 19 and Vite 8. It edits a resume next to a live A4/Letter preview, then prints it to PDF through the browser. There is no account and no AI call inside the app. Everything lives in `localStorage`, and a resume leaves the browser only in a live AI session you start (the hosted Worker keeps a copy until 30 minutes after the page closes) or in a share link, which holds it after the `#` and sends nothing.
+GleamCV (formerly Custom Resume Generator; the GitHub repo still has the old name) is a local-first resume builder. React 19 and Vite 8. It edits a resume next to a live A4/Letter preview, then prints it to PDF through the browser. There is no account and no AI call inside the app. Everything lives in `localStorage`, and a resume leaves the browser only in a live AI session you start (the hosted Worker keeps a copy until 30 minutes after the page closes) or in a share link, which holds it after the `#` and sends nothing.
 
 ## Commands
 
@@ -9,7 +9,7 @@ Shortlist (formerly Custom Resume Generator; the GitHub repo still has the old n
 - `npm run build`: writes `build/` (gitignored): the app (`app/index.html`), the landing page (`app/welcome/index.html`) and the privacy page. This is the one home, on the Cloudflare address.
 - `npm run build:forward`: writes `build-forward/` (gitignored), the small pages GitHub Pages serves. They forward to the home address and carry saved resumes along (`app/forward/`, `app/src/move.js`). `node scripts/try-forward.mjs` tries it in Chrome with both builds and no network.
 - `npm run landing:row`: photographs the templates for the landing page's moving row (list in `app/welcome/tools/row.mjs`, or `--ids a,b,c`) and rewrites the row in `app/welcome/index.html`.
-- `npm run test:engine`: builds the app into `engine/dist` and runs the engine's tests (they print real PDFs, so they need Chrome/Chromium, or `SHORTLIST_CHROME=/path/to/chrome`).
+- `npm run test:engine`: builds the app into `engine/dist` and runs the engine's tests (they print real PDFs, so they need Chrome/Chromium, or `GLEAMCV_CHROME=/path/to/chrome`).
 - `claude plugin validate --strict . && claude plugin validate --strict plugin`: checks the marketplace and the plugin. Run it after touching either.
 - `plugin/evals/`: behaviour tests for the skills (`claude plugin eval`); see its README for the command. They cost money: run them when you change a skill, not on every change. CI (`.github/workflows/ci.yml`) runs the app and engine tests and checks the packaging for Claude, Codex and Gemini; the evals workflow is manual.
 - `npm run sync:skills`: copies `plugin/skills/` to `skills/` after you change a skill. `npm run check:skills` fails if the copy is stale. `npm run sync:mocks` regenerates the evals' MCP mocks from the engine (after `npm run build:engine`).
@@ -21,9 +21,9 @@ The web app is in `app/` (Vite's `root`; `vite.config.js` and `package.json` sta
 
 Other agents use the same plugin:
 - Codex: `plugin/.codex-plugin/plugin.json` and the marketplace `.agents/plugins/marketplace.json`.
-- Gemini CLI: the extension is the repo root (`gemini-extension.json`; its context file is `SHORTLIST.md`).
+- Gemini CLI: the extension is the repo root (`gemini-extension.json`; its context file is `GLEAMCV.md`).
 - Gemini and `npx skills` read `skills/` at the root. That folder is generated: edit `plugin/skills/`, never `skills/`.
-- Web chats with no MCP (claude.ai skill upload, Gemini Gems, custom GPTs): `web/`, a separate hand-written skill that ends with a share link made by a Python port of `share.js`; `npm run build:web-skill` writes `build/shortlist-resume-skill.zip`. See `web/README.md`.
+- Web chats with no MCP (claude.ai skill upload, Gemini Gems, custom GPTs): `web/`, a separate hand-written skill that ends with a share link made by a Python port of `share.js`; `npm run build:web-skill` writes `build/gleamcv-skill.zip`. See `web/README.md`.
 - This file is the guide for every agent; `CLAUDE.md` and `GEMINI.md` import it.
 
 - `app/src/resume/`: the data layer, plain JS, unit-tested next to each file.
@@ -35,7 +35,7 @@ Other agents use the same plugin:
   - `library.js`: multiple resumes and the backup file format (`backupFile`, `parseBackup`, `importResume`).
   - `modes.js`: the three audience modes, `student`, `professional` and `developer`. Each sets the layout and the default section order.
   - `jobs.js`: the applications tracker. `i18n.js`: headings for the page languages. `inline.jsx`: `**bold**`, `*italic*` and link formatting, with safe hrefs.
-- `engine/`: the npm package `shortlist-resume` (CLI, MCP server and library): `validate`, `pages`, `render`, `text`, `open`, `format`, `example`, `ats-check`, `compare`, `mcp`, `doctor`. `lib/format.js` builds the file-format guide from the app's model and the editor's labels (`sections.js`); `examples/` holds one example file per mode. It renders by loading the built app in headless Chromium and printing it, so it never reimplements layout. `dist/` (gitignored) holds the app's model bundled for Node and the editor build: run `npm run build:engine` after changing the app.
+- `engine/`: the npm package `gleamcv` (CLI, MCP server and library): `validate`, `pages`, `render`, `text`, `open`, `format`, `example`, `ats-check`, `compare`, `mcp`, `doctor`. `lib/format.js` builds the file-format guide from the app's model and the editor's labels (`sections.js`); `examples/` holds one example file per mode. It renders by loading the built app in headless Chromium and printing it, so it never reimplements layout. `dist/` (gitignored) holds the app's model bundled for Node and the editor build: run `npm run build:engine` after changing the app.
 - `hosted/`: the remote MCP server for web chats (Cloudflare Worker: `/mcp` is stateless and stores nothing; live sessions keep one resume each, until 30 minutes after the page closes; it also serves the site). It bundles the engine's pure modules; its own `package.json`. `npm run test:hosted`. See `hosted/README.md`.
 - `app/src/ui/`: the editor (the room, the glass bars, the panel with the writing and finishing screens, the page). Its `README.md` says how it is built. `AppProvider.jsx` holds the open resume and everything that belongs to it.
 - `app/src/component/preview/`: the printed page (`ResumePreview`, `CoverLetter`, `Paper`). `app/src/component/resumestyling.css`: the printed page's styles. `app/src/ui/paper.css` and `print.css`: the sheet on screen and what the browser prints.
@@ -51,7 +51,7 @@ Other agents use the same plugin:
   - Applications are under `jobs:v1`.
   - Changing a key loses users' data, so add a migration instead (see `migrateLegacyStorage`).
 - **Backup file:** `{format: "shortlist", version: 1, exportedAt, name, resume}`. The old id `"custom-resume-generator"` must keep importing (`LEGACY_BACKUP_FORMATS`). Importing always creates a new resume and never overwrites one.
-- **CLI hand-off:** `shortlist-resume open` serves the app with `window.__SHORTLIST_IMPORT__ = {id, text}`. `consumeHandoff` in `library.js` imports it once per id, as a new resume. An optional `before` (the previous version, from a workspace) is kept under `shortlist:review:<id>` for the change review (`review.js`).
+- **CLI hand-off:** `gleamcv open` serves the app with `window.__SHORTLIST_IMPORT__ = {id, text}`. `consumeHandoff` in `library.js` imports it once per id, as a new resume. An optional `before` (the previous version, from a workspace) is kept under `shortlist:review:<id>` for the change review (`review.js`).
 - **The preview is the PDF.** Page count in the preview must match the printed PDF. After any change to `resumestyling.css` or `preview/`, check a printed PDF in all three modes, not just the tests.
 
 ## Conventions

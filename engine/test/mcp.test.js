@@ -9,7 +9,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { createMcpServer } from "../lib/mcp.js";
 
 const fixtures = new URL("./fixtures/", import.meta.url).pathname;
-const dir = mkdtempSync(join(tmpdir(), "shortlist-mcp-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-mcp-"));
 let client, server;
 
 beforeAll(async () => {
@@ -101,7 +101,7 @@ describe("the MCP server", () => {
   });
 
   it("explains the format and gives examples", async () => {
-    expect((await call("resume_format")).data).toMatch(/^# The Shortlist resume file/);
+    expect((await call("resume_format")).data).toMatch(/^# The GleamCV resume file/);
     expect((await call("example_resume", { mode: "student" })).data).toMatchObject({ format: "shortlist", resume: { mode: "student" } });
   });
 
@@ -187,8 +187,8 @@ describe("the MCP server", () => {
     expect(data.review).toBe(false); // no earlier version kept for this file
   });
 
-  it("names the Shortlist website in its server info", () => {
-    expect(client.getServerVersion()).toMatchObject({ name: "shortlist", websiteUrl: "https://nasif-naseef.github.io/shortlist-resume/" });
+  it("names the GleamCV website in its server info", () => {
+    expect(client.getServerVersion()).toMatchObject({ name: "gleamcv", websiteUrl: "https://nasif-naseef.github.io/shortlist-resume/" });
   });
 });
 
@@ -208,7 +208,7 @@ describe("style ideas", () => {
 
     const card = first.data.cards[0];
     // apply_style rewrites a file in the resume folder, so it runs against a folder of its own.
-    const work = mkdtempSync(join(tmpdir(), "shortlist-style-"));
+    const work = mkdtempSync(join(tmpdir(), "gleamcv-style-"));
     const there = await workspaceClient(work);
     const out = join(work, "styled.json");
     writeFileSync(out, readFileSync(join(fixtures, "seed.json")));
@@ -231,7 +231,7 @@ describe("style ideas", () => {
   });
 });
 
-describe("shortlist-resume mcp (stdio)", () => {
+describe("gleamcv mcp (stdio)", () => {
   it("speaks MCP over stdin and stdout", async () => {
     const transport = new StdioClientTransport({ command: process.execPath, args: [new URL("../cli.js", import.meta.url).pathname, "mcp"], cwd: fixtures, stderr: "pipe" });
     const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
@@ -245,12 +245,12 @@ describe("shortlist-resume mcp (stdio)", () => {
     }
   });
 
-  it("keeps the workspace in the folder --dir or SHORTLIST_DIR names, wherever the client starts it", async () => {
+  it("keeps the workspace in the folder --dir or GLEAMCV_DIR names, wherever the client starts it", async () => {
     const cli = new URL("../cli.js", import.meta.url).pathname;
     const resume = JSON.parse(readFileSync(join(fixtures, "seed.json"), "utf8"));
     for (const [name, args, env] of [
       ["flag", ["mcp", "--dir", join(dir, "by-flag")], {}],
-      ["env", ["mcp"], { SHORTLIST_DIR: join(dir, "by-env") }],
+      ["env", ["mcp"], { GLEAMCV_DIR: join(dir, "by-env") }],
     ]) {
       mkdirSync(join(dir, `by-${name}`), { recursive: true });
       const transport = new StdioClientTransport({ command: process.execPath, args: [cli, ...args], cwd: tmpdir(), env: { ...process.env, ...env }, stderr: "pipe" });
@@ -275,7 +275,7 @@ describe("shortlist-resume mcp (stdio)", () => {
 describe("the workspace tools", () => {
   let ws, wsClient, wsServer;
   beforeAll(async () => {
-    ws = mkdtempSync(join(tmpdir(), "shortlist-mcp-ws-"));
+    ws = mkdtempSync(join(tmpdir(), "gleamcv-mcp-ws-"));
     wsServer = createMcpServer({ cwd: ws });
     wsClient = new Client({ name: "test", version: "1.0.0" });
     const [a, b] = InMemoryTransport.createLinkedPair();
@@ -378,10 +378,10 @@ describe("the MCP prompts and resources", () => {
 
   it("serves the file format as a resource", async () => {
     const { resources } = await client.listResources();
-    expect(resources.map((r) => r.uri)).toContain("shortlist://format");
-    const { contents } = await client.readResource({ uri: "shortlist://format" });
+    expect(resources.map((r) => r.uri)).toContain("gleamcv://format");
+    const { contents } = await client.readResource({ uri: "gleamcv://format" });
     expect(contents[0].mimeType).toBe("text/markdown");
-    expect(contents[0].text).toContain("# The Shortlist resume file");
+    expect(contents[0].text).toContain("# The GleamCV resume file");
   });
 });
 

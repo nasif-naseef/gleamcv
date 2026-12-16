@@ -40,7 +40,7 @@ function snapshot(dir) {
 }
 
 if (process.argv.includes("--check")) {
-  const temp = mkdtempSync(join(tmpdir(), "shortlist-skills-"));
+  const temp = mkdtempSync(join(tmpdir(), "gleamcv-skills-"));
   try {
     build(temp);
     const want = snapshot(temp);

@@ -2,9 +2,10 @@ import { defineConfig } from "vite";
 import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { killSwitchSource } from "./app/src/offline/precache.js";
+import { LANDING_PATH } from "./app/src/site.js";
 
 // The build GitHub Pages serves (.github/workflows/deploy-site.yml): only
-// forwarding pages. Shortlist's home is the Cloudflare address (app/src/site.js);
+// forwarding pages. GleamCV's home is the Cloudflare address (app/src/site.js);
 // these pages send people there and carry saved resumes along (app/src/move.js).
 // `npm run build:forward` writes build-forward/.
 const here = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -32,7 +33,7 @@ const pagesFiles = () => ({
 
 export default defineConfig({
   root: here("app/forward"),
-  base: "/shortlist-resume/",
+  base: LANDING_PATH,
   publicDir: false,
   plugins: [pagesFiles()],
   build: {

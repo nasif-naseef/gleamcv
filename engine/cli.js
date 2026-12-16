@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// shortlist-resume: validate, render and check resumes from the command line.
+// gleamcv: validate, render and check resumes from the command line.
 // Agents (Claude Code, Codex, Gemini CLI, ...) call these through their shell;
 // --json gives them output they can parse. Exit codes: 0 ok, 1 failed, 2 usage.
 import { readFileSync } from "node:fs";
@@ -8,16 +8,16 @@ import { parseArgs } from "node:util";
 
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
-const HELP = `shortlist-resume ${version}: the engine behind Shortlist
+const HELP = `gleamcv ${version}: the engine behind GleamCV
 
-Usage: shortlist-resume <command> [file] [options]
+Usage: gleamcv <command> [file] [options]
 
 Commands:
   validate <resume.json>   Check a resume file; report anything the app would drop or change
   pages <resume.json>      Page count, exactly as the editor's preview shows it
   fit <resume.json>        Fit it to a page target by tightening spacing, margins, then text size
                            (--pages 1; default is the mode's norm; --out file writes the new options)
-  render <resume.json>     Print the PDF through the Shortlist app (--out cv.pdf)
+  render <resume.json>     Print the PDF through the GleamCV app (--out cv.pdf)
   text <cv.pdf>            Extract the text from a PDF, as an ATS parser reads it
   ats-check <resume.json>  Print it and check what an ATS parser would read (--keywords)
   check <resume.json>      What to fix before saving, what could be stronger and what is fine; no score
@@ -28,7 +28,7 @@ Commands:
                            What the target lost from the source, and numbers or names it
                            added: an old CV (PDF or text) against its import, or a master
                            resume against a tailored copy
-  share <resume.json>      A link that opens it read-only in the Shortlist web app; the resume is in
+  share <resume.json>      A link that opens it read-only in the GleamCV web app; the resume is in
                            the link's # part, never uploaded, and anyone with the link can read it (--photo)
   export <resume.json>     The resume in another format: --format jsonresume (default; for other
                            tools), text (plain text for application forms) or docx (Word).
@@ -53,20 +53,20 @@ Options:
                   (fit --out then writes it into the file)
   --port <n>      open: port for the local editor (default: any free port)
   --keywords <k>  ats-check: comma-separated keywords from the job ad to look for
-  --dir <folder>  mcp: the folder for resume files and the workspace (default: SHORTLIST_DIR,
+  --dir <folder>  mcp: the folder for resume files and the workspace (default: GLEAMCV_DIR,
                   else the folder the client starts it in). Claude Desktop needs this.
   --json          Machine-readable output
   -h, --help      Show this help
   -v, --version   Show the version
 
-A resume file is a Shortlist backup ("Save file" in the editor), a bare resume object,
+A resume file is a GleamCV backup ("Save file" in the editor), a bare resume object,
 a JSON Resume file (jsonresume.org), which is converted as it is read, or a PDF that
 render printed (it carries the resume's backup; browser prints don't).
 render and pages need Chrome, Edge, or Chromium (npx playwright install chromium),
-or SHORTLIST_CHROME set to a browser executable.`;
+or GLEAMCV_CHROME set to a browser executable.`;
 
 const usage = (message) => {
-  console.error(`${message}\n\nRun shortlist-resume --help for usage.`);
+  console.error(`${message}\n\nRun gleamcv --help for usage.`);
   process.exit(2);
 };
 
@@ -143,7 +143,7 @@ try {
 
   if (command === "validate") {
     const result = await lib.validateFile(file);
-    const lines = [`✔ ${file} is a valid resume (${{ backup: "Shortlist backup", pdf: "Shortlist PDF", jsonresume: "JSON Resume, converted" }[result.format] ?? "bare resume"}, ${result.mode} mode${result.person ? `, ${result.person}` : ""}).`];
+    const lines = [`✔ ${file} is a valid resume (${{ backup: "GleamCV backup", pdf: "GleamCV PDF", jsonresume: "JSON Resume, converted" }[result.format] ?? "bare resume"}, ${result.mode} mode${result.person ? `, ${result.person}` : ""}).`];
     if (result.changes.length) {
       lines.push(`  The app would change ${plural(result.changes.length, "value")}:`);
       for (const c of result.changes) {
@@ -302,8 +302,8 @@ try {
     const { createMcpServer } = await import("./lib/mcp.js");
     const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/stdio.js");
     // Clients like Claude Desktop don't start the server in the person's
-    // folder, so --dir (or SHORTLIST_DIR) says where the resumes live.
-    const chosen = opts.dir ?? process.env.SHORTLIST_DIR;
+    // folder, so --dir (or GLEAMCV_DIR) says where the resumes live.
+    const chosen = opts.dir ?? (await import("./lib/env.js")).setting("DIR");
     let cwd = process.cwd();
     if (chosen) {
       const { resolve } = await import("node:path");
@@ -315,7 +315,7 @@ try {
     const server = createMcpServer({ version, cwd });
     await server.connect(new StdioServerTransport());
     // stdout is the protocol channel from here on: log to stderr only.
-    console.error(`shortlist-resume ${version}: MCP server ready on stdio`);
+    console.error(`gleamcv ${version}: MCP server ready on stdio`);
   }
 
   if (command === "open") {

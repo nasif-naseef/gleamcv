@@ -30,7 +30,7 @@ const call = async (name, args) => {
 
 const root = await fetch(`${base}/`);
 const page = await root.text();
-check(root.ok && /<title>[^<]*Shortlist/i.test(page) && page.includes('id="root"'), "GET / serves the Shortlist editor");
+check(root.ok && /<title>[^<]*GleamCV/i.test(page) && page.includes('id="root"'), "GET / serves the GleamCV editor");
 check((await fetch(`${base}/welcome/`)).ok, "GET /welcome/ serves the landing page");
 const info = await fetch(`${base}/mcp`);
 check(info.ok && (await info.text()).includes(`${base}/mcp`), "GET /mcp in a browser describes the server");
@@ -38,9 +38,9 @@ check((await fetch(`${base}/mcp`, { headers: { accept: "text/event-stream" } }))
 const init = await rpc("initialize", {
   protocolVersion: "2025-06-18",
   capabilities: {},
-  clientInfo: { name: "shortlist-smoke", version: "1" },
+  clientInfo: { name: "gleamcv-smoke", version: "1" },
 });
-check(init.serverInfo?.name === "shortlist", `initialize names the server (version ${init.serverInfo?.version})`);
+check(init.serverInfo?.name === "gleamcv", `initialize names the server (version ${init.serverInfo?.version})`);
 const { tools } = await rpc("tools/list");
 check(tools.some((t) => t.name === "share_link") && tools.some((t) => t.name === "validate_resume"), `tools/list has ${tools.length} tools`);
 const example = await call("example_resume", { mode: "professional" });

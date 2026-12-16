@@ -170,7 +170,7 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     await takeMove(win, editor);
     expect(win.location.href).toBe(EDITOR_URL);
     expect(loadIndex(editor).items.map((i) => loadResume(editor, keyFor(i.id)).info.name)).toEqual(["Ada", "Grace"]);
-    expect(movedNotice()).toContain("Your resumes and job applications from Shortlist's old address are here now.");
+    expect(movedNotice()).toContain("Your resumes and job applications from the old address are here now.");
     // The next visit: no move in the address, no line.
     await takeMove(editorAt(EDITOR_URL, ""), editor);
     expect(movedNotice()).toBeNull();

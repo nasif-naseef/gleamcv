@@ -1,6 +1,6 @@
 ---
 name: tailor-resume
-description: Tailors a Shortlist resume to one job ad. Writes a copy made by `tailor_resume`, never the master; reorders and rewrites toward the ad's own words without adding facts, reports keyword coverage, and checks the printed PDF. Use when the user shares a job ad, posting or URL and wants their resume fitted to it.
+description: Tailors a GleamCV resume to one job ad. Writes a copy made by `tailor_resume`, never the master; reorders and rewrites toward the ad's own words without adding facts, reports keyword coverage, and checks the printed PDF. Use when the user shares a job ad, posting or URL and wants their resume fitted to it.
 ---
 
 # Tailor a resume to a job ad
@@ -29,8 +29,8 @@ description: Tailors a Shortlist resume to one job ad. Writes a copy made by `ta
    - Order: put the most relevant entries and bullets first within each section; use `sections.order` to move a section up if it matters more here.
    - Wording: use the ad's words where they describe what the user really did ("CI/CD" if the ad says CI/CD and they built pipelines). Don't stuff keywords.
    - Cut or hide (`sections.hidden`) what doesn't help, to keep the length right. Hidden content isn't deleted.
-6. **Check.** Validate; count pages (students one, others up to two); run the ATS check with the keywords (`ats_check` with `keywords`, or `npx -y shortlist-resume ats-check <the copy> --keywords "a, b, c"`). Fix failures.
-   See which of the ad's names and repeated words the copy still lacks (`match_job_ad` with the ad text, or `npx -y shortlist-resume match <the copy> ad.txt`). Add a missing term only where it is true of the person's work; never to fill a gap.
-   Then compare the copy with the master (`compare_resumes`, or `npx -y shortlist-resume compare resume.json <the copy>`). Every number or name it lists as only in the copy must come from the user; remove it if not. Lines it lists as missing should be ones you cut on purpose.
+6. **Check.** Validate; count pages (students one, others up to two); run the ATS check with the keywords (`ats_check` with `keywords`, or `npx -y gleamcv ats-check <the copy> --keywords "a, b, c"`). Fix failures.
+   See which of the ad's names and repeated words the copy still lacks (`match_job_ad` with the ad text, or `npx -y gleamcv match <the copy> ad.txt`). Add a missing term only where it is true of the person's work; never to fill a gap.
+   Then compare the copy with the master (`compare_resumes`, or `npx -y gleamcv compare resume.json <the copy>`). Every number or name it lists as only in the copy must come from the user; remove it if not. Lines it lists as missing should be ones you cut on purpose.
 7. **Report** in a few lines: what you changed and why, keyword coverage (found and missing), and any gaps the user should be ready to talk about. Missing keywords stay missing unless the user confirms they're true.
 8. **Offer next steps:** the PDF (resume-pdf skill), a cover letter for this ad (cover-letter skill), and logging the application (track-applications skill).

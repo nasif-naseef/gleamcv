@@ -1,4 +1,4 @@
-// The Cloudflare address (EDITOR_URL) is Shortlist's one home: the landing page,
+// The Cloudflare address (EDITOR_URL) is GleamCV's one home: the landing page,
 // the editor, the MCP server and live sessions. GitHub Pages only forwards to
 // it (app/forward/). Resumes are kept in each address's own browser storage, so
 // a person who saved resumes on GitHub Pages has them carried over:
@@ -17,7 +17,7 @@
 // again every time (adding is safe: what is already there is skipped). That
 // is how a move that failed on the way (the editor was down, storage was full,
 // the referrer was empty) is never lost.
-import { EDITOR_URL, LANDING_ORIGIN } from "./site";
+import { EDITOR_URL, LANDING_ORIGIN, LANDING_PATH } from "./site";
 import { INDEX_KEY, MAIN_ID, backupFile, deleteResume, keyFor, loadIndex, parseBackup, saveIndex } from "./resume/library";
 import { STORAGE_KEY, isResumeEmpty, loadResume, normalizeResume, saveResume } from "./resume/model";
 import { JOBS_KEY, loadJobs, mergeJobs, normalizeJobs, saveJobs } from "./resume/jobs";
@@ -49,8 +49,8 @@ const isShareHash = (hash) => /^#r=/.test(hash || "");
 // root, "welcome/" and "welcome/privacy.html" for the pages. The forwarding
 // pages sit at the same paths (and 404.html answers every other one).
 export function oldPath(pathname) {
-  const at = pathname.indexOf("/shortlist-resume/");
-  return at < 0 ? "" : pathname.slice(at + "/shortlist-resume/".length).replace(/^index\.html$/, "").replace(/(^|\/)index\.html$/, "$1");
+  const at = pathname.indexOf(LANDING_PATH);
+  return at < 0 ? "" : pathname.slice(at + LANDING_PATH.length).replace(/^index\.html$/, "").replace(/(^|\/)index\.html$/, "$1");
 }
 
 // What the forwarding page on GitHub Pages does with this visit:
@@ -259,5 +259,5 @@ export function movedNotice() {
   if (!notice) return null;
   const { resumes, jobs } = notice;
   const things = [resumes && (resumes === 1 ? "Your resume" : "Your resumes"), jobs && (resumes ? "job applications" : "Your job applications")].filter(Boolean);
-  return `${things.join(" and ")} from Shortlist's old address ${resumes === 1 && !jobs ? "is" : "are"} here now. A copy stays at the old address until you delete it there.`;
+  return `${things.join(" and ")} from the old address ${resumes === 1 && !jobs ? "is" : "are"} here now. A copy stays at the old address until you delete it there.`;
 }

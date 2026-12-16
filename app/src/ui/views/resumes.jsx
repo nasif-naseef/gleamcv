@@ -67,7 +67,7 @@ export default function View() {
     }
   };
 
-  // A PDF printed by the shortlist-resume command line carries its backup file.
+  // A PDF printed by the gleamcv command line carries its backup file.
   const fileText = async (picked) => {
     if (picked.type !== "application/pdf" && !/\.pdf$/i.test(picked.name)) return picked.text();
     const { sourceFromPdf } = await import("../../resume/pdfSource.js");
@@ -150,7 +150,7 @@ export default function View() {
         </Button>
         <input ref={file} type="file" accept="application/json,.json,application/pdf,.pdf" hidden aria-label="Open a resume backup file" onChange={onFile} />
       </div>
-      <p className="resumes-text">{lastBackup} Open file also reads JSON Resume files and PDFs printed by the shortlist-resume command line tool.</p>
+      <p className="resumes-text">{lastBackup} Open file also reads JSON Resume files and PDFs printed by the gleamcv command line tool.</p>
       {safety.file.supported && (
         <>
           {safety.file.status === "off" ? (

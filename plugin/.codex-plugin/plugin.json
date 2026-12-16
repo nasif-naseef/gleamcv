@@ -1,5 +1,5 @@
 {
-  "name": "shortlist",
+  "name": "gleamcv",
   "version": "0.1.2",
   "description": "Write, tailor and check your resume, then print it as a real, ATS-readable PDF. Local-first: your files never leave your machine.",
   "author": {
@@ -13,11 +13,11 @@
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
-    "displayName": "Shortlist",
+    "displayName": "GleamCV",
     "shortDescription": "Write, tailor and check your resume, then print a real PDF.",
     "developerName": "nasif-naseef",
     "category": "Productivity",
     "websiteURL": "https://nasif-naseef.github.io/shortlist-resume/welcome/",
-    "defaultPrompt": "Help me build my resume with Shortlist."
+    "defaultPrompt": "Help me build my resume with GleamCV."
   }
 }

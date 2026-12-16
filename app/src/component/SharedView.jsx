@@ -76,7 +76,7 @@ function SharedView({ payload, onDone }) {
       <header className="shared-bar glass">
         <span className="shared-brand">
           <Mark size={28} />
-          <span className="brand-name">Shortlist</span>
+          <span className="brand-name">GleamCV</span>
         </span>
         <p className="shared-note" role="status">
           {state.status === "loading" && "Opening the shared resume..."}
@@ -120,7 +120,7 @@ function SharedView({ payload, onDone }) {
       )}
       <footer className="shared-foot">
         <p>
-          Made with Shortlist, a free resume builder. Resumes stay in the browser they were written in. <a href="welcome/">See what it is</a>
+          Made with GleamCV, a free resume builder. Resumes stay in the browser they were written in. <a href="welcome/">See what it is</a>
         </p>
       </footer>
     </div>

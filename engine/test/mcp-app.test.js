@@ -14,7 +14,7 @@ const samplePdf = new URL("../../designs/hallmark/screenshots/print.pdf", import
 let ws, client, server;
 
 beforeAll(async () => {
-  ws = mkdtempSync(join(tmpdir(), "shortlist-mcp-app-"));
+  ws = mkdtempSync(join(tmpdir(), "gleamcv-mcp-app-"));
   server = createMcpServer({ cwd: ws });
   client = new Client({ name: "test", version: "1.0.0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
@@ -45,7 +45,7 @@ describe("the MCP App preview", () => {
     expect(contents[0]).toMatchObject({ uri: PREVIEW_URI, mimeType: RESOURCE_MIME_TYPE });
     const html = contents[0].text;
     expect(html).toMatch(/^<!doctype html>/);
-    expect(html).toContain("globalThis.ShortlistBridge=");
+    expect(html).toContain("globalThis.GleamCVBridge=");
     expect(html).toContain("Open in editor");
     expect(html).not.toMatch(/<script[^>]+src=/);
     expect(html).not.toMatch(/\bexport\s*\{/);

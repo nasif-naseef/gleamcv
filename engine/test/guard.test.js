@@ -7,7 +7,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createMcpServer } from "../lib/mcp.js";
 
 const fixtures = new URL("./fixtures/", import.meta.url).pathname;
-const root = mkdtempSync(join(tmpdir(), "shortlist-guard-"));
+const root = mkdtempSync(join(tmpdir(), "gleamcv-guard-"));
 const folder = join(root, "resumes");
 const extra = join(root, "out");
 const outside = join(root, "elsewhere");

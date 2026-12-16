@@ -35,7 +35,7 @@ export function Banners() {
     items.push(
       <Notice
         key="moved-ask"
-        title={`Add ${many} from Shortlist's old address?`}
+        title={`Add ${many} from the old address?`}
         action={
           <div className="notice-actions">
             <Button variant="solid" onClick={() => answer(true)}>

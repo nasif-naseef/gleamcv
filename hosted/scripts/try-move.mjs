@@ -88,7 +88,7 @@ try {
       return (index.items || []).map((i) => [i.name, JSON.parse(localStorage.getItem(i.id === "main" ? "resume:v2" : `resume:v2:${i.id}`) || "{}").info?.name]);
     });
     check(names.length === 1 && names[0][1] === person && !names[0][0].includes("imported"), `it is the moved resume, under its own name (${JSON.stringify(names)})`);
-    const notice = page.getByRole("status").filter({ hasText: "from Shortlist's old address is here now" });
+    const notice = page.getByRole("status").filter({ hasText: "from the old address is here now" });
     check(await notice.isVisible(), "one line says the resume is here now");
     await page.screenshot({ path: join(out, "move-2-editor.png") });
     await page.reload({ waitUntil: "networkidle" });

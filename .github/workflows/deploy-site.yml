@@ -1,6 +1,6 @@
 name: Forward GitHub Pages to the home address
 
-# Shortlist's home is the Cloudflare address (app/src/site.js): the landing page,
+# GleamCV's home is the Cloudflare address (app/src/site.js): the landing page,
 # the editor, the MCP server and live sessions are deployed by deploy-hosted.yml.
 # GitHub Pages (https://nasif-naseef.github.io/shortlist-resume/) only forwards
 # to it. This workflow builds the forwarding pages (npm run build:forward,
@@ -65,7 +65,7 @@ jobs:
       - name: Check the published pages forward
         run: |
           for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-            if curl -fsS https://nasif-naseef.github.io/shortlist-resume/ | grep -q "Shortlist has a new address"; then
+            if curl -fsS https://nasif-naseef.github.io/shortlist-resume/ | grep -q "Shortlist is now GleamCV"; then
               echo "The forwarding page is live."
               exit 0
             fi

@@ -1,5 +1,5 @@
 // The check before saving: what is wrong with a resume, what could be stronger, and what is fine.
-// Pure, and shared by the editor's Check screen, the command line (`shortlist-resume check`) and
+// Pure, and shared by the editor's Check screen, the command line (`gleamcv check`) and
 // both MCP servers (`check_resume`). It reads the resume's data only; whether the printed page's
 // text can be read is checked on the page itself (the Check screen, `ats-check`).
 //

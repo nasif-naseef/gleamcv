@@ -1,11 +1,11 @@
 ---
 name: career-memory
-description: Remembers a person's career facts, preferences and corrections between sessions in a local career/ folder of Markdown files, imports facts from old CVs or a LinkedIn export as unconfirmed, and keeps the memory curated. Use when the user says to remember something, corrects how their resume should be written, or asks what Shortlist knows about them.
+description: Remembers a person's career facts, preferences and corrections between sessions in a local career/ folder of Markdown files, imports facts from old CVs or a LinkedIn export as unconfirmed, and keeps the memory curated. Use when the user says to remember something, corrects how their resume should be written, or asks what GleamCV knows about them.
 ---
 
 # Career memory
 
-Shortlist remembers in plain Markdown files the user owns and can read, edit or delete: `career/` next to their resume. The tool itself sends nothing anywhere; the Claude you use reads the files you ask it to.
+GleamCV remembers in plain Markdown files the user owns and can read, edit or delete: `career/` next to their resume. The tool itself sends nothing anywhere; the Claude you use reads the files you ask it to.
 
 ## The folder
 

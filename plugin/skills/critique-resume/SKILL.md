@@ -1,6 +1,6 @@
 ---
 name: critique-resume
-description: Reviews a Shortlist resume the way a recruiter reads it, checks how a parser reads its PDF, and returns prioritised findings (P0 to P3) with concrete fixes. Use when the user asks what's wrong with their resume, how it reads, whether it's ready, or for feedback before applying.
+description: Reviews a GleamCV resume the way a recruiter reads it, checks how a parser reads its PDF, and returns prioritised findings (P0 to P3) with concrete fixes. Use when the user asks what's wrong with their resume, how it reads, whether it's ready, or for feedback before applying.
 ---
 
 # Critique a resume
@@ -17,8 +17,8 @@ A useful critique is specific, ranked and fixable. Every finding names the line,
 ## Steps
 
 1. **Load** the resume (ask which file if there are several) and, if there's a target job, the ad. Read `career/preferences.md` if it exists.
-2. **Machine check.** Run the ATS check (`ats_check`, or `npx -y shortlist-resume ats-check <file> --json`), the page count, and the data check (`check_resume`, or `npx -y shortlist-resume check <file> --json`: faults first, then wording hints that quote the text and ask a question; it has no score). Any failure or fault is a P0; treat a hint as a question for the person, not an edit.
-3. **Fresh-eyes review.** If you can start a subagent, ask the `recruiter` agent to review the resume (give it the file path, the mode and the target role, nothing else), so the review isn't anchored on how the resume was written. If you can't, do the review yourself as a separate pass: read only the printed text (`pdf_text` on a rendered PDF, or `npx -y shortlist-resume text cv.pdf`), as a recruiter seeing it for the first time.
+2. **Machine check.** Run the ATS check (`ats_check`, or `npx -y gleamcv ats-check <file> --json`), the page count, and the data check (`check_resume`, or `npx -y gleamcv check <file> --json`: faults first, then wording hints that quote the text and ask a question; it has no score). Any failure or fault is a P0; treat a hint as a question for the person, not an edit.
+3. **Fresh-eyes review.** If you can start a subagent, ask the `recruiter` agent to review the resume (give it the file path, the mode and the target role, nothing else), so the review isn't anchored on how the resume was written. If you can't, do the review yourself as a separate pass: read only the printed text (`pdf_text` on a rendered PDF, or `npx -y gleamcv text cv.pdf`), as a recruiter seeing it for the first time.
 4. **Review against these, in order:**
    - **Six-second scan.** From the top third alone: who is this, what do they do, at what level? Is the headline the role they want?
    - **Impact.** Does each bullet say what changed because of them? Flag bullets that only list duties ("Responsible for…"), have no outcome, or bury the result at the end.

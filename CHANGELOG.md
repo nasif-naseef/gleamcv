@@ -6,6 +6,8 @@ Each released version starts with a few plain sentences before its first heading
 
 ## Unreleased
 
+Shortlist is now called GleamCV. The app, the command line (`gleamcv`, and `shortlist-resume` still works), the plugin and the MCP server use the new name. Nothing you saved is lost: your resumes, backups, share links, PDFs and the `SHORTLIST_*` settings keep working as before.
+
 ### Writing screens
 - Start asks "What is this resume for?" and shows each choice's template and example on the page as you hover or focus it. The top bar shows only light or dark there.
 - Every part you have not written yet shows grey example text on the page, different for each audience. It is never saved, printed, downloaded, shared, sent to your AI or counted in the page length.

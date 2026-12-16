@@ -55,7 +55,7 @@ Avoid: pills, skill bars or stars, an icon on every contact line, a full page of
 
 ## Commands
 
-All run from the repository root and need Chrome or Chromium (`SHORTLIST_CHROME=/path` if it is not found). Options: `--ids a,b`, `--tier safe`, `--paper a4|letter`.
+All run from the repository root and need Chrome or Chromium (`GLEAMCV_CHROME=/path` if it is not found). Options: `--ids a,b`, `--tier safe`, `--paper a4|letter`.
 
 - `npm test`: records, parts, contrast, look-alikes by parts, fit, the print-check logic.
 - `npm run looks:sheet`: pictures of page one, with four people, and every page of the long one.

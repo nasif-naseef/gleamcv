@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
-export const PREVIEW_URI = "ui://shortlist/preview.html";
+export const PREVIEW_URI = "ui://gleamcv/preview.html";
 
 let cached;
 
@@ -21,7 +21,7 @@ function bridgeScript() {
     const [local, exported = local] = part.trim().split(/\s+as\s+/);
     return `${JSON.stringify(exported)}:${local}`;
   });
-  return (code.slice(0, match.index) + `globalThis.ShortlistBridge={${names.join(",")}};`).replace(/<\/script/gi, "<\\/script");
+  return (code.slice(0, match.index) + `globalThis.GleamCVBridge={${names.join(",")}};`).replace(/<\/script/gi, "<\\/script");
 }
 
 const STYLE = `
@@ -40,8 +40,8 @@ a { color: inherit; }
 `;
 
 const CLIENT = `
-const { App } = globalThis.ShortlistBridge;
-const app = new App({ name: "Shortlist preview", version: "1.0.0" });
+const { App } = globalThis.GleamCVBridge;
+const app = new App({ name: "GleamCV preview", version: "1.0.0" });
 const $ = (id) => document.getElementById(id);
 let file = null;
 let doc = "resume";
@@ -69,7 +69,7 @@ async function loadPreview() {
   try {
     const result = await app.callServerTool({ name: "preview_resume", arguments: { path: file, letter: doc === "letter" } }, { timeout: 180000 });
     if (result.isError) return say(result.content?.[0]?.text || "The preview failed.");
-    show(result.structuredContent || {}, result._meta?.["shortlist/images"] || []);
+    show(result.structuredContent || {}, result._meta?.["gleamcv/images"] || []);
   } catch (error) {
     say("The preview failed: " + error.message);
   }
@@ -89,7 +89,7 @@ app.ontoolresult = (result) => {
   const data = result.structuredContent || {};
   if (data.file) file = data.file;
   $("open").disabled = !file;
-  const images = result._meta?.["shortlist/images"];
+  const images = result._meta?.["gleamcv/images"];
   if (images) show(data, images);
   else if (!file) say("Save the resume to a file to see its pages here.");
   else loadPreview(); // save_resume, patch_resume, apply_style: print the file they wrote
@@ -123,7 +123,7 @@ export function previewHtml() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shortlist preview</title>
+<title>GleamCV preview</title>
 <style>${STYLE}</style>
 </head>
 <body>
@@ -132,7 +132,7 @@ export function previewHtml() {
   <button id="open" type="button" disabled>Open in editor</button>
 </header>
 <p id="status" class="note" role="status" aria-live="polite">Waiting for the resume…</p>
-<p id="noimages" class="note" hidden>No page pictures: install the optional package @napi-rs/canvas next to shortlist-resume to see them.</p>
+<p id="noimages" class="note" hidden>No page pictures: install the optional package @napi-rs/canvas next to gleamcv to see them.</p>
 <div id="pages" class="pages"></div>
 <script>${bridgeScript()}</script>
 <script>${CLIENT}</script>

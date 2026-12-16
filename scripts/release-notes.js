@@ -17,7 +17,7 @@ export function releaseNotes(changelog, version) {
   if (!summary) {
     throw new Error(`The ${version} section of CHANGELOG.md has no summary. Write a few plain sentences under its heading, before the first "###".`);
   }
-  return `${summary}\n\n[Everything that changed](${REPO}/blob/shortlist-resume-v${version}/CHANGELOG.md)\n`;
+  return `${summary}\n\n[Everything that changed](${REPO}/blob/gleamcv-v${version}/CHANGELOG.md)\n`;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

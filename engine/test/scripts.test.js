@@ -13,7 +13,7 @@ import { compareContent, contentOf, readContent } from "../lib/compare.js";
 import { parseResumeText } from "../lib/resume-file.js";
 import { writeFileSync } from "node:fs";
 
-const dir = mkdtempSync(join(tmpdir(), "shortlist-scripts-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-scripts-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 const make = (language, { name, title, summary, company, role, bullet, skill, school }) =>

@@ -109,7 +109,7 @@ export async function render(resume, { out, doc = "resume", paper, source = true
     const preview = await previewPages(page);
     await page.emulateMedia({ media: "print" });
     // The PDF's title is the page's title: the same one the editor gives its own
-    // prints ("Jane Doe", "Jane Doe – cover letter"), not "Shortlist".
+    // prints ("Jane Doe", "Jane Doe – cover letter"), not "GleamCV".
     const person = resume.info.name.trim();
     await page.evaluate((t) => (document.title = t), doc === "letter" ? `${person || "Cover"} – cover letter` : person || "Resume");
     // The PDF's language is the page's language, not the app's own (English); for Chinese, Japanese, Korean, Hindi and Thai text, which the page languages don't list, it is read from the text.

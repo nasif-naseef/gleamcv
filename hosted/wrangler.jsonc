@@ -1,4 +1,4 @@
-// The hosted Shortlist MCP server and the Shortlist website, on one Cloudflare
+// The hosted GleamCV MCP server and the GleamCV website, on one Cloudflare
 // Worker (free plan). The one storage is the live sessions' Durable Object,
 // which holds a resume only while its session lasts (src/live.js). No KV, D1,
 // R2 or Browser Rendering.

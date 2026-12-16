@@ -83,7 +83,7 @@ const when = (value, allDay, name) => (allDay ? `${name};VALUE=DATE:${compactDay
 // { filename, text, count }: one calendar file for the given applications (all of them by default).
 export function calendarFile(jobs, { now = new Date(), name = "applications" } = {}) {
   const events = jobs.flatMap(jobEvents);
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Shortlist//Applications//EN", "CALSCALE:GREGORIAN"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GleamCV//Applications//EN", "CALSCALE:GREGORIAN"];
   for (const e of events) {
     lines.push(
       "BEGIN:VEVENT",

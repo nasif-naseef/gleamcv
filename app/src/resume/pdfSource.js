@@ -1,5 +1,5 @@
-// Reading the resume back out of a Shortlist PDF. PDFs printed by the
-// shortlist-resume engine carry the resume's backup file as an embedded file
+// Reading the resume back out of a GleamCV PDF. PDFs printed by the
+// gleamcv engine carry the resume's backup file as an embedded file
 // (/EmbeddedFiles, named shortlist-resume.json, AFRelationship /Source). This
 // finds it without a full PDF parser, so the app loads only this small module
 // when someone opens a PDF. Incoming PDFs are untrusted: sizes are capped, and
@@ -13,7 +13,7 @@ export const MAX_MARKERS = 16; // embedded-file objects examined in one PDF
 export const MAX_SOURCE_BYTES = 2 * 1024 * 1024; // the backup itself, after inflating
 
 export const NO_SOURCE_MESSAGE =
-  "That PDF has no Shortlist resume data in it. Only PDFs printed by the shortlist-resume engine carry it (PDFs printed from the browser can't). Open the backup file (.json) instead.";
+  "That PDF has no GleamCV resume data in it. Only PDFs printed by the gleamcv engine carry it (PDFs printed from the browser can't). Open the backup file (.json) instead.";
 
 export const isPdf = (bytes) => bytes.length >= 5 && String.fromCharCode(...bytes.subarray(0, 5)) === "%PDF-";
 
@@ -77,12 +77,12 @@ function* embeddedStreams(bytes) {
   }
 }
 
-// The backup file's text carried by a Shortlist PDF. Throws a message the
+// The backup file's text carried by a GleamCV PDF. Throws a message the
 // person can act on when the file isn't a PDF, is too big, or has no data.
 export async function sourceFromPdf(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (!isPdf(bytes)) throw new Error("That file isn't a PDF.");
-  if (bytes.length > MAX_PDF_BYTES) throw new Error("That PDF is too large to be a Shortlist resume.");
+  if (bytes.length > MAX_PDF_BYTES) throw new Error("That PDF is too large to be a GleamCV resume.");
   for (const { data, filter } of embeddedStreams(bytes)) {
     let raw;
     if (filter === null) raw = data.length <= MAX_SOURCE_BYTES ? data : null;

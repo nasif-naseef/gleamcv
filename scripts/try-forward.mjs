@@ -7,7 +7,7 @@
 // Checks four visitors: one with a saved resume (and, after, the choices the
 // forwarding page offers), one with nothing saved, one with a share link, and
 // one with scripts off. Also a visitor whose browser hides the referrer.
-// Needs Chrome or Chromium (SHORTLIST_CHROME=/path/to/chrome).
+// Needs Chrome or Chromium (GLEAMCV_CHROME=/path/to/chrome).
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -125,7 +125,7 @@ try {
     await page.evaluate((a) => localStorage.setItem("resume:v2", a), resume("Ada Lovelace"));
     await page.goto(`${PAGES}/shortlist-resume/`);
     await page.waitForURL(`${HOME}/**`, { timeout: 15000 });
-    const asked = await page.waitForSelector("text=from Shortlist's old address?", { timeout: 15000 }).then(() => true, () => false);
+    const asked = await page.waitForSelector("text=from the old address?", { timeout: 15000 }).then(() => true, () => false);
     check(asked, "with no referrer the editor asks before adding");
     await context.close();
   }

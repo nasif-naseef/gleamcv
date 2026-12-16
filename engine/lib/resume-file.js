@@ -1,4 +1,4 @@
-// Reading and checking resume files. A file is a Shortlist backup
+// Reading and checking resume files. A file is a GleamCV backup
 // ({ format: "shortlist", version, name, resume }), a bare resume object, or a
 // JSON Resume file (jsonresume.org), which is converted on reading.
 // The web app's own normaliser decides what is valid (dist/model.js is built
@@ -30,7 +30,7 @@ export function parseResumeText(text) {
   }
   const wrapped = data.format === BACKUP_FORMAT || LEGACY_BACKUP_FORMATS.includes(data.format);
   if (!wrapped && typeof data.format === "string") {
-    throw new ResumeFileError(`Unknown file format "${data.format}". Expected a Shortlist backup or a bare resume.`);
+    throw new ResumeFileError(`Unknown file format "${data.format}". Expected a GleamCV backup or a bare resume.`);
   }
   const raw = wrapped ? data.resume : data;
   const resume = normalizeResume(raw);

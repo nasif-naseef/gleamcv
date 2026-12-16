@@ -11,7 +11,7 @@ import { parseBackup } from "../resume/library.js";
 // several only for LinkedIn's separate .csv files. Everything happens in this
 // tab; nothing is sent anywhere.
 //
-// Returns { kind: "backup", resume, name } for a Shortlist backup or one of
+// Returns { kind: "backup", resume, name } for a GleamCV backup or one of
 // our own PDFs (opened losslessly, as before), or { kind: "pdf" | "docx" | "linkedin", lines, tables, links, pages }.
 // Throws an ImportError for anything the person should be told about.
 export async function readFiles(files, options = {}) {

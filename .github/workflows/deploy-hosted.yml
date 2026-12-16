@@ -1,6 +1,6 @@
 name: Deploy hosted MCP server
 
-# Deploys hosted/ (the remote Shortlist MCP server) and the website it serves
+# Deploys hosted/ (the remote GleamCV MCP server) and the website it serves
 # (the app's build) to Cloudflare Workers as shortlist-resume-mcp. Needs the repository secrets CLOUDFLARE_API_TOKEN and
 # CLOUDFLARE_ACCOUNT_ID; without them the job says so and skips the deploy.
 on:

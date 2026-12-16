@@ -1,15 +1,15 @@
-# Shortlist MCP server, hosted
+# GleamCV MCP server, hosted
 
-A remote [MCP](https://modelcontextprotocol.io) server for Shortlist, so web chats (claude.ai, ChatGPT) can use it as a connector with nothing installed. It runs on Cloudflare Workers (free plan) as `shortlist-resume-mcp`.
+A remote [MCP](https://modelcontextprotocol.io) server for GleamCV, so web chats (claude.ai, ChatGPT) can use it as a connector with nothing installed. It runs on Cloudflare Workers (free plan) as `shortlist-resume-mcp`.
 
 - **Endpoint:** `https://shortlist-resume-mcp.<your-workers-subdomain>.workers.dev/mcp` (Streamable HTTP, POST, JSON responses, no session, no sign-in).
-- **The website, on the same address:** `/` is the Shortlist editor (the app's `build/`, served as Workers static assets), `/welcome/` the landing page. Share links from this server open here.
+- **The website, on the same address:** `/` is the GleamCV editor (the app's `build/`, served as Workers static assets), `/welcome/` the landing page. Share links from this server open here.
 - **`GET /mcp` in a browser:** a short text page saying what this is, with the endpoint.
 - **Live sessions (`/mcp/s/<id>`, `/api/live`):** "Connect your AI" in the editor on this address. See below.
 
-This address is Shortlist's one home: the landing page, the editor, the privacy page and the MCP server. The old GitHub Pages address (`https://nasif-naseef.github.io/shortlist-resume/`) only forwards here (`app/forward/`, built by `npm run build:forward`): share links keep their `#r=` part, a visitor with nothing saved goes to the same page here, and a visitor with resumes saved there has them carried over in the address (`app/src/move.js`). The resumes stay there until the person deletes that copy, and the forwarding page offers them again on every visit. The npm package and the claude.ai skill still link to GitHub Pages and arrive here.
+This address is GleamCV's one home: the landing page, the editor, the privacy page and the MCP server. The old GitHub Pages address (`https://nasif-naseef.github.io/shortlist-resume/`) only forwards here (`app/forward/`, built by `npm run build:forward`): share links keep their `#r=` part, a visitor with nothing saved goes to the same page here, and a visitor with resumes saved there has them carried over in the address (`app/src/move.js`). The resumes stay there until the person deletes that copy, and the forwarding page offers them again on every visit. The npm package and the claude.ai skill still link to GitHub Pages and arrive here.
 
-The local server (`npx shortlist-resume mcp`, in `engine/`) stays the full one: it reads and writes files, prints PDFs and keeps a workspace. This one is for chats that have no files and no shell.
+The local server (`npx gleamcv mcp`, in `engine/`) stays the full one: it reads and writes files, prints PDFs and keeps a workspace. This one is for chats that have no files and no shell.
 
 ## Privacy: `/mcp` stores nothing
 
@@ -18,7 +18,7 @@ The local server (`npx shortlist-resume mcp`, in `engine/`) stays the full one: 
 - Each request gets a fresh MCP server, which answers and is dropped. Nothing is kept between requests.
 - The code logs nothing, and Workers observability (request logs and traces) is off in `wrangler.jsonc`. Cloudflare itself still sees the traffic it carries, as for any site behind it.
 - The chat keeps the resume in the conversation and sends it with each tool call.
-- `share_link` puts the resume in the link's `#r=` fragment. Browsers don't send the fragment to servers, so the Shortlist website never receives it, but **anyone with the link can read the whole resume**.
+- `share_link` puts the resume in the link's `#r=` fragment. Browsers don't send the fragment to servers, so the GleamCV website never receives it, but **anyone with the link can read the whole resume**.
 
 ## Live sessions: Connect your AI
 
@@ -46,11 +46,11 @@ Only tools that work on the JSON the chat passes in:
 | `list_templates` | The templates and worlds |
 | `deal_styles`, `apply_style` | Style ideas from a seed, and putting one on the resume |
 | `export_resume` | Plain text (for application forms) or JSON Resume |
-| `share_link` | A link that opens the resume on the Shortlist website, to edit and print |
+| `share_link` | A link that opens the resume on the GleamCV website, to edit and print |
 
 In a live session, also `get_resume` and `update_resume` (above).
 
-Also the prompts `build_resume`, `review_resume`, `tailor_resume`, `cover_letter`, and the resource `shortlist://format`.
+Also the prompts `build_resume`, `review_resume`, `tailor_resume`, `cover_letter`, and the resource `gleamcv://format`.
 
 There is **no PDF rendering** here (no browser on the Worker). To print, the chat hands the user the share link; the site opens the resume read-only with **Print** and **Make a copy to edit**.
 

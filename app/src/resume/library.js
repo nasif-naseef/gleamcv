@@ -106,8 +106,17 @@ export function undeleteResume(index, deleted, storage = window.localStorage) {
 
 export const stripBom = (text) => (typeof text === "string" ? text.replace(/^\uFEFF/, "") : text);
 
+// The product was called Shortlist until 0.2.0 and these names are the saved
+// work's contract, so they keep the old name and must never be renamed: the
+// backup id below, the JSON Resume block `meta.shortlist`, the PDF's embedded
+// file `shortlist-resume.json`, the storage keys (`resume:v2`, `resumes:index`,
+// `jobs:v1` and every `shortlist:*` key, the cache names `shortlist-*` and the
+// IndexedDB `shortlist-files`), the `.shortlist/` history folder, the CLI
+// hand-off (`shortlist:handoff`, `window.__SHORTLIST_IMPORT__`) and the
+// applications file id `shortlist-applications`. Older copies open new files
+// and new copies open old ones. app/src/rename.test.js keeps the list honest.
 export const BACKUP_FORMAT = "shortlist";
-// Files saved before the rename to Shortlist carry the old id; keep reading them.
+// Files saved before the first rename (to Shortlist) carry the old id; keep reading them.
 export const LEGACY_BACKUP_FORMATS = ["custom-resume-generator"];
 
 export function backupFile(id, name, storage = window.localStorage, resume = loadResume(storage, keyFor(id))) {
@@ -169,7 +178,7 @@ export function importResume(index, { resume, name: given }, storage = window.lo
 
 // ---- hand-off from the command line ----
 
-// `shortlist-resume open resume.json` serves this app with the file's text in
+// `gleamcv open resume.json` serves this app with the file's text in
 // window.__SHORTLIST_IMPORT__ = { id, text }. It is imported once per id (a
 // reload doesn't add it again), always as a new resume. Returns the next index,
 // or null when there's nothing new to import. Throws parseBackup's errors.
