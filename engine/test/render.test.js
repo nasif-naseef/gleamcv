@@ -291,7 +291,7 @@ describe("open", () => {
       await page.goto(server.url);
       const panel = page.getByRole("region", { name: /to review/i });
       await expect.poll(() => panel.getByText("About you › name changed").count()).toBe(1);
-      await panel.getByRole("button", { name: /undo: profile › name/i }).click();
+      await panel.getByRole("button", { name: /undo: about you › name/i }).click();
       await expect.poll(() => openName(page)).toBe("Jane Roe");
     } finally {
       await browser.close();
