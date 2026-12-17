@@ -96,6 +96,9 @@ jobs:
           node scripts/release-notes.js "$VERSION" > "$RUNNER_TEMP/release/release-notes.md"
           cat "$RUNNER_TEMP/release/release-notes.md"
       - run: npm ci
+      # The tests print Chinese, Japanese, Hindi and Thai; the runner has no fonts for them.
+      - name: Fonts for the scripts the tests print
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk
       - run: npm test
       - run: npm run build:engine
       - run: node engine/cli.js doctor
