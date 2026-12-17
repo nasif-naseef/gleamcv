@@ -8,18 +8,21 @@ import { hasRtl, looksRtl, reorder, toLogical, unshape } from "./bidi.js";
 // most commands (format, validate, render without checks) never need it.
 const pdfjs = () => import("pdfjs-dist/legacy/build/pdf.mjs");
 
-async function open(source) {
+async function open(source, extra = {}) {
   const { getDocument } = await pdfjs();
   const data = typeof source === "string" ? await readFile(source) : source;
-  return getDocument({ data: new Uint8Array(data), useSystemFonts: false, disableFontFace: true, verbosity: 0 }).promise;
+  return getDocument({ data: new Uint8Array(data), useSystemFonts: false, disableFontFace: true, verbosity: 0, ...extra }).promise;
 }
+
+// pdf.js 6 has no destroy on the document; the loading task closes it and its worker.
+const close = (doc) => doc.loadingTask.destroy();
 
 export async function countPdfPages(source) {
   const doc = await open(source);
   try {
     return doc.numPages;
   } finally {
-    await doc.destroy();
+    await close(doc);
   }
 }
 
@@ -30,7 +33,7 @@ export async function pdfPageSize(source) {
     const [, , width, height] = (await doc.getPage(1)).view;
     return { width: Math.round(width * 100) / 100, height: Math.round(height * 100) / 100 };
   } finally {
-    await doc.destroy();
+    await close(doc);
   }
 }
 
@@ -207,7 +210,7 @@ export async function extractText(source) {
     const empty = !pages.some(Boolean);
     return empty ? { pages, empty, warning: NO_TEXT } : { pages };
   } finally {
-    await doc.destroy();
+    await close(doc);
   }
 }
 
@@ -215,7 +218,8 @@ export async function extractText(source) {
 // shows whether the resume's own font made it in or a fallback was used.
 export async function listFonts(source) {
   const { OPS } = await pdfjs();
-  const doc = await open(source);
+  // Since pdf.js 6 a font keeps its name only with fontExtraProperties.
+  const doc = await open(source, { fontExtraProperties: true });
   try {
     const names = new Set();
     for (let n = 1; n <= doc.numPages; n++) {
@@ -229,6 +233,6 @@ export async function listFonts(source) {
     }
     return [...names].sort();
   } finally {
-    await doc.destroy();
+    await close(doc);
   }
 }

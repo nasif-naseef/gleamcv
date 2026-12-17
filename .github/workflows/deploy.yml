@@ -6,7 +6,8 @@ name: Deploy
 # the Worker's own address and GitHub Pages (app/forward/, app/src/move.js).
 #
 # Every merge to main, in this order, stopping at the first failure:
-#   1. wait for CI on that commit (ci.yml): a red commit never deploys
+#   1. wait for CI on that commit (ci.yml): any failed run stops the deploy; a commit
+#      replaced on main by a newer one while its CI ran is skipped, the newer one deploys
 #   2. build once: the app, and the forwarding pages for both old addresses
 #   3. Cloudflare: deploy the Worker (still serving the app on its own address),
 #      create the Pages project if it is missing, deploy Pages, and check the
@@ -54,20 +55,41 @@ jobs:
     timeout-minutes: 40
     permissions:
       actions: read
+    outputs:
+      go: ${{ steps.wait.outputs.go }}
     steps:
+      # Every CI run on the commit counts: one failed run stops the deploy even if another
+      # run of the same commit passed. A run that was cancelled does not count against it:
+      # ci.yml cancels the older run on the same branch when a newer commit arrives. A push
+      # whose only runs were cancelled and that is no longer the newest commit on main is
+      # skipped (the newer commit deploys); anything else without a passing run stops.
       - name: CI has passed on the commit
+        id: wait
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
         run: |
           for i in $(seq 1 120); do
-            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&per_page=10" --jq '[.workflow_runs[] | {status, conclusion}]')"
+            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&per_page=20" --jq '[.workflow_runs[] | {status, conclusion}]')"
             echo "$runs"
-            if [ "$(jq 'length' <<<"$runs")" -gt 0 ]; then
-              if jq -e 'all(.status == "completed")' <<<"$runs" >/dev/null; then
-                if jq -e 'any(.conclusion == "success")' <<<"$runs" >/dev/null; then echo "CI passed."; exit 0; fi
-                echo "::error::CI did not pass on $SHA, so nothing is deployed."
+            if [ "$(jq 'length' <<<"$runs")" -gt 0 ] && jq -e 'all(.status == "completed")' <<<"$runs" >/dev/null; then
+              if jq -e 'any(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "startup_failure")' <<<"$runs" >/dev/null; then
+                echo "::error::CI failed on $SHA, so nothing is deployed."
                 exit 1
               fi
+              if jq -e 'any(.conclusion == "success")' <<<"$runs" >/dev/null; then
+                echo "CI passed."
+                echo "go=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              newest="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+              if [ "$EVENT" = "push" ] && [ "$newest" != "$SHA" ]; then
+                echo "::notice title=Deploy skipped::CI on $SHA was cancelled because a newer commit ($newest) arrived on main. That commit deploys instead."
+                echo "go=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              echo "::error::CI has no passing run on $SHA (it was cancelled), so nothing is deployed."
+              exit 1
             fi
             sleep 15
           done
@@ -77,12 +99,13 @@ jobs:
   build:
     name: Build once
     needs: ci
+    if: needs.ci.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -92,7 +115,7 @@ jobs:
       - run: npm run build
       - run: npm run build:forward
       - run: npm run build:forward:worker
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
           path: |
@@ -122,36 +145,27 @@ jobs:
             echo "::notice title=Deploy skipped::Set the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (see docs/release-0.2.0.md)."
           fi
       - if: steps.secrets.outputs.ready == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}
       - if: steps.secrets.outputs.ready == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: hosted/package-lock.json
       - if: steps.secrets.outputs.ready == 'true'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: site
       - if: steps.secrets.outputs.ready == 'true'
         run: npm ci --prefix hosted
-      # 3a. The Worker, still serving the app on its own address: the old address
-      # keeps a working site until the new one is checked.
-      - name: Deploy the Worker (serving the app for now)
-        if: steps.secrets.outputs.ready == 'true'
-        id: worker
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: hosted
-          command: deploy --assets ../build
-      # 3b. The Pages project, created when it is missing. Its name is global:
-      # if "gleamcv" is taken, Cloudflare gives it another address, and this stops.
+      # 3a. The Pages project, created when it is missing. Its name is global:
+      # if "gleamcv" is taken, Cloudflare gives it another address, and this stops. It comes
+      # first so that a token Cloudflare refuses stops the run with nothing changed.
       - name: Create the Pages project if it is missing
         if: steps.secrets.outputs.ready == 'true'
+        id: project
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -166,6 +180,17 @@ jobs:
           test "$sub" = "gleamcv.pages.dev" || { echo "::error::The project's address is $sub, not gleamcv.pages.dev (the name was taken). Nothing is deployed to it."; exit 1; }
           # The production deployment now live, to go back to if the check fails (empty on the first deploy).
           echo "PREVIOUS_PAGES=$(jq -r '.result.canonical_deployment.id // empty' project.json)" >> "$GITHUB_ENV"
+      # 3b. The Worker, still serving the app on its own address: the old address
+      # keeps a working site until the new one is checked.
+      - name: Deploy the Worker (serving the app for now)
+        if: steps.secrets.outputs.ready == 'true'
+        id: worker
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: hosted
+          command: deploy --assets ../build
       # 3c. Pages: the static site and the function that reaches the Worker.
       - name: Deploy Pages
         if: steps.secrets.outputs.ready == 'true'
@@ -187,20 +212,26 @@ jobs:
             if node hosted/scripts/smoke.mjs "$HOME_URL" && node hosted/scripts/try-session.mjs "$HOME_URL"; then ok=true; break; fi
           done
           $ok
-      - name: Go back if the new address failed its check
-        if: always() && steps.homecheck.outcome == 'failure'
+      # Runs when the Worker went out and a later step of 3 (project, Pages, check) failed:
+      # the Worker is put back whatever failed; Pages only when it had gone live and then
+      # failed its check (a failed Pages deploy changed nothing there).
+      - name: Go back if step 3 failed after the Worker was deployed
+        if: always() && steps.worker.outcome == 'success' && (steps.project.outcome == 'failure' || steps.pages.outcome == 'failure' || steps.homecheck.outcome == 'failure')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          HOMECHECK: ${{ steps.homecheck.outcome }}
         run: |
-          if [ -n "$PREVIOUS_PAGES" ]; then
+          if [ "$HOMECHECK" != "failure" ]; then
+            echo "::error title=Deploy stopped::Creating or deploying the Pages project failed, so Pages is as it was; the Worker is put back."
+          elif [ -n "$PREVIOUS_PAGES" ]; then
             curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
               "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT/deployments/$PREVIOUS_PAGES/rollback" >/dev/null \
               && echo "::error title=Pages rolled back::The new site failed its check, so the previous Pages deployment is live again."
           else
             echo "::error title=First Pages deploy failed::There is no earlier deployment to go back to. The old addresses still serve as before."
           fi
-          (cd hosted && ./node_modules/.bin/wrangler rollback --yes --message "Check failed after deploy ${SHA::7}") || true
+          (cd hosted && ./node_modules/.bin/wrangler rollback --yes --message "Deploy failed after ${SHA::7}") || true
       # 4. Only now the old Worker address becomes a forwarder.
       - name: Switch the old Worker address to its forwarding pages
         if: steps.secrets.outputs.ready == 'true'
@@ -231,71 +262,3 @@ jobs:
         run: |
           ./node_modules/.bin/wrangler rollback --yes --message "Old address check failed after deploy ${SHA::7}"
           echo "::error title=Worker rolled back::The old address failed its check, so the Worker is back on the version that served the app there. The new home stays live."
-
-  github-pages:
-    name: GitHub Pages forwarder
-    needs: cloudflare
-    if: needs.cloudflare.outputs.ready == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write # push to gh-pages
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ env.SHA }}
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        with:
-          name: site
-      # Before the repository is renamed the forwarder goes to this repository's
-      # gh-pages branch. Renaming the repository ends the Pages address
-      # https://nasif-naseef.github.io/shortlist-resume/ (GitHub does not redirect
-      # project sites), so after it the forwarder goes to a user site instead: set the
-      # repository variable FORWARDER_REPO to nasif-naseef/nasif-naseef.github.io and
-      # the secret FORWARDER_TOKEN (a fine-grained token with Contents: write on that
-      # one repository). docs/old-pages-address/README.md has the steps and their order.
-      - name: Publish the forwarder
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FORWARDER_REPO: ${{ vars.FORWARDER_REPO }}
-          FORWARDER_TOKEN: ${{ secrets.FORWARDER_TOKEN }}
-        run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$FORWARDER_REPO" ]; then
-            # -t: include dotfiles (.nojekyll).
-            npx gh-pages -d build-forward -t \
-              -m "Forward $(git rev-parse --short HEAD)" \
-              -r "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          else
-            test -n "$FORWARDER_TOKEN" || { echo "::error::FORWARDER_REPO is set but the FORWARDER_TOKEN secret is not."; exit 1; }
-            node scripts/old-pages-site.js "$RUNNER_TEMP/site"
-            git clone --depth 1 "https://x-access-token:${FORWARDER_TOKEN}@github.com/${FORWARDER_REPO}.git" "$RUNNER_TEMP/user-site"
-            cd "$RUNNER_TEMP/user-site"
-            # Only what belongs to the forwarder is replaced; the rest of that site is left alone.
-            rm -rf shortlist-resume
-            cp -r "$RUNNER_TEMP/site/shortlist-resume" shortlist-resume
-            cp "$RUNNER_TEMP/site/404.html" 404.html
-            [ -f index.html ] || cp "$RUNNER_TEMP/site/index.html" index.html
-            touch .nojekyll
-            git add -A
-            if git diff --cached --quiet; then echo "The forwarder is already up to date."; else
-              git commit -qm "Forward ${SHA::7}"
-              git push -q origin HEAD
-            fi
-          fi
-      - name: Check the published pages forward
-        run: |
-          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
-            if curl -fsS https://nasif-naseef.github.io/shortlist-resume/ | grep -q "Shortlist is now GleamCV"; then
-              echo "The forwarding page is live."
-              exit 0
-            fi
-            sleep 15
-          done
-          echo "::error::GitHub Pages is not serving the forwarding page after 3 minutes. Run this workflow with the previous commit to roll back."
-          exit 1

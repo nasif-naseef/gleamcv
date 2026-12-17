@@ -81,7 +81,7 @@ export async function readPdf(bytes, { load = loadPdfjs, now = () => Date.now() 
     const lines = pdfLines(pages);
     if (!lines.length) throw problems.scan();
     if (lines.length > LIMITS.lines) throw problems.tooComplex();
-    await doc.destroy();
+    // The task is destroyed below, which also closes the document (pdf.js 6 has no doc.destroy).
     return { kind: "pdf", pages: pages.length, lines, links };
   })();
   try {

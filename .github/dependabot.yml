@@ -1,7 +1,9 @@
 # Weekly update pull requests for npm packages and GitHub Actions. Security
 # updates come as soon as an advisory is published (turn on Dependabot security
 # updates under Settings > Code security). Grouped so each week brings a few
-# pull requests, not dozens.
+# pull requests, not dozens. Only minor and patch updates are grouped: a major
+# update comes as its own pull request, so one breaking release cannot hold back
+# the rest (the production group once did, with pdfjs-dist 6 and two fixes).
 version: 2
 updates:
   - package-ecosystem: npm
@@ -11,8 +13,10 @@ updates:
     groups:
       development:
         dependency-type: development
+        update-types: [minor, patch]
       production:
         dependency-type: production
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /hosted
     schedule: { interval: weekly }
@@ -20,6 +24,7 @@ updates:
     groups:
       hosted:
         patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

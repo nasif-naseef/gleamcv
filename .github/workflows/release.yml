@@ -6,11 +6,16 @@ name: Release gleamcv
 # whose notes are the summary at the top of that version's section in
 # CHANGELOG.md (it stops before publishing if there is none), and attaches the Claude
 # Desktop bundle (and the claude.ai skill zip when the repo builds one).
-# Pushing a tag like gleamcv-v0.2.0 by hand does the same.
+# Pushing a tag like gleamcv-v0.2.0 by hand does the same. Either way the commit must be on
+# main with a green CI run and no red one, or the first job stops.
 # Last, a separate step that cannot fail the release marks the old package
 # shortlist-resume as moved to gleamcv (npm deprecate, which needs the
 # NPM_TOKEN secret: trusted publishing only covers publishing). If it is
 # skipped or fails, docs/release-0.2.0.md has the one command to run by hand.
+# Two jobs. "Test and pack" holds no write permission: it installs, tests and builds
+# the files, and hands them over as an artifact. Only "Publish" can write (the tag,
+# the release, the npm provenance), and it installs and runs nothing from the
+# repository: it publishes the tarball the first job made.
 # Publishing: npm trusted publishing (OIDC from this workflow, no stored
 # token; provenance is added by npm) once the package's settings on npmjs.com
 # name this repository and release.yml as a trusted publisher. Until then it
@@ -25,25 +30,44 @@ on:
     tags: ["gleamcv-v*"]
 
 permissions:
-  contents: write # create the tag and the release
-  id-token: write # npm provenance
+  contents: read
 
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
-  release:
+  test:
+    name: Test and pack (read-only)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # to read the CI result of this commit
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
-          registry-url: https://registry.npmjs.org
+      # "Run workflow" accepts any branch and a tag can be pushed anywhere: only a commit
+      # that is on main and has a green CI run (and no red one) may be released.
+      - name: The commit is on main and CI passed on it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$GITHUB_SHA is not on main. Merge it first, then release from main."; exit 1; }
+          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&per_page=20" --jq '[.workflow_runs[] | {status, conclusion}]')"
+          echo "$runs"
+          if jq -e 'any(.conclusion == "failure" or .conclusion == "timed_out" or .conclusion == "startup_failure")' <<<"$runs" >/dev/null; then
+            echo "::error::CI failed on $GITHUB_SHA."; exit 1
+          fi
+          jq -e 'any(.conclusion == "success")' <<<"$runs" >/dev/null || { echo "::error::CI has no passing run on $GITHUB_SHA yet. Wait for it, then run this again."; exit 1; }
       - name: Version matches engine/package.json
         id: v
         env:
@@ -62,45 +86,81 @@ jobs:
           fi
           echo "version=$pkg" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Every file that carries the version says the same
+        run: node scripts/version.js --check
       - name: Release notes from CHANGELOG.md
         env:
           VERSION: ${{ steps.v.outputs.version }}
         run: |
-          node scripts/release-notes.js "$VERSION" > "$RUNNER_TEMP/release-notes.md"
-          cat "$RUNNER_TEMP/release-notes.md"
-      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
-      - run: npm install -g npm@11
+          mkdir -p "$RUNNER_TEMP/release"
+          node scripts/release-notes.js "$VERSION" > "$RUNNER_TEMP/release/release-notes.md"
+          cat "$RUNNER_TEMP/release/release-notes.md"
       - run: npm ci
       - run: npm test
       - run: npm run build:engine
       - run: node engine/cli.js doctor
       - run: npm test --workspace engine
+      - name: Pack the npm tarball and build the release files
+        run: |
+          npm pack --workspace engine --pack-destination "$RUNNER_TEMP/release"
+          npm run build:mcpb
+          npm run --if-present build:web-skill
+          cp engine/gleamcv.mcpb "$RUNNER_TEMP/release/"
+          if [ -f build/gleamcv-skill.zip ]; then cp build/gleamcv-skill.zip "$RUNNER_TEMP/release/"; fi
+          ls -l "$RUNNER_TEMP/release"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-files
+          path: ${{ runner.temp }}/release
+          retention-days: 7
+
+  publish:
+    name: Publish (the only job that can write)
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the release
+      id-token: write # npm provenance and trusted publishing
+    env:
+      GH_REPO: ${{ github.repository }}
+    steps:
+      # Node 24 ships npm 11, which trusted publishing needs (11.5.1 or later; Node 22 has npm 10).
+      # Nothing from the repository is installed or run here, so no checkout.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: release-files
+          path: release
       - name: Publish to npm (skipped if this version is already there)
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          VERSION: ${{ steps.v.outputs.version }}
+          # Delete this line once the package's settings on npmjs.com name this repository
+          # and release.yml as a trusted publisher; then delete the NPM_TOKEN secret too.
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+          VERSION: ${{ needs.test.outputs.version }}
         run: |
+          # With no secret, keep setup-node's placeholder instead of an empty token, so npm
+          # goes on to trusted publishing (OIDC) without a stored token.
+          export NODE_AUTH_TOKEN="${NPM_TOKEN:-XXXXX-XXXXX}"
           if npm view "gleamcv@$VERSION" version >/dev/null 2>&1; then
             echo "gleamcv@$VERSION is already on npm; not publishing again."
           else
-            npm publish --workspace engine --provenance --access public
+            npm publish "release/gleamcv-$VERSION.tgz" --provenance --access public
           fi
-      - name: Build release files
-        run: |
-          npm run build:mcpb
-          npm run --if-present build:web-skill
       - name: Create or update the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.v.outputs.tag }}
-          VERSION: ${{ steps.v.outputs.version }}
+          TAG: ${{ needs.test.outputs.tag }}
+          VERSION: ${{ needs.test.outputs.version }}
         run: |
-          files=(engine/gleamcv.mcpb)
-          [ -f build/gleamcv-skill.zip ] && files+=(build/gleamcv-skill.zip)
+          files=(release/gleamcv.mcpb)
+          [ -f release/gleamcv-skill.zip ] && files+=(release/gleamcv-skill.zip)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
           else
-            gh release create "$TAG" --title "gleamcv $VERSION" --notes-file "$RUNNER_TEMP/release-notes.md" --target "$GITHUB_SHA" "${files[@]}"
+            gh release create "$TAG" --title "gleamcv $VERSION" --notes-file release/release-notes.md --target "$GITHUB_SHA" "${files[@]}"
           fi
       # Not part of the release: if this fails or has no token, the release is
       # still complete. Only the new package's first release does it.

@@ -5,8 +5,10 @@ import { createHash } from "node:crypto";
 import { FACES } from "../looks/faces.js";
 
 // Files that are never precached: the worker itself, source maps, notes,
-// host config, and the landing kit's demo media (not used by the page).
-const SKIP = [/^assets\/pdf(?:\.worker)?\.min-/, /^sw\.js$/, /^_headers$/, /\.map$/, /\.md$/, /^_redirects$/, /^robots\.txt$/, /^sitemap\.xml$/, /(^|\/)_demo\//, /(^|\/)\./];
+// host config, the landing kit's demo media (not used by the page), and the .woff
+// copies of the fonts (each @font-face lists .woff2 first, and every browser that
+// runs a service worker reads it; 38 files, 0.47 MB that were never asked for).
+const SKIP = [/^assets\/pdf(?:\.worker)?\.min-/, /^sw\.js$/, /^_headers$/, /\.map$/, /\.woff$/, /\.md$/, /^_redirects$/, /^robots\.txt$/, /^sitemap\.xml$/, /(^|\/)_demo\//, /(^|\/)\./];
 
 // The static faces the new templates add (looks/faces.js) are not downloaded when the worker installs:
 // there are over a hundred files (about 2 MB), and a person uses a few. The page fetches the ones a

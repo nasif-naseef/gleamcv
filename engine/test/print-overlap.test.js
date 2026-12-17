@@ -68,7 +68,7 @@ async function words(path) {
     }
     return found;
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 

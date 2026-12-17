@@ -56,10 +56,14 @@ describe("attachSource", () => {
     const out = join(dir, "std.pdf");
     writeFileSync(out, await attachSource(await tinyPdf(), seed));
     const doc = await getDocument({ data: new Uint8Array(readFileSync(out)), verbosity: 0 }).promise;
+    // pdf.js 6 returns a Map of attachments; older versions returned an object.
     const attachments = await doc.getAttachments();
-    await doc.destroy();
-    expect(Object.values(attachments).map((a) => a.filename)).toEqual([SOURCE_NAME]);
-    expect(JSON.parse(new TextDecoder().decode(Object.values(attachments)[0].content))).toMatchObject({ format: "shortlist", version: 1 });
+    // The content is fetched by the attachment's id, which is the Map's key.
+    const found = [];
+    for (const [id, { filename }] of attachments) found.push({ filename, content: await doc.getAttachmentContent(id) });
+    await doc.loadingTask.destroy();
+    expect(found.map((a) => a.filename)).toEqual([SOURCE_NAME]);
+    expect(JSON.parse(new TextDecoder().decode(found[0].content))).toMatchObject({ format: "shortlist", version: 1 });
     const lib = await PDFDocument.load(readFileSync(out));
     const files = lib.catalog.lookup(PDFName.of("Names")).lookup(PDFName.of("EmbeddedFiles")).lookup(PDFName.of("Names"));
     expect(files.lookup(1).get(PDFName.of("AFRelationship"))).toBe(PDFName.of("Source"));
