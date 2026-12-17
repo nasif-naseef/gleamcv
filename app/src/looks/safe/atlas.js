@@ -5,10 +5,10 @@ export default defineLook({
   name: "Atlas",
   tier: "safe",
   fits: ["long-career","tech","formal"],
-  summary: "A small name and one-line entries, so a long career fits on fewer pages.",
+  summary: "Solid colour bars name each section, with one-line entries so a long career fits on fewer pages.",
   head: "compact",
   body: "one",
-  section: "rule-under",
+  section: "tab",
   entry: "compact-row",
   tags: "dots",
   bullet: "dash",
@@ -26,8 +26,10 @@ export default defineLook({
     ["#365b1e","#53783e"],
   ],
   size: 14.2,
-  css: `--l-pad: 52px; --l-sec: 24px; --l-ent: 12px; line-height: 1.5;
-  .r-heading { font-size: 14px; }
-  .r-section > .r-heading { border-block-end-color: var(--r-primary); }
+  css: `--l-pad: 52px; --l-sec: 18px; --l-ent: 12px; --l-hd: 8px; line-height: 1.48;
+  .r-name { font-size: calc(34px * var(--l-nm)); }
+  .r-contacts { border-block-end: 0; padding-block-end: 0; }
+  .r-contacts li + li { border-inline-start: 0; padding-inline-start: 0; margin-inline-start: 16px; }
+  .r-heading { font-size: 14px; padding: 4px 12px; }
   .r-dates { font-size: 0.9em; }`,
 });

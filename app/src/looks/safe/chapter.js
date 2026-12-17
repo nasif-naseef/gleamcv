@@ -5,8 +5,8 @@ export default defineLook({
   name: "Chapter",
   tier: "safe",
   fits: ["care", "formal", "next-job"],
-  summary: "A round portrait and name at the top, section names in a slim left column, all in one soft serif.",
-  head: "photo-start",
+  summary: "A deep coloured band holds a large book-style name, with section names in a slim left column.",
+  head: "band",
   body: "rail",
   section: "plain",
   entry: "stack",
@@ -26,14 +26,11 @@ export default defineLook({
     ["#8a4a10", "#a9641f"],
   ],
   size: 14,
-  css: `--l-pad: 56px; --l-rail: 150px; --l-railgap: 26px;
-  --l-sec: 22px; --l-ent: 14px; --l-hd: 7px; line-height: 1.52;
-  .r-header { gap: 26px; }
+  css: `--l-pad: 56px; --l-rail: 138px; --l-railgap: 28px;
+  --l-sec: 20px; --l-ent: 13px; --l-hd: 7px; line-height: 1.48;
+  .r-name { font-size: calc(60px * var(--l-nm)); font-weight: 500; letter-spacing: -0.03em; }
+  .r-role { font-size: 20px; }
   .r-photo { width: 112px; height: 112px; }
-  .r-name { font-size: calc(50px * var(--l-nm)); font-weight: 500; }
-  .r-role { font-size: 18px; }
-  .r-summary { border: 0; padding: 0; margin-block-start: 16px; }
-  .r-body { margin-block-start: 18px; }
-  .r-section { padding-block-start: 12px; border-block-start: 3px solid var(--r-secondary); }
-  .r-heading { padding-block-start: 1px; font-size: 17px; font-weight: 600; margin: 0; }`,
+  .r-body { margin-block-start: 24px; }
+  .r-heading { font-size: 19px; font-weight: 500; line-height: 1.2; margin: 0; }`,
 });

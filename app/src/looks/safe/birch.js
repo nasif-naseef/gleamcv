@@ -5,12 +5,12 @@ export default defineLook({
   name: "Birch",
   tier: "safe",
   fits: ["creative","first-job","academic"],
-  summary: "A short bar under the name, and each job hangs from a thin line.",
+  summary: "A large coloured name and large section names, with skills and school in a slim column on the right.",
   head: "underbar",
-  body: "one",
-  section: "plain",
+  body: "side-end",
+  section: "big",
   entry: "indent",
-  tags: "outline",
+  tags: "list",
   bullet: "dot",
   pairs: [
     ["Literata","Literata"],
@@ -26,9 +26,11 @@ export default defineLook({
     ["#7f1e30","#9d404c"],
   ],
   size: 13.8,
-  css: `--l-sec: 20px; --l-ent: 11px; --l-hd: 8px; --l-bul: 2px; line-height: 1.42;
-  --l-pad: 52px;
-  .r-heading { font-size: 16px; }
-  .r-items > article { border-inline-start-color: var(--r-secondary); }
-  .r-items > article { border-inline-start-width: 4px; padding-inline-start: 18px; }`,
+  css: `--l-pad: 54px; --l-sec: 18px; --l-ent: 12px; --l-hd: 7px; --l-bul: 2px; --l-side: 186px; --l-colgap: 36px; line-height: 1.42;
+  .r-name { font-size: calc(58px * var(--l-nm)); font-weight: 600; color: var(--r-primary); letter-spacing: -0.035em; }
+  .r-role { font-size: 19px; color: var(--l-ink); }
+  .r-heading { font-size: 23px; font-weight: 600; color: var(--r-primary); }
+  .r-heading::before { display: none; }
+  .r-side .r-heading { font-size: 18px; }
+  .r-items > article { border-inline-start-color: var(--r-secondary); }`,
 });
