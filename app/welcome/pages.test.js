@@ -26,10 +26,10 @@ describe("the landing page", () => {
     for (const label of ["Templates", "Connect AI", "Privacy"]) expect(landing).toContain(`>${label}</a>`);
   });
 
-  it("sends every Start link to the editor's Start screen", () => {
+  it("sends every Start link to the editor's Start screen, and the AI guide to Connect AI", () => {
     const starts = [...landing.matchAll(/<a [^>]*class="btn[^"]*"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
     expect(starts.length).toBeGreaterThan(2);
-    for (const href of starts) expect(href).toBe("../?start");
+    expect(starts.filter((href) => href !== "../?start")).toEqual(["../?connect"]);
   });
 
   it("is light: no framework, text before the picture, scripts are files", () => {
