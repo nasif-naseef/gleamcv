@@ -14,26 +14,43 @@ concurrency:
 
 jobs:
   app:
-    name: App tests and build
+    name: App tests and build (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The even-numbered lines the app supports. Node 24 ships npm 11, which reads
+        # the lockfile more strictly than npm 10 (it caught a missing dependency once).
+        node: [22, 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # First-load weight against scripts/size-limits.json (one Chrome, no network).
+      - name: First-load size
+        if: matrix.node == 22
+        run: npm run check:size
 
   engine:
-    name: Engine (real PDFs)
+    name: Engine (real PDFs, Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22.13.0 is the oldest Node the package says it supports (engines in package.json).
+        node: ["22.13.0", 24]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       # GitHub's Ubuntu runners come with Google Chrome, which the engine finds
@@ -42,12 +59,72 @@ jobs:
       - run: node engine/cli.js doctor
       - name: Eval mocks match the engine
         run: node scripts/eval-mocks.js --check
+      - name: Every file that carries the version says the same
+        run: node scripts/version.js --check
       - name: Web skill zip for claude.ai (layout, frontmatter, CRCs)
         run: |
           node scripts/build-web-skill.js
           node scripts/build-web-skill.js --check
           python3 -m zipfile -t build/gleamcv-skill.zip
       - run: npm test --workspace engine
+
+  # All 108 templates, printed to PDF on A4 and US Letter with four people's resumes and the hard
+  # cases (a long name, Arabic, twelve jobs), and the PDF read back (npm run looks:print). Three
+  # shards by tier, each about two minutes, so no job nears the 5 minute budget.
+  templates:
+    name: Templates print check (${{ matrix.tier }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [safe, middle, daring]
+    env:
+      # The runner's own Chrome, not a downloaded Chromium: other builds print some fonts differently.
+      GLEAMCV_CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: PDF text tools (poppler)
+        run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+      - run: npm run looks:print -- --tier ${{ matrix.tier }} --quick
+
+  # The built site in the installed Chrome: clicks, keys, offline, print (browser/).
+  # Until the package.json script exists the job passes and says so.
+  browser:
+    name: Browser tests (built site)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GLEAMCV_CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: PDF text tools (poppler)
+        run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+      - name: Run the browser tests
+        run: |
+          if node -e 'process.exit(JSON.parse(require("fs").readFileSync("package.json", "utf8")).scripts["test:browser"] ? 0 : 1)'; then
+            npm run test:browser
+          else
+            echo "::notice title=No browser tests yet::package.json has no test:browser script, so this job did nothing."
+          fi
+      - name: Keep the screenshots of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-failures
+          path: browser/failures
+          if-no-files-found: ignore
+          retention-days: 7
 
   hosted:
     name: Hosted MCP server (Cloudflare Worker)

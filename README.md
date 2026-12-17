@@ -64,7 +64,7 @@ It prints through the GleamCV web app in headless Chrome or Chromium, so the PDF
 
 ## Develop
 
-Needs Node.js 20.19 or newer (22.12 or newer on the 22 line): that is what Vite requires. The command line alone needs Node 20.
+Needs Node.js 22.13 or newer, on an even-numbered line (22, 24, 26): the PDF reader (pdf.js) needs 22.13, and the test tools (Vitest, jsdom) do not support the odd lines. The same minimum applies to the command line and the MCP server. CI runs the app tests and build on Node 22 and 24, and the engine tests on Node 22.13.0 (the minimum) and 24.
 
 ```sh
 git clone https://github.com/nasif-naseef/gleamcv
