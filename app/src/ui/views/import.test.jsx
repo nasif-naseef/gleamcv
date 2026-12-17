@@ -148,4 +148,16 @@ describe("bringing in an old resume", () => {
     expect(document.querySelector(".stage .resume").textContent).not.toContain("Ledgerline");
     expect(document.querySelectorAll(".stage [data-sample]")).toHaveLength(0);
   });
+
+  it("keeps the last part confirmed (the skills) on the finished page", async () => {
+    const user = userEvent.setup();
+    mount({ initial: { view: "import" } });
+    await choose(new File([`${TEXT}\nSKILLS\nSQL, Python, Tableau, Excel\n`], "maya.txt", { type: "text/plain" }));
+    await screen.findByLabelText("Your name");
+    for (let i = 0; i < 12 && screen.queryByRole("button", { name: /Looks right|Finish/ }); i++) {
+      await user.click(screen.getByRole("button", { name: /Looks right|Finish/ }));
+    }
+    await waitFor(() => expect(resume().skills).toEqual(["SQL", "Python", "Tableau", "Excel"]));
+    expect(localStorage.getItem(draftKey("main"))).toBeNull();
+  });
 });

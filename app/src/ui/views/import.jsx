@@ -215,6 +215,8 @@ export default function View() {
     const next = withState(draft, step, state);
     const after = nextTodo(next, at + 1);
     if (after < 0) {
+      // The page effect below does not run once the draft is cleared, so the last part is put on the page here.
+      app.replaceResume(pageOf(next));
       setDraft({ ...next, at });
       finish();
       return;
