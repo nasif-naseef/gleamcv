@@ -18,7 +18,7 @@ const ready = (page) =>
       navigator.serviceWorker.addEventListener("controllerchange", done, { once: true });
     });
     const names = await caches.keys();
-    const kept = await Promise.all(names.filter((n) => n.startsWith("shortlist-") && n !== "shortlist-meta").map(async (n) => (await caches.open(n)).keys().then((k) => k.length)));
+    const kept = await Promise.all(names.filter((n) => !n.endsWith("-meta")).map(async (n) => (await caches.open(n)).keys().then((k) => k.length)));
     return { state: registration.active?.state, files: Math.max(0, ...kept) };
   });
 

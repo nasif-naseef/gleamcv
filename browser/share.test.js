@@ -16,7 +16,7 @@ afterAll(() => env?.stop());
 
 const url64 = (bytes) => Buffer.from(bytes).toString("base64url");
 const linkFor = (version, kind) => {
-  const { exportedAt, ...backup } = JSON.parse(readFileSync(join(ROOT, "browser/fixtures", `shortlist-${version}.json`), "utf8"));
+  const { exportedAt, ...backup } = JSON.parse(readFileSync(join(ROOT, "browser/fixtures", `resume-${version}.json`), "utf8"));
   const json = JSON.stringify(backup);
   const packed = kind === "deflate" ? `1${url64(deflateRawSync(Buffer.from(json)))}` : `0${url64(Buffer.from(json))}`;
   return { hash: `#r=${packed}`, backup };

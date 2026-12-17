@@ -1,6 +1,6 @@
 // Files saved by older versions open, and keep the template they were made with.
-// browser/fixtures/shortlist-0.1.N.json are the example files from the 0.1.N releases (git tags
-// shortlist-resume-v0.1.N, engine/examples/<mode>.json), with the template and look set the way
+// browser/fixtures/resume-0.1.N.json are the example files from the 0.1.N releases (git tags of the old name,
+// v0.1.N, engine/examples/<mode>.json), with the template and look set the way
 // that version's editor wrote them: the older twelve templates have kept their names.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -19,7 +19,7 @@ const FILES = [
   ["0.1.1", "sidebar"],
   ["0.1.2", "timetable"],
 ];
-const fixture = (version) => join(ROOT, "browser/fixtures", `shortlist-${version}.json`);
+const fixture = (version) => join(ROOT, "browser/fixtures", `resume-${version}.json`);
 
 describe.each(["desktop", "phone"])("older resume files, %s", (size) => {
   test.each(FILES)("a file from %s opens and keeps its template (%s)", async (version, template) => {
