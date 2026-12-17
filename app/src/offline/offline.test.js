@@ -38,6 +38,11 @@ describe("precacheManifest", () => {
     expect(a.version).toMatch(/^[0-9a-f]{12}$/);
   });
 
+  it("keeps each page under the address it is opened at, not its .html name", () => {
+    const { urls } = precacheManifest([file("index.html", "a"), file("welcome/index.html", "b"), file("welcome/privacy.html", "c")]);
+    expect(urls).toEqual(["./", "welcome/", "welcome/privacy"]);
+  });
+
   it("names the core: the page and what index.html loads at once", () => {
     const { core, urls } = precacheManifest([
       file("index.html", '<script type="module" src="./assets/app-1.js"></script><link rel="stylesheet" href="./assets/app-1.css"><link rel="icon" href="/favicon.svg">'),
