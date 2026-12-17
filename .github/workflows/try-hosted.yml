@@ -2,8 +2,8 @@
 # (hosted/scripts/try-live.mjs): every tool, a realistic resume and an Arabic
 # one, style ideas, then each look opened from its share link on the live site,
 # printed to PDF and read back; then "Connect your AI" in the live editor with a
-# real MCP client as the agent (hosted/scripts/try-connect.mjs); then the old
-# GitHub Pages address forwarding here (hosted/scripts/try-move.mjs). The report, PDFs and screenshots are pushed to
+# real MCP client as the agent (hosted/scripts/try-connect.mjs); then the
+# Worker's old address forwarding here (hosted/scripts/try-move.mjs). The report, PDFs and screenshots are pushed to
 # the try-live-results branch (replaced on every run) and uploaded as an artifact.
 name: Try the hosted server
 

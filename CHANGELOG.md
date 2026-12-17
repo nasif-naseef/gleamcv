@@ -4,6 +4,10 @@ What changed in GleamCV (called Shortlist before 0.2.0), newest first. The reaso
 
 Each released version starts with a few plain sentences before its first heading: what changed for the person using it. The release workflow uses them as the GitHub release's text.
 
+## Unreleased
+
+- If the connection drops while the editor loads, the page no longer stays blank: it loads again by itself once, then shows a "Load again" button.
+
 ## 0.2.0 (2026-12-17)
 
 Shortlist is now called GleamCV, with a new look and 108 new templates: 36 safe ones, 36 in the middle and 36 daring. You can bring in an old resume from a PDF, a Word file, LinkedIn or plain text, and it is read on your own device. Writing is easier too: each part has a question, an example and a check before you save. Resumes that use an older template still open and print the same.
