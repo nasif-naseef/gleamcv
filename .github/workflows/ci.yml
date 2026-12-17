@@ -46,6 +46,10 @@ jobs:
       matrix:
         # 22.13.0 is the oldest Node the package says it supports (engines in package.json).
         node: ["22.13.0", 24]
+    env:
+      # The runner's own Chrome, named so a browser added later cannot change what is printed
+      # (Playwright's Chromium prints some fonts as Type 3 glyphs without space characters).
+      GLEAMCV_CHROME: /usr/bin/google-chrome
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -53,8 +57,8 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      # GitHub's Ubuntu runners come with Google Chrome, which the engine finds
-      # by itself; doctor fails early with a clear message if that changes.
+      # GitHub's Ubuntu runners come with Google Chrome (GLEAMCV_CHROME above);
+      # doctor fails early with a clear message if that changes.
       - run: npm run build:engine
       - run: node engine/cli.js doctor
       - name: Eval mocks match the engine

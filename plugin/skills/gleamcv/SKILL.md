@@ -47,7 +47,7 @@ npx -y gleamcv open resume.json    # the user polishes it in the visual editor
 When starting, or when a tool fails:
 
 1. Run `npx -y gleamcv doctor`. It checks Node.js (20 or newer), finds a browser and prints a test page. If it fails, tell the user the fix it gives, in plain words.
-2. `pages` and `render` need Chrome, Edge or Chromium. If one says no browser was found, the fixes are: install Chrome or Edge, run `npx playwright install chromium`, or set `GLEAMCV_CHROME`.
+2. `pages` and `render` need Chrome, Edge or Chromium. If one says no browser was found, the fixes are: install Chrome or Edge (best), run `npx playwright install chromium` (it prints some fonts without space characters), or set `GLEAMCV_CHROME`.
 3. Validate the resume file if there is one, and say in one line what you found.
 
 ## Which skill

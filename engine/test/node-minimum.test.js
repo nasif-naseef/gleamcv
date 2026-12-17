@@ -20,6 +20,21 @@ describe("one minimum Node version", () => {
     expect(lock.split("||").map((range) => range.trim())).toContain(`>=${major}.${minor}.0`);
   });
 
+  it("README names the Node 22 floor that the locked test and build tools ask for", () => {
+    // The oldest Node 22 each package's range allows, e.g. "^22.22.2 || ^24.15.0" gives 22.22.2.
+    const floors = [];
+    for (const [name, pkg] of Object.entries(json("package-lock.json").packages)) {
+      if (!pkg.engines?.node || pkg.optional) continue;
+      for (const range of pkg.engines.node.split("||").map((part) => part.trim())) {
+        const match = range.match(/^(?:\^|>=\s*)22(?:\.(\d+))?(?:\.(\d+))?$/);
+        if (match) floors.push([Number(match[1] ?? 0), Number(match[2] ?? 0), name]);
+      }
+    }
+    floors.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+    const [minor, patch] = floors[0];
+    expect(read("README.md")).toContain(`use Node.js 22.${minor}.${patch} or newer`);
+  });
+
   it("is written in the README, and CI runs it", () => {
     expect(read("README.md")).toContain("Node.js 22.13 or newer");
     const ci = read(".github/workflows/ci.yml");

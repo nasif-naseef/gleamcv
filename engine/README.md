@@ -36,7 +36,7 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 **The resume inside the PDF:** `render` attaches the resume's backup file to the PDF it prints (an embedded file named `shortlist-resume.json`, marked as the PDF's source). Drop that PDF on the editor's Open file, or pass it to any command here, and you get the editable resume back, exactly. The printed page and the text an ATS reads are the same with or without it; most PDF readers list it under attachments. If you'd rather not send your data along inside the file, use `--no-source` (MCP: `include_source: false`). PDFs printed from the browser (the editor's own Download PDF) can't carry it; for those, keep the backup file. Incoming PDFs are size-capped and the data goes through the same checks as a backup file.
 
-**A browser for printing:** `render` and `pages` use Chrome, Edge or Chromium. If none is installed, run `npx playwright install chromium`, or set `GLEAMCV_CHROME` to a browser executable. No browser is bundled.
+**A browser for printing:** `render` and `pages` use Chrome, Edge or Chromium. Chrome or Edge is used first. If neither is installed, `npx playwright install chromium` works, but that build prints some fonts as shapes without space characters, so `ats-check` can fail on the result. Or set `GLEAMCV_CHROME` to a browser executable. No browser is bundled.
 
 ## As an MCP server
 
