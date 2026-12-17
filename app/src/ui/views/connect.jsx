@@ -3,31 +3,12 @@ import { useApp } from "../context";
 import { Button, Notice, Subheading } from "../controls";
 import { copyText } from "../clipboard";
 import { timeOfDay } from "../time";
+import { AGENTS, CHECKED, commands, editorLinks } from "../write/agents";
 import { messageFor, requestFor } from "../write/askAi";
+import OpenIn from "../write/OpenIn";
 import "../write/write.css";
 import ViewFrame from "../ViewFrame";
 import "../finish/connect.css";
-
-// The steps were checked against each company's help page on 16 December 2026. Their screens change,
-// so each step names the setting to look for.
-export const STEPS_CHECKED = "16 December 2026";
-const APPS = [
-  {
-    id: "claude",
-    title: "Claude (website or desktop app)",
-    steps: ["Open Customize, then Connectors.", "Click + Add, then Add custom connector.", "Paste the address, choose No sign-in, and click Add.", "In a chat, open the + menu, choose Connectors and switch GleamCV on."],
-  },
-  {
-    id: "chatgpt",
-    title: "ChatGPT (website)",
-    steps: [
-      "Open Plugins, click +, and choose to add a custom MCP server.",
-      "Name it GleamCV, paste the address under Connection, and choose no authentication if it asks.",
-      "Accept the warning and create it.",
-      "Not there? Your plan may not allow it. It is listed for Business, Enterprise and Edu; turning on developer mode in Settings is the other way in.",
-    ],
-  },
-];
 
 function Copy({ text, label, variant = "line" }) {
   const [done, setDone] = useState(false);
@@ -62,6 +43,7 @@ export default function View() {
   const address = running ? live.mcp.replace(/\/s\/[^/]+$/, "") : "";
   const given = app.params?.ask;
   const request = given?.about && given?.want ? given : requestFor("resume");
+  const message = running ? messageFor(request, live.id, given?.extra) : "";
   const { ask, status } = live;
   // Told once the session is up, so an AI that is already connected knows too.
   useEffect(() => {
@@ -91,7 +73,7 @@ export default function View() {
               {live.error}
             </Notice>
           )}
-          <p className="connect-text">You need an AI that can use connectors, such as Claude or ChatGPT. There is no GleamCV account and nothing to sign in to: each session gets its own secret code.</p>
+          <p className="connect-text">You need an AI that can use connectors, such as Claude, ChatGPT or Grok. There is no GleamCV account and nothing to sign in to: each session gets its own secret code.</p>
           <div className="connect-actions">
             <Button variant="solid" icon="spark" onClick={live.start} disabled={live.status === "starting"}>
               {live.status === "starting" ? "Starting…" : "Start a session"}
@@ -121,28 +103,55 @@ export default function View() {
             <input id="connect-address" className="input share-link" readOnly value={address} dir="ltr" onFocus={(e) => e.target.select()} />
             <Copy text={address} label="Copy address" />
           </div>
-          {APPS.map(({ id, title, steps }) => (
+          {AGENTS.filter((a) => a.add).map(({ id, name, add, addLabel, filled, steps, note }) => (
             <details key={id} className="connect-app">
-              <summary>{title}</summary>
+              <summary>{name}</summary>
+              <a className="btn btn-line press" href={add(address)} target="_blank" rel="noopener noreferrer" onClick={filled ? undefined : () => copyText(address)}>
+                {addLabel}
+                <span className="visually-hidden"> (opens a new tab)</span>
+              </a>
+              {!filled && <p className="connect-text">This also copies the address, ready to paste.</p>}
               <ol className="connect-steps">
                 {steps.map((s) => (
                   <li key={s}>{s}</li>
                 ))}
               </ol>
+              {note && <p className="connect-text">{note}</p>}
             </details>
           ))}
           <details className="connect-app">
-            <summary>Claude Code</summary>
-            <p className="connect-text">Run this in a terminal.</p>
-            <pre className="connect-command" tabIndex={0}>{`claude mcp add --transport http gleamcv ${address}`}</pre>
-            <Copy text={`claude mcp add --transport http gleamcv ${address}`} label="Copy command" />
+            <summary>Cursor and VS Code</summary>
+            <div className="connect-actions">
+              {editorLinks(address).map(({ id, label, href }) => (
+                <a key={id} className="btn btn-line press" href={href} target="_blank" rel="noopener noreferrer">
+                  {label}
+                  <span className="visually-hidden"> (opens a new tab)</span>
+                </a>
+              ))}
+            </div>
+            <p className="connect-text">Your editor opens, shows what it will add, and asks first.</p>
+          </details>
+          <details className="connect-app">
+            <summary>Claude Code, Codex and Gemini CLI</summary>
+            <p className="connect-text">Run the line for yours in a terminal.</p>
+            {commands(address).map(({ id, name, command }) => (
+              <div key={id} className="connect-cli">
+                <b>{name}</b>
+                <pre className="connect-command" tabIndex={0}>{command}</pre>
+                <Copy text={command} label={`Copy for ${name}`} />
+              </div>
+            ))}
+            <p className="connect-text">
+              There is also a <a href="https://github.com/nasif-naseef/gleamcv#the-plugin" target="_blank" rel="noopener noreferrer">plugin for these<span className="visually-hidden"> (opens a new tab)</span></a>. It works on resume files on your computer and prints the PDF there.
+            </p>
           </details>
 
-          <Subheading>Paste this message in a chat</Subheading>
-          <textarea className="input prompt-text" readOnly rows={7} value={messageFor(request, live.id, given?.extra)} aria-label="The message for your AI" onFocus={(e) => e.target.select()} />
+          <Subheading>Send your AI this message</Subheading>
+          <textarea className="input prompt-text" readOnly rows={7} value={message} aria-label="The message for your AI" onFocus={(e) => e.target.select()} />
           <div className="connect-actions">
-            <Copy variant="solid" text={messageFor(request, live.id, given?.extra)} label="Copy message" />
+            <Copy variant="solid" text={message} label="Copy message" />
           </div>
+          <OpenIn text={message} connected />
           <p className="connect-text">Then ask for anything: a summary, one job, a letter. "Ask your AI about this" beside each part writes the message for you.</p>
         </>
       )}
@@ -158,7 +167,7 @@ export default function View() {
           </Button>
         </div>
       )}
-      {running && <p className="connect-text">Steps checked against each app's help page on {STEPS_CHECKED}.</p>}
+      {running && <p className="connect-text">Steps checked against each app's help page on {CHECKED}. A message opened by a link also stays in this browser's history; the code in it stops working when the session ends.</p>}
     </ViewFrame>
   );
 }

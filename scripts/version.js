@@ -22,6 +22,7 @@ export const SITES = [
   { file: "plugin/.claude-plugin/plugin.json", pattern: TOP, count: 1 },
   { file: "plugin/.codex-plugin/plugin.json", pattern: TOP, count: 1 },
   { file: "plugin/.mcp.json", pattern: `("gleamcv@)(${SEMVER})(")`, count: 1 },
+  { file: "plugin/mcp.codex.json", pattern: `("gleamcv@)(${SEMVER})(")`, count: 1 },
   { file: "gemini-extension.json", pattern: `("version": ")(${SEMVER})(")|("gleamcv@)(${SEMVER})(")`, count: 2 },
 ];
 

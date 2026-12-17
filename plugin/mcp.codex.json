@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "gleamcv": {
+      "command": "npx",
+      "args": ["-y", "gleamcv@0.2.0", "mcp"],
+      "startup_timeout_sec": 180
+    }
+  }
+}

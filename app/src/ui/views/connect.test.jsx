@@ -90,7 +90,13 @@ describe("Connect your AI", () => {
     expect(sockets[0].url).toBe(new URL(`api/live/${ID}`, document.baseURI).href.replace(/^http/, "ws"));
     expect(screen.getByLabelText("GleamCV's address")).toHaveValue("https://gleam.example/mcp");
     expect(screen.getByLabelText("The message for your AI").value).toContain(`session code: ${ID}`);
-    expect(screen.getByText(/claude mcp add --transport http gleamcv https:\/\/gleam\.example\/mcp$/)).toBeInTheDocument();
+    expect(screen.getByText("claude mcp add --scope user --transport http gleamcv https://gleam.example/mcp")).toBeInTheDocument();
+    const add = new URL(screen.getByRole("link", { name: /^Add to Claude/, hidden: true }).href);
+    expect(add.origin + add.pathname).toBe("https://claude.ai/customize/connectors");
+    expect(Object.fromEntries(add.searchParams)).toEqual({ modal: "add-custom-connector", connectorName: "GleamCV", connectorUrl: "https://gleam.example/mcp" });
+    // The message goes along to the apps that take one; Copilot cannot have the connector, so it is not offered.
+    expect(new URL(screen.getByRole("link", { name: /^Claude/ }).href).searchParams.get("q")).toContain(ID);
+    expect(screen.queryByRole("link", { name: /^Copilot/ })).toBeNull();
     expect(screen.getByText(/deleted when you press Stop, 30 minutes after you close this page, or after 12 hours/)).toBeInTheDocument();
     expect(await screen.findByText(/^Ready\. Waiting for your AI/)).toHaveAttribute("data-state", "live");
   });

@@ -11,7 +11,7 @@
   "license": "MIT",
   "keywords": ["resume", "cv", "cover-letter", "job-application", "ats", "pdf"],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
+  "mcpServers": "./mcp.codex.json",
   "interface": {
     "displayName": "GleamCV",
     "shortDescription": "Write, tailor and check your resume, then print a real PDF.",
