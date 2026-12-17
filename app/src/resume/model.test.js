@@ -492,6 +492,26 @@ describe("hostile and oversized files", async () => {
       expect(r.letter.body).toBe(lines(60));
     });
 
+    it("never cuts a long real resume when it is read back from this browser's own storage", () => {
+      const store = new Map([["resume:v2", JSON.stringify({ experience: [{ postname: "Dev", expdesc: lines(150) }], letter: { body: lines(400) } })]]);
+      const storage = { getItem: (k) => store.get(k) ?? null };
+      const r = loadResume(storage, "resume:v2");
+      expect(r.experience[0].expdesc).toBe(lines(150));
+      expect(r.letter.body).toBe(lines(400));
+      // A file or link from someone else is still cut.
+      expect(count(normalizeResume({ experience: [{ expdesc: lines(150) }] }).experience[0].expdesc)).toBe(LIMITS.lines);
+    });
+
+    it("caps the earlier roles in the whole resume, so 100 jobs of 30 roles stay quick to draw", () => {
+      const job = { postname: "Dev", roles: Array.from({ length: 30 }, (_, i) => ({ title: `Role ${i}`, desc: "x" })) };
+      const raw = { experience: Array.from({ length: 100 }, () => job) };
+      const total = (r) => r.experience.reduce((n, e) => n + (e.roles?.length ?? 0), 0);
+      expect(total(normalizeResume(raw))).toBeLessThanOrEqual(LIMITS.resumeRoles);
+      // A real resume (twenty jobs, a few roles each) is kept whole, and this browser's own storage is never cut.
+      const real = { experience: Array.from({ length: 20 }, () => ({ postname: "Dev", roles: job.roles.slice(0, 4) })) };
+      expect(total(normalizeResume(real))).toBe(80);
+    });
+
     it("keeps the first lines, not the last", () => {
       expect(normalizeResume({ experience: [{ expdesc: lines(500) }] }).experience[0].expdesc.startsWith("line 0\nline 1\n")).toBe(true);
     });

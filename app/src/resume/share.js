@@ -115,7 +115,7 @@ export function droppedItems(raw, kept) {
   lost += Math.max(0, rawCustom.length - (kept.custom ?? []).length);
   for (const c of rawCustom) lost += Math.max(0, count(c.entries) - count((kept.custom ?? []).find((k) => k.id === c.id)?.entries));
   // A field whose lines were cut counts as one item, so the note shows for a link with 10,000 lines in a field.
-  const lines = (v) => (typeof v === "string" ? v.split("\n").length : 0);
+  const lines = (v) => (typeof v === "string" ? v.trimEnd().split("\n").length : 0);
   const fieldsCut = (rawList, keptList) => {
     if (!Array.isArray(rawList) || !Array.isArray(keptList)) return 0;
     let n = 0;
@@ -125,6 +125,9 @@ export function droppedItems(raw, kept) {
     return n;
   };
   for (const id of ENTRY_SECTIONS) lost += fieldsCut(raw[id], kept[id]);
+  // Earlier roles the whole-resume limit cut.
+  const roles = (list) => (Array.isArray(list) ? list.reduce((n, e) => n + (isObject(e) && Array.isArray(e.roles) ? e.roles.filter(isObject).length : 0), 0) : 0);
+  lost += Math.max(0, roles(raw.experience) - roles(kept.experience));
   for (const c of rawCustom) lost += fieldsCut(c.entries, (kept.custom ?? []).find((k) => k.id === c.id)?.entries);
   if (isObject(raw.letter)) for (const k of Object.keys(kept.letter ?? {})) if (lines(raw.letter[k]) > lines(kept.letter[k])) lost++;
   return lost;

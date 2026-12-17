@@ -106,3 +106,21 @@ describe("byte-order mark", () => {
     expect(parseResumeText("\uFEFF" + JSON.stringify({ info: { name: "Ana" } })).resume.info.name).toBe("Ana");
   });
 });
+
+describe("changes on a file with many over-long fields", () => {
+  it("shortens each quoted value, so the report stays small", () => {
+    const fields = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [`f${i}`, "a\n".repeat(10000)]));
+    const raw = { ...seed, experience: [{ postname: "Dev", ...fields }] };
+    const { resume } = parseResumeText(JSON.stringify(raw));
+    const found = changes(raw, resume);
+    expect(found.length).toBeGreaterThan(0);
+    expect(JSON.stringify(found).length).toBeLessThan(20000);
+    expect(JSON.stringify(found)).toMatch(/characters/);
+  });
+
+  it("still quotes a short value in full", () => {
+    const raw = { ...seed, info: { ...seed.info, userdesc: 5 } };
+    const found = changes(raw, parseResumeText(JSON.stringify(raw)).resume);
+    expect(found.find((c) => c.path === "info.userdesc")?.from).toBe(5);
+  });
+});

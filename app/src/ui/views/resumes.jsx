@@ -70,8 +70,8 @@ export default function View() {
 
   // A PDF printed by the gleamcv command line carries its backup file.
   const fileText = async (picked) => {
+    checkFileSize(picked); // before any read, for a PDF too
     if (picked.type !== "application/pdf" && !/\.pdf$/i.test(picked.name)) {
-      checkFileSize(picked);
       return picked.text();
     }
     const { sourceFromPdf } = await import("../../resume/pdfSource.js");
@@ -101,9 +101,17 @@ export default function View() {
   const sessionOpen = ["starting", "live", "unreachable"].includes(app.live?.status);
   const [confirm, setConfirm] = useState(null); // "delete" | "erase"
   const keep = useRef(null);
+  const triggers = { delete: useRef(null), erase: useRef(null) }; // the button that opened each confirm
   useEffect(() => {
     if (confirm) keep.current?.focus();
   }, [confirm]);
+  // Escape closes only the confirm and hands focus back to the button that opened it.
+  const closeOnEscape = (e) => {
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    setConfirm(null);
+    triggers[confirm]?.current?.focus();
+  };
   const stopSession = async () => {
     if (sessionOpen) await app.live.end();
   };
@@ -258,12 +266,12 @@ export default function View() {
           >
             Clear this resume
           </Button>
-          <Button variant="danger" icon="trash" onClick={remove}>
+          <Button ref={triggers.delete} variant="danger" icon="trash" onClick={remove}>
             Delete this resume
           </Button>
         </div>
         {confirm === "delete" && (
-          <div className="resumes-confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+          <div className="resumes-confirm" role="alertdialog" onKeyDown={closeOnEscape} aria-labelledby="confirm-title" aria-describedby="confirm-text">
             <h3 id="confirm-title">Delete this resume?</h3>
             <p id="confirm-text" className="resumes-text">
               A live session is open for it, so your AI can still read it and change it. Deleting the resume stops that session as well, and its copy on the server is deleted.
@@ -281,12 +289,12 @@ export default function View() {
         <Subheading>Erase everything</Subheading>
         <p className="resumes-text">For a shared or borrowed computer: removes everything GleamCV kept in this browser, in one step.</p>
         <div className="resumes-actions">
-          <Button variant="danger" icon="trash" onClick={guarded(() => setConfirm("erase"))}>
+          <Button ref={triggers.erase} variant="danger" icon="trash" onClick={guarded(() => setConfirm("erase"))}>
             Erase everything in this browser
           </Button>
         </div>
         {confirm === "erase" && (
-          <div className="resumes-confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+          <div className="resumes-confirm" role="alertdialog" onKeyDown={closeOnEscape} aria-labelledby="confirm-title" aria-describedby="confirm-text">
             <h3 id="confirm-title">Erase everything in this browser?</h3>
             <p id="confirm-text" className="resumes-text">
               This removes {index.items.length === 1 ? "your resume" : `all ${index.items.length} resumes`}, your applications, the changes waiting to be reviewed, the hints you put away, your look settings and the link to the file you keep saving to

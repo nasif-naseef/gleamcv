@@ -80,6 +80,20 @@ describe("Erase everything in this browser", () => {
     expect(localStorage.getItem("resume:v2:b")).not.toBeNull();
   });
 
+  it("closes only the confirm on Escape, keeps the screen and puts focus back on the Erase button", async () => {
+    seedTwo();
+    const user = userEvent.setup();
+    mount({ initial: { view: "resumes" } });
+    const erase = await screen.findByRole("button", { name: "Erase everything in this browser" });
+    await user.click(erase);
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(document.querySelector("[data-panel-heading]").textContent).toBe("Your resumes");
+    expect(document.activeElement).toBe(erase);
+    expect(localStorage.getItem("resume:v2:b")).not.toBeNull();
+  });
+
   it("offers a backup file of every resume first, then erases on confirm", async () => {
     seedTwo();
     const user = userEvent.setup();

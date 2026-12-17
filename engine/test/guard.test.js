@@ -154,6 +154,11 @@ describe("writing only where allowed", () => {
       expect(r.isError, `${tool} ${path}`).toBe(true);
       expect(JSON.stringify(r.data)).not.toMatch(/SECRET-TOKEN/);
     }
+    // A .json file that only starts with "{" is not a resume, and its text is not put in the page.
+    writeFileSync(join(outside, "secret.json"), JSON.stringify({ token: "SECRETJSONTOKEN", other: [1, 2] }));
+    const notResume = await call("open_editor", { path: join(outside, "secret.json") });
+    expect(notResume.isError).toBe(true);
+    expect(JSON.stringify(notResume.data)).not.toMatch(/SECRETJSONTOKEN/);
     // A plain folder outside (Downloads) still works for both.
     expect((await call("pdf_text", { path: join(outside, "old cv.pdf") })).isError).toBe(false);
     expect((await call("open_editor", { path: join(outside, "other.json") })).isError).toBe(false);

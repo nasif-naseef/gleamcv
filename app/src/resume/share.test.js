@@ -19,6 +19,19 @@ describe("share links", () => {
     expect((await decodeShare(payload)).dropped).toBeGreaterThan(0);
   });
 
+  it("does not call a field cut when only its trailing blank line went", async () => {
+    const raw = JSON.stringify({ ...sample(), experience: [{ postname: "Dev", expdesc: "a\n".repeat(100) }] });
+    const shared = await decodeShare("0" + btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""));
+    expect(shared.dropped).toBe(0);
+  });
+
+  it("says so when earlier roles were cut", async () => {
+    const job = { postname: "Dev", roles: Array.from({ length: 30 }, (_, i) => ({ title: `R${i}` })) };
+    const raw = JSON.stringify({ ...sample(), experience: Array.from({ length: 100 }, () => job) });
+    const shared = await decodeShare("0" + btoa(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""));
+    expect(shared.dropped).toBeGreaterThan(0);
+  });
+
   it("says so when lines were cut from a field", async () => {
     const r = sample();
     const raw = JSON.stringify({ ...r, experience: [{ postname: "Dev", expdesc: "a\n".repeat(5000) }] });
