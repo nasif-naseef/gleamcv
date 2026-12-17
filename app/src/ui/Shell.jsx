@@ -52,7 +52,7 @@ export default function Shell() {
   useEffect(() => {
     if (!isWriteView(app.view)) inWriting.current = false;
   }, [app.view]);
-  useKeyboardLift({ phone: sheet.phone, stop: sheet.stop, setStop: sheet.setStop, scroll });
+  useKeyboardLift({ phone: sheet.phone, lift: sheet.lift, scroll });
 
   // Bent-light edges on the small bars only, never on the editing panel.
   const lens = useCallback((el) => (el ? applyLens(el) : undefined), []);

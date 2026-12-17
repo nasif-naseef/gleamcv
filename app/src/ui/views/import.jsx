@@ -208,7 +208,8 @@ export default function View() {
     clearDraft(app.id);
     setDraft(null);
     app.toast("Your old resume is on the page. Read it through, then choose a look.");
-    app.go("write");
+    // The page opens at its top, with the name, not where the last part left it.
+    app.go("write/about");
   };
 
   const settle = (state) => {
@@ -236,7 +237,7 @@ export default function View() {
 
   if (phase === "reading") {
     return (
-      <ViewFrame title="Bring in an old resume" dock={false}>
+      <ViewFrame title="Bring in an old resume" dock={false} sheet="half">
         <p className="import-reading" role="status">
           <i aria-hidden="true" />
           Reading it on this device
@@ -247,7 +248,7 @@ export default function View() {
 
   if (!draft) {
     return (
-      <ViewFrame title="Bring in an old resume" dock={false}>
+      <ViewFrame title="Bring in an old resume" dock={false} sheet="half">
         <Choose onPick={begin} onPaste={(text) => begin({ text })} error={error} resume={!isResumeEmpty(app.resume)} />
       </ViewFrame>
     );
@@ -264,6 +265,7 @@ export default function View() {
   return (
     <ViewFrame
       title="Here’s what we found"
+      sheet="half"
       dock={false}
       note={`${checked} of ${total} checked`}
       next={{ label: step?.tail ? "Finish" : "Looks right", icon: "check", onClick: () => settle("done") }}

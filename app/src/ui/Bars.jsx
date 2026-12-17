@@ -44,7 +44,7 @@ export function LeftBar({ menuOpen, onMenu, follow }) {
         aria-label={`${app.resumeTitle}. Your resumes`}
         aria-pressed={app.view === "resumes"}
       >
-        <span>{app.resumeTitle}</span>
+        <span dir="auto">{app.resumeTitle}</span>
         <Icon name="down" size={16} />
       </button>
       {waiting > 0 ? (

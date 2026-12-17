@@ -5,7 +5,7 @@ import { SHEET_NAMES } from "./sheet";
 // on a phone: drag it, or use the arrow keys, to pick one of three heights.
 export default function Panel({ sheet, scroll, setFoot, notices, children }) {
   return (
-    <main className="panel glass" id="panel" aria-label="Editor" ref={sheet.follow}>
+    <main className="panel glass" id="panel" aria-label="Editor" ref={sheet.follow} data-stop={sheet.phone ? sheet.stop : undefined}>
       <button
         type="button"
         className="grab"

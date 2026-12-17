@@ -405,6 +405,10 @@
     bottom: 0;
     max-height: none;
   }
+  /* While the keyboard is up the footer steps aside, so the field and the page above get the room. */
+  html[data-typing] .panel-foot {
+    display: none;
+  }
   .grab {
     display: grid;
     place-items: center;
@@ -517,6 +521,24 @@
   }
   .shell[data-dock] .banners + .panel-scroll {
     margin-top: 0;
+  }
+  /* With the sheet at half or low, a notice rests above the sheet, over the page, so it never pushes the
+     field being typed in (and never covers it). With the sheet tall there is no page above: it stays in the panel. */
+  .panel:not([data-stop="0"]) .banners {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    margin: 0 0 8px;
+    padding: 0 12px;
+    max-height: none;
+    overflow: visible;
+  }
+  .panel:not([data-stop="0"]) .banner .notice {
+    background: var(--glass-solid);
+    box-shadow: 0 10px 30px -10px var(--shade);
+  }
+  .shell[data-dock]:not([data-dock="off"]) .panel:not([data-stop="0"]) .banners + .panel-scroll {
+    margin-top: 56px;
   }
   .stage {
     padding-top: 74px;

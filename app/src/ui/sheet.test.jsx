@@ -166,27 +166,40 @@ describe("the sheet in the editor", () => {
 });
 
 describe("the keyboard", () => {
-  it("lifts the panel above the keyboard and goes up to tall when little room is left", async () => {
-    const { useKeyboardLift } = await import("./sheet");
-    window.matchMedia = vi.fn(() => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  // A panel with a field, the keyboard hook and a sheet, all in one.
+  function setup() {
+    window.matchMedia = vi.fn((q) => ({ matches: q.includes("max-width") || q.includes("reduced-motion"), addEventListener() {}, removeEventListener() {} }));
     window.innerHeight = 800;
     const listeners = {};
     window.visualViewport = { height: 800, offsetTop: 0, addEventListener: (n, f) => (listeners[n] = f), removeEventListener() {} };
-    const setStop = vi.fn();
     const scroll = { current: null };
-    function Probe() {
-      useKeyboardLift({ phone: true, stop: 1, setStop, scroll });
+    return { listeners, scroll };
+  }
+  async function Probe_(scroll) {
+    const { useKeyboardLift, usePhoneSheet } = await import("./sheet");
+    return function Probe() {
+      const sheet = usePhoneSheet();
+      useKeyboardLift({ phone: sheet.phone, lift: sheet.lift, scroll });
       return (
-        <div ref={(el) => (scroll.current = el)}>
-          <input aria-label="Name" />
+        <div>
+          <section ref={sheet.follow} data-testid="panel" />
+          <div ref={(el) => (scroll.current = el)}>
+            <input aria-label="Name" />
+          </div>
         </div>
       );
-    }
+    };
+  }
+
+  it("lifts the panel above the keyboard and raises the sheet only as far as the field needs, never to tall", async () => {
+    const { listeners, scroll } = setup();
+    const Probe = await Probe_(scroll);
     vi.useFakeTimers();
     render(<Probe />);
+    const panel = screen.getByTestId("panel");
+    expect(panel.style.getPropertyValue("--y")).toBe("320px");
     const input = screen.getByLabelText("Name");
-    input.getBoundingClientRect = () => ({ top: 0, bottom: 0 });
-    scroll.current.getBoundingClientRect = () => ({ height: 120 });
+    scroll.current.getBoundingClientRect = () => ({ height: 20 });
     input.scrollIntoView = vi.fn();
     input.focus();
     window.visualViewport.height = 500; // the keyboard is up
@@ -194,14 +207,43 @@ describe("the keyboard", () => {
       listeners.resize();
     });
     expect(document.documentElement.style.getPropertyValue("--kb")).toBe("300px");
-    expect(setStop).toHaveBeenCalledWith(0);
+    expect(document.documentElement.hasAttribute("data-typing")).toBe(true);
+    // 20px of room, 170 wanted: 150 higher than the half stop, and not at the top.
+    const y = Number.parseInt(panel.style.getPropertyValue("--y"), 10);
+    expect(y).toBe(170);
+    expect(input.scrollIntoView).toHaveBeenCalled();
+    // More room already: it does not move again.
     scroll.current.getBoundingClientRect = () => ({ height: 400 });
     await act(async () => listeners.resize());
-    expect(input.scrollIntoView).toHaveBeenCalled();
+    expect(panel.style.getPropertyValue("--y")).toBe("170px");
     input.blur();
     window.visualViewport.height = 800;
     await act(async () => listeners.resize());
     expect(document.documentElement.style.getPropertyValue("--kb")).toBe("0px");
+    expect(document.documentElement.hasAttribute("data-typing")).toBe(false);
+    expect(panel.style.getPropertyValue("--y")).toBe("320px");
+    vi.useRealTimers();
+    delete window.visualViewport;
+  });
+
+  it("does the same when the browser shrinks the page itself instead of covering it", async () => {
+    const { listeners, scroll } = setup();
+    const Probe = await Probe_(scroll);
+    vi.useFakeTimers();
+    render(<Probe />);
+    const panel = screen.getByTestId("panel");
+    const input = screen.getByLabelText("Name");
+    scroll.current.getBoundingClientRect = () => ({ height: 20 });
+    input.scrollIntoView = vi.fn();
+    input.focus();
+    window.innerHeight = 500;
+    window.visualViewport.height = 500;
+    await act(async () => {
+      listeners.resize();
+    });
+    expect(document.documentElement.style.getPropertyValue("--kb")).toBe("0px");
+    expect(document.documentElement.hasAttribute("data-typing")).toBe(true);
+    expect(Number.parseInt(panel.style.getPropertyValue("--y"), 10)).toBeLessThan(200);
     vi.useRealTimers();
     delete window.visualViewport;
   });

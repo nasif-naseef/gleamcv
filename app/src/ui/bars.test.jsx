@@ -38,6 +38,14 @@ describe("the top-left bar", () => {
     expect(rule(".saved")).toMatch(/flex:\s*none/);
   });
 
+  it("lets the name set its own direction, so a long right-to-left name is cut at its end, not its start", async () => {
+    const arabic = "محمد عبد الرحمن الشمري - مدير منتج في مجال المدفوعات";
+    seed({ ...sampleResume, info: { ...sampleResume.info, name: arabic } });
+    mount({ initial: { view: "write/about" } });
+    await waitFor(() => expect(document.querySelector("[data-panel-heading]")).not.toBeNull());
+    expect(document.querySelector(".who span")).toHaveAttribute("dir", "auto");
+  });
+
   it("shows a full device on one line too", async () => {
     seed();
     mount({ blocked: true, initial: { view: "write/about" } });
