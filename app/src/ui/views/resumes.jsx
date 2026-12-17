@@ -1,9 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useApp } from "../context";
 import { Button, Field, ListRow, Notice, Rows, Subheading, TextButton } from "../controls";
 import { Icon } from "../icons";
 import { saveBlob } from "../../component/saveBlob";
-import { checkFileSize, describe } from "../../resume/library";
+import { backupFile, checkFileSize, describe, eraseEverything } from "../../resume/library";
 import { isResumeEmpty } from "../../resume/model";
 import { downloadText } from "../safety/backup";
 import ViewFrame from "../ViewFrame";
@@ -96,7 +96,49 @@ export default function View() {
     setError("");
     return app.go("write");
   };
-  const remove = guarded(() => library.remove(index.active));
+  // A live session belongs to the open resume. Deleting that resume, or erasing everything, stops it too.
+  const sessionOpen = ["starting", "live", "unreachable"].includes(app.live?.status);
+  const [confirm, setConfirm] = useState(null); // "delete" | "erase"
+  const keep = useRef(null);
+  useEffect(() => {
+    if (confirm) keep.current?.focus();
+  }, [confirm]);
+  const stopSession = async () => {
+    if (sessionOpen) await app.live.end();
+  };
+  const remove = guarded(() => {
+    if (sessionOpen) return setConfirm("delete");
+    return library.remove(index.active);
+  });
+  const reallyDelete = async () => {
+    setConfirm(null);
+    await stopSession();
+    library.remove(index.active);
+  };
+  // One backup file for each resume, from what is on screen for the open one.
+  const saveEveryBackup = () => {
+    for (const item of index.items) {
+      const onScreen = item.id === index.active ? resume : undefined;
+      const { filename, text } = backupFile(item.id, item.name, window.localStorage, onScreen);
+      downloadText(filename, text);
+    }
+    setNote(`Saved ${index.items.length === 1 ? "a backup file" : `${index.items.length} backup files`}.`);
+  };
+  const reallyErase = async () => {
+    await stopSession();
+    eraseEverything();
+    try {
+      const request = window.indexedDB?.deleteDatabase("shortlist-files");
+      if (request) request.onerror = () => {};
+    } catch {
+      // Nothing was kept there.
+    }
+    try {
+      window.location.reload();
+    } catch {
+      // The page stays as it is; what was kept is gone.
+    }
+  };
   const lastBackup = safety.backupLine;
   const status = {
     ok: `Saving to ${safety.file.name}.`,
@@ -206,7 +248,7 @@ export default function View() {
 
       <div className="resumes-danger">
         <Subheading>Clear or delete</Subheading>
-        <p className="resumes-text">Both can be undone for a few seconds afterwards. Clear also keeps a copy of the old resume in this list.</p>
+        <p className="resumes-text">Clear and delete can be undone for a few seconds afterwards. Clear also keeps a copy of the old resume in this list.</p>
         <div className="resumes-actions">
           <Button
             variant="danger"
@@ -224,6 +266,51 @@ export default function View() {
             Delete this resume
           </Button>
         </div>
+        {confirm === "delete" && (
+          <div className="resumes-confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+            <h3 id="confirm-title">Delete this resume?</h3>
+            <p id="confirm-text" className="resumes-text">
+              A live session is open for it, so your AI can still read it and change it. Deleting the resume stops that session as well, and its copy on the server is deleted.
+            </p>
+            <div className="resumes-actions">
+              <Button ref={keep} variant="line" onClick={() => setConfirm(null)}>
+                Keep it
+              </Button>
+              <Button variant="danger" icon="trash" onClick={reallyDelete}>
+                Delete and stop the session
+              </Button>
+            </div>
+          </div>
+        )}
+        <Subheading>Erase everything</Subheading>
+        <p className="resumes-text">For a shared or borrowed computer: removes everything GleamCV kept in this browser, in one step.</p>
+        <div className="resumes-actions">
+          <Button variant="danger" icon="trash" onClick={guarded(() => setConfirm("erase"))}>
+            Erase everything in this browser
+          </Button>
+        </div>
+        {confirm === "erase" && (
+          <div className="resumes-confirm" role="alertdialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+            <h3 id="confirm-title">Erase everything in this browser?</h3>
+            <p id="confirm-text" className="resumes-text">
+              This removes {index.items.length === 1 ? "your resume" : `all ${index.items.length} resumes`}, your applications, the changes waiting to be reviewed, the hints you put away, your look settings and the link to the file you keep saving to
+              {sessionOpen ? ", and it stops the live session that is open" : ""}. Files you saved yourself are not touched. It cannot be undone.
+            </p>
+            <div className="resumes-actions">
+              <Button variant="line" icon="save" onClick={saveEveryBackup}>
+                {index.items.length === 1 ? "Save a backup file of each resume (1 file)" : `Save a backup file of each resume (${index.items.length} files)`}
+              </Button>
+            </div>
+            <div className="resumes-actions">
+              <Button ref={keep} variant="line" onClick={() => setConfirm(null)}>
+                Keep everything
+              </Button>
+              <Button variant="danger" icon="trash" onClick={reallyErase}>
+                Erase everything
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
     </ViewFrame>
   );

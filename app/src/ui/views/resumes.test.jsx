@@ -277,7 +277,7 @@ describe("Your resumes", () => {
     mount({ initial: { view: "resumes" } });
     await waitFor(() => expect(heading()).toBe("Your resumes"));
     const danger = document.querySelector(".resumes-danger");
-    expect(within(danger).getAllByRole("button").map((b) => b.textContent)).toEqual(["Clear this resume", "Delete this resume"]);
+    expect(within(danger).getAllByRole("button").map((b) => b.textContent)).toEqual(["Clear this resume", "Delete this resume", "Erase everything in this browser"]);
     expect(document.querySelector(".pane").lastElementChild).toBe(danger);
   });
 

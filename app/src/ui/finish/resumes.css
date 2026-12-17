@@ -27,6 +27,19 @@
   padding-block-start: 8px;
   border-block-start: 1px solid var(--sel-edge);
 }
+.resumes-confirm {
+  margin-block-start: 16px;
+  padding: 16px 18px;
+  border: 2px solid var(--sel-edge);
+  border-radius: 14px;
+}
+.resumes-confirm h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.resumes-confirm .resumes-actions + .resumes-actions {
+  margin-block-start: 10px;
+}
 .resumes-count {
   font-size: 15.5px;
 }
