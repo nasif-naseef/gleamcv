@@ -9,6 +9,19 @@ if (!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(base + "/")) {
   process.exit(2);
 }
 const old = process.argv.includes("--old");
+// A failure names the address and the reason, not a bare stack trace, so the health issue can show it.
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  try {
+    return await realFetch(url, init);
+  } catch (error) {
+    throw new Error(`Could not reach ${url}: ${error.cause?.code ?? error.cause?.message ?? error.message}`);
+  }
+};
+process.on("uncaughtException", (error) => {
+  console.error(`::error::${error.message}`);
+  process.exit(1);
+});
 const HOME = "https://gleamcv.pages.dev";
 const check = (cond, what) => {
   if (!cond) throw new Error(`Failed: ${what}`);
