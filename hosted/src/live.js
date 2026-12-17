@@ -4,9 +4,11 @@
 // resume, and the page shows each edit for the person to keep or undo.
 //
 // The resume lives in one Durable Object per session (SQLite-backed, free
-// plan), only while the session lasts: it ends when the person presses End,
+// plan), only while the session lasts: it ends when the person presses Stop,
 // 30 minutes after the last page closes, or 12 hours after it started,
-// whichever comes first, and then everything it held is deleted.
+// whichever comes first, and then everything it held is deleted. Only the page
+// keeps a session alive: an agent reading or writing does not. A session that
+// no page ever opened ends after two minutes.
 //
 // The id is 32 random bytes (256 bits): the address is the only key, so
 // anyone who has it can read and edit the resume until the session ends.
@@ -14,6 +16,8 @@
 export const IDLE_MS = 30 * 60 * 1000;
 export const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const CHECK_MS = 5 * 60 * 1000;
+// A session whose page never connected (it was abandoned) ends after this.
+export const ABANDON_MS = 2 * 60 * 1000;
 // A resume with a photo is well under this.
 export const MAX_RESUME = 1_000_000;
 // Agent calls a session takes in a minute, and saves from the page.
@@ -64,15 +68,22 @@ export class LiveSession {
     const session = await this.ctx.storage.get("session");
     if (!session) return null;
     const now = this.now();
-    if (now - session.created > MAX_AGE_MS || (now - session.active > IDLE_MS && !this.ctx.getWebSockets().length)) {
+    const sockets = this.ctx.getWebSockets().length;
+    if (
+      now - session.created > MAX_AGE_MS ||
+      (now - session.active > IDLE_MS && !sockets) ||
+      (!session.connected && !sockets && now - session.created > ABANDON_MS)
+    ) {
       await this.end("expired");
       return null;
     }
     return session;
   }
 
-  async save(session) {
-    session.active = this.now();
+  // Writes the session. The idle clock moves only when the page did something
+  // (page = true): an agent that keeps reading must not keep a session alive.
+  async save(session, page = false) {
+    if (page) session.active = this.now();
     await this.ctx.storage.put("session", session);
   }
 
@@ -109,7 +120,7 @@ export class LiveSession {
       if (await this.ctx.storage.get("session")) return json({ error: "This session already exists." }, 409);
       const { resume } = await request.json();
       await this.ctx.storage.put("session", { resume, version: 1, created: now, active: now });
-      await this.ctx.storage.setAlarm(now + CHECK_MS);
+      await this.ctx.storage.setAlarm(now + ABANDON_MS);
       return json({ ok: true, version: 1 });
     }
 
@@ -134,7 +145,10 @@ export class LiveSession {
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
       server.send(JSON.stringify({ type: "resume", by: "server", version: session.version, resume: session.resume, ends: session.created + MAX_AGE_MS }));
-      await this.save(session);
+      const first = !session.connected;
+      session.connected = true;
+      await this.save(session, true);
+      if (first) await this.ctx.storage.setAlarm(now + CHECK_MS);
       return new Response(null, { status: 101, webSocket: client });
     }
 
@@ -146,7 +160,6 @@ export class LiveSession {
     // The agent's side, from the MCP tools.
     if (!this.agentLimit(now)) return json({ error: "Too many calls on this live session; wait a minute." }, 429);
     if (url.pathname === "/resume" && request.method === "GET") {
-      await this.save(session);
       return json({ version: session.version, resume: session.resume });
     }
     if (url.pathname === "/resume" && request.method === "PUT") {
@@ -178,7 +191,7 @@ export class LiveSession {
     if (JSON.stringify(message.resume).length > MAX_RESUME) return ws.send(JSON.stringify({ type: "too-large" }));
     session.resume = message.resume;
     session.version += 1;
-    await this.save(session);
+    await this.save(session, true);
     ws.send(JSON.stringify({ type: "saved", version: session.version }));
     this.broadcast({ type: "resume", by: "page", version: session.version, resume: session.resume }, ws);
   }
@@ -190,14 +203,47 @@ export class LiveSession {
       // Already closed.
     }
     const session = await this.ctx.storage.get("session");
-    if (session) await this.save(session); // the idle time counts from the last page closing
+    if (session) await this.save(session, true); // the idle time counts from the last page closing
   }
 
   async alarm() {
     const session = await this.load();
     if (!session) return;
     // An open page keeps the session alive (up to MAX_AGE_MS).
-    if (this.ctx.getWebSockets().length) await this.save(session);
-    await this.ctx.storage.setAlarm(this.now() + CHECK_MS);
+    if (this.ctx.getWebSockets().length) await this.save(session, true);
+    await this.ctx.storage.setAlarm(this.now() + (session.connected ? CHECK_MS : ABANDON_MS));
+  }
+}
+
+// Starts one address may make in a UTC day. A person starts a few; a script that starts and abandons
+// sessions would spend the account's free daily allowance for everyone. The count lives in one small
+// Durable Object per address and day (see DayCount); the address itself is never stored.
+export const DAILY_STARTS = 40;
+
+// The name of the day counter for an address: a hash of the address and the UTC date, so the
+// object's name holds no address and a new day starts a new, empty counter.
+export async function dayCounterName(ip, now = Date.now()) {
+  const day = new Date(now).toISOString().slice(0, 10);
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`starts|${day}|${ip}`)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Counts starts for one address on one day. POST adds one and answers { ok, count }; ok is false
+// from the DAILY_STARTS + 1st start on. The object deletes itself at the end of the UTC day.
+export class DayCount {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.now = () => Date.now();
+  }
+
+  async fetch() {
+    const count = ((await this.ctx.storage.get("n")) ?? 0) + 1;
+    await this.ctx.storage.put("n", count);
+    if (count === 1) await this.ctx.storage.setAlarm(Math.ceil((this.now() + 1) / 86_400_000) * 86_400_000);
+    return json({ ok: count <= DAILY_STARTS, count });
+  }
+
+  async alarm() {
+    await this.ctx.storage.deleteAll();
   }
 }

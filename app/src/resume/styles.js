@@ -10,8 +10,9 @@
 // and puts on the new template's look, with their earlier changes to it.
 // A resume saved before this has no `styledFor`: it keeps its look as the
 // current template's, so it prints exactly as before.
-import { DEFAULT_FONT, DEFAULT_PALETTE, PAGE_OPTIONS } from "./model";
-import { TEMPLATES, getTemplate } from "./templates";
+import { DEFAULT_FONT, DEFAULT_PALETTE, PAGE_OPTIONS, emptyResume } from "./model";
+import { DEFAULT_MODE } from "./modes";
+import { TEMPLATES, getTemplate, lookForAudience } from "./templates";
 
 export const STYLE_KEYS = ["primary", "secondary", "activeIndex", "fontFamily", "size", "spacing", "margins", "align", "photo"];
 const OPTION_KEYS = ["size", "spacing", "margins", "align", "photo"];
@@ -47,7 +48,7 @@ export function normalizeStyles(raw) {
   if (!isObject(raw)) return {};
   const out = {};
   for (const [id, style] of Object.entries(raw)) {
-    if (!TEMPLATES[id] || !isObject(style)) continue;
+    if (!Object.hasOwn(TEMPLATES, id) || !isObject(style)) continue;
     const kept = {};
     for (const k of ["primary", "secondary", "fontFamily"]) if (typeof style[k] === "string" && style[k]) kept[k] = style[k];
     if (Number.isInteger(style.activeIndex)) kept.activeIndex = style.activeIndex;
@@ -73,3 +74,18 @@ export function restyle(resume) {
 
 // Back to the template's own look.
 export const resetStyle = (resume) => ({ ...resume, theme: { ...resume.theme, ...templateStyle(getTemplate(resume).id) } });
+
+// A resume made from scratch for an audience starts on that audience's template (templates.js).
+// One saved before there were audience templates keeps "auto" and prints as it always did.
+export function newResume(paper, mode = DEFAULT_MODE) {
+  const resume = emptyResume(paper);
+  return restyle({ ...resume, mode, theme: { ...resume.theme, template: lookForAudience(mode) } });
+}
+
+// Another audience. A resume still on its audience's own template moves to the new audience's;
+// one the person gave another template, or one on "auto", keeps what it has.
+export function withAudience(resume, mode) {
+  const own = resume.theme.template === lookForAudience(resume.mode);
+  const theme = own ? { ...resume.theme, template: lookForAudience(mode) } : resume.theme;
+  return restyle({ ...resume, mode, theme });
+}

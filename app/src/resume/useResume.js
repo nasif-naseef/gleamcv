@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DEFAULT_PALETTE, OPTIONAL_SECTIONS, STORAGE_KEY, blankEntry, clearResume, emptyResume, entriesOf, isCustom,
-  loadResume, newCustomSection, saveResume, sectionOrder,
+  isResumeEmpty, loadResume, newCustomSection, saveResume, sectionOrder,
 } from "./model";
 import { getMode } from "./modes";
-import { resetStyle, restyle } from "./styles";
+import { newResume, resetStyle, restyle, withAudience } from "./styles";
 import { applyCard } from "./deal";
 
 const isBlank = (entry) => Object.values(entry).every((v) => !v.trim());
@@ -16,8 +16,10 @@ function withEntries(r, section, list) {
 }
 
 // Holds the whole resume in one piece of state and saves it on every change.
-// `key` is the resume's storage key (see library.js).
-export function useResume(key = STORAGE_KEY) {
+// `key` is the resume's storage key (see library.js). `locked` stops saving
+// (an older tab that has met a newer saved copy waits for its owner; see
+// ui/safety): nothing is written until it is false again.
+export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
   // Lazy initialiser: read storage once, synchronously, before the first render.
   const [resume, setResume] = useState(() => loadResume(window.localStorage, key));
   const [saved, setSaved] = useState(true);
@@ -25,9 +27,15 @@ export function useResume(key = STORAGE_KEY) {
   // the removal can be undone.
   const [removed, setRemoved] = useState(null);
 
+  // An empty resume nobody has touched is not written: opening the editor on a
+  // blank page must not look like saved work (a first visit still gets its Start
+  // screen on reload). The first change, even choosing what it is for, saves.
+  const opened = useRef(resume);
   useEffect(() => {
+    if (locked) return;
+    if (resume === opened.current && isResumeEmpty(resume) && window.localStorage.getItem(key) === null) return;
     setSaved(saveResume(resume, window.localStorage, key));
-  }, [resume, key]);
+  }, [resume, key, locked]);
 
   // Closing the tab while the last write failed would lose what is on screen.
   useEffect(() => {
@@ -100,6 +108,11 @@ export function useResume(key = STORAGE_KEY) {
   }, [removed]);
 
   const dismissUndo = useCallback(() => setRemoved(null), []);
+  // Once something is typed into a cleared resume, Undo is no longer offered: it would put the old
+  // resume over the new words. (Clear keeps a copy of the old one in the Resumes list.)
+  useEffect(() => {
+    if (removed?.section === "all" && JSON.stringify(resume) !== removed.clearedJson) setRemoved(null);
+  }, [resume, removed]);
 
   const moveEntry = useCallback(
     (section, index, step) =>
@@ -170,11 +183,9 @@ export function useResume(key = STORAGE_KEY) {
     []
   );
 
-  // A new audience brings its own section order; hidden sections stay hidden.
-  const setMode = useCallback(
-    (mode) => setResume((r) => restyle({ ...r, mode, sections: { ...r.sections, order: null } })),
-    []
-  );
+  // A new audience brings its own hints and suggested look; a section order the person made, and the
+  // hidden sections, stay (the screen offers the new audience's order, with an undo).
+  const setMode = useCallback((mode) => setResume((r) => withAudience(r, mode)), []);
 
   // Moves a section one place up or down the printed page. The first move
   // copies the mode's order, so the resume then keeps its own.
@@ -262,8 +273,9 @@ export function useResume(key = STORAGE_KEY) {
   const reset = useCallback(() => {
     clearResume(window.localStorage, key);
     setResume((r) => {
-      setRemoved({ section: "all", resume: r });
-      return { ...emptyResume(r.theme.paper), mode: r.mode };
+      const cleared = newResume(r.theme.paper, r.mode);
+      setRemoved({ section: "all", resume: r, clearedJson: JSON.stringify(cleared) });
+      return cleared;
     });
   }, [key]);
 

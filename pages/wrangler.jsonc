@@ -1,0 +1,16 @@
+// GleamCV's website: the Cloudflare Pages project `gleamcv` (https://gleamcv.pages.dev).
+// It serves the app's build (npm run build at the repo root makes ../build) as static
+// files. Only /mcp, /mcp/*, /api/* and /.well-known/* run code (build/_routes.json,
+// copied from app/public): pages/proxy.js hands those requests, WebSockets
+// included, to the Worker `shortlist-resume-mcp` (../hosted) through the service
+// binding MCP. The Worker keeps the Durable Object, the limits and the checks.
+// Deploy from this folder: wrangler pages deploy ../build --project-name gleamcv
+// (.github/workflows/deploy.yml). Wrangler reads functions/ from the folder it runs in.
+{
+  "$schema": "../hosted/node_modules/wrangler/config-schema.json",
+  "name": "gleamcv",
+  "pages_build_output_dir": "../build",
+  "compatibility_date": "2026-12-01",
+  // The function logs nothing.
+  "services": [{ "binding": "MCP", "service": "shortlist-resume-mcp" }]
+}

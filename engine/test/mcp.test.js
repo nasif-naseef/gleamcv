@@ -9,11 +9,11 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { createMcpServer } from "../lib/mcp.js";
 
 const fixtures = new URL("./fixtures/", import.meta.url).pathname;
-const dir = mkdtempSync(join(tmpdir(), "shortlist-mcp-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-mcp-"));
 let client, server;
 
 beforeAll(async () => {
-  server = createMcpServer({ cwd: fixtures });
+  server = createMcpServer({ cwd: fixtures, outDir: dir });
   client = new Client({ name: "test", version: "1.0.0" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await Promise.all([server.connect(a), client.connect(b)]);
@@ -36,6 +36,26 @@ const call = async (name, args = {}) => {
   return { isError: Boolean(result.isError), data };
 };
 
+// A client on a server whose resume folder is `cwd`.
+async function workspaceClient(cwd, options = {}) {
+  const srv = createMcpServer({ cwd, ...options });
+  const cli = new Client({ name: "test", version: "1.0.0" });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  await Promise.all([srv.connect(a), cli.connect(b)]);
+  const run = async (name, args = {}) => {
+    const result = await cli.callTool({ name, arguments: args });
+    const text = result.content[0].text;
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = text;
+    }
+    return { isError: Boolean(result.isError), data };
+  };
+  return { call: run, close: async () => (await cli.close(), await srv.close()) };
+}
+
 describe("the MCP server", () => {
   it("takes a paper size where pages are counted or printed", async () => {
     const { tools } = await client.listTools();
@@ -50,6 +70,7 @@ describe("the MCP server", () => {
     expect(names).toEqual([
       "apply_style",
       "ats_check",
+      "check_resume",
       "compare_resumes",
       "count_pages",
       "deal_styles",
@@ -80,7 +101,7 @@ describe("the MCP server", () => {
   });
 
   it("explains the format and gives examples", async () => {
-    expect((await call("resume_format")).data).toMatch(/^# The Shortlist resume file/);
+    expect((await call("resume_format")).data).toMatch(/^# The GleamCV resume file/);
     expect((await call("example_resume", { mode: "student" })).data).toMatchObject({ format: "shortlist", resume: { mode: "student" } });
   });
 
@@ -100,6 +121,15 @@ describe("the MCP server", () => {
     expect((await call("validate_resume", { path: "seed.json" })).data).toMatchObject({ ok: true, person: "Jane Doe", changes: [] });
     const inline = await call("validate_resume", { resume: { info: { name: "Ada" }, hobbies: ["chess"] } });
     expect(inline.data.changes).toContainEqual({ path: "hobbies", kind: "dropped", from: ["chess"] });
+  });
+
+  it("checks a resume before saving: faults first, hints as questions, no score", async () => {
+    const { data } = await call("check_resume", { resume: { info: { name: "Ada", email: "ada@example", linkedin: "linkedin.com" }, experience: [{ postname: "Engineer", company: "X", from: "", to: "", expdesc: "Responsible for the build." }] }, path: undefined, pages: 3 });
+    expect(data.faults.map((f) => f.rule)).toEqual(expect.arrayContaining(["email", "link", "dates", "pages"]));
+    expect(data.hints[0].detail).toMatch(/\?$/);
+    expect(JSON.stringify(data)).not.toMatch(/score|%/i);
+    expect(data.text).toBeUndefined();
+    expect((await call("check_resume", { path: "seed.json", pages: 1 })).data.faults.filter((f) => f.rule === "pages")).toEqual([]);
   });
 
   it("matches a job ad against the resume", async () => {
@@ -152,13 +182,13 @@ describe("the MCP server", () => {
     const { data } = await call("open_editor", { path: "seed.json" });
     expect(data.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
     expect((await fetch(data.url)).status).toBe(200);
-    expect(data.site).toBe("https://nasif-naseef.github.io/shortlist-resume/");
+    expect(data.site).toBe("https://gleamcv.pages.dev/");
     expect(data.note).toContain(data.site);
     expect(data.review).toBe(false); // no earlier version kept for this file
   });
 
-  it("names the Shortlist website in its server info", () => {
-    expect(client.getServerVersion()).toMatchObject({ name: "shortlist", websiteUrl: "https://nasif-naseef.github.io/shortlist-resume/" });
+  it("names the GleamCV website in its server info", () => {
+    expect(client.getServerVersion()).toMatchObject({ name: "gleamcv", websiteUrl: "https://gleamcv.pages.dev/" });
   });
 });
 
@@ -177,30 +207,37 @@ describe("style ideas", () => {
     expect((await call("deal_styles")).data.seed).toMatch(/^[a-z]+-[a-z]+-\d+$/);
 
     const card = first.data.cards[0];
-    const out = join(dir, "styled.json");
+    // apply_style rewrites a file in the resume folder, so it runs against a folder of its own.
+    const work = mkdtempSync(join(tmpdir(), "gleamcv-style-"));
+    const there = await workspaceClient(work);
+    const out = join(work, "styled.json");
     writeFileSync(out, readFileSync(join(fixtures, "seed.json")));
-    const written = await call("apply_style", { path: out, card });
+    const written = await there.call("apply_style", { path: "styled.json", card });
     expect(written.isError).toBe(false);
     const theme = JSON.parse(readFileSync(out, "utf8")).theme;
     expect(theme).toMatchObject({ template: card.template, styledFor: card.template, primary: card.primary, fontFamily: card.fontFamily });
     expect(JSON.parse(readFileSync(out, "utf8")).info.name).toBe("Jane Doe");
-    expect((await call("apply_style", { path: out, card: { ...card, template: "nope" } })).isError).toBe(true);
+    expect((await there.call("apply_style", { path: "styled.json", card: { ...card, template: "nope" } })).isError).toBe(true);
 
-    const darker = await call("apply_style", { path: out, card, change: "darker, in a serif" });
+    const darker = await there.call("apply_style", { path: "styled.json", card, change: "darker, in a serif" });
     expect(darker.isError).toBe(false);
     const changed = JSON.parse(readFileSync(out, "utf8")).theme;
     expect(changed.primary).not.toBe(card.primary);
     expect(["Source Serif 4 Variable", "Georgia", "IBM Plex Serif", "Literata Variable", "EB Garamond Variable"]).toContain(changed.fontFamily);
+    // Each rewrite kept the file it replaced.
+    expect((await there.call("list_versions", { file: "styled.json" })).data).toHaveLength(2);
+    await there.close();
+    rmSync(work, { recursive: true, force: true });
   });
 });
 
-describe("shortlist-resume mcp (stdio)", () => {
+describe("gleamcv mcp (stdio)", () => {
   it("speaks MCP over stdin and stdout", async () => {
     const transport = new StdioClientTransport({ command: process.execPath, args: [new URL("../cli.js", import.meta.url).pathname, "mcp"], cwd: fixtures, stderr: "pipe" });
     const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
     await stdio.connect(transport);
     try {
-      expect((await stdio.listTools()).tools.length).toBe(25);
+      expect((await stdio.listTools()).tools.length).toBe(26);
       const result = await stdio.callTool({ name: "validate_resume", arguments: { path: "seed.json" } });
       expect(JSON.parse(result.content[0].text)).toMatchObject({ ok: true, person: "Jane Doe" });
     } finally {
@@ -208,12 +245,12 @@ describe("shortlist-resume mcp (stdio)", () => {
     }
   });
 
-  it("keeps the workspace in the folder --dir or SHORTLIST_DIR names, wherever the client starts it", async () => {
+  it("keeps the workspace in the folder --dir or GLEAMCV_DIR names, wherever the client starts it", async () => {
     const cli = new URL("../cli.js", import.meta.url).pathname;
     const resume = JSON.parse(readFileSync(join(fixtures, "seed.json"), "utf8"));
     for (const [name, args, env] of [
       ["flag", ["mcp", "--dir", join(dir, "by-flag")], {}],
-      ["env", ["mcp"], { SHORTLIST_DIR: join(dir, "by-env") }],
+      ["env", ["mcp"], { GLEAMCV_DIR: join(dir, "by-env") }],
     ]) {
       mkdirSync(join(dir, `by-${name}`), { recursive: true });
       const transport = new StdioClientTransport({ command: process.execPath, args: [cli, ...args], cwd: tmpdir(), env: { ...process.env, ...env }, stderr: "pipe" });
@@ -238,7 +275,7 @@ describe("shortlist-resume mcp (stdio)", () => {
 describe("the workspace tools", () => {
   let ws, wsClient, wsServer;
   beforeAll(async () => {
-    ws = mkdtempSync(join(tmpdir(), "shortlist-mcp-ws-"));
+    ws = mkdtempSync(join(tmpdir(), "gleamcv-mcp-ws-"));
     wsServer = createMcpServer({ cwd: ws });
     wsClient = new Client({ name: "test", version: "1.0.0" });
     const [a, b] = InMemoryTransport.createLinkedPair();
@@ -269,9 +306,53 @@ describe("the workspace tools", () => {
     const status = (await wsCall("workspace_status")).data;
     expect(status.resumes.map((r) => r.file)).toEqual(["resume.acme-pm.json", "resume.json"]);
     expect(status.applications.byStatus.applied).toBe(1);
-    expect((await wsCall("list_templates")).data.map((t) => t.id)).toContain("classic");
+    expect((await wsCall("list_templates", { all: true })).data.templates.map((t) => t.id)).toContain("classic");
+    expect(status.folder).toBe(ws);
     expect(await wsCall("save_resume", { file: "../out.json", resume })).toMatchObject({ isError: true });
   });
+});
+
+describe("what an agent is told about the tools", () => {
+  it("gives instructions and all four hints on every tool", async () => {
+    expect(client.getInstructions()).toMatch(/workspace_status/);
+    expect(client.getInstructions()).toMatch(/never invent/);
+    const { tools } = await client.listTools();
+    expect(tools.length).toBeGreaterThan(20);
+    for (const t of tools) {
+      expect(t.annotations, t.name).toMatchObject({ readOnlyHint: expect.any(Boolean), destructiveHint: false, idempotentHint: expect.any(Boolean), openWorldHint: false });
+    }
+    expect(tools.find((t) => t.name === "save_resume").annotations.readOnlyHint).toBe(false);
+    expect(tools.find((t) => t.name === "validate_resume").annotations.readOnlyHint).toBe(true);
+  });
+
+  it("keeps behaviour rules out of the tool descriptions", async () => {
+    const { tools } = await client.listTools();
+    for (const t of tools) expect(t.description, t.name).not.toMatch(/\b(always|keep the seed|put that question|you must|never (show|invent))\b/i);
+  });
+
+  it("lists a short set of templates, and every one on request", async () => {
+    const short = (await call("list_templates")).data;
+    expect(short.shown).toBeLessThan(short.total);
+    expect(short.total).toBeGreaterThan(100);
+    expect(JSON.stringify(short).length).toBeLessThan(5000);
+    expect(short.more.daring.split(", ").length).toBeGreaterThan(20); // the others, by id
+    const dev = (await call("list_templates", { mode: "developer" })).data;
+    expect(dev.templates.length).toBeGreaterThan(0);
+    expect(short.templates.map((t) => t.id)).toContain("quiet");
+    expect(short.templates.some((t) => t.id === "classic")).toBe(false);
+    const all = (await call("list_templates", { all: true })).data;
+    expect(all.templates).toHaveLength(all.total);
+    expect((await call("list_templates", { layout: "rail" })).data.templates.every((t) => t.id === "rail" || t.layout_of === "rail")).toBe(true);
+    expect((await call("list_templates", { layout: "nope" })).isError).toBe(true);
+  });
+
+  it("says where files went, as a full path", async () => {
+    const out = join(dir, "where.pdf");
+    const r = await call("render_pdf", { path: "seed.json", out });
+    expect(r.data.path).toBe(out);
+    const t = await call("export_resume", { path: "seed.json", format: "text", out: join(dir, "where.txt") });
+    expect(t.data.path).toBe(join(dir, "where.txt"));
+  }, 60_000);
 });
 
 describe("the MCP prompts and resources", () => {
@@ -297,10 +378,10 @@ describe("the MCP prompts and resources", () => {
 
   it("serves the file format as a resource", async () => {
     const { resources } = await client.listResources();
-    expect(resources.map((r) => r.uri)).toContain("shortlist://format");
-    const { contents } = await client.readResource({ uri: "shortlist://format" });
+    expect(resources.map((r) => r.uri)).toContain("gleamcv://format");
+    const { contents } = await client.readResource({ uri: "gleamcv://format" });
     expect(contents[0].mimeType).toBe("text/markdown");
-    expect(contents[0].text).toContain("# The Shortlist resume file");
+    expect(contents[0].text).toContain("# The GleamCV resume file");
   });
 });
 

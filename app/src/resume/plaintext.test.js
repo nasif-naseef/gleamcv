@@ -81,3 +81,33 @@ describe("toPlainText", () => {
     expect(resumeDocument(normalizeResume({ info: { name: "A" } })).sections).toEqual([]);
   });
 });
+
+describe("entries typed without a title", () => {
+  const sparse = () =>
+    normalizeResume({
+      ...base(),
+      experience: [
+        { postname: "", company: "Acme", from: "2020", to: "2022", expdesc: "-30% load time" },
+        { postname: "", company: "", from: "", to: "", expdesc: "", roles: [{ postname: "Junior", from: "2018", to: "2020" }] },
+        { postname: "", company: "", from: "", to: "", expdesc: "" },
+      ],
+      education: [{ school: "", course: "Maths", from: "", to: "", ach: "" }],
+      custom: [{ id: "custom-x", title: "Talks", entries: [{ title: "", subtitle: "Conf", from: "2023", to: "", desc: "" }] }],
+    });
+
+  it("heads an entry by its company, skips a blank card and keeps a minus sign", () => {
+    const doc = resumeDocument(sparse());
+    const jobs = doc.sections.find((s) => s.id === "experience").entries;
+    expect(jobs.map((e) => [e.title, e.org])).toEqual([["Acme", ""], ["Junior", ""]]);
+    expect(jobs[0].bullets).toEqual(["-30% load time"]);
+    expect(doc.sections.find((s) => s.id === "education").entries[0].title).toBe("Maths");
+    expect(doc.sections.find((s) => s.id === "custom-x").entries[0].title).toBe("Conf");
+  });
+
+  it("puts them in the plain text", () => {
+    const text = toPlainText(sparse());
+    expect(text).toContain("Acme | 2020 – 2022");
+    expect(text).toContain("• -30% load time");
+    expect(text).toContain("Conf | 2023");
+  });
+});

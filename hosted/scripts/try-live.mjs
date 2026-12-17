@@ -3,7 +3,7 @@
 // job ad, deals and applies style ideas, exports it, then opens each share link
 // on the live site, prints it to PDF as the site's Print button does, and reads
 // the PDF back. Needs Chrome and the engine build (npm run build:engine).
-//   node hosted/scripts/try-live.mjs https://shortlist-resume-mcp.<subdomain>.workers.dev out-dir
+//   node hosted/scripts/try-live.mjs https://gleamcv.pages.dev out-dir
 // Every person in it is fictional. Exits non-zero if anything failed; the
 // report (report.md), PDFs and screenshots go to out-dir either way.
 import { mkdir, writeFile } from "node:fs/promises";
@@ -151,8 +151,8 @@ Nice to have: Airflow, experience presenting to store and regional managers. For
 const looks = []; // [label, resume] to print
 
 const init = await step("Connect", async () => {
-  const r = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "shortlist-try-live", version: "1" } });
-  check(r.serverInfo?.name === "shortlist", "the server answers initialize", `${r.serverInfo?.title} ${r.serverInfo?.version}`);
+  const r = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "gleamcv-try-live", version: "1" } });
+  check(r.serverInfo?.name === "gleamcv", "the server answers initialize", `${r.serverInfo?.title} ${r.serverInfo?.version}`);
   check(Boolean(r.instructions?.includes("share_link")), "it tells the chat how to work (instructions)");
   return r;
 });
@@ -167,7 +167,7 @@ await step("Tools, prompts and the format", async () => {
   check(p.messages?.[0]?.content?.text.includes("match_job_ad"), "the tailor_resume prompt fills in the job ad");
   const fmt = await call("resume_format", {});
   check(typeof fmt === "string" ? fmt.length > 2000 : Boolean(fmt), "resume_format describes the file");
-  const res = await rpc("resources/read", { uri: "shortlist://format" });
+  const res = await rpc("resources/read", { uri: "gleamcv://format" });
   check(res.contents?.[0]?.text?.length > 2000, "the format resource reads");
   const ex = await call("example_resume", { mode: "developer" });
   check(Boolean(ex.resume?.info?.name || ex.info?.name), "example_resume gives a developer example");
@@ -203,7 +203,7 @@ await step("Style ideas", async () => {
   check(pickedResume.theme?.template === pick.template, `apply_style puts the pick on (${pick.template})`);
   const v1 = await call("validate_resume", { resume: pickedResume });
   check(v1.changes.length === 0, "the restyled resume still validates", JSON.stringify(v1.changes).slice(0, 200));
-  looks.push(["daniel-pick", `Shortlist's pick: ${pick.label} (${pick.template})`, pickedResume]);
+  looks.push(["daniel-pick", `GleamCV's pick: ${pick.label} (${pick.template})`, pickedResume]);
 
   const challenger = cards.find((c) => c.role === "challenger") ?? cards[1];
   const changed = await call("apply_style", { resume: daniel, card: challenger, change: "darker, in a serif, roomier" });

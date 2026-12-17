@@ -50,7 +50,7 @@ ws.send(JSON.stringify({ type: "update", resume: { ...example, info: { ...exampl
 await waitFor((m) => m.type === "saved", "the page's own edit is saved");
 
 // The agent.
-const client = new Client({ name: "shortlist-try-session", version: "1" });
+const client = new Client({ name: "gleamcv-try-session", version: "1" });
 await client.connect(new StreamableHTTPClientTransport(new URL(session.mcp)));
 const { tools } = await client.listTools();
 check(["get_resume", "update_resume", "validate_resume", "share_link"].every((n) => tools.some((t) => t.name === n)), `the agent sees ${tools.length} tools, get_resume and update_resume among them`);

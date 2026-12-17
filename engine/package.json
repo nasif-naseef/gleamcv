@@ -1,33 +1,35 @@
 {
-  "name": "shortlist-resume",
-  "version": "0.1.2",
-  "mcpName": "io.github.nasif-naseef/shortlist-resume",
-  "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind Shortlist.",
+  "name": "gleamcv",
+  "version": "0.2.0",
+  "mcpName": "io.github.nasif-naseef/gleamcv",
+  "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind GleamCV.",
   "license": "MIT",
-  "homepage": "https://nasif-naseef.github.io/shortlist-resume/",
+  "homepage": "https://gleamcv.pages.dev/",
   "type": "module",
   "bin": {
+    "gleamcv": "./cli.js",
     "shortlist-resume": "./cli.js"
   },
   "exports": {
     ".": "./lib/index.js"
   },
   "files": [
+    "LICENSE",
     "cli.js",
     "lib/",
     "dist/",
     "examples/"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13.0"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nasif-naseef/shortlist-resume.git",
+    "url": "git+https://github.com/nasif-naseef/gleamcv.git",
     "directory": "engine"
   },
   "bugs": {
-    "url": "https://github.com/nasif-naseef/shortlist-resume/issues"
+    "url": "https://github.com/nasif-naseef/gleamcv/issues"
   },
   "keywords": [
     "resume",
@@ -42,12 +44,12 @@
     "prepublishOnly": "node -e \"for (const f of ['dist/model.js','dist/app/index.html']) require('fs').statSync(f)\" || (echo 'Build first: npm run build:engine (at the repo root)' && exit 1)"
   },
   "dependencies": {
-    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "pdf-lib": "^1.17.1",
-    "docx": "^9.16.2",
-    "pdfjs-dist": "^5.7.284",
-    "playwright-core": "^1.63.0",
-    "zod": "^3.25.76"
+    "docx": "^9.17.0",
+    "pdfjs-dist": "^6.5.438",
+    "playwright-core": "^1.66.0",
+    "zod": "^4.6.7"
   }
 }

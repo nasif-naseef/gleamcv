@@ -4,7 +4,6 @@
 // it needs @napi-rs/canvas (an optional dependency of pdfjs-dist). Without it,
 // the preview has no pictures but still has the page count.
 import { createRequire } from "node:module";
-import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { render } from "./render.js";
 
 // Looked up from pdfjs-dist, as pdf.js does: npm may install it inside that package.
@@ -19,6 +18,7 @@ export async function pdfImages(pdf, { scale = SCALE } = {}) {
   } catch {
     return [];
   }
+  const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const doc = await getDocument({ data: new Uint8Array(pdf), disableFontFace: true, verbosity: 0 }).promise;
   try {
     const images = [];
@@ -34,7 +34,7 @@ export async function pdfImages(pdf, { scale = SCALE } = {}) {
     }
     return images;
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 

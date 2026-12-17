@@ -1,0 +1,8 @@
+/* The parts of the new templates (app/src/looks/README.md). */
+@import "./parts/base.css";
+@import "./parts/heads.css";
+@import "./parts/bodies.css";
+@import "./parts/sections.css";
+@import "./parts/entries.css";
+@import "./parts/tags.css";
+@import "./parts/bullets.css";

@@ -55,16 +55,18 @@ describe("page direction", () => {
   });
 });
 
-describe("editor fields", () => {
-  it("let each field follow the direction of what is typed into it", async () => {
-    const { default: Field } = await import("../editor/Field");
-    const { getByLabelText } = render(
-      <>
-        <Field label="Name" value="" onChange={() => {}} />
-        <Field label="Summary" value="" onChange={() => {}} multiline />
-      </>,
-    );
-    expect(getByLabelText("Name")).toHaveAttribute("dir", "auto");
-    expect(getByLabelText("Summary")).toHaveAttribute("dir", "auto");
+describe("entries typed without a title", () => {
+  it("print under the company, skip a blank card and keep a minus sign", () => {
+    const r = emptyResume();
+    r.info.name = "Ada";
+    r.experience = [
+      { postname: "", company: "Acme", from: "2020", to: "2022", expdesc: "-30% load time" },
+      { postname: "", company: "", from: "", to: "", expdesc: "" },
+    ];
+    const { container } = render(<ResumePreview resume={r} />);
+    const titles = [...container.querySelectorAll(".r-section .r-item-title")].map((h) => h.textContent);
+    expect(titles).toEqual(["Acme"]);
+    expect(container.querySelectorAll(".r-org")).toHaveLength(0);
+    expect(container.querySelector(".r-bullets li").textContent).toContain("-30% load time");
   });
 });

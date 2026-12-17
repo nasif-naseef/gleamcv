@@ -54,6 +54,15 @@ describe("job tracker data", () => {
     expect(result.jobs.map((j) => j.company)).toEqual(["New", "Edited here"]);
   });
 
+  it("names the resume that was sent in the spreadsheet, not its internal id", () => {
+    const jobs = normalizeJobs([{ id: "a", company: "Acme", resume: "main" }, { id: "b", company: "Beta", resume: "gone" }]);
+    const names = { main: "Maya, product" };
+    const lines = applicationsCsv(jobs, (id) => names[id]).text.split("\r\n");
+    expect(lines[1]).toContain(',"Maya, product",');
+    expect(lines[1]).not.toContain("main");
+    expect(lines[2]).not.toContain("gone");
+  });
+
   it("writes a spreadsheet copy, quoting cells and defusing formulas", () => {
     const jobs = normalizeJobs([
       { id: "a", status: "interview", company: 'Acme, "Inc"', role: "=HYPERLINK(1)", notes: "line1\nline2", ad: "never exported" },
@@ -62,7 +71,7 @@ describe("job tracker data", () => {
     const { filename, text } = applicationsCsv(jobs);
     expect(filename).toBe("applications.csv");
     const lines = text.split("\r\n");
-    expect(lines[0]).toBe("Company,Role,Status,Date,Link,Resume,Notes,Follow up,Interviews,Contacts");
+    expect(lines[0]).toBe("\uFEFFCompany,Role,Status,Date,Link,Resume,Notes,Follow up,Interviews,Contacts");
     expect(lines[1]).toBe('"Acme, ""Inc""",\'=HYPERLINK(1),Interview,,,,"line1\nline2",,,');
     expect(lines[2]).toBe("'-2+3,,Wishlist,2026-12-01,,,,,,");
     expect(text).not.toMatch(/never exported/);

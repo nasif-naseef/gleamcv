@@ -62,3 +62,43 @@ describe("docxBuffer", () => {
     expect((await unpack(r)).xml).toContain('w:w="12240"');
   });
 });
+
+describe("links in Word", () => {
+  it("keeps only http, https, mailto and tel links, as the printed page does", async () => {
+    const r = resume({
+      info: { name: "Ada", userdesc: "[a](javascript:alert(1)) [b](file:///C:/x) [c](ms-msdt:/id) [d](https://ok.example) [e](mailto:a@b.co)" },
+      projects: [{ name: "P", link: "file:///C:/x", tech: "", desc: "" }, { name: "Q", link: "javascript:alert(3)", tech: "", desc: "" }, { name: "R", link: "ok.example/r", tech: "", desc: "" }],
+      certificates: [{ name: "C", link: "ms-msdt:/id", certified: "", desc: "" }],
+    });
+    const { files } = await unpack(r);
+    const rels = strFromU8(files["word/_rels/document.xml.rels"]);
+    const targets = [...rels.matchAll(/Target="([^"]+)"[^>]*TargetMode="External"/g)].map((m) => m[1]);
+    expect(targets.sort()).toEqual(["https://ok.example", "https://ok.example/r", "https://p.org", "mailto:a@b.co"].sort());
+  });
+});
+
+describe("entries typed without a title", () => {
+  it("prints a job with a company but no title, and keeps a minus sign in a bullet", async () => {
+    const r = resume({
+      experience: [
+        { postname: "", company: "Acme", from: "2020", to: "2022", expdesc: "-30% load time" },
+        { postname: "", company: "", from: "", to: "", expdesc: "" },
+      ],
+    });
+    const { xml } = await unpack(r);
+    expect(text(xml)).toContain("Acme");
+    expect(text(xml)).toContain("-30% load time");
+  });
+});
+
+describe("right-to-left pages in Word", () => {
+  it("sets paragraph direction and the language for Arabic and Hebrew", async () => {
+    for (const [language, tag] of [["ar", "ar-SA"], ["he", "he-IL"]]) {
+      const { xml, styles } = await unpack(resume({ theme: { language } }));
+      expect(xml).toContain("<w:bidi");
+      expect(xml).toContain("<w:rtl");
+      expect(styles).toContain(tag);
+    }
+    expect((await unpack(resume())).xml).not.toContain("<w:bidi");
+  });
+});

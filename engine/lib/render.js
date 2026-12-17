@@ -8,6 +8,8 @@ import { launchBrowser } from "./browser.js";
 import { serveApp } from "./server.js";
 import { countPdfPages, pdfPageSize } from "./text.js";
 import { attachSource } from "./source.js";
+import { extractText } from "./text.js";
+import { missingFontNote, scriptsIn, allText, pdfLanguage } from "./scripts.js";
 import { PAGE_OPTIONS, isLetterEmpty } from "../dist/model.js";
 
 // Thrown for problems the user can act on (no letter, a broken app build).
@@ -51,7 +53,14 @@ async function withLoadedApp(resume, { doc = "resume" } = {}, fn) {
     await page.goto(server.url);
     await page.waitForSelector(".page-count");
     if (doc === "letter") {
-      await page.locator(".doc-switch button:visible", { hasText: "Cover letter" }).first().click();
+      // The letter is the editor's "letter" screen. Opening it is what the browser's Back button does
+      // (a history entry the app keeps under "shortlist"; app/src/ui/nav.js reads it on popstate), so
+      // the engine needs no button to click. ui/write/letter.test.jsx guards this shape.
+      await page.evaluate(() => {
+        window.history.pushState({ ...window.history.state, shortlist: { view: "letter", params: {} } }, "", window.location.href);
+        window.dispatchEvent(new PopStateEvent("popstate", { state: window.history.state }));
+      });
+      await page.waitForSelector(".stage .resume.letter");
     }
     await settle(page);
     if (errors.length) throw new RenderError(`The app failed while rendering: ${errors[0]}`);
@@ -71,7 +80,9 @@ async function settle(page) {
   for (let i = 0; i < 40 && stable < 3; i++) {
     await page.waitForTimeout(100);
     const now = await page.locator(".page-count").first().textContent();
-    stable = now === last ? stable + 1 : 0;
+    // A font still loading, or a measure still to come (Paper.jsx marks it), can change the count.
+    const busy = await page.evaluate(() => document.fonts.status !== "loaded" || Boolean(document.querySelector("[data-measuring]")));
+    stable = now === last && !busy ? stable + 1 : 0;
     last = now;
   }
 }
@@ -89,24 +100,32 @@ export async function pages(resume, { paper, ...options } = {}) {
 // must agree; `match: false` means the preview and the printout disagree.
 // The resume's backup file rides along as a PDF attachment (`source: false`
 // leaves it out), so the PDF opens again as an editable resume; `name` is the
-// name it gets when opened.
+// name it gets when opened. It holds only what that PDF shows: no hidden section,
+// no cover letter inside a resume (or resume inside a letter), no hidden photo.
 // `paper` ("a4" or "letter") overrides the resume's own; pageSize is the PDF's, in points.
-export async function render(resume, { out, doc = "resume", paper, source = true, name = "" } = {}) {
+// By default the PDF is tagged (headings, lists and links are marked, which screen
+// readers use) and carries the page language; `tagged: false` leaves both out.
+export async function render(resume, { out, doc = "resume", paper, source = true, name = "", tagged = true } = {}) {
   if (out) checkOut(out, ".pdf", "The PDF");
   resume = onPaper(resume, paper);
   return withLoadedApp(resume, { doc }, async (page) => {
     const preview = await previewPages(page);
     await page.emulateMedia({ media: "print" });
     // The PDF's title is the page's title: the same one the editor gives its own
-    // prints ("Jane Doe", "Jane Doe – cover letter"), not "Shortlist".
+    // prints ("Jane Doe", "Jane Doe – cover letter"), not "GleamCV".
     const person = resume.info.name.trim();
     await page.evaluate((t) => (document.title = t), doc === "letter" ? `${person || "Cover"} – cover letter` : person || "Resume");
-    const printedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-    const pdf = source ? await attachSource(printedPdf, resume, { name }) : printedPdf;
+    // The PDF's language is the page's language, not the app's own (English); for Chinese, Japanese, Korean, Hindi and Thai text, which the page languages don't list, it is read from the text.
+    if (tagged) await page.evaluate((lang) => document.documentElement.setAttribute("lang", lang), pdfLanguage(resume));
+    const printedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged });
+    const pdf = source ? await attachSource(printedPdf, resume, { name, doc }) : printedPdf;
     if (out) await writeFile(out, pdf);
     const printed = await countPdfPages(pdf);
     const pageSize = await pdfPageSize(pdf);
-    const result = { out, pages: printed, previewPages: preview, match: preview === printed, paper: paperOf(resume), pageSize, bytes: pdf.length, source: Boolean(source) };
+    // A letter with no font prints as an empty box and reads back as an empty glyph.
+    const warnings = [];
+    if (scriptsIn(allText(resume)).length && (await extractText(pdf)).pages.join("").includes("\u0000")) warnings.push(missingFontNote(resume));
+    const result = { out, pages: printed, previewPages: preview, match: preview === printed, paper: paperOf(resume), pageSize, bytes: pdf.length, source: Boolean(source), tagged: Boolean(tagged), ...(warnings.length ? { warnings } : {}) };
     // The PDF itself, for callers that check it further (ats-check); not for printing as JSON.
     Object.defineProperty(result, "pdf", { value: pdf, enumerable: false });
     return result;

@@ -1,10 +1,10 @@
 {
-  "name": "shortlist",
+  "name": "gleamcv",
   "owner": { "name": "nasif-naseef", "url": "https://github.com/nasif-naseef" },
-  "description": "Shortlist for Claude: a local-first resume plugin with a visual editor.",
+  "description": "GleamCV for Claude: a local-first resume plugin with a visual editor.",
   "plugins": [
     {
-      "name": "shortlist",
+      "name": "gleamcv",
       "source": "./plugin",
       "description": "Write, tailor and check your resume with Claude, then print it as a real, ATS-readable PDF.",
       "category": "productivity"

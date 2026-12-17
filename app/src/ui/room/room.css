@@ -1,0 +1,56 @@
+/* The room behind the editor. With WebGL, a canvas fills it (flow.js). Without
+   WebGL, or once the context is lost, this CSS window stays: panes of light on
+   a wall, softly blurred, in the same colours. */
+.room {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(155deg, var(--desk), var(--desk2));
+}
+.room::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 18% 8%, transparent 40%, var(--desk2));
+  opacity: 0.75;
+}
+.room-window {
+  position: absolute;
+  left: -6%;
+  top: -34%;
+  width: 96%;
+  height: 150%;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  gap: 30px 22px;
+  transform: rotate(21deg) skewX(-16deg);
+  filter: blur(9px);
+  opacity: var(--pane-o);
+}
+.room-window i {
+  background: linear-gradient(115deg, var(--pane), color-mix(in oklch, var(--pane) 62%, transparent));
+}
+.room-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+/* The canvas shows once it has a picture; until then the CSS window is the room. */
+.room-canvas[data-drawn] {
+  opacity: 1;
+}
+.room:has(.room-canvas[data-drawn]) .room-window,
+.room:has(.room-canvas[data-drawn])::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-canvas {
+    transition: none;
+  }
+}

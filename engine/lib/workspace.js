@@ -12,8 +12,8 @@
 // always be undone. Paths come from agents, which may be reading text other
 // people wrote, so a write never leaves the workspace or touches anything but
 // resume files, applications.json and .shortlist/.
-import { mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { copyFile, mkdir, readdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
   APPLICATIONS_FORMAT,
   BACKUP_FORMAT,
@@ -21,11 +21,14 @@ import {
   STATUSES,
   STYLE_KEYS,
   TEMPLATES,
+  LOOKS,
   applicationsFile,
   followUpDue,
   normalizeJobs,
+  MODE_TEMPLATES,
 } from "../dist/model.js";
 import { changes, parseResumeText } from "./resume-file.js";
+import { climbs, isMetaDir, resolveReal } from "./guard.js";
 
 export class WorkspaceError extends Error {}
 
@@ -42,11 +45,64 @@ function resumePath(dir, file) {
   if (!name || isAbsolute(name)) throw new WorkspaceError(`"${name}": give a file name inside the workspace, like resume.json.`);
   const full = resolve(dir, name);
   const rel = relative(resolve(dir), full);
-  if (!rel || rel.startsWith("..") || isAbsolute(rel)) throw new WorkspaceError(`"${name}" isn't inside the workspace.`);
-  if (rel.split(sep)[0] === META_DIR) throw new WorkspaceError(`"${name}": the .shortlist folder is Shortlist's own; save resumes next to it.`);
+  if (!rel || climbs(rel) || isAbsolute(rel)) throw new WorkspaceError(`"${name}" isn't inside the workspace.`);
+  if (isMetaDir(rel.split(sep)[0])) throw new WorkspaceError(`"${name}": the .shortlist folder is GleamCV's own; save resumes next to it.`);
   if (!rel.toLowerCase().endsWith(".json")) throw new WorkspaceError(`"${name}": resume files end in .json.`);
   if (rel.toLowerCase() === APPLICATIONS) throw new WorkspaceError(`"${name}" is the applications tracker; use track_application for it.`);
   return { full, rel: rel.split(sep).join("/") };
+}
+
+// A symlink inside the workspace that points outside it is not inside it.
+async function assertReal(dir, full, name) {
+  const root = await resolveReal(dir);
+  const real = await resolveReal(full);
+  const rel = relative(root, real);
+  if (climbs(rel) || isAbsolute(rel)) throw new WorkspaceError(`"${name}" leads outside the workspace (a link?), so it can't be used.`);
+}
+
+// A path inside .shortlist, checked: if .shortlist (or a folder in it) is a link
+// that leads out of the workspace, nothing is read or written through it.
+async function metaPath(dir, ...parts) {
+  const root = await resolveReal(dir);
+  const meta = join(root, META_DIR);
+  const path = join(dir, META_DIR, ...parts);
+  const real = await resolveReal(path);
+  const rel = relative(meta, real);
+  if ((await resolveReal(join(dir, META_DIR))) !== meta || climbs(rel) || isAbsolute(rel)) {
+    throw new WorkspaceError("The .shortlist folder (or a folder in it) is a link that leads outside the workspace, so versions can't be kept there. Replace it with a real folder.");
+  }
+  return path;
+}
+
+// One change at a time per workspace folder in this process: two calls that
+// overlap would otherwise read the same index and each lose the other's version.
+const locks = new Map();
+function withLock(dir, fn) {
+  const key = resolve(dir);
+  const run = (locks.get(key) ?? Promise.resolve()).then(fn);
+  const tail = run.catch(() => {});
+  locks.set(key, tail);
+  tail.then(() => {
+    if (locks.get(key) === tail) locks.delete(key);
+  });
+  return run;
+}
+
+// Writes `content` (or copies `from`) as a new history file named by time,
+// moving to the next millisecond when that name is taken. Returns the version id.
+async function writeHistory(history, ext, now, { content, from }) {
+  await mkdir(history, { recursive: true });
+  for (let at = now.getTime(); ; at += 1) {
+    const version = stamp(new Date(at));
+    const target = join(history, `${version}${ext}`);
+    try {
+      if (from) await copyFile(from, target, 1); // COPYFILE_EXCL
+      else await writeFile(target, content, { flag: "wx" });
+      return version;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+  }
 }
 
 async function readText(path) {
@@ -67,7 +123,7 @@ async function writeAtomic(path, text) {
 // ---- the index: lineage and version notes ----
 
 async function loadIndex(dir) {
-  const text = await readText(join(dir, META_DIR, "workspace.json"));
+  const text = await readText(await metaPath(dir, "workspace.json"));
   let data = null;
   try {
     data = text && JSON.parse(text);
@@ -83,8 +139,9 @@ async function loadIndex(dir) {
 }
 
 async function saveIndex(dir, index) {
+  const path = await metaPath(dir, "workspace.json");
   await mkdir(join(dir, META_DIR), { recursive: true });
-  await writeAtomic(join(dir, META_DIR, "workspace.json"), JSON.stringify(index, null, 2) + "\n");
+  await writeAtomic(path, JSON.stringify(index, null, 2) + "\n");
 }
 
 // ---- resumes ----
@@ -100,31 +157,73 @@ function parse(text, label) {
   }
 }
 
+// Keeps the current text of a workspace resume file as an earlier version
+// (before something overwrites it). Returns the version id, or null when the
+// file doesn't exist yet.
+export const keepVersion = (dir, file, options) => withLock(dir, () => keepVersionNow(dir, file, options));
+
+async function keepVersionNow(dir, file, { note = "", now = new Date() } = {}) {
+  const { full, rel } = resumePath(dir, file);
+  await assertReal(dir, full, rel);
+  const previous = await readText(full);
+  if (previous === null) return null;
+  const history = await metaPath(dir, "history", rel);
+  const index = await loadIndex(dir);
+  const version = await writeHistory(history, ".json", now, { content: previous });
+  index.versions[rel] = [{ version, note: String(note) }, ...(index.versions[rel] ?? [])];
+  await saveIndex(dir, index);
+  return version;
+}
+
+// Keeps an existing file of any kind (a PDF, a Word file, someone's own JSON
+// Resume file) as an earlier version before an export overwrites it. `root` is
+// the folder that holds it (the resume folder or the output folder).
+export function keepFile(root, full, { note = "", now = new Date() } = {}) {
+  return withLock(root, async () => {
+    let info;
+    try {
+      info = await stat(full);
+    } catch (error) {
+      if (error.code === "ENOENT") return null;
+      throw error;
+    }
+    if (!info.isFile()) return null;
+    const rel = relative(await resolveReal(root), await resolveReal(full)).split(sep).join("/");
+    const history = await metaPath(root, "history", rel);
+    const index = await loadIndex(root);
+    const version = await writeHistory(history, extname(rel), now, { from: full });
+    index.versions[rel] = [{ version, note: String(note) }, ...(index.versions[rel] ?? [])];
+    await saveIndex(root, index);
+    return version;
+  });
+}
+
+// A resume file's full path in the workspace, checked (for tools that rewrite a file in place).
+export async function workspaceFile(dir, file) {
+  const found = resumePath(dir, file);
+  await assertReal(dir, found.full, found.rel);
+  return found;
+}
+
 // Saves a resume (or a backup object) to `file`. The version it replaces is
 // kept in .shortlist/history with `note`, which says what this save changed.
 // Returns what the app's normaliser dropped or changed, which an agent should
 // read: a value in that list did not stick.
-export async function saveResume(dir, file, resume, { name, note = "", now = new Date() } = {}) {
+export const saveResume = (dir, file, resume, options) => withLock(dir, () => saveResumeNow(dir, file, resume, options));
+
+async function saveResumeNow(dir, file, resume, { name, note = "", now = new Date() } = {}) {
   const { full, rel } = resumePath(dir, file);
+  await assertReal(dir, full, rel);
   const parsed = parse(JSON.stringify(resume ?? null), rel);
-  const index = await loadIndex(dir);
   const previous = await readText(full);
-  let version = null;
-  if (previous !== null) {
-    version = stamp(now);
-    const history = join(dir, META_DIR, "history", rel);
-    await mkdir(history, { recursive: true });
-    await writeFile(join(history, `${version}.json`), previous);
-    index.versions[rel] = [{ version, note: String(note) }, ...(index.versions[rel] ?? [])];
-  }
+  const version = await keepVersionNow(dir, rel, { note, now });
   const keepName = name ?? (parsed.name || (previous !== null ? safeName(previous) : ""));
   await writeAtomic(full, backupText(keepName, parsed.resume, now));
-  if (version) await saveIndex(dir, index);
   return { file: rel, person: parsed.resume.info.name, mode: parsed.resume.mode, version, ...splitLook(parsed.raw, parsed.resume) };
 }
 
 // Each template has its own look (colours, font, spacing): when the template
-// changed, Shortlist put on the new template's look and kept the old one's
+// changed, GleamCV put on the new template's look and kept the old one's
 // fields for it. Those moves are reported apart, as `look`, so `changes`
 // stays the list of values that didn't stick.
 const LOOK_PATHS = new Set([...STYLE_KEYS.map((k) => `theme.${k}`), "theme.styledFor"]);
@@ -148,6 +247,7 @@ function safeName(text) {
 
 async function load(dir, file) {
   const { full, rel } = resumePath(dir, file);
+  await assertReal(dir, full, rel);
   const text = await readText(full);
   if (text === null) throw new WorkspaceError(`No resume file "${rel}" in the workspace.`);
   return { rel, ...parse(text, rel) };
@@ -207,12 +307,14 @@ function applyOp(resume, op) {
 
 // Applies operations ({op: "set"|"insert"|"remove", path: "experience[0].postname", value, index})
 // to a resume file, all or none, then saves it with the old version kept.
-export async function patchResume(dir, file, ops, { note = "", now = new Date() } = {}) {
+export function patchResume(dir, file, ops, { note = "", now = new Date() } = {}) {
   if (!Array.isArray(ops) || !ops.length) throw new WorkspaceError("Give a list of operations.");
-  const { rel, resume, name } = await load(dir, file);
-  const draft = structuredClone(resume);
-  for (const op of ops) applyOp(draft, op);
-  return saveResume(dir, rel, draft, { name, note: note || describeOps(ops), now });
+  return withLock(dir, async () => {
+    const { rel, resume, name } = await load(dir, file);
+    const draft = structuredClone(resume);
+    for (const op of ops) applyOp(draft, op);
+    return saveResumeNow(dir, rel, draft, { name, note: note || describeOps(ops), now });
+  });
 }
 
 const describeOps = (ops) => ops.map((o) => `${o.op} ${o.path}`).join(", ");
@@ -224,7 +326,7 @@ export async function listVersions(dir, file) {
   const index = await loadIndex(dir);
   const found = [];
   for (const { version, note } of index.versions[rel] ?? []) {
-    const text = await readText(join(dir, META_DIR, "history", rel, `${version}.json`));
+    const text = await readText(await metaPath(dir, "history", rel, `${version}.json`));
     if (text === null) continue;
     let person = "";
     try {
@@ -238,34 +340,51 @@ export async function listVersions(dir, file) {
 }
 
 // Puts an earlier version back. The current one is kept as a version too.
-export async function restoreVersion(dir, file, version, { now = new Date() } = {}) {
-  const { rel } = resumePath(dir, file);
-  if (!/^[\dT-]+Z$/.test(String(version))) throw new WorkspaceError(`Unknown version "${version}".`);
-  const text = await readText(join(dir, META_DIR, "history", rel, `${version}.json`));
-  if (text === null) throw new WorkspaceError(`No version "${version}" of ${rel}.`);
-  const old = parse(text, `${rel} (${version})`);
-  return saveResume(dir, rel, old.resume, { name: old.name, note: `restored ${version}`, now });
+export function restoreVersion(dir, file, version, { now = new Date() } = {}) {
+  return withLock(dir, async () => {
+    const { rel } = resumePath(dir, file);
+    if (!/^[\dT-]+Z$/.test(String(version))) throw new WorkspaceError(`Unknown version "${version}".`);
+    const text = await readText(await metaPath(dir, "history", rel, `${version}.json`));
+    if (text === null) throw new WorkspaceError(`No version "${version}" of ${rel}.`);
+    const old = parse(text, `${rel} (${version})`);
+    return saveResumeNow(dir, rel, old.resume, { name: old.name, note: `restored ${version}`, now });
+  });
 }
 
 // ---- tailored copies ----
 
+// Letters of any script stay (a company written in Arabic, Chinese or Cyrillic names its file);
+// accents on Latin letters go, and a few letters that don't decompose are spelled out.
+const SPELLED = { ß: "ss", ø: "o", ł: "l", æ: "ae", œ: "oe", đ: "d", ð: "d", þ: "th", ı: "i" };
 const slug = (s) =>
-  String(s ?? "")
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 40);
+  [
+    ...String(s ?? "")
+      .normalize("NFKD")
+      .replace(/(\p{Script=Latin})\p{M}+/gu, "$1")
+      .toLowerCase()
+      .replace(/[ßøłæœđðþı]/g, (c) => SPELLED[c])
+      .normalize("NFC")
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
+      .replace(/^-|-$/g, ""),
+  ]
+    .slice(0, 40)
+    .join("")
+    .replace(/-$/, "");
 
 // Copies a resume for one job, as resume.<company>-<role>.json (or `file`),
 // and records which resume it came from and the job it is for. The master is
 // never changed: tailor the copy.
-export async function tailorResume(dir, { from, company, role, link = "", file } = {}, { now = new Date() } = {}) {
-  if (!slug(company)) throw new WorkspaceError("Give the company the copy is for.");
+export const tailorResume = (dir, input, options) => withLock(dir, () => tailorResumeNow(dir, input, options));
+
+async function tailorResumeNow(dir, { from, company, role, link = "", file } = {}, { now = new Date() } = {}) {
+  if (!String(company ?? "").trim()) throw new WorkspaceError("Give the company the copy is for.");
   const source = await load(dir, from);
-  const target = file ?? `resume.${[slug(company), slug(role)].filter(Boolean).join("-")}.json`;
+  // A name made only of marks and symbols has no letters to build a file name from: ask for one.
+  const made = [slug(company), slug(role)].filter(Boolean).join("-");
+  if (!file && !made) throw new WorkspaceError("The company has no letters to name the file from. Give the file option, like resume.acme.json.");
+  const target = file ?? `resume.${made}.json`;
   const { full, rel } = resumePath(dir, target);
+  await assertReal(dir, full, rel);
   if ((await readText(full)) !== null) throw new WorkspaceError(`${rel} already exists; patch it, or give another file name.`);
   const name = [company, role].filter(Boolean).join(", ");
   await writeAtomic(full, backupText(name, source.resume, now));
@@ -384,8 +503,50 @@ export async function workspaceStatus(dir, { now = new Date() } = {}) {
     .filter((j) => j.followUp || j.days >= FOLLOW_UP_DAYS);
   const files = new Set(resumes.map((r) => r.file));
   const missingResumes = [...new Set(jobs.map((j) => j.resume).filter((f) => f && !files.has(f)))];
-  return { resumes, applications: { total: jobs.length, byStatus }, followUps, missingResumes };
+  return { folder: resolve(dir), resumes, applications: { total: jobs.length, byStatus }, followUps, missingResumes };
 }
 
 // The printed templates an agent can pick from (theme.template).
-export const templateList = () => Object.values(TEMPLATES).map(({ id, label, summary, layout, base }) => ({ id, label, summary, layout, ...(base !== id ? { layout_of: base } : {}) }));
+const templateRow = ({ id, label, summary, layout, base }) => ({ id, label, summary, layout, ...(base !== id ? { layout_of: base } : {}) });
+
+// The jobs each audience mode usually means, to pick the looks that suit it (a look's `fits`).
+const MODE_FITS = { student: ["first-job", "academic"], professional: ["next-job", "long-career", "formal"], developer: ["tech", "next-job"] };
+const lookRow = (l) => ({ id: l.id, label: l.name, summary: l.summary, layout: l.layout, tier: l.tier, fits: l.fits });
+
+// The templates an agent can pick. By default (and for one `mode`) the current looks, which
+// is what the editor's Look screen shows; the older templates are only in `all` and in a
+// `layout` list. `layout` lists every template on one layout; `all` lists every template.
+const DESCRIBED = 4; // how many of each kind the short list describes
+
+export function templateList({ all = false, layout, mode } = {}) {
+  const older = Object.values(TEMPLATES);
+  const everyone = [...LOOKS.map(lookRow), ...older.map(templateRow)];
+  if (mode !== undefined && !Object.hasOwn(MODE_TEMPLATES, mode)) throw new WorkspaceError(`Unknown mode "${mode}": use ${Object.keys(MODE_TEMPLATES).join(", ")}.`);
+  let chosen;
+  let why;
+  let others;
+  if (all) {
+    chosen = everyone;
+    why = "every template";
+  } else if (layout) {
+    chosen = everyone.filter((t) => t.id === layout || t.layout_of === layout || t.layout === layout);
+    if (!chosen.length) throw new WorkspaceError(`Unknown layout "${layout}": use one of ${[...new Set(older.map((t) => t.base))].join(", ")}, or a kind: ${[...new Set(everyone.map((t) => t.layout))].join(", ")}.`);
+    why = `the templates on the ${layout} layout`;
+  } else {
+    const fit = mode ? LOOKS.filter((l) => l.fits?.some((f) => MODE_FITS[mode]?.includes(f))) : [];
+    const suited = fit.length ? fit : LOOKS;
+    // A few of each kind described, the rest by id, so the answer stays short.
+    const tiers = [...new Set(suited.map((l) => l.tier))];
+    const picked = tiers.flatMap((tier) => suited.filter((l) => l.tier === tier).slice(0, DESCRIBED));
+    chosen = picked.map(lookRow);
+    others = Object.fromEntries(tiers.map((tier) => [tier, suited.filter((l) => l.tier === tier && !picked.includes(l)).map((l) => l.id).join(", ")]));
+    why = mode ? `some of the looks that suit ${mode}` : "some of the current looks";
+  }
+  return {
+    total: everyone.length,
+    shown: chosen.length,
+    note: `${why}. ${all ? "" : `${everyone.length} templates in all, the older ones included: pass all: true for every one, or layout to see one family. `}Set one with patch_resume: {"op":"set","path":"theme.template","value":"<id>"}; "auto" follows the audience mode.`,
+    templates: chosen,
+    ...(others ? { more: others } : {}),
+  };
+}

@@ -1,0 +1,97 @@
+/* The one glass recipe.
+ *
+ * 74% solid in light, 80% in dark (see --glass), blur 16px, a one pixel edge
+ * that is lit from the top left and fades to a faint shadow at the bottom
+ * right, a neutral shadow, nothing glowing inside.
+ *
+ * .lens adds bent-light edges (an SVG displacement filter that lens.js draws)
+ * and is for small bars only, never for the editing panel.
+ *
+ * Glass turns solid when the device asks for less transparency or more
+ * contrast, when it cannot blur, and in forced colours.
+ */
+.glass {
+  position: relative;
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
+  backdrop-filter: blur(16px) saturate(1.35);
+  border-radius: var(--r, var(--r-panel));
+  box-shadow: 0 1px 1px var(--shade2), 0 10px 24px -8px var(--shade2), 0 36px 70px -24px var(--shade);
+}
+/* The edge: a 1px ring, bright at the top left, dark at the bottom right. */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(155deg, var(--edge-hi), transparent 36%, transparent 64%, var(--edge-lo));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.glass.lens {
+  -webkit-backdrop-filter: var(--lens, blur(14px)) saturate(1.35) brightness(var(--blur-lift));
+  backdrop-filter: var(--lens, blur(14px)) saturate(1.35) brightness(var(--blur-lift));
+}
+
+/* The primary button: flat accent, no gloss. */
+.solid,
+.btn-solid {
+  background: var(--acc);
+  color: var(--acc-on);
+  box-shadow: 0 1px 1px var(--shade2), 0 6px 14px -8px var(--shade);
+}
+.solid:hover:not(:disabled),
+.btn-solid:hover:not(:disabled) {
+  background: color-mix(in oklch, var(--acc) 90%, var(--acc-on));
+}
+
+/* A press you can interrupt: it scales down on the way in and springs back. */
+.press {
+  transition: scale 0.16s var(--ease), background-color 0.2s;
+}
+.press:active:not(:disabled) {
+  scale: 0.965;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass,
+  .glass.lens {
+    background: var(--glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-solid);
+  }
+}
+@media (forced-colors: active) {
+  .glass,
+  .glass.lens {
+    background: Canvas;
+    color: CanvasText;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    border: 1px solid CanvasText;
+  }
+  .glass::before {
+    display: none;
+  }
+  .solid,
+  .btn-solid {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 1px solid ButtonText;
+    box-shadow: none;
+  }
+}
+
+/* The room gave up moving (a slow machine): the cheaper blur, without the bent-light filter. */
+:root[data-cheap] .glass.lens {
+  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  backdrop-filter: blur(14px) saturate(1.35);
+}

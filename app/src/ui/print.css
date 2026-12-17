@@ -1,0 +1,62 @@
+/* What the browser prints: only the resume, on the paper the resume is on.
+   Loaded after every other stylesheet (see Shell.jsx), so these rules win. The
+   browser's own Print (menu, or a shortcut we could not catch) gets the page
+   alone, at full size; Stage.jsx adds the @page size for Letter. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm 0;
+  }
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .shell {
+    position: static;
+  }
+  .shell > :not(.stage) {
+    display: none !important;
+  }
+  .shell .stage {
+    position: static;
+    display: block;
+    overflow: visible;
+    height: auto;
+    padding: 0;
+    mask: none;
+    -webkit-mask: none;
+  }
+  /* The faint example is for the screen only (write/example.js). */
+  [data-sample] {
+    display: none !important;
+  }
+  .stage-page {
+    display: block;
+    max-width: none;
+  }
+  .paper-frame {
+    height: auto !important;
+    max-width: none;
+  }
+  .stage .sheet {
+    width: auto;
+    min-height: 0 !important;
+    transform: none !important;
+    outline: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .stage .resume :is(.r-zoom > header, .r-contacts, .r-section) {
+    opacity: 1 !important;
+  }
+  .sheet-empty,
+  .page-break,
+  .page-measure-box,
+  .page-count {
+    display: none !important;
+  }
+}

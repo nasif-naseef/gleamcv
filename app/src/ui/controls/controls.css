@@ -1,0 +1,406 @@
+/* Panel and form controls. Text is 15.5px or larger; 16px in a phone's inputs
+   (so iOS does not zoom); every target is 44px or more; edges are 3:1. */
+
+/* ---- buttons ---- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: center;
+}
+.btn-line {
+  border: 1px solid var(--edge);
+  background: var(--field);
+}
+.btn-line:hover:not(:disabled) {
+  background: var(--sel);
+}
+.btn-quiet {
+  color: var(--ink);
+}
+.btn-quiet:hover:not(:disabled) {
+  background: var(--sel);
+}
+.btn-danger {
+  color: var(--danger);
+  border: 1px solid currentColor;
+  background: var(--field);
+}
+.btn:disabled {
+  opacity: 0.55;
+}
+.text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--acc-ink);
+  border-radius: 12px;
+}
+.text-btn:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.text-btn.danger {
+  color: var(--danger);
+}
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--sel);
+}
+.icon-btn:disabled {
+  opacity: 0.4;
+}
+
+/* ---- fields ---- */
+.field-label {
+  display: block;
+  font-weight: 600;
+  font-size: 14.5px;
+}
+.field-hint {
+  font-size: 14px;
+  color: var(--ink2);
+  margin-top: 1px;
+}
+.field-error {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--danger);
+}
+.input {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 11px 14px;
+  min-height: 46px;
+  border-radius: var(--r-ctl);
+  border: 1px solid var(--edge);
+  background: var(--field);
+  font-size: 15.5px;
+  line-height: 1.48;
+  font-weight: 450;
+  resize: none;
+  transition: border-color 0.2s, box-shadow 0.25s, background-color 0.2s;
+}
+.input::placeholder {
+  color: var(--ink2);
+  opacity: 0.8;
+}
+.input:focus {
+  outline: 0;
+  border-color: var(--acc-ink);
+  box-shadow: 0 0 0 4px var(--focus-glow);
+}
+.input:disabled {
+  opacity: 0.6;
+}
+.input[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+.area {
+  min-height: 120px;
+  overflow: hidden;
+}
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+/* A long word in one field must never widen the panel: every grid track below
+   is minmax(0, 1fr) and its items may shrink. */
+.two > *,
+.rows > *,
+.choices > *,
+.field {
+  min-width: 0;
+}
+@media (forced-colors: active) {
+  .input:focus {
+    outline: 2px solid Highlight;
+    box-shadow: none;
+  }
+}
+
+/* ---- choices and rows ---- */
+.choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+.choice {
+  display: block;
+  width: 100%;
+  padding: 15px 18px 16px;
+  border-radius: 19px;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  transition: border-color 0.2s, background-color 0.2s, translate 0.35s var(--ease), scale 0.16s var(--ease);
+}
+.choice:hover,
+.choice:focus-visible {
+  border-color: var(--acc-ink);
+  translate: 4px 0;
+}
+.choice b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.choice span {
+  display: block;
+  color: var(--ink2);
+  font-size: 14.5px;
+  margin-top: 2px;
+}
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 14px 0 16px;
+  border-radius: 16px;
+  background: var(--field);
+  text-align: start;
+  border: 1px solid var(--sel-edge);
+}
+.row b {
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row span {
+  color: var(--ink2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.row svg {
+  margin-inline-start: auto;
+  flex: none;
+}
+.row:hover {
+  background: var(--sel);
+}
+
+/* ---- segmented control ---- */
+.seg {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--field);
+  border: 1px solid var(--sel-edge);
+}
+.seg button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 11px;
+  font-weight: 560;
+  font-size: 14.5px;
+  text-align: center;
+}
+.seg [aria-checked="true"] {
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+
+/* ---- switch ---- */
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  font-weight: 560;
+}
+.switch-text small {
+  display: block;
+  font-weight: 450;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 44px;
+}
+.switch::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  border-radius: 14px;
+  background: var(--field);
+  border: 1px solid var(--edge);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.switch i {
+  position: absolute;
+  top: 12px;
+  inset-inline-start: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink2);
+  transition: translate 0.35s var(--spring), background-color 0.2s;
+}
+.switch[aria-checked="true"]::before {
+  background: var(--acc);
+  border-color: var(--acc);
+}
+.switch[aria-checked="true"] i {
+  translate: 24px 0;
+  background: var(--acc-on);
+}
+@media (forced-colors: active) {
+  .switch[aria-checked="true"]::before {
+    background: Highlight;
+  }
+  .switch i {
+    background: CanvasText;
+  }
+  .switch[aria-checked="true"] i {
+    background: HighlightText;
+  }
+}
+
+/* ---- colour ---- */
+.dots {
+  display: flex;
+}
+.dots button {
+  width: 36px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.dots i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--dot);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+  transition: scale 0.35s var(--spring), box-shadow 0.25s;
+}
+.dots [aria-pressed="true"] i {
+  scale: 1.12;
+  box-shadow: 0 0 0 2.5px var(--glass-solid), 0 0 0 4.5px var(--acc-ink);
+}
+@media (forced-colors: active) {
+  .dots [aria-pressed="true"] i {
+    box-shadow: 0 0 0 2px Canvas, 0 0 0 4px Highlight;
+  }
+}
+
+/* ---- notice ---- */
+.notice {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  align-items: start;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--field);
+  border: 1px solid var(--sel-edge);
+  font-size: 15px;
+}
+.notice > svg {
+  margin-top: 2px;
+  color: var(--acc-ink);
+}
+.notice[data-tone="warn"] > svg {
+  color: var(--ink);
+}
+.notice[data-tone="error"] {
+  border-color: var(--danger);
+}
+.notice[data-tone="error"] > svg {
+  color: var(--danger);
+}
+.notice b {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.notice p {
+  color: var(--ink2);
+  font-size: 14.4px;
+  margin-top: 2px;
+  text-wrap: pretty;
+}
+.notice > .btn,
+.notice > .text-btn {
+  grid-column: 2;
+  justify-self: start;
+}
+.notice[data-closable] {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.notice-x {
+  grid-column: 3;
+  grid-row: 1;
+  margin: -10px -10px -14px 0;
+}
+.notice[data-closable] > .notice-actions,
+.notice[data-closable] > .btn,
+.notice[data-closable] > .text-btn {
+  grid-column: 2 / -1;
+}
+
+/* ---- text ---- */
+.lede {
+  color: var(--ink2);
+  font-size: 15px;
+  font-weight: 460;
+  text-wrap: pretty;
+}
+.sub {
+  font-size: 15px;
+  font-weight: 620;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ink2);
+  font-size: 14px;
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--edge);
+  opacity: 0.5;
+}
+
+@media (max-width: 1000px), (max-height: 500px) {
+  .input {
+    font-size: 16px;
+  }
+}

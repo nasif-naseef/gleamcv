@@ -1,7 +1,8 @@
-// Tries GitHub Pages as the landing page against the live sites, in Chrome:
-// node hosted/scripts/try-move.mjs <pages-url> <editor-url> <out-dir>
-// 1. A new visitor to the old editor address lands on the landing page, whose
-//    "Open the editor" goes to the editor's address.
+// Tries an old address (GitHub Pages, or the Worker's own) against the live
+// home, in Chrome:
+// node hosted/scripts/try-move.mjs <old-address-url> <home-url> <out-dir>
+// 1. A new visitor to the old address lands on the home's landing page, whose
+//    "Open the editor" goes to the home address.
 // 2. A share link on GitHub Pages opens on the editor's address.
 // 3. Someone with a resume saved on GitHub Pages who opens the old address
 //    lands on the editor's address with that resume in it, once, under its own
@@ -20,7 +21,7 @@ if (!pages.startsWith("https://") || !editor.startsWith("https://")) {
   process.exit(2);
 }
 await mkdir(out, { recursive: true });
-const lines = ["# GitHub Pages as the landing page, tried live", "", `Landing: ${pages}`, `Editor: ${editor}`, ""];
+const lines = ["# An old address forwarding to the home, tried live", "", `Old address: ${pages}`, `Home: ${editor}`, ""];
 let failed = false;
 const check = (cond, what) => {
   lines.push(`- ${cond ? "ok" : "FAILED"}: ${what}`);
@@ -36,8 +37,8 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     const page = await context.newPage();
     await page.goto(pages, { waitUntil: "networkidle" });
-    check(page.url() === `${pages}welcome/`, `a new visitor to ${pages} lands on the landing page (${page.url()})`);
-    const href = await page.locator('a.btn--primary', { hasText: "Open the editor" }).first().getAttribute("href");
+    check(page.url() === `${editor}welcome/`, `a new visitor to ${pages} lands on the home's landing page (${page.url()})`);
+    const href = await page.locator('a.btn--primary', { hasText: "Open the editor" }).first().evaluate((a) => a.href);
     check(href === editor, `"Open the editor" goes to the editor's address (${href})`);
     await page.screenshot({ path: join(out, "move-1-landing.png") });
     await context.close();
@@ -61,7 +62,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     const page = await context.newPage();
     await page.goto(pages + hash, { waitUntil: "networkidle" });
-    check(page.url().startsWith(editor), `a share link on GitHub Pages opens on the editor's address (${page.url().slice(0, 60)}…)`);
+    check(page.url().startsWith(editor), `a share link at the old address opens on the editor's address (${page.url().slice(0, 60)}…)`);
     const name = example.resume.info.name;
     check(await page.getByText(name).first().isVisible(), `the shared resume shows (${name})`);
     await context.close();
@@ -72,7 +73,7 @@ try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     const page = await context.newPage();
     const person = "Robin Example-Move";
-    await page.goto(`${pages}welcome/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${pages}robots.txt`, { waitUntil: "domcontentloaded" }); // a page here that does not forward
     await page.evaluate((name) => {
       localStorage.setItem("resume:v2", JSON.stringify({ info: { name } }));
       localStorage.setItem("resumes:index", JSON.stringify({ active: "main", items: [{ id: "main", name: "" }] }));
@@ -88,7 +89,7 @@ try {
       return (index.items || []).map((i) => [i.name, JSON.parse(localStorage.getItem(i.id === "main" ? "resume:v2" : `resume:v2:${i.id}`) || "{}").info?.name]);
     });
     check(names.length === 1 && names[0][1] === person && !names[0][0].includes("imported"), `it is the moved resume, under its own name (${JSON.stringify(names)})`);
-    const notice = page.getByRole("status").filter({ hasText: "from Shortlist's old address is here now" });
+    const notice = page.getByRole("status").filter({ hasText: "from the old address is here now" });
     check(await notice.isVisible(), "one line says the resume is here now");
     await page.screenshot({ path: join(out, "move-2-editor.png") });
     await page.reload({ waitUntil: "networkidle" });
@@ -107,4 +108,4 @@ try {
 }
 await writeFile(join(out, "move-report.md"), lines.join("\n") + "\n");
 if (failed) process.exit(1);
-console.log("GitHub Pages as the landing page works end to end.");
+console.log("The old address forwards to the home end to end.");

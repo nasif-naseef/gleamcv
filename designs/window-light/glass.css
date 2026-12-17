@@ -1,0 +1,35 @@
+@import url("https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=block");
+@property --h{syntax:"<number>";inherits:true;initial-value:232}
+:root{--h:232;--c:.115;--card:oklch(.975 .008 var(--h));--gb:1.03;color-scheme:light;transition:--h .7s cubic-bezier(.22,1,.36,1);
+--desk:oklch(.865 .03 var(--h));--desk2:oklch(.79 .045 var(--h));--pane:oklch(.975 .008 var(--h));--paneO:1;
+--ink:oklch(.22 .03 var(--h));--ink2:oklch(.40 .03 var(--h));--acc:oklch(.47 var(--c) var(--h));--accT:#fff;--accInk:oklch(.43 var(--c) var(--h));
+--glass:oklch(.985 .006 var(--h)/.74);--glassHi:rgb(255 255 255/.95);--glassLo:oklch(.5 .05 var(--h)/.16);--field:rgb(255 255 255/.72);--fieldL:oklch(.5 .03 var(--h)/.5);--sel:rgb(255 255 255/.82);
+--shade:oklch(.35 .06 var(--h)/.30);--shade2:oklch(.35 .06 var(--h)/.14)}
+:root[data-theme=dark]{color-scheme:dark;--gb:.80;--desk:oklch(.215 .024 var(--h));--desk2:oklch(.15 .02 var(--h));--pane:oklch(.46 .07 var(--h));--paneO:.55;--ink:oklch(.965 .008 var(--h));--ink2:oklch(.90 .016 var(--h));--card:oklch(.225 .02 var(--h));--acc:oklch(.86 .06 var(--h));--accT:oklch(.2 .03 var(--h));--accInk:oklch(.86 .085 var(--h));
+--glass:oklch(.225 .020 var(--h)/.80);--glassHi:rgb(255 255 255/.30);--glassLo:rgb(0 0 0/.35);--field:oklch(.17 .02 var(--h)/.62);--fieldL:oklch(.8 .03 var(--h)/.38);--sel:oklch(.62 .05 var(--h)/.45);--shade:rgb(0 0 0/.55);--shade2:rgb(0 0 0/.35)}
+*{word-spacing:.02em;box-sizing:border-box}html,body{margin:0;height:100%}body{font-family:"Mona Sans",system-ui,sans-serif;font-size:15.5px;line-height:1.5;color:var(--ink);background:var(--desk);-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}h1,h2,h3,p,ul,ol{margin:0;padding:0}ul,ol{list-style:none}svg{display:block;flex:none}::selection{background:oklch(.8 .1 var(--h)/.6)}
+:focus-visible{outline:2.5px solid var(--acc);outline-offset:3px}
+/* the desk and its window light */
+.desk{position:fixed;inset:0;overflow:hidden;background:linear-gradient(155deg,var(--desk),var(--desk2))}
+.win{position:absolute;left:-6%;top:-34%;width:96%;height:150%;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:30px 22px;transform:translate3d(calc(var(--px,0)*-26px),calc(var(--py,0)*-18px),0) rotate(21deg) skewX(-16deg);filter:blur(9px);opacity:var(--paneO)}
+.win i{background:linear-gradient(115deg,var(--pane),color-mix(in oklch,var(--pane) 62%,transparent))}.desk:after{content:"";position:absolute;inset:0;background:radial-gradient(120% 90% at 18% 8%,transparent 40%,var(--desk2));opacity:.75}
+/* glass */
+.glass{position:relative;background:var(--glass);backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35);box-shadow:0 1px 1px var(--shade2),0 10px 24px -8px var(--shade2),0 36px 70px -24px var(--shade);border-radius:var(--r,28px)}
+.glass:before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.25px;pointer-events:none;background:conic-gradient(from calc(300deg + var(--px,0)*38deg) at 50% 50%,var(--glassHi),transparent 18%,var(--glassLo) 34%,transparent 46%,var(--glassHi) 58%,transparent 74%,var(--glassLo) 88%,var(--glassHi));mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.glass:after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 .5px var(--glassLo)}
+.lens{backdrop-filter:var(--lens,blur(14px)) saturate(1.35) brightness(var(--gb,1.03));-webkit-backdrop-filter:blur(14px) saturate(1.5)}
+.solid{background:var(--acc);color:var(--accT);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),inset 0 -8px 14px -8px rgb(0 0 0/.22),0 6px 14px -8px rgb(0 0 0/.5)}
+.press{transition:scale .16s cubic-bezier(.22,1,.36,1),background-color .2s}.press:active{scale:.965}
+/* the sheet */
+.sheet{width:816px;min-height:1056px;background:#fff;color:#191b20;color-scheme:light;padding:64px 68px;font-size:13.6px;line-height:1.52;border-radius:3px;box-shadow:0 1px 1px rgb(20 24 40/.10),0 2px 5px rgb(20 24 40/.07),0 22px 38px -16px var(--shade2),0 70px 90px -46px var(--shade)}
+:root[data-theme=dark] .sheet{box-shadow:0 2px 6px rgb(0 0 0/.4),0 50px 90px -30px rgb(0 0 0/.8),0 0 140px oklch(.75 .05 var(--h)/.14)}
+.sheet h2{font-size:47px;line-height:1;font-weight:560;font-stretch:112%;letter-spacing:-.034em;min-height:1em}.sheet .role{font-size:18px;font-weight:500;color:oklch(.45 var(--c) var(--h));margin-top:8px;min-height:1.5em}.sheet .sum{margin-top:14px;max-width:68ch}.sheet .ct{display:flex;gap:20px;margin-top:12px;color:#565b66}
+.sheet section{display:grid;grid-template-columns:128px 1fr;padding-top:17px;margin-top:24px;border-top:1px solid oklch(.45 var(--c) var(--h)/.32);position:relative}.sheet h3{font-size:14px;font-weight:640;color:oklch(.45 var(--c) var(--h))}.sheet .jr{display:flex;justify-content:space-between;gap:20px}.sheet .jr b{font-weight:640}.sheet .jr span,.sheet .co{color:#565b66}.sheet .job+.job{margin-top:14px}.sheet li{position:relative;padding-left:15px}.sheet li:before{content:"";position:absolute;left:1px;top:.66em;width:5px;height:1.5px;background:oklch(.45 var(--c) var(--h))}.sheet .sk{display:flex;flex-wrap:wrap;gap:3px 22px}
+.sheet [data-s]{transition:opacity .45s}.sheet.f.typing [data-s]{opacity:.55}.sheet.f [data-s].on{opacity:1}.sheet .hit{background:linear-gradient(oklch(.88 .07 var(--h)/.75),oklch(.88 .07 var(--h)/.75)) no-repeat;animation:hit 1.1s cubic-bezier(.22,1,.36,1) both;border-radius:3px}@keyframes hit{0%{background-size:0 100%}35%{background-size:100% 100%;opacity:1}100%{background-size:100% 100%;background-color:transparent;background-image:linear-gradient(transparent,transparent)}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){.glass,.lens{backdrop-filter:none;background:color-mix(in oklch,var(--desk) 30%,canvas)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+.flow{position:absolute;inset:0;width:100%;height:100%;display:block}:root[data-flow] .win,:root[data-flow] .desk:after{display:none}
+
+.comp.lens{backdrop-filter:blur(16px) saturate(1.35);-webkit-backdrop-filter:blur(16px) saturate(1.35)}

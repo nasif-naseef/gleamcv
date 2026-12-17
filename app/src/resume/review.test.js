@@ -42,7 +42,7 @@ describe("diffResumes", () => {
       r.info.subtitle = "Backend engineer";
       r.experience[0].postname = "Senior engineer";
     });
-    expect(texts(base(), after)).toEqual(["Profile › headline added", "Experience › Ledgerline › job title changed"]);
+    expect(texts(base(), after)).toEqual(["About you › headline added", "Experience › Ledgerline › job title changed"]);
   });
 
   it("reports whole entries added or removed", () => {

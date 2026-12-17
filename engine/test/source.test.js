@@ -12,7 +12,7 @@ import { readResumeFile, ResumeFileError } from "../lib/resume-file.js";
 import { extractText } from "../lib/text.js";
 
 const seed = JSON.parse(readFileSync(new URL("./fixtures/seed.json", import.meta.url), "utf8"));
-const dir = mkdtempSync(join(tmpdir(), "shortlist-source-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-source-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 async function tinyPdf() {
@@ -23,6 +23,25 @@ async function tinyPdf() {
 }
 
 describe("attachSource", () => {
+  it("carries only what the printed document shows", async () => {
+    const resume = structuredClone(seed);
+    resume.letter = { ...resume.letter, body: "I want 170k" };
+    resume.sections = { ...resume.sections, hidden: ["projects"] };
+    const secret = JSON.stringify(resume.projects);
+    expect(secret.length).toBeGreaterThan(10);
+    const read = async (doc) => {
+      const out = join(dir, `shown-${doc}.pdf`);
+      writeFileSync(out, await attachSource(await tinyPdf(), resume, { doc }));
+      return JSON.stringify((await readResumeFile(out)).resume);
+    };
+    const asResume = await read("resume");
+    expect(asResume).not.toContain("170k");
+    expect(asResume).not.toContain(JSON.stringify(resume.projects[0]));
+    const asLetter = await read("letter");
+    expect(asLetter).toContain("170k");
+    expect(asLetter).not.toContain(resume.experience[0].company);
+  });
+
   it("attaches the backup, which reads back losslessly as the same resume", async () => {
     const { resume } = await readResumeFile(new URL("./fixtures/seed.json", import.meta.url).pathname);
     const out = join(dir, "cv.pdf");
@@ -37,10 +56,14 @@ describe("attachSource", () => {
     const out = join(dir, "std.pdf");
     writeFileSync(out, await attachSource(await tinyPdf(), seed));
     const doc = await getDocument({ data: new Uint8Array(readFileSync(out)), verbosity: 0 }).promise;
+    // pdf.js 6 returns a Map of attachments; older versions returned an object.
     const attachments = await doc.getAttachments();
-    await doc.destroy();
-    expect(Object.values(attachments).map((a) => a.filename)).toEqual([SOURCE_NAME]);
-    expect(JSON.parse(new TextDecoder().decode(Object.values(attachments)[0].content))).toMatchObject({ format: "shortlist", version: 1 });
+    // The content is fetched by the attachment's id, which is the Map's key.
+    const found = [];
+    for (const [id, { filename }] of attachments) found.push({ filename, content: await doc.getAttachmentContent(id) });
+    await doc.loadingTask.destroy();
+    expect(found.map((a) => a.filename)).toEqual([SOURCE_NAME]);
+    expect(JSON.parse(new TextDecoder().decode(found[0].content))).toMatchObject({ format: "shortlist", version: 1 });
     const lib = await PDFDocument.load(readFileSync(out));
     const files = lib.catalog.lookup(PDFName.of("Names")).lookup(PDFName.of("EmbeddedFiles")).lookup(PDFName.of("Names"));
     expect(files.lookup(1).get(PDFName.of("AFRelationship"))).toBe(PDFName.of("Source"));
@@ -52,7 +75,7 @@ describe("attachSource", () => {
     const out = join(dir, "plain.pdf");
     writeFileSync(out, await tinyPdf());
     await expect(readResumeFile(out)).rejects.toThrow(ResumeFileError);
-    await expect(readResumeFile(out)).rejects.toThrow(/no Shortlist resume data/);
+    await expect(readResumeFile(out)).rejects.toThrow(/no GleamCV resume data/);
   });
 
   it("is read by the CLI like any resume file", async () => {

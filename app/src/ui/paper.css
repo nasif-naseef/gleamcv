@@ -1,0 +1,151 @@
+/* The page on the stage: the printed sheet at its real size, scaled down to
+   fit (Paper.jsx), with page breaks marked. This is also what prints, so the
+   print rules at the end hide everything that is not the sheet. */
+.paper-frame {
+  width: 100%;
+  max-width: var(--page-w, 794px);
+  flex: none;
+}
+/* The off-screen clone Paper measures pages with: one column is one printed
+   page. The zero-size clipping box keeps it out of every scroll area. */
+.page-measure-box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+.page-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--page-w, 794px);
+  column-gap: 0;
+  column-fill: auto;
+  visibility: hidden;
+  pointer-events: none;
+  contain: layout style;
+}
+.stage .sheet {
+  position: relative;
+  width: var(--page-w, 794px);
+  min-height: var(--page-h, 1123px);
+  background: #fff;
+  color: #191b20;
+  color-scheme: light;
+  border-radius: 3px;
+  transform-origin: top left;
+  box-shadow: 0 1px 1px rgb(20 24 40 / 0.1), 0 2px 5px rgb(20 24 40 / 0.07), 0 22px 38px -16px var(--shade2), 0 70px 90px -46px var(--shade);
+}
+:root[data-theme="dark"] .stage .sheet {
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4), 0 50px 90px -30px rgb(0 0 0 / 0.8);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .stage .sheet {
+    box-shadow: 0 2px 6px rgb(0 0 0 / 0.4), 0 50px 90px -30px rgb(0 0 0 / 0.8);
+  }
+}
+@media (forced-colors: active) {
+  .stage .sheet {
+    outline: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+}
+/* What the page says while it is empty. The sheet is white in both themes, so
+   this takes the sheet's ink, not the theme's. */
+.sheet-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 48px;
+  text-align: center;
+  color: #5a5f6b;
+  font-size: 18px;
+  pointer-events: none;
+}
+.sheet-empty strong {
+  color: #191b20;
+  font-size: 26px;
+  font-weight: 560;
+  font-stretch: 108%;
+  letter-spacing: -0.028em;
+}
+.page-break {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  border-top: 1.5px dashed var(--edge);
+  pointer-events: none;
+}
+.page-break span {
+  position: absolute;
+  inset-inline-end: 0;
+  top: -1px;
+  padding: 3px 10px;
+  background: var(--glass-solid);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 0 0 0 8px;
+}
+
+/* While someone types, the parts of the page they are not editing step back. */
+.stage .resume :is(.r-zoom > header, .r-contacts, .r-section) {
+  transition: opacity 0.45s var(--ease);
+}
+.stage[data-writing][data-typing] .resume :is(.r-zoom > header, .r-contacts, .r-section):not([data-on]) {
+  opacity: 0.55;
+}
+
+/* The faint example (write/example.js): sample text for a part not yet written.
+   A filter, not opacity, so it does not fight the fade while someone types. Never printed (print.css). */
+.stage .resume [data-sample] {
+  filter: opacity(0.55);
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (forced-colors: active) {
+  .stage .resume [data-sample] {
+    filter: none;
+    forced-color-adjust: none;
+    color: GrayText;
+  }
+}
+
+/* Reviewing an AI's changes: the parts of the page it changed are outlined and named.
+   Only on screen, in the review; never on the printed page. */
+.stage[data-reviewing] .resume :is(.r-zoom > header, .r-section)[data-changed] {
+  position: relative;
+  outline: 2px solid var(--acc-ink, #1d6fb8);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+.stage[data-reviewing] .resume [data-changed]:not(.r-contacts)::after {
+  content: "Changed by your AI";
+  position: absolute;
+  inset-block-start: -22px;
+  inset-inline-end: 0;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--acc-ink, #1d6fb8);
+  color: #fff;
+  font: 600 11px/18px system-ui, sans-serif;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .stage[data-reviewing] .resume [data-changed] {
+    outline-color: Highlight;
+  }
+}
+@media print {
+  .stage .resume [data-changed] {
+    outline: 0 !important;
+  }
+  .stage .resume [data-changed]::after {
+    display: none !important;
+  }
+}

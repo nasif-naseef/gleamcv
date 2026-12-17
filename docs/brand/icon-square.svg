@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g id="icon"><rect width="512" height="512" fill="#111216"/><rect x="112" y="132" width="288" height="56" rx="28" fill="#fff"/><rect x="112" y="228" width="200" height="56" rx="28" fill="#fff"/><rect x="112" y="324" width="112" height="56" rx="28" fill="#fff"/><circle cx="372" cy="352" r="40" fill="#ff5a1f"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="512" height="512">
+<defs>
+<linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f86a6"/><stop offset=".55" stop-color="#12526f"/><stop offset="1" stop-color="#062b3d"/></linearGradient>
+<linearGradient id="b" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#a9dcf5"/></linearGradient>
+</defs><rect width="48" height="48" fill="url(#t)"/><g><rect x="9" y="12" width="21" height="6" rx="1.8" fill="#fff" opacity="0.5"/><rect x="18" y="21" width="21" height="6" rx="1.8" fill="url(#b)"/><rect x="9" y="30" width="21" height="6" rx="1.8" fill="#fff" opacity="0.5"/></g>
+</svg>

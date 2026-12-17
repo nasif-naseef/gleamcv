@@ -1,4 +1,5 @@
 import "@testing-library/jest-dom/vitest";
+import { configure } from "@testing-library/react";
 import { afterEach } from "vitest";
 import { cleanup } from "@testing-library/react";
 
@@ -17,3 +18,7 @@ if (typeof HTMLDialogElement !== "undefined" && !HTMLDialogElement.prototype.sho
     this.dispatchEvent(new Event("close"));
   };
 }
+
+// A screen is loaded the first time it is opened. In a full run on a busy machine that can take
+// longer than the default second (the look screen brings 108 templates), so wait up to five.
+configure({ asyncUtilTimeout: 5000 });

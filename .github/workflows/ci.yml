@@ -14,40 +14,117 @@ concurrency:
 
 jobs:
   app:
-    name: App tests and build
+    name: App tests and build (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The even-numbered lines the app supports. Node 24 ships npm 11, which reads
+        # the lockfile more strictly than npm 10 (it caught a missing dependency once).
+        node: [22, 24]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # First-load weight against scripts/size-limits.json (one Chrome, no network).
+      - name: First-load size
+        if: matrix.node == 22
+        run: npm run check:size
 
   engine:
-    name: Engine (real PDFs)
+    name: Engine (real PDFs, Node ${{ matrix.node }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22.13.0 is the oldest Node the package says it supports (engines in package.json).
+        node: ["22.13.0", 24]
+    env:
+      # The runner's own Chrome, named so a browser added later cannot change what is printed
+      # (Playwright's Chromium prints some fonts as Type 3 glyphs without space characters).
+      GLEAMCV_CHROME: /usr/bin/google-chrome
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      # GitHub's Ubuntu runners come with Google Chrome, which the engine finds
-      # by itself; doctor fails early with a clear message if that changes.
+      # The tests print Chinese, Japanese, Hindi and Thai; the runner has no fonts for them.
+      - name: Fonts for the scripts the tests print
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk
+      # GitHub's Ubuntu runners come with Google Chrome (GLEAMCV_CHROME above);
+      # doctor fails early with a clear message if that changes.
       - run: npm run build:engine
       - run: node engine/cli.js doctor
       - name: Eval mocks match the engine
         run: node scripts/eval-mocks.js --check
+      - name: Every file that carries the version says the same
+        run: node scripts/version.js --check
       - name: Web skill zip for claude.ai (layout, frontmatter, CRCs)
         run: |
           node scripts/build-web-skill.js
           node scripts/build-web-skill.js --check
-          python3 -m zipfile -t build/shortlist-resume-skill.zip
+          python3 -m zipfile -t build/gleamcv-skill.zip
       - run: npm test --workspace engine
+
+  # All 108 templates, printed to PDF on A4 and US Letter with four people's resumes and the hard
+  # cases (a long name, Arabic, twelve jobs), and the PDF read back (npm run looks:print). Three
+  # shards by tier, each about two minutes, so no job nears the 5 minute budget.
+  templates:
+    name: Templates print check (${{ matrix.tier }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        tier: [safe, middle, daring]
+    env:
+      # The runner's own Chrome, not a downloaded Chromium: other builds print some fonts differently.
+      GLEAMCV_CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: PDF text tools (poppler)
+        run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+      - run: npm run looks:print -- --tier ${{ matrix.tier }} --quick
+
+  # The built site in the installed Chrome: clicks, keys, offline, print (browser/).
+  browser:
+    name: Browser tests (built site)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GLEAMCV_CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: PDF text tools (poppler)
+        run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
+      - run: npm run test:browser
+      - name: Keep the screenshots of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-failures
+          path: browser/failures
+          if-no-files-found: ignore
+          retention-days: 7
 
   hosted:
     name: Hosted MCP server (Cloudflare Worker)
@@ -55,28 +132,33 @@ jobs:
     env:
       WRANGLER_SEND_METRICS: "false"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: |
             package-lock.json
             hosted/package-lock.json
-      # The Worker serves the app's build as its website.
-      - run: npm ci && npm run build
+      # The Pages project serves the app's build; the Worker serves the forwarding
+      # pages for its own old address.
+      - run: npm ci && npm run build && npm run build:forward && npm run build:forward:worker
       - run: npm ci --prefix hosted
       - run: npm run test:hosted
       # Bundles the Worker as Cloudflare would, without deploying or logging in.
       - name: Worker bundles (wrangler deploy --dry-run)
         run: npm run check --prefix hosted
+      # The website's function: bundles with its service binding and routes file.
+      - name: Pages function bundles (wrangler pages functions build)
+        working-directory: pages
+        run: ../hosted/node_modules/.bin/wrangler pages functions build --outdir "$RUNNER_TEMP/pages-functions" --output-routes-path "$RUNNER_TEMP/routes.json"
 
   plugin:
     name: Plugin packaging (Claude, Codex, Gemini)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
       - name: skills/ matches plugin/skills
@@ -92,13 +174,13 @@ jobs:
           export CODEX_HOME="$RUNNER_TEMP/codex"
           mkdir -p "$CODEX_HOME"
           codex plugin marketplace add "$PWD"
-          codex plugin add shortlist@shortlist
-          codex plugin list | grep -E 'shortlist@shortlist +installed'
-          # Every skill is listed by name. (Counting every "shortlist:" in the prompt
+          codex plugin add gleamcv@gleamcv
+          codex plugin list | grep -E 'gleamcv@gleamcv +installed'
+          # Every skill is listed by name. (Counting every "gleamcv:" in the prompt
           # also counted AGENTS.md's storage keys, such as shortlist:review:<id>.)
           prompt="$(codex debug prompt-input hi)"
           for skill in $(ls plugin/skills); do
-            grep -qF -- "- shortlist:${skill}: " <<<"$prompt" || { echo "codex does not list shortlist:${skill}"; exit 1; }
+            grep -qF -- "- gleamcv:${skill}: " <<<"$prompt" || { echo "codex does not list gleamcv:${skill}"; exit 1; }
           done
       - name: Gemini CLI
         run: |

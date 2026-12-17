@@ -21,16 +21,17 @@ export {
 } from "../../app/src/resume/model.js";
 // The editor's field labels and hints: pure data, so the format guide uses the
 // same words the editor shows.
-export { ENTRY_EDITORS, CUSTOM_EDITOR } from "../../app/src/component/editor/sections.js";
+export { ENTRY_EDITORS, CUSTOM_EDITOR } from "../../app/src/resume/fieldHelp.js";
 export { LANGUAGES, strings } from "../../app/src/resume/i18n.js";
 export { getMode } from "../../app/src/resume/modes.js";
 export { stripInline } from "../../app/src/resume/inlineText.js";
+export { bulletLines } from "../../app/src/resume/bullets.js";
 export { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS } from "../../app/src/resume/library.js";
 export { MODES } from "../../app/src/resume/modes.js";
 export { TEMPLATES, LAYOUT_IDS, MODE_TEMPLATES, getTemplate, inSideColumn } from "../../app/src/resume/templates.js";
 export { fromJsonResume, isJsonResume, toJsonResume } from "../../app/src/resume/jsonresume.js";
 export { weakColors } from "../../app/src/resume/contrast.js";
-export { adTerms, matchTerms } from "../../app/src/resume/keywords.js";
+export { adTerms, adTermsInfo, matchTerms, nonLatinShare, OTHER_SCRIPT_NOTE, skillsInAd } from "../../app/src/resume/keywords.js";
 export {
   STATUSES,
   normalizeJobs,
@@ -50,5 +51,11 @@ export { SOURCE_NAME, MAX_PDF_BYTES, sourceFromPdf, isPdf } from "../../app/src/
 // Share links (#r=...): the same pure encoder the editor uses.
 export { encodeShare, decodeShare, readShareHash, shareLink, ShareError, SHARE_SAFE_LENGTH, SHARE_MAX_PAYLOAD } from "../../app/src/resume/share.js";
 // The resume as plain text and as a Word document (the engine passes in its own docx).
+export { shownResume } from "../../app/src/resume/shown.js";
 export { toPlainText, resumeDocument } from "../../app/src/resume/plaintext.js";
 export { buildDocx, docxBuffer } from "../../app/src/resume/docx.js";
+// The check before saving: faults, gentle hints and what is fine (no score). Pure; the editor's
+// Check screen, the command line and both MCP servers all run this one.
+export { check, checkText } from "../../app/src/resume/check.js";
+export { LOOKS } from "../../app/src/looks/index.js";
+export { FITS } from "../../app/src/looks/parts.js";

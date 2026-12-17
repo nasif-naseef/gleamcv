@@ -1,0 +1,245 @@
+/* The Look screen: the filters, the grid of small pages, the tools under it. */
+/* One compact row: which templates to show, and a dealt idea. */
+.look-bar {
+  margin-block-end: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.look-show {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 560;
+  font-size: 14.5px;
+}
+.look-show .look-select {
+  inline-size: auto;
+  min-inline-size: 9.5em;
+}
+.look-count {
+  margin: 0;
+}
+/* The templates scroll in their own box: two rows and a hint of the third, so the controls under
+   them stay in view. A row is the picture (a crop of the top of the page), its name and the gap. */
+.look-box {
+  /* The screen-reader-only text inside each card is positioned: without this it escapes the box's clipping
+     and gives the whole panel thousands of pixels of empty scroll. */
+  position: relative;
+  --row: calc(var(--thumb) * 1px * 0.85 + 44px);
+  max-block-size: clamp(calc(var(--row) * 1.5), calc(100dvh - 575px), calc(var(--row) * 2.3));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-inline: -8px;
+  padding: 6px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+  border-radius: 12px;
+}
+.look-box:focus-visible {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: -2px;
+}
+.look-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+.look-card {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  text-align: start;
+  border-radius: 10px;
+  align-content: start;
+}
+.look-name {
+  font-weight: 560;
+  font-size: 15.5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.look-thumb {
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: calc(var(--thumb) * 1px * 0.85);
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+  color-scheme: light;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+  outline: 1px solid var(--sel-edge);
+  contain: strict;
+  content-visibility: auto;
+}
+.look-thumb-sheet {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--page-w, 794) * 1px);
+  transform: scale(calc(var(--thumb) / var(--page-w, 794)));
+  transform-origin: top left;
+  pointer-events: none;
+}
+.look-card[aria-checked="true"] .look-thumb {
+  outline: 3px solid var(--acc-ink);
+  outline-offset: 2px;
+}
+.look-card:focus-visible .look-thumb {
+  outline: 3px solid var(--acc-ink);
+  outline-offset: 2px;
+}
+.look-card:focus-visible {
+  outline: none;
+}
+.look-card:hover:not([aria-checked="true"]) .look-thumb {
+  outline-color: var(--edge);
+}
+.look-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin-block-start: 10px;
+}
+.look-row {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+}
+.look-label {
+  font-weight: 560;
+  font-size: 15.5px;
+}
+.look-row .seg {
+  min-inline-size: 0;
+}
+.look-note,
+.look-hint {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--ink2);
+}
+.look-colours {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
+  min-inline-size: 0;
+}
+.look-own {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 560;
+  font-size: 14.5px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.look-own input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.look-own i {
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 50%;
+  border: 1.5px dashed var(--edge);
+}
+.look-own[data-on] i {
+  border: 0;
+  background: var(--dot);
+  box-shadow: 0 0 0 2.5px var(--glass-solid), 0 0 0 4.5px var(--acc-ink);
+}
+.look-own:focus-within {
+  outline: 2px solid var(--acc-ink);
+  outline-offset: 2px;
+}
+.look-more {
+  margin-block-start: 14px;
+}
+.look-more summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  color: var(--acc-ink);
+  cursor: pointer;
+  border-radius: 12px;
+}
+.look-select {
+  inline-size: 100%;
+  min-height: 44px;
+}
+.fit-note {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  min-width: 0;
+}
+.fit-say {
+  min-width: 0;
+  font-size: 15.5px;
+}
+.fit-note .text-btn {
+  min-height: 44px;
+}
+@media (forced-colors: active) {
+  .look-card[aria-checked="true"] .look-thumb,
+  .look-card:focus-visible .look-thumb {
+    outline: 3px solid Highlight;
+  }
+  .look-thumb {
+    forced-color-adjust: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .look-thumb {
+    transition: outline-color 0.2s;
+  }
+}
+.look-view .seg + .look-hint {
+  margin-block-end: 0;
+}
+@media (max-width: 1000px) {
+  .look-box {
+    --row: calc(var(--thumb) * 1px * 0.72 + 44px);
+    max-block-size: calc(var(--row) * 2);
+  }
+  .look-thumb {
+    block-size: calc(var(--thumb) * 1px * 0.72);
+  }
+  /* The menu's name stays for screen readers; the row has room for the menu and the button side by side. */
+  .look-show > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .look-show .look-select {
+    min-inline-size: 0;
+    inline-size: 9em;
+  }
+  .look-row {
+    grid-template-columns: 4.2rem minmax(0, 1fr);
+  }
+}

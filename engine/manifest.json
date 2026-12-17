@@ -1,21 +1,21 @@
 {
   "manifest_version": "0.3",
-  "name": "shortlist-resume",
-  "display_name": "Shortlist",
-  "version": "0.1.2",
-  "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind Shortlist.",
-  "long_description": "Shortlist keeps your resumes as JSON files in a folder you choose, and lets Claude write, edit, fit, tailor and check them. PDFs are printed through the Shortlist web app in a headless browser, so they match the editor's preview. Printing needs Google Chrome or Chromium on this computer (run `npx shortlist-resume doctor` to check). Nothing leaves your computer.",
+  "name": "gleamcv",
+  "display_name": "GleamCV",
+  "version": "0.2.0",
+  "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind GleamCV.",
+  "long_description": "GleamCV keeps your resumes as JSON files in a folder you choose, and lets Claude write, edit, fit, tailor and check them. PDFs are printed through the GleamCV web app in a headless browser, so they match the editor's preview. Printing needs Google Chrome or Chromium on this computer (run `npx gleamcv doctor` to check). GleamCV sends nothing anywhere itself, but Claude reads what its tools return: your resumes, and the text of any PDF you ask it to read (a PDF can be one anywhere except a hidden folder), go to Claude's provider.",
   "author": {
     "name": "Nasif Naseef",
     "url": "https://github.com/nasif-naseef"
   },
-  "homepage": "https://nasif-naseef.github.io/shortlist-resume/",
+  "homepage": "https://gleamcv.pages.dev/",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nasif-naseef/shortlist-resume"
+    "url": "https://github.com/nasif-naseef/gleamcv"
   },
-  "documentation": "https://github.com/nasif-naseef/shortlist-resume/blob/main/engine/README.md",
-  "support": "https://github.com/nasif-naseef/shortlist-resume/issues",
+  "documentation": "https://github.com/nasif-naseef/gleamcv/blob/main/engine/README.md",
+  "support": "https://github.com/nasif-naseef/gleamcv/issues",
   "icon": "icon.png",
   "license": "MIT",
   "keywords": ["resume", "cv", "pdf", "ats", "job-search"],
@@ -31,7 +31,7 @@
     "resume_dir": {
       "type": "directory",
       "title": "Resume folder",
-      "description": "The folder where Shortlist keeps your resume files, their earlier versions and applications.json.",
+      "description": "The folder where GleamCV keeps your resume files, their earlier versions and applications.json.",
       "required": true,
       "default": "${HOME}/Documents"
     }
@@ -46,13 +46,14 @@
     { "name": "apply_style", "description": "Applies one of the dealt style ideas." },
     { "name": "render_pdf", "description": "Prints the resume or cover letter to PDF." },
     { "name": "export_resume", "description": "The resume as plain text, a Word file or JSON Resume." },
-    { "name": "share_link", "description": "A read-only link that opens the resume in the Shortlist web app." },
+    { "name": "share_link", "description": "A read-only link that opens the resume in the GleamCV web app." },
     { "name": "pdf_text", "description": "The text of a PDF in reading order, as a parser reads it." },
     { "name": "ats_check", "description": "Checks a PDF for problems applicant tracking systems have." },
+    { "name": "check_resume", "description": "What to fix before saving, gentle wording questions and what is fine; no score." },
     { "name": "match_job_ad", "description": "Which terms in a job ad the resume has or lacks." },
     { "name": "compare_resumes", "description": "Compares two versions of a resume." },
     { "name": "preview_resume", "description": "Shows the printed pages of a resume in the chat, with its page count." },
-    { "name": "open_editor", "description": "Opens a resume in the Shortlist editor in the browser." },
+    { "name": "open_editor", "description": "Opens a resume in the GleamCV editor in the browser." },
     { "name": "workspace_status", "description": "The resume files and applications in the folder." },
     { "name": "save_resume", "description": "Saves a resume file, keeping the earlier version." },
     { "name": "patch_resume", "description": "Edits fields of a resume file." },
@@ -65,6 +66,6 @@
   ],
   "compatibility": {
     "platforms": ["darwin", "win32", "linux"],
-    "runtimes": { "node": ">=20.0.0" }
+    "runtimes": { "node": ">=22.13.0" }
   }
 }

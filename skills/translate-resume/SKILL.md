@@ -1,6 +1,6 @@
 ---
 name: translate-resume
-description: Translates a Shortlist resume (and its cover letter) into another language as a copy, switching the printed headings to that language and keeping names, titles of organisations, numbers and dates intact. Use when the user applies in another country or language, or asks for their resume in German, French, Spanish, Portuguese, Dutch, Italian, Arabic, Hebrew, Persian or English.
+description: Translates a GleamCV resume (and its cover letter) into another language as a copy, switching the printed headings to that language and keeping names, titles of organisations, numbers and dates intact. Use when the user applies in another country or language, or asks for their resume in German, French, Spanish, Portuguese, Dutch, Italian, Arabic, Hebrew, Persian or English.
 ---
 
 <!-- Generated from plugin/skills by scripts/sync-skills.js. Edit the source, then run npm run sync:skills. -->

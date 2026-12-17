@@ -1,6 +1,6 @@
 {
-  "short_name": "Shortlist",
-  "name": "Shortlist: resume builder",
+  "short_name": "GleamCV",
+  "name": "GleamCV: build a resume you are proud of",
   "icons": [
     {
       "src": "favicon.svg",
@@ -24,8 +24,14 @@
       "purpose": "maskable"
     }
   ],
-  "start_url": ".",
+  "start_url": "./?start",
   "display": "standalone",
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff"
+  "theme_color": "#14181c",
+  "background_color": "#0e1b23",
+  "description": "A free resume builder. Your resume is kept in this browser, unless you start a live AI session.",
+  "scope": "./",
+  "categories": [
+    "productivity",
+    "business"
+  ]
 }

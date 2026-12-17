@@ -10,7 +10,7 @@
 import { ENTRY_SECTIONS, LETTER_FIELDS, TAG_SECTIONS, isCustom } from "./model";
 
 const TITLES = {
-  info: "Profile",
+  info: "About you",
   experience: "Experience",
   education: "Education",
   projects: "Projects",
@@ -85,7 +85,7 @@ function entryFields(out, path, label, before, after) {
 
 function entryList(out, path, title, before, after) {
   for (let i = 0; i < Math.max(before.length, after.length); i++) {
-    const label = `${title}${SEP}${entryName(after[i] ?? before[i], i)}`;
+    const label = `${title}${SEP}${entryName(before[i] ?? after[i], i)}`;
     if (!before[i] || !after[i]) {
       out.push({ key: [...path, i].join("."), kind: before[i] ? "removed" : "added", label, path, index: i, before: clone(before[i]), after: clone(after[i]) });
     } else entryFields(out, [...path, i], label, before[i], after[i]);

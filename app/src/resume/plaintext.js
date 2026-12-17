@@ -5,9 +5,11 @@
 // hidden sections stay out, a custom order or the mode's order decides the
 // sequence, and earlier roles at a company print as their own entries.
 import { getMode } from "./modes";
-import { isCustom, normalizeUrl, visibleSections } from "./model";
+import { isCustom, normalizeUrl, safeUrl, visibleSections } from "./model";
 import { strings } from "./i18n";
 import { TOKEN } from "./inlineText";
+import { bulletLines } from "./bullets";
+import { hasOwnText, headOf, languageHead, present } from "./entries";
 
 // One line of the editor's inline syntax as plain text: emphasis markers go,
 // and a link keeps its address in view, since a pasted or parsed copy can't click.
@@ -31,16 +33,14 @@ export function inlineRuns(text) {
     const [, bold, italic, label, url] = m;
     if (bold !== undefined) runs.push({ text: bold, bold: true });
     else if (italic !== undefined) runs.push({ text: italic, italic: true });
-    else runs.push({ text: inlineText(m[0]), link: url });
+    else if (safeUrl(url)) runs.push({ text: inlineText(m[0]), link: safeUrl(url) });
+    else runs.push({ text: m[0] }); // an unsafe address stays plain text, as on the printed page
     last = m.index + m[0].length;
   }
   if (last < s.length) runs.push({ text: s.slice(last) });
   return runs;
 }
 
-const bulletLines = (desc) =>
-  String(desc ?? "").split("\n").map((l) => l.replace(/^\s*(?:[-•]\s*|\*\s+)/, "").trim()).filter(Boolean);
-const filled = (list, key) => (list ?? []).filter((item) => item[key]);
 const dates = (from, to, t) => [from, to ? t.end(to) : ""].filter(Boolean).join(" – ");
 const CONTACT_KEYS = ["email", "contact", "address", "github", "linkedin", "portfolio"];
 const LINK_KEYS = new Set(["github", "linkedin", "portfolio"]);
@@ -49,11 +49,14 @@ const LINK_KEYS = new Set(["github", "linkedin", "portfolio"]);
 const entry = (fields) => ({ org: "", dates: "", link: "", meta: "", bullets: [], desc: "", ...fields });
 
 function section(resume, id, t) {
+  // An entry that has a title, or a line under it, to head it with.
+  const card = (e, key, fields) => {
+    const h = headOf(e, key);
+    return entry({ title: h.title, org: h.org, ...fields });
+  };
   if (isCustom(id)) {
     const custom = resume.custom.find((c) => c.id === id);
-    const entries = filled(custom?.entries, "title").map((e) =>
-      entry({ title: e.title, org: e.subtitle, dates: dates(e.from, e.to, t), bullets: bulletLines(e.desc) })
-    );
+    const entries = present(custom?.entries).map((e) => card(e, "custom", { dates: dates(e.from, e.to, t), bullets: bulletLines(e.desc) }));
     return { heading: custom?.title.trim() || t.other, kind: "entries", entries };
   }
   const r = resume;
@@ -64,28 +67,28 @@ function section(resume, id, t) {
     case "achievements":
       return { heading: t[id], kind: "list", items: r[id] };
     case "languages":
-      return { heading: t[id], kind: "languages", entries: filled(r.languages, "name").map((l) => entry({ title: l.name, org: l.level ? t.level(l.level) : "" })) };
+      return { heading: t[id], kind: "languages", entries: present(r.languages).map((l) => entry(languageHead(l, t))) };
     case "references":
       return {
         heading: t[id],
         kind: "references",
-        entries: filled(r.references, "name").map((e) => entry({ title: e.name, org: e.relation, meta: [e.email, e.phone].filter(Boolean).join(" | ") })),
+        entries: present(r.references).map((e) => card(e, "references", { meta: [e.email, e.phone].filter(Boolean).join(" | ") })),
       };
     case "experience":
       return {
         heading: t[id],
         kind: "entries",
-        entries: filled(r.experience, "postname").flatMap((e) => [
-          entry({ title: e.postname, org: e.company, dates: dates(e.from, e.to, t), bullets: bulletLines(e.expdesc) }),
-          ...filled(e.roles, "postname").map((role) =>
-            entry({ title: role.postname, org: e.company, dates: dates(role.from, role.to, t), bullets: bulletLines(role.expdesc) })
+        entries: r.experience.flatMap((e) => [
+          ...(hasOwnText(e) ? [card(e, "experience", { dates: dates(e.from, e.to, t), bullets: bulletLines(e.expdesc) })] : []),
+          ...present(e.roles).map((role) =>
+            card({ ...role, company: e.company }, "experience", { dates: dates(role.from, role.to, t), bullets: bulletLines(role.expdesc) })
           ),
         ]),
       };
     case "education":
-      return { heading: t[id], kind: "entries", entries: filled(r.education, "school").map((e) => entry({ title: e.school, org: e.course, dates: dates(e.from, e.to, t), bullets: bulletLines(e.ach) })) };
+      return { heading: t[id], kind: "entries", entries: present(r.education).map((e) => card(e, "education", { dates: dates(e.from, e.to, t), bullets: bulletLines(e.ach) })) };
     case "volunteering":
-      return { heading: t[id], kind: "entries", entries: filled(r.volunteering, "role").map((e) => entry({ title: e.role, org: e.org, dates: dates(e.from, e.to, t), bullets: bulletLines(e.desc) })) };
+      return { heading: t[id], kind: "entries", entries: present(r.volunteering).map((e) => card(e, "volunteering", { dates: dates(e.from, e.to, t), bullets: bulletLines(e.desc) })) };
     case "projects":
     case "certificates": {
       const label = id === "projects" ? t.builtWith : t.issuedBy;
@@ -93,7 +96,7 @@ function section(resume, id, t) {
       return {
         heading: t[id],
         kind: "entries",
-        entries: filled(r[id], "name").map((e) =>
+        entries: present(r[id]).map((e) =>
           entry({ title: e.name, link: e.link.trim() ? normalizeUrl(e.link) : "", meta: e[key] ? `${label} ${e[key]}` : "", desc: e.desc.trim() })
         ),
       };

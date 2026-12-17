@@ -2,7 +2,8 @@
 # (hosted/scripts/try-live.mjs): every tool, a realistic resume and an Arabic
 # one, style ideas, then each look opened from its share link on the live site,
 # printed to PDF and read back; then "Connect your AI" in the live editor with a
-# real MCP client as the agent (hosted/scripts/try-connect.mjs). The report, PDFs and screenshots are pushed to
+# real MCP client as the agent (hosted/scripts/try-connect.mjs); then the old
+# GitHub Pages address forwarding here (hosted/scripts/try-move.mjs). The report, PDFs and screenshots are pushed to
 # the try-live-results branch (replaced on every run) and uploaded as an artifact.
 name: Try the hosted server
 
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       url:
-        description: "The server's address, without /mcp (https://...workers.dev)"
+        description: "The home address, without /mcp (https://gleamcv.pages.dev)"
         required: true
 
 permissions:
@@ -24,8 +25,8 @@ jobs:
   try:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -45,14 +46,14 @@ jobs:
         env:
           URL: ${{ inputs.url }}
         run: node hosted/scripts/try-connect.mjs "$URL" try-live-out
-      # GitHub Pages as the landing page, sending people to the editor on this address.
-      - name: Try GitHub Pages as the landing page
+      # The Worker's own old address, forwarding people (and their resumes) to this address.
+      - name: Try the old address
         id: move
         continue-on-error: true
         env:
           URL: ${{ inputs.url }}
-        run: node hosted/scripts/try-move.mjs https://nasif-naseef.github.io/shortlist-resume/ "$URL" try-live-out
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        run: node hosted/scripts/try-move.mjs https://shortlist-resume-mcp.shortlist-resume.workers.dev/ "$URL" try-live-out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: try-live

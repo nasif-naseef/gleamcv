@@ -1,7 +1,5 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
-// UI faces for the three audience modes (Funnel, Geist, Public Sans), self-hosted.
-import "./fonts/fonts.css";
 // Resume fonts are bundled so the preview and the PDF match on every machine.
 import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/source-serif-4";
@@ -19,45 +17,52 @@ import "@fontsource/atkinson-hyperlegible/700.css";
 import "@fontsource-variable/libre-franklin";
 import "@fontsource-variable/work-sans";
 import "@fontsource-variable/archivo";
-import "./styles/app.css";
+import "./ui/toast.css";
 import App from "./App";
 import { consumeHandoff } from "./resume/library";
-import { landingRoute, moveAway, takeMove } from "./move";
+import { takeMove } from "./move";
 import UpdatePrompt from "./offline/UpdatePrompt";
 import { registerWorker, shouldRegister } from "./offline/register";
+import { installStorageFallback } from "./ui/safety/storage";
+import { startTheme } from "./ui/theme";
+import { startRoute } from "./ui/start";
 
-// GitHub Pages is the landing page and the editor runs on Cloudflare (move.js):
-// on GitHub Pages, a share link, a visit with no resumes here or a visit after
-// the move goes on from here, and a visit with resumes here takes them along.
-// On Cloudflare, resumes that GitHub Pages sent are added before the editor shows.
+// A browser that blocks storage still gets a working editor, on memory (the page says so).
+const { blocked } = installStorageFallback();
+
+// GleamCV's one home is this address; the two earlier addresses only
+// forward to it (app/forward/). Resumes that they sent are added before the editor shows.
 async function route() {
-  let elsewhere = null;
   try {
-    elsewhere = landingRoute(window.location, window.localStorage);
-    if (elsewhere === "move") return await moveAway();
     await takeMove();
   } catch {
-    // No storage (a locked-down browser): stay on this page.
-    return false;
+    // No storage (a locked-down browser): carry on without.
   }
-  if (elsewhere) window.location.replace(elsewhere);
-  return Boolean(elsewhere);
+  return false;
 }
 
 route().then((leaving) => {
   if (leaving) return;
-  // A resume handed over by `shortlist-resume open` (see library.js). Runs
+  // A resume handed over by `gleamcv open` (see library.js). Runs
   // before the first render, outside StrictMode, so it imports exactly once.
   if (window.__SHORTLIST_IMPORT__) {
     try {
       consumeHandoff(window.__SHORTLIST_IMPORT__);
     } catch (error) {
-      console.error(`Shortlist couldn't open that file: ${error.message}`);
+      console.error(`GleamCV couldn't open that file: ${error.message}`);
     }
   }
+  // Nothing saved on a first visit: the landing page. Otherwise the editor.
+  const start = startRoute();
+  if (start.to === "landing") {
+    window.location.replace(start.url);
+    return;
+  }
+  startTheme();
+  const initial = { view: start.to === "start" ? "start" : "write" };
   createRoot(document.getElementById("root")).render(
     <React.StrictMode>
-      <App />
+      <App initial={initial} blocked={blocked} />
     </React.StrictMode>
   );
 });

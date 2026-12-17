@@ -1,20 +1,26 @@
 // Finds a Chromium-based browser to print with. In order:
-//   1. SHORTLIST_CHROME: a path to a Chrome/Chromium/Edge executable
-//   2. the browser Playwright downloads (`npx playwright install chromium`)
-//   3. an installed Google Chrome, then Microsoft Edge
+//   1. GLEAMCV_CHROME: a path to a Chrome/Chromium/Edge executable
+//   2. an installed Google Chrome, then Microsoft Edge
+//   3. the browser Playwright downloads (`npx playwright install chromium`), last
+//      because it prints some fonts as Type 3 glyphs without space characters, which
+//      applicant systems read as words run together; Chrome's own build does not.
 // No browser is bundled, so installing the package stays small.
-import { chromium } from "playwright-core";
+
+import { setting } from "./env.js";
 
 export class NoBrowserError extends Error {}
 
-export async function launchBrowser() {
+// `extra` is passed to Playwright's launch (the browser tests add Chrome flags).
+export async function launchBrowser(extra = {}) {
+  const { chromium } = await import("playwright-core"); // loaded when a browser is needed
   const tried = [];
   const attempts = [];
-  if (process.env.SHORTLIST_CHROME) attempts.push(["SHORTLIST_CHROME", { executablePath: process.env.SHORTLIST_CHROME }]);
-  attempts.push(["Playwright's Chromium", {}], ["Google Chrome", { channel: "chrome" }], ["Microsoft Edge", { channel: "msedge" }]);
+  const chrome = setting("CHROME");
+  if (chrome) attempts.push([process.env.GLEAMCV_CHROME ? "GLEAMCV_CHROME" : "SHORTLIST_CHROME", { executablePath: chrome }]);
+  attempts.push(["Google Chrome", { channel: "chrome" }], ["Microsoft Edge", { channel: "msedge" }], ["Playwright's Chromium", {}]);
   for (const [label, options] of attempts) {
     try {
-      const browser = await chromium.launch({ headless: true, ...options });
+      const browser = await chromium.launch({ headless: true, ...options, ...extra });
       browser.source = label; // which of the attempts worked, for `doctor`
       return browser;
     } catch (error) {
@@ -24,9 +30,9 @@ export async function launchBrowser() {
   throw new NoBrowserError(
     [
       "No Chromium-based browser found to print with. Fix it with one of:",
-      "  - install Google Chrome or Microsoft Edge",
-      "  - run: npx playwright install chromium",
-      "  - set SHORTLIST_CHROME to the path of a Chrome or Chromium executable",
+      "  - install Google Chrome or Microsoft Edge (best: it prints every font as real text)",
+      "  - run: npx playwright install chromium (it prints some fonts as shapes without spaces)",
+      "  - set GLEAMCV_CHROME to the path of a Chrome or Chromium executable",
       "Tried:",
       ...tried.map((t) => `  ${t}`),
     ].join("\n")

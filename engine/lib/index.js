@@ -1,4 +1,4 @@
-// shortlist-resume as a library: the same operations the CLI runs.
+// gleamcv as a library: the same operations the CLI runs.
 export { parseResumeText, readResumeFile, readResumeSource, validateFile, changes, exportJsonResume, ResumeFileError } from "./resume-file.js";
 export { pages, render, RenderError } from "./render.js";
 export { fit, fitFile, normPages } from "./fit.js";

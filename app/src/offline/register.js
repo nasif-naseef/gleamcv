@@ -11,18 +11,36 @@ export function shouldRegister({ prod, location, handoff, hasWorker }) {
 }
 
 // onUpdate(apply) is called when a new version is installed and waiting;
-// apply() activates it and the page reloads once it has taken over.
-export function registerWorker({ onUpdate, container = navigator.serviceWorker, reload = () => window.location.reload() }) {
+// apply() activates it and reloads THIS tab once it has taken over. Other tabs
+// are not reloaded (typing, an open dialog or an undo would be lost): they keep
+// their own build, and each is offered a plain Reload when it finds that
+// another tab swapped the version. The worker keeps the files of the version
+// it replaced, so those tabs can still load their own lazy parts meanwhile.
+export function registerWorker({ onUpdate, container = navigator.serviceWorker, reload = () => window.location.reload(), now = () => Date.now() }) {
+  let applying = false;
   let reloading = false;
-  const hadController = Boolean(container.controller);
-  container.addEventListener("controllerchange", () => {
-    // The first install takes control of nothing (no clients.claim surprise on
-    // a fresh visit needs a reload); only reload when replacing a version.
-    if (!hadController || reloading) return;
+  let hadController = Boolean(container.controller);
+  const reloadOnce = () => {
+    if (reloading) return;
     reloading = true;
     reload();
+  };
+  container.addEventListener("controllerchange", () => {
+    // This tab asked for the new version: reload it, whether or not it had a worker when it opened.
+    if (applying) return reloadOnce();
+    // The first install claiming a tab that had none: nothing was replaced.
+    if (!hadController) {
+      hadController = true;
+      return;
+    }
+    // Another tab took the new version over. This tab stays as it is until its person says so.
+    onUpdate(reloadOnce);
   });
-  const offer = (worker) => onUpdate(() => worker.postMessage({ type: "SKIP_WAITING" }));
+  const offer = (worker) =>
+    onUpdate(() => {
+      applying = true;
+      worker.postMessage({ type: "SKIP_WAITING" });
+    });
   return container.register("./sw.js").then((registration) => {
     if (registration.waiting && container.controller) offer(registration.waiting);
     registration.addEventListener("updatefound", () => {
@@ -32,9 +50,13 @@ export function registerWorker({ onUpdate, container = navigator.serviceWorker, 
         if (worker.state === "installed" && container.controller) offer(worker);
       });
     });
-    // Look for a new release when the tab comes back into view.
+    // Look for a new release when the tab comes back into view, at most once a minute
+    // (a version that cannot install is not fetched again on every focus).
+    let last = now();
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") registration.update().catch(() => {});
+      if (document.visibilityState !== "visible" || now() - last < 60_000) return;
+      last = now();
+      registration.update().catch(() => {});
     });
     return registration;
   });

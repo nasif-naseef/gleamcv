@@ -2,6 +2,7 @@ import { describe, test, it, expect, beforeEach } from "vitest";
 import {
   STORAGE_KEY,
   emptyResume,
+  normalizeResume,
   blankEntry,
   isResumeEmpty,
   loadResume,
@@ -14,10 +15,10 @@ import {
   startsNewPage,
   sectionOrder,
   isLetterEmpty,
-  normalizeResume,
 } from "./model";
 import { getMode } from "./modes";
 import { browserPaper } from "./paper";
+import { newResume } from "./styles";
 
 beforeEach(() => localStorage.clear());
 
@@ -110,13 +111,20 @@ describe("save / load", () => {
     expect(loadResume()).toEqual(r);
   });
 
-  test("returns an empty resume when nothing is stored", () => {
-    expect(loadResume()).toEqual(emptyResume(browserPaper()));
+  test("returns a new resume, on its audience's template, when nothing is stored", () => {
+    expect(loadResume()).toEqual(newResume(browserPaper()));
+  });
+
+  test("a saved resume that says auto keeps auto, and an empty one still normalises to auto", () => {
+    expect(loadResume().theme.template).toBe("quiet");
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ info: { name: "Jane" }, theme: { template: "auto" } }));
+    expect(loadResume().theme.template).toBe("auto");
+    expect(normalizeResume({}).theme.template).toBe("auto");
   });
 
   test("returns an empty resume when stored JSON is corrupt", () => {
     localStorage.setItem(STORAGE_KEY, "{not json");
-    expect(loadResume()).toEqual(emptyResume(browserPaper()));
+    expect(loadResume()).toEqual(newResume(browserPaper()));
   });
 
   test("fills in fields missing from stored data", () => {
@@ -414,5 +422,98 @@ describe("pictures and colours from other people's files", () => {
   test("keeps only the good colours in a template's saved look", () => {
     const styles = { classic: { primary: "url(http://tracker.example/c.png)", secondary: "#444444", size: "large" }, ledger: { primary: "red" } };
     expect(theme({ template: "rail", styledFor: "rail", styles }).styles).toEqual({ classic: { secondary: "#444444", size: "large" } });
+  });
+});
+
+describe("hostile and oversized files", async () => {
+  const { normalizeResume, LIMITS } = await import("./model");
+  const { applyCard } = await import("./deal");
+  const { normalizeStyles } = await import("./styles");
+
+  it.each(["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"])("a mode or template named %s is dropped, not a crash", (name) => {
+    const r = normalizeResume({ mode: name, theme: { styles: { [name]: { primary: "#112233" } }, styledFor: name, template: name } });
+    expect(r.mode).toBe("professional");
+    expect(r.theme.styles).toEqual({});
+    expect(normalizeStyles({ [name]: { primary: "#112233" } })).toEqual({});
+    expect(applyCard(r, { template: name })).toBe(r);
+  });
+
+  it("caps entries, roles, tags, custom sections, palette pairs and field length", () => {
+    const entry = { postname: "A", roles: Array.from({ length: LIMITS.roles + 50 }, () => ({ postname: "r" })) };
+    const r = normalizeResume({
+      experience: Array.from({ length: LIMITS.entries + 50 }, () => entry),
+      skills: Array.from({ length: LIMITS.tags + 50 }, (_, i) => "s" + i),
+      interests: ["x".repeat(LIMITS.tag + 50)],
+      custom: Array.from({ length: LIMITS.custom + 20 }, (_, i) => ({ id: `custom-${i}`, title: "t", entries: [] })),
+      info: { name: "n".repeat(LIMITS.text + 10) },
+      theme: { palette: Array.from({ length: LIMITS.palette + 20 }, () => ["#111111", "#222222"]) },
+    });
+    expect(r.experience).toHaveLength(LIMITS.entries);
+    expect(r.experience[0].roles).toHaveLength(LIMITS.roles);
+    expect(r.skills).toHaveLength(LIMITS.tags);
+    expect(r.interests[0]).toHaveLength(LIMITS.tag);
+    expect(r.custom).toHaveLength(LIMITS.custom);
+    expect(r.info.name).toHaveLength(LIMITS.text);
+    expect(r.theme.palette).toHaveLength(LIMITS.palette);
+  });
+
+  it("keeps an ordinary embedded photo (well over the text limit) and drops an oversized one", () => {
+    const photo = "data:image/png;base64," + "A".repeat(LIMITS.text * 3);
+    expect(normalizeResume({ info: { photourl: photo } }).info.photourl).toBe(photo);
+    expect(normalizeResume({ info: { photourl: "data:image/png;base64," + "A".repeat(LIMITS.photo) } }).info.photourl).toBe("");
+  });
+
+  // Each line of a description is a list item on the page. 20,000 characters of "a\n" made 10,000
+  // of them in one field, and a share link of 1,700 characters froze the reader's tab for a minute.
+  describe("lines", () => {
+    const lines = (n) => Array.from({ length: n }, (_, i) => `line ${i}`).join("\n");
+    const count = (text) => text.split("\n").length;
+    const hostile = () => ({
+      experience: Array.from({ length: 32 }, () => ({ postname: "Dev", expdesc: "a\n".repeat(10000) })),
+      letter: { body: "p\n\n".repeat(7000) },
+    });
+
+    it("cuts the 10,000-line field to the limit, and the resume to its total, in well under a second", () => {
+      const t = performance.now();
+      const r = normalizeResume(hostile());
+      expect(performance.now() - t).toBeLessThan(1000);
+      for (const e of r.experience) expect(count(e.expdesc)).toBeLessThanOrEqual(LIMITS.lines);
+      expect(count(r.letter.body)).toBeLessThanOrEqual(LIMITS.lines);
+      const all = JSON.stringify(r).split("\\n").length;
+      expect(all).toBeLessThanOrEqual(LIMITS.resumeLines + 500);
+    });
+
+    it("never cuts a long real resume", () => {
+      const e = { postname: "Dev", expdesc: lines(20) };
+      const raw = { experience: Array.from({ length: 12 }, () => e), projects: Array.from({ length: 12 }, () => ({ name: "p", desc: lines(15) })), letter: { body: lines(60) } };
+      const r = normalizeResume(raw);
+      expect(r.experience.map((x) => x.expdesc)).toEqual(raw.experience.map((x) => x.expdesc));
+      expect(r.projects[11].desc).toBe(lines(15));
+      expect(r.letter.body).toBe(lines(60));
+    });
+
+    it("never cuts a long real resume when it is read back from this browser's own storage", () => {
+      const store = new Map([["resume:v2", JSON.stringify({ experience: [{ postname: "Dev", expdesc: lines(150) }], letter: { body: lines(400) } })]]);
+      const storage = { getItem: (k) => store.get(k) ?? null };
+      const r = loadResume(storage, "resume:v2");
+      expect(r.experience[0].expdesc).toBe(lines(150));
+      expect(r.letter.body).toBe(lines(400));
+      // A file or link from someone else is still cut.
+      expect(count(normalizeResume({ experience: [{ expdesc: lines(150) }] }).experience[0].expdesc)).toBe(LIMITS.lines);
+    });
+
+    it("caps the earlier roles in the whole resume, so 100 jobs of 30 roles stay quick to draw", () => {
+      const job = { postname: "Dev", roles: Array.from({ length: 30 }, (_, i) => ({ title: `Role ${i}`, desc: "x" })) };
+      const raw = { experience: Array.from({ length: 100 }, () => job) };
+      const total = (r) => r.experience.reduce((n, e) => n + (e.roles?.length ?? 0), 0);
+      expect(total(normalizeResume(raw))).toBeLessThanOrEqual(LIMITS.resumeRoles);
+      // A real resume (twenty jobs, a few roles each) is kept whole, and this browser's own storage is never cut.
+      const real = { experience: Array.from({ length: 20 }, () => ({ postname: "Dev", roles: job.roles.slice(0, 4) })) };
+      expect(total(normalizeResume(real))).toBe(80);
+    });
+
+    it("keeps the first lines, not the last", () => {
+      expect(normalizeResume({ experience: [{ expdesc: lines(500) }] }).experience[0].expdesc.startsWith("line 0\nline 1\n")).toBe(true);
+    });
   });
 });

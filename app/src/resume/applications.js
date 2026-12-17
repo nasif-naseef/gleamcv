@@ -88,7 +88,7 @@ export const sortByFollowUp = (jobs) =>
     .map(({ job }) => job);
 
 // ---- the applications file ----
-// The same items in a versioned wrapper. The Shortlist plugin's
+// The same items in a versioned wrapper. The GleamCV plugin's
 // track-applications skill writes this file, so agents and the editor share it.
 export const APPLICATIONS_FORMAT = "shortlist-applications";
 
@@ -105,7 +105,8 @@ const cell = (value) => {
   const text = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
-export function applicationsCsv(jobs) {
+// `resumeName(id)`: the resume's name for the "Resume" column (the stored value is an internal id).
+export function applicationsCsv(jobs, resumeName = (id) => id) {
   const rows = [
     ["Company", "Role", "Status", "Date", "Link", "Resume", "Notes", "Follow up", "Interviews", "Contacts"],
     ...jobs.map((j) => [
@@ -114,7 +115,7 @@ export function applicationsCsv(jobs) {
       STATUS_LABELS[j.status] ?? j.status,
       j.date,
       j.link,
-      j.resume,
+      resumeName(j.resume) ?? "",
       j.notes,
       j.followUp ?? "",
       (j.interviews ?? [])
@@ -125,7 +126,8 @@ export function applicationsCsv(jobs) {
         .join("; "),
     ]),
   ];
-  return { filename: "applications.csv", text: rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n" };
+  // A leading byte order mark makes Excel read the file as UTF-8 (names in any script).
+  return { filename: "applications.csv", text: "\uFEFF" + rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n" };
 }
 
 export function parseApplications(text) {

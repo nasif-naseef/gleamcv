@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -22,11 +22,20 @@ const NOW = new Date("2026-12-15T10:00:00Z");
 let dir;
 
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), "shortlist-ws-"));
+  dir = mkdtempSync(join(tmpdir(), "gleamcv-ws-"));
+});
+
+describe("overlapping changes", () => {
+  it("keeps every version when calls run at the same time", async () => {
+    await saveResume(dir, "resume.json", seed(), { now: NOW });
+    await Promise.all(Array.from({ length: 12 }, (_, i) => patchResume(dir, "resume.json", [{ op: "set", path: "info.name", value: `Name ${i}` }], { now: NOW })));
+    expect(await listVersions(dir, "resume.json")).toHaveLength(12);
+    expect(readdirSync(join(dir, ".shortlist", "history", "resume.json"))).toHaveLength(12);
+  });
 });
 
 describe("saving resumes", () => {
-  it("writes a Shortlist backup file and reports what the app dropped", async () => {
+  it("writes a GleamCV backup file and reports what the app dropped", async () => {
     const result = await saveResume(dir, "resume.json", { ...seed(), hobbies: ["chess"] }, { now: NOW });
     expect(result).toMatchObject({ file: "resume.json", person: "Jane Doe", version: null });
     expect(result.changes).toContainEqual({ path: "hobbies", kind: "dropped", from: ["chess"] });
@@ -53,6 +62,12 @@ describe("saving resumes", () => {
     await expect(saveResume(dir, "applications.json", seed())).rejects.toThrow(/applications/);
     await expect(saveResume(dir, ".shortlist/x.json", seed())).rejects.toThrow(/\.shortlist/);
     await expect(saveResume(dir, "empty.json", { info: {} })).rejects.toThrow(/no resume content/);
+  });
+
+  it("treats the history folder under other capitals as the same folder (a disk that ignores case), and accepts a name that starts with two dots", async () => {
+    const odd = ".shortlist".replace("s", "S");
+    for (const bad of [`${odd}/x.json`, `${odd.toUpperCase()}/history/resume.json/x.json`]) await expect(saveResume(dir, bad, seed())).rejects.toThrow(/\.shortlist/);
+    await expect(saveResume(dir, "..notes.json", seed(), { now: NOW })).resolves.toMatchObject({ file: "..notes.json" });
   });
 });
 
@@ -104,6 +119,26 @@ describe("tailored copies", () => {
       job: { company: "Acme Corp", role: "Senior PM", link: "https://jobs.example.com/1" },
     });
     expect(status.resumes.find((r) => r.file === "resume.json")).toMatchObject({ basedOn: null, copies: [copy.file] });
+  });
+});
+
+describe("tailored copies for companies in any script", () => {
+  beforeEach(() => saveResume(dir, "resume.json", seed(), { now: NOW }));
+  it("names the file from letters of any script and keeps different roles apart", async () => {
+    const names = {};
+    for (const [company, role] of [["トヨタ自動車", ""], ["Яндекс", ""], ["شركة النور", ""], ["חברת אור", ""], ["شرکت روشنگر", ""], ["Яндекс Go", "Backend"], ["Ørsted", "Ingeniør"], ["Größenwahn Bau", ""], ["NTT データ", ""], ["NTT コミュニケーションズ", ""], ["Acme", "工程师"], ["Acme", "设计师"]]) {
+      names[company + role] = (await tailorResume(dir, { from: "resume.json", company, role }, { now: NOW })).file;
+    }
+    expect(names["Яндекс Go" + "Backend"]).toBe("resume.яндекс-go-backend.json");
+    expect(names["Ørsted" + "Ingeniør"]).toBe("resume.orsted-ingenior.json");
+    expect(names["Größenwahn Bau"]).toBe("resume.grossenwahn-bau.json");
+    expect(new Set(Object.values(names)).size).toBe(12);
+    await expect(tailorResume(dir, { from: "resume.json", company: "Acme", role: "工程师" })).rejects.toThrow(/already exists/);
+  });
+  it("asks for a file name when the company has no letters", async () => {
+    await expect(tailorResume(dir, { from: "resume.json", company: "!!!" })).rejects.toThrow(/file option/);
+    expect((await tailorResume(dir, { from: "resume.json", company: "!!!", file: "resume.x.json" })).file).toBe("resume.x.json");
+    await expect(tailorResume(dir, { from: "resume.json", company: "  " })).rejects.toThrow(/Give the company/);
   });
 });
 

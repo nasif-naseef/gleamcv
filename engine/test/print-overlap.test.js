@@ -13,7 +13,7 @@ import { LAYOUT_IDS, TEMPLATES } from "../dist/model.js";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const { resume: seed } = await readResumeFile(new URL("./fixtures/seed.json", import.meta.url).pathname);
-const dir = mkdtempSync(join(tmpdir(), "shortlist-overlap-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-overlap-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 // Four jobs and three projects with bullets of two lines: two to three pages, with a section split across a break.
@@ -68,7 +68,7 @@ async function words(path) {
     }
     return found;
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 

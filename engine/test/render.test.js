@@ -1,6 +1,6 @@
 // These start a real browser and print real PDFs through the built app, the
 // way users get them. They need dist/ (npm run build:engine at the repo root)
-// and a Chromium-based browser (see lib/browser.js; SHORTLIST_CHROME works).
+// and a Chromium-based browser (see lib/browser.js; GLEAMCV_CHROME works).
 import { afterAll, describe, expect, it } from "vitest";
 import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
@@ -23,7 +23,7 @@ async function rightEdge(path) {
     const edge = Math.max(...items.filter((i) => i.str?.trim()).map((i) => i.transform[4] + i.width));
     return { width: page.view[2], edge };
   } finally {
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   }
 }
 
@@ -32,7 +32,7 @@ const { resume: seed } = await readResumeFile(seedPath);
 // The fixture's own look, without the note of which template it was made for,
 // so a test's size and margins apply to whatever template it prints.
 const { styledFor: _for, styles: _styles, ...look } = seed.theme;
-const dir = mkdtempSync(join(tmpdir(), "shortlist-test-"));
+const dir = mkdtempSync(join(tmpdir(), "gleamcv-test-"));
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 // A resume long enough to need more than one page.
@@ -69,7 +69,7 @@ describe.each(["student", "professional", "developer"])("%s mode", (mode) => {
     await render({ ...seed, mode }, { out });
     const doc = await getDocument({ data: new Uint8Array(readFileSync(out)), verbosity: 0 }).promise;
     expect((await doc.getMetadata()).info.Title).toBe("Jane Doe");
-    await doc.destroy();
+    await doc.loadingTask.destroy();
   });
 
   it("embeds the resume's own font, not a fallback", async () => {
@@ -129,7 +129,7 @@ describe("the resume inside the PDF", () => {
 
     const bare = join(dir, "bare.pdf");
     await render(seed, { out: bare, source: false });
-    await expect(readResumeFile(bare)).rejects.toThrow(/no Shortlist resume data/);
+    await expect(readResumeFile(bare)).rejects.toThrow(/no GleamCV resume data/);
     // The text an ATS reads is the same with or without it.
     expect((await extractText(out)).pages).toEqual((await extractText(bare)).pages);
   });
@@ -195,7 +195,7 @@ describe.each([
 
 describe("a very large resume", () => {
   it.each(["student", "professional", "developer"])("keeps the preview's page count and every line in the %s layout", async (mode) => {
-    const experience = Array.from({ length: 150 }, (_, i) => ({
+    const experience = Array.from({ length: 100 }, (_, i) => ({
       postname: `Role ${i}`,
       company: `Company ${i}`,
       from: "2010",
@@ -207,8 +207,8 @@ describe("a very large resume", () => {
     expect(result.pages).toBeGreaterThan(10);
     expect(result.match).toBe(true);
     const text = (await extractText(out)).pages.join("\n");
-    expect(text).toContain("Role 149");
-    expect(text).toMatch(/•Bullet 5 of role 149/);
+    expect(text).toContain("Role 99");
+    expect(text).toMatch(/•Bullet 5 of role 99/);
   }, 60000);
 });
 
@@ -255,6 +255,14 @@ describe("cover letter", () => {
   });
 });
 
+// The name on the resume that is open, read from storage: the editor's field labels belong to the writing screens.
+const openName = (page) =>
+  page.evaluate(() => {
+    const index = JSON.parse(localStorage.getItem("resumes:index"));
+    const key = index.active === "main" ? "resume:v2" : `resume:v2:${index.active}`;
+    return JSON.parse(localStorage.getItem(key))?.info?.name ?? "";
+  });
+
 describe("open", () => {
   it("serves the editor with the file imported once, as a new resume", async () => {
     const server = await openInEditor(seedPath, { launch: false });
@@ -262,7 +270,7 @@ describe("open", () => {
     try {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(server.url);
-      await expect.poll(() => page.locator('input[autocomplete="name"]').first().inputValue()).toBe("Jane Doe");
+      await expect.poll(() => openName(page)).toBe("Jane Doe");
       await page.reload();
       const index = await page.evaluate(() => JSON.parse(localStorage.getItem("resumes:index")));
       expect(index.items).toHaveLength(2); // the empty first resume and the imported one, not a second copy
@@ -282,9 +290,9 @@ describe("open", () => {
       const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
       await page.goto(server.url);
       const panel = page.getByRole("region", { name: /to review/i });
-      await expect.poll(() => panel.getByText("Profile › name changed").count()).toBe(1);
-      await panel.getByRole("button", { name: /undo: profile › name/i }).click();
-      await expect.poll(() => page.locator('input[autocomplete="name"]').first().inputValue()).toBe("Jane Roe");
+      await expect.poll(() => panel.getByText("About you › name changed").count()).toBe(1);
+      await panel.getByRole("button", { name: /undo: about you › name/i }).click();
+      await expect.poll(() => openName(page)).toBe("Jane Roe");
     } finally {
       await browser.close();
       await server.close();

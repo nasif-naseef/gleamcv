@@ -97,7 +97,7 @@
   color: var(--r-primary);
 }
 /* A world's second font (worlds.js), for the name and the section headings. */
-.resume[data-head] :is(.r-name, .r-heading) {
+.resume[data-headfont] :is(.r-name, .r-heading) {
   font-family: var(--r-head);
 }
 .r-items {
@@ -413,7 +413,9 @@
   font-weight: 500;
   /* 0.08em is the widest tracking that still extracts as words ("SENIOR",
      not "S E N I O R") in pdf.js and pdftotext; wider breaks ATS parsing.
-     engine/test/ats.test.js checks it. */
+     engine/test/ats.test.js checks it. The capitals are kept because an
+     old Rail resume must print exactly as it did (audit page-10 would drop
+     them; the new templates never force capitals, see looks/scope.js). */
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--r-ink-3);
@@ -1181,7 +1183,7 @@
   font-weight: 700;
   line-height: 1.1;
   letter-spacing: 0.06em; /* under the ATS limit: see .resume--rail .r-role */
-  text-transform: uppercase;
+  text-transform: uppercase; /* kept so an old Classic resume prints as it did */
 }
 .resume--classic .r-role {
   margin-top: 6px;

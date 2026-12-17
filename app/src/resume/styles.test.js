@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { emptyResume, normalizeResume } from "./model";
-import { STYLE_KEYS, editedStyle, resetStyle, restyle, templateStyle } from "./styles";
+import { STYLE_KEYS, editedStyle, newResume, resetStyle, restyle, templateStyle, withAudience } from "./styles";
 import { TEMPLATE_IDS } from "./templates";
 
 const resume = (theme = {}, mode = "professional") => normalizeResume({ info: { name: "Ada" }, mode, theme });
@@ -85,5 +85,29 @@ describe("fontStack", () => {
     expect(fontStack("Arial", "fa")).toBe('"Arial", "Beiruti", sans-serif');
     expect(fontStack("Arial", "he")).toBe('"Arial", "Noto Sans Hebrew Variable", sans-serif');
     expect(fontStack("Arial", "de")).toBe('"Arial", sans-serif');
+  });
+});
+
+describe("audience templates", () => {
+  it("starts a new resume on its audience's template, with that template's look", () => {
+    expect(newResume("a4", "professional").theme).toMatchObject({ template: "quiet", styledFor: "quiet", ...templateStyle("quiet") });
+    expect(newResume("a4", "student").theme.template).toBe("band");
+    expect(newResume("letter", "developer").theme).toMatchObject({ template: "margin", paper: "letter" });
+    expect(newResume("a4").mode).toBe("professional");
+  });
+
+  it("leaves a saved resume on auto, which still means what it always did", () => {
+    expect(normalizeResume({ mode: "student" }).theme.template).toBe("auto");
+    expect(withAudience(normalizeResume({ mode: "student" }), "developer").theme.template).toBe("auto");
+  });
+
+  it("moves a resume that is on its audience's own template to the new audience's", () => {
+    const moved = withAudience(newResume("a4", "professional"), "student");
+    expect(moved).toMatchObject({ mode: "student", theme: { template: "band", styledFor: "band" } });
+  });
+
+  it("keeps a template the person chose", () => {
+    const chosen = restyle({ ...newResume("a4", "professional"), theme: { ...newResume("a4").theme, template: "masthead" } });
+    expect(withAudience(chosen, "student").theme.template).toBe("masthead");
   });
 });

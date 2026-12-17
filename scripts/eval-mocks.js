@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes plugin/evals/mocks/shortlist/: stand-ins for the Shortlist MCP tools
+// Writes plugin/evals/mocks/gleamcv/: stand-ins for the GleamCV MCP tools
 // in `claude plugin eval` runs, whose sandbox can't start the real server
 // (no network for npx). The format guide and the example are the engine's
 // real output; checks answer as if they passed, because the graders read the
@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const dir = join(root, "plugin", "evals", "mocks", "shortlist");
+const dir = join(root, "plugin", "evals", "mocks", "gleamcv");
 const { formatGuide } = await import(join(root, "engine", "lib", "format.js"));
 const { exampleText } = await import(join(root, "engine", "lib", "examples.js"));
 
@@ -32,6 +32,7 @@ const mocks = {
     ],
     theme: { spacing: "compact", margins: "narrow" },
   }),
+  "check_resume.md": json({ pages: 1, faults: [], hints: [], fine: ["Your name and a way to contact you are there", "It fits one page"] }),
   "match_job_ad.md": json({ terms: [{ term: "Kafka", count: 3, kind: "name", found: true }, { term: "Airflow", count: 1, kind: "name", found: false }], found: 1, total: 2 }),
   "compare_resumes.md": json({ ok: true, coverage: 1, missing: [], newNumbers: [], newNames: [] }),
   "ats_check.md": json({ ok: true, summary: { fail: 0, warn: 0, pass: 9 }, checks: [] }),
@@ -51,5 +52,5 @@ if (process.argv.includes("--check")) {
 } else {
   mkdirSync(dir, { recursive: true });
   for (const [name, body] of Object.entries(mocks)) writeFileSync(join(dir, name), file(body));
-  console.log(`Wrote ${Object.keys(mocks).length} mocks to plugin/evals/mocks/shortlist/.`);
+  console.log(`Wrote ${Object.keys(mocks).length} mocks to plugin/evals/mocks/gleamcv/.`);
 }

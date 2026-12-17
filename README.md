@@ -1,70 +1,88 @@
-# Shortlist
+# GleamCV
 
-*Get shortlisted.* A resume builder that runs in your browser ([nasif-naseef.github.io/shortlist-resume](https://nasif-naseef.github.io/shortlist-resume/)), a plugin for Claude ("Shortlist for Claude") and other agents, and a command line and MCP server ([`shortlist-resume` on npm](https://www.npmjs.com/package/shortlist-resume)).
+![GleamCV: your resume, in its best light](app/public/welcome/share.jpg)
 
-## Install the Claude plugin
+GleamCV is a free resume builder (it was called Shortlist until 0.2.0; everything you saved still opens). You answer one small question at a time, your real page takes shape beside you as you write, and you save it as a PDF. There is no account and no tracking. Your resume stays in your browser, and your own AI can help if you want it to.
+
+It comes in four parts that share one engine:
+
+- **The web app**, at [gleamcv.pages.dev](https://gleamcv.pages.dev/).
+- **A connection for your AI** (Claude, ChatGPT and others), in the app and as a hosted address.
+- **A plugin** for Claude and other agents.
+- **A command line and MCP server**, [`gleamcv` on npm](https://www.npmjs.com/package/gleamcv).
+
+## Use it
+
+Open the web app and press **Start my resume**. It asks what the resume is for, then walks you through About you, Experience, Skills, Education and More, with your page on the right. **Look** changes the template and colour, **Save as PDF** prints the page you see. The page count in the preview is the page count of the PDF.
+
+What it keeps, and where:
+
+- **Your resumes, your job list and your settings** are saved in your browser's own storage, on your device. Nothing is uploaded.
+- **A share link** holds the resume after the `#` in the address. Browsers never send that part to a server. Anyone with the link can read the whole resume, so share it like the resume itself.
+- **A live AI session** is the one time a resume leaves your browser: a copy is kept on the server until 30 minutes after the session's page closes, then deleted. Details are on the [privacy page](https://gleamcv.pages.dev/welcome/privacy).
+
+Other things it does: several resumes with undo, a cover letter for each, A4 or US Letter, page languages including right to left, backups and [JSON Resume](https://jsonresume.org) export, Word and plain-text export, an applications list, and old resumes read on your device (the file is never uploaded).
+
+## Connect your AI
+
+Optional. You review every change before it reaches your page.
+
+- **In the app:** press **Connect AI**. It gives you a private address and three steps for Claude, ChatGPT, Claude Code or Cursor. The address works until the session ends.
+- **Without opening the app:** add `https://gleamcv.pages.dev/mcp` as a custom connector. In Claude: Settings, Connectors, Add custom connector. In ChatGPT: Settings, Connectors, then add a custom connector; if you do not see it, turn on developer mode in Settings first. The assistant then writes your resume as a file and hands you a link that opens it in the app. This address stores nothing.
+
+See [hosted/README.md](hosted/README.md) for how the server works and what it limits.
+
+## The Claude plugin
 
 In Claude Code (2.1.275 or later):
 
 ```
-/plugin install shortlist --marketplace nasif-naseef/shortlist-resume
+/plugin install gleamcv --marketplace nasif-naseef/gleamcv
 ```
 
-Or in two steps: `/plugin marketplace add nasif-naseef/shortlist-resume`, then `/plugin install shortlist@shortlist`. The plugin is at an early stage (see `docs/plans/2026-12-07-plugin-brainstorm.md`).
+Or in two steps: `/plugin marketplace add nasif-naseef/gleamcv`, then `/plugin install gleamcv@gleamcv`. The plugin is at an early stage (see `docs/plans/2026-12-07-plugin-brainstorm.md`).
 
-## Claude Desktop
+- **Claude Desktop:** download `gleamcv.mcpb` from the [latest release](https://github.com/nasif-naseef/gleamcv/releases/latest) and open it (or drag it into Settings > Extensions). Pick the folder for your resumes when it asks. Printing PDFs needs Google Chrome or Chromium.
+- **Codex:** `codex plugin marketplace add nasif-naseef/gleamcv`, then `codex plugin add gleamcv@gleamcv`.
+- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/gleamcv`. If it stops with "Unsupported file extension for extraction", clone the repository and run `gemini extensions link <the cloned folder>` instead (tried with Gemini CLI 0.72.1).
+- **Other agents that read skills** (Cursor, Copilot, OpenCode and others): `npx skills add nasif-naseef/gleamcv`, plus the MCP server (`npx -y gleamcv mcp`) in the agent's MCP settings.
 
-Download `shortlist-resume.mcpb` from the [latest release](https://github.com/nasif-naseef/shortlist-resume/releases/latest) and open it (or drag it into Settings > Extensions). Pick the folder for your resumes when it asks. Printing PDFs needs Google Chrome or Chromium on the computer.
+The first `npx` run downloads about 100 MB (159 MB on disk) and can take 20 seconds or more; Claude Code may show "Failed to connect" while it does. Run `npx -y gleamcv doctor` once first, or start Claude Code with a longer wait, for example `MCP_TIMEOUT=60000 claude`. After that it starts in about a quarter of a second. The `.mcpb` includes everything, so it needs no download when it starts.
 
-## Other agents
-
-The same skills and tools work in other agent CLIs, with whatever model you run there.
-
-- **Codex:** `codex plugin marketplace add nasif-naseef/shortlist-resume`, then `codex plugin add shortlist@shortlist`.
-- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/shortlist-resume`
-- **Any agent that reads skills** (Cursor, Copilot, OpenCode and others): `npx skills add nasif-naseef/shortlist-resume`, plus the MCP server (`npx -y shortlist-resume mcp`) in the agent's MCP settings.
-- **No agent:** use the web app, or the command line: `npx shortlist-resume --help` ([engine/README.md](engine/README.md)).
-
-Run `npx shortlist-resume doctor` to check that your machine can print.
-
-## The web app
-
-Build a resume in the browser, pick a theme and font, and print it (or save it as PDF).
-Everything you type is saved in your browser's localStorage. Nothing is sent anywhere, and there is no account.
-
-- **Three audience modes** (student, professional, developer), each with its own layout and section order; switching never deletes anything.
-- **Several resumes**, with undo after a delete, and a cover letter for each.
-- **Review an agent's changes:** when an agent edits a resume and opens it in the editor, each change since the previous version is listed and highlighted, with Keep or Undo for each change, or for all.
-- **A4 or US Letter**, per resume: the preview, page count and PDF all follow it.
-- **Page language** for the printed headings: English, German, French, Spanish, Portuguese, Dutch, Italian, and right to left in Arabic, Hebrew and Persian (the page mirrors; Tajawal, Beiruti and Noto Sans Hebrew are bundled, SIL OFL 1.1).
-- **Look:** font, size, spacing, margins and colours, with a warning when a custom colour is weak on white.
-- **Applications tracker**, with interviews, contacts, a follow-up date that flags when it is due, a job-ad keyword match, a JSON file and a spreadsheet (CSV) export.
-- **No lock-in:** save a backup file, import and export [JSON Resume](https://jsonresume.org), or open a backup from the command line.
-- **A PDF that opens again:** PDFs printed by the `shortlist-resume` engine carry the resume itself as an attachment, so Open file turns one back into the editable resume (`--no-source` leaves it out). Browser prints can't carry it: keep your backup file for those.
-- **Share by link, still no server:** the resume is packed into the link after `#`, which browsers never send to a server. The link opens a read-only page with Print and "Make a copy to edit", and comes with a QR code. Anyone with the link can read the resume; the photo is left out unless you add it.
-- **Word and plain text:** "Save as Word" (one column, real headings and bullet lists) and "Copy as plain text" / "Save as text" for application forms that won't take a PDF. Both follow the page language, the section order and hidden sections.
-- **ATS-safe by construction:** real text, real bullet characters and a sensible reading order. The preview is the PDF.
-
-## Setup
-
-Requires Node.js 18 or newer.
+## The command line
 
 ```sh
-cd shortlist-resume
-npm install
-npm run dev        # start the dev server at http://localhost:5173
+npx gleamcv --help          # every command
+npx gleamcv doctor          # can this machine print?
+npx gleamcv example professional > cv.json
+npx gleamcv validate cv.json
+npx gleamcv render cv.json --out cv.pdf
+npx gleamcv open cv.json    # opens it in the editor, as a new resume
 ```
 
-## Scripts
+It prints through the GleamCV web app in headless Chrome or Chromium, so the PDF matches the editor. More in [engine/README.md](engine/README.md).
 
-| Command           | What it does                                  |
-| ----------------- | --------------------------------------------- |
-| `npm run dev`     | Start the Vite dev server (`npm start` works too) |
-| `npm test`        | Run the test suite once (Vitest)              |
-| `npm run build`   | Production build into `build/`                |
-| `npm run preview` | Serve the production build locally            |
-| `npm run deploy`  | Build and publish `build/` to GitHub Pages    |
+## Develop
 
-## Stack
+Needs Node.js 22.13 or newer, on an even-numbered line (22, 24, 26), to run the app's engine: the PDF reader (pdf.js) needs 22.13. The same minimum applies to the command line and the MCP server. To work on the code (tests and build) use Node.js 22.22.2 or newer: the test tools (Vitest, jsdom) need it and do not support the odd lines. CI runs the app tests and build on the newest Node 22 and on 24, and the engine tests on Node 22.13.0 (the minimum) and 24.
 
-React 19, Vite, react-to-print, Vitest + Testing Library. The engine (`engine/`) adds Playwright and pdf.js.
+```sh
+git clone https://github.com/nasif-naseef/gleamcv
+cd gleamcv
+npm install
+npm run dev                # the editor and landing page at http://localhost:5173
+npm test                   # the app's tests (Vitest)
+npm run build              # the site, into build/
+npm run preview            # serve build/ locally
+npm run build:forward      # the old GitHub Pages address's forwarding pages (used by the forward test)
+npm run landing:row        # re-draw the template row on the landing page
+npm run build:engine       # then, from this folder: node engine/cli.js --help
+```
+
+The engine, hosted server, plugin, web-chat skill and the checks for each have their own commands: see [AGENTS.md](AGENTS.md). Plans and the decisions behind them are in `docs/plans/`. Read [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md) before changing how anything looks or what it promises. Report security problems as [SECURITY.md](SECURITY.md) describes.
+
+React 19, Vite, react-to-print, Vitest and Testing Library. The engine adds Playwright and pdf.js.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). The fonts keep their own open licences, listed in `app/src/fonts` and in `licenses.txt` in the build.

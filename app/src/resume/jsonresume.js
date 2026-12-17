@@ -1,4 +1,4 @@
-// JSON Resume (jsonresume.org, schema v1) into Shortlist's resume shape. Many
+// JSON Resume (jsonresume.org, schema v1) into GleamCV's resume shape. Many
 // tools export it (other resume builders, LinkedIn exporters, RenderCV
 // converters), so reading it lets people bring their data in without retyping.
 // Plain data in, plain data out: the result still goes through
@@ -7,6 +7,11 @@
 // The rule is "keep every fact, print it somewhere sensible": a field with no
 // direct match goes into the nearest description rather than being dropped.
 
+import { safeUrl } from "./model";
+import { LANGUAGES, strings } from "./i18n";
+import { bulletLines } from "./bullets";
+import { hasOwnText, present } from "./entries";
+
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const str = (v) => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
 const list = (v) => (Array.isArray(v) ? v : []);
@@ -14,8 +19,8 @@ const objects = (v) => list(v).filter(isObject);
 const join = (parts, sep = ", ") => parts.map(str).filter(Boolean).join(sep);
 const lines = (...parts) => parts.flat().map(str).filter(Boolean).join("\n");
 
-// A file is JSON Resume if it has its top-level shape. One with Shortlist's
-// own keys is a Shortlist file, whatever else it holds (validate then reports
+// A file is JSON Resume if it has its top-level shape. One with GleamCV's
+// own keys is a GleamCV file, whatever else it holds (validate then reports
 // the stray keys as dropped).
 export function isJsonResume(data) {
   if (!isObject(data) || "info" in data || "experience" in data || "format" in data) return false;
@@ -35,10 +40,11 @@ export function formatDate(value) {
   return month >= 1 && month <= 12 ? `${MONTHS[month - 1]} ${m[1]}` : m[1];
 }
 
-// A start date with no end date means a current role.
-const dates = (e) => {
+// A start date with no end date means a current role, unless the file says (in
+// meta.shortlist.ended) that GleamCV wrote it without an end on purpose.
+const dates = (e, ended = false) => {
   const from = formatDate(e.startDate);
-  return { from, to: e.endDate ? formatDate(e.endDate) : from ? "Present" : "" };
+  return { from, to: e.endDate ? formatDate(e.endDate) : from && !ended ? "Present" : "" };
 };
 
 const profileUrl = (profiles, network, base) => {
@@ -73,6 +79,13 @@ export function fromJsonResume(data) {
   // first one with a URL fills the website slot if that's free.
   const other = profiles.find((p) => !["github", "linkedin"].includes(str(p.network).toLowerCase()) && str(p.url));
   const image = str(b.image);
+  const extra = isObject(data.meta) && isObject(data.meta.shortlist) ? data.meta.shortlist : {};
+  const endedSet = new Set(list(extra.ended).map(String));
+  const ended = (kind, i) => endedSet.has(`${kind}:${i}`);
+  const notes = isObject(extra.notes) ? extra.notes : {};
+  // Profiles that have no field of their own and weren't placed.
+  const placed = new Set([profiles.find((p) => str(p.network).toLowerCase() === "github"), profiles.find((p) => str(p.network).toLowerCase() === "linkedin"), str(b.url) ? null : other].filter(Boolean));
+  const skippedProfiles = profiles.filter((p) => !placed.has(p) && (str(p.url) || str(p.username))).map((p) => ({ network: str(p.network), url: str(p.url) || str(p.username) }));
 
   const resume = {
     mode: "professional",
@@ -90,24 +103,25 @@ export function fromJsonResume(data) {
       photourl: image.startsWith("data:image/") ? image : "",
     },
     experience: groupRoles(
-      objects(data.work).map((w) => ({
+      objects(data.work).map((w, i) => ({
         postname: str(w.position),
         company: join([w.name ?? w.company, w.location]),
-        ...dates(w),
+        ...dates(w, ended("work", i)),
         expdesc: lines(w.summary, list(w.highlights), w.url),
       }))
     ),
-    volunteering: objects(data.volunteer).map((v) => ({
+    volunteering: objects(data.volunteer).map((v, i) => ({
       role: str(v.position),
       org: str(v.organization),
-      ...dates(v),
+      ...dates(v, ended("volunteer", i)),
       desc: lines(v.summary, list(v.highlights), v.url),
     })),
-    education: objects(data.education).map((e) => ({
+    education: objects(data.education).map((e, i) => ({
       school: str(e.institution),
       course: join([e.studyType, e.area]),
-      ...dates(e),
-      ach: lines(str(e.score) && `Grade: ${str(e.score)}`, list(e.courses).length ? `Courses: ${join(list(e.courses))}` : ""),
+      ...dates(e, ended("education", i)),
+      // Notes GleamCV wrote come back as written; courses another tool wrote get their label.
+      ach: typeof notes.education?.[i] === "string" ? notes.education[i] : lines(str(e.score) && `Grade: ${str(e.score)}`, list(e.courses).length ? `Courses: ${join(list(e.courses))}` : ""),
     })),
     projects: objects(data.projects).map((p) => ({
       name: str(p.name),
@@ -122,7 +136,7 @@ export function fromJsonResume(data) {
       desc: formatDate(c.date),
     })),
     languages: objects(data.languages).map((l) => ({ name: str(l.language), level: str(l.fluency) })),
-    references: objects(data.references).map((r) => ({ name: str(r.name), relation: str(r.reference) })),
+    references: objects(data.references).map((r, i) => ({ name: str(r.name), relation: str(r.reference), email: str(list(extra.references)[i]?.email), phone: str(list(extra.references)[i]?.phone) })),
     // A skill group with keywords stays one tag ("Frontend: React, CSS"), so the group name isn't lost.
     skills: objects(data.skills)
       .map((s) => (list(s.keywords).length ? join([str(s.name) && `${str(s.name)}:`, join(list(s.keywords))], " ") : str(s.name)))
@@ -150,38 +164,85 @@ export function fromJsonResume(data) {
       })),
     });
   }
-  return { resume, name: "" };
+  // What GleamCV keeps beside the standard fields (the look, the letter, custom sections), when a GleamCV file wrote it.
+  for (const key of ["mode", "theme", "sections", "letter"]) if (extra[key] !== undefined) resume[key] = extra[key];
+  if (Array.isArray(extra.custom)) resume.custom.push(...extra.custom);
+  // What the converter could not place: reported by validate and the app, never silently lost.
+  const skipped = skippedProfiles.map((p) => `${p.network || "Profile"}: ${p.url}`);
+  if (skippedProfiles.length) resume.jsonResume = { profiles: skippedProfiles };
+  return { resume, name: "", skipped };
 }
 
-// ---- the other way: Shortlist to JSON Resume ----
+// ---- the other way: GleamCV to JSON Resume ----
 
-const MONTH_NUMBER = Object.fromEntries(MONTHS.map((m, i) => [m.toLowerCase(), i + 1]));
+// Month names in the page languages written with Latin letters, first letters only, accents removed.
+const MONTH_WORDS = Object.entries({
+  jan: 1, janv: 1, ene: 1, gen: 1, feb: 2, fev: 2, mar: 3, maa: 3, apr: 4, avr: 4, abr: 4, mai: 5, may: 5, mei: 5, mag: 5, jun: 6, juin: 6, giu: 6,
+  jul: 7, juil: 7, lug: 7, aug: 8, aout: 8, ago: 8, sep: 9, set: 9, oct: 10, okt: 10, out: 10, ott: 10, nov: 11, dec: 12, dez: 12, dic: 12,
+}).sort((a, b) => b[0].length - a[0].length);
+
+// The words that mean "still going" in every page language, and in the languages without a page translation.
+const PRESENT_WORDS = new Set(
+  [...Object.keys(LANGUAGES).map((l) => strings(l).present), "present", "current", "now", "ongoing", "至今", "现在", "現在", "目前", "今", "현재", "ปัจจุบัน", "वर्तमान", "aujourd'hui", "actualmente", "attualmente", "atualmente"].map((w) => w.toLowerCase().replace(/[’‘]/g, "'"))
+);
 
 // "Mar 2021" as "2021-03", "2021" as "2021". Free text ("Summer 2022") stays as written.
 export function isoDate(value) {
   const s = str(value);
-  const m = s.match(/^([A-Za-z]{3})[a-z]*\.?\s+(\d{4})$/);
-  if (m && MONTH_NUMBER[m[1].toLowerCase()]) return `${m[2]}-${String(MONTH_NUMBER[m[1].toLowerCase()]).padStart(2, "0")}`;
+  const two = (n) => String(n).padStart(2, "0");
+  const month = (n) => (n >= 1 && n <= 12 ? two(n) : null);
+  let m = s.match(/^(\d{4})\s*[年년]\s*(\d{1,2})\s*[月월]?$/); // 2021年1月, 2021년 1월
+  if (m && month(Number(m[2]))) return `${m[1]}-${month(Number(m[2]))}`;
+  m = s.match(/^(\d{4})[-/.](\d{1,2})$/);
+  if (m && month(Number(m[2]))) return `${m[1]}-${month(Number(m[2]))}`;
+  m = s.match(/^(\d{1,2})[/.](\d{4})$/); // 04/2022
+  if (m && month(Number(m[1]))) return `${m[2]}-${month(Number(m[1]))}`;
+  m = s.match(/^([\p{L}]+)\.?\s+(\d{4})$/u); // Mar 2021, janv. 2021, März 2021, déc. 2021
+  if (m) {
+    const word = m[1].normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+    const number = MONTH_WORDS.find(([key]) => word === key || (key.length >= 3 && word.startsWith(key)))?.[1];
+    if (number) return `${m[2]}-${two(number)}`;
+  }
   return s;
 }
 
-const split = (text) => str(text).split("\n").map((l) => l.replace(/^\s*(?:[-•]\s*|\*\s+)/, "").trim()).filter(Boolean);
+const split = (text) => bulletLines(str(text));
 const csv = (text) => str(text).split(",").map((s) => s.trim()).filter(Boolean);
-const end = (to) => (/^present$/i.test(str(to)) ? "" : isoDate(to));
+const isPresent = (to) => PRESENT_WORDS.has(str(to).toLowerCase().replace(/[’‘]/g, "'"));
+const end = (to) => (isPresent(to) ? "" : isoDate(to));
 // JSON Resume has no place for a field that is empty: leave the key out.
 const filled = (v) => (Array.isArray(v) ? v.length > 0 : isObject(v) ? Object.keys(v).length > 0 : str(v) !== "");
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => filled(v)));
-const named = (list, key) => list.filter((e) => str(e[key]));
 
-// A normalised Shortlist resume as a JSON Resume (schema v1) object. Custom
+// A normalised GleamCV resume as a JSON Resume (schema v1) object. Custom
 // sections, the look (theme, mode) and the cover letter have no field in that
 // format and are left out; everything else is kept.
 export function toJsonResume(resume) {
   const i = resume.info;
+  const link = (value) => safeUrl(value) ?? ""; // only http(s), mailto and tel leave GleamCV
   const profiles = [
-    i.github && { network: "GitHub", url: i.github },
-    i.linkedin && { network: "LinkedIn", url: i.linkedin },
+    link(i.github) && { network: "GitHub", url: link(i.github) },
+    link(i.linkedin) && { network: "LinkedIn", url: link(i.linkedin) },
   ].filter(Boolean);
+  // A job, volunteering or study entry with a start and no end that did not mean "present" is recorded, so it comes back the same.
+  const ended = [];
+  const flatWork = resume.experience.flatMap((e) => [...(hasOwnText(e) ? [e] : []), ...present(e.roles)]);
+  flatWork.forEach((r, n) => str(r.from) && !str(r.to) && ended.push(`work:${n}`));
+  const flatVolunteer = present(resume.volunteering);
+  flatVolunteer.forEach((r, n) => str(r.from) && !str(r.to) && ended.push(`volunteer:${n}`));
+  const flatEducation = present(resume.education);
+  flatEducation.forEach((r, n) => str(r.from) && !str(r.to) && ended.push(`education:${n}`));
+  const extras = clean({
+    version: 1,
+    mode: resume.mode,
+    theme: resume.theme,
+    sections: resume.sections,
+    letter: resume.letter,
+    custom: resume.custom,
+    ended,
+    notes: clean({ education: flatEducation.some((e) => str(e.ach)) ? flatEducation.map((e) => str(e.ach)) : [] }),
+    references: resume.references.some((r) => str(r.email) || str(r.phone)) ? present(resume.references).map((r) => clean({ email: r.email, phone: r.phone })) : [],
+  });
   return clean({
     $schema: "https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json",
     basics: clean({
@@ -189,32 +250,33 @@ export function toJsonResume(resume) {
       label: i.subtitle,
       email: i.email,
       phone: i.contact,
-      url: i.portfolio,
+      url: link(i.portfolio),
       summary: i.userdesc,
       image: i.photourl,
       location: clean({ address: i.address }),
       profiles,
     }),
     // Each role is its own work item, with the company repeated.
-    work: named(resume.experience, "postname").flatMap((e) =>
-      [e, ...named(e.roles ?? [], "postname")].map((r) =>
+    work: resume.experience.flatMap((e) =>
+      [...(hasOwnText(e) ? [e] : []), ...present(e.roles)].map((r) =>
         clean({ name: e.company, position: r.postname, startDate: isoDate(r.from), endDate: end(r.to), highlights: split(r.expdesc) })
       )
     ),
-    volunteer: named(resume.volunteering, "role").map((e) =>
+    volunteer: present(resume.volunteering).map((e) =>
       clean({ organization: e.org, position: e.role, startDate: isoDate(e.from), endDate: end(e.to), highlights: split(e.desc) })
     ),
-    education: named(resume.education, "school").map((e) =>
+    education: present(resume.education).map((e) =>
       clean({ institution: e.school, area: e.course, startDate: isoDate(e.from), endDate: end(e.to), courses: split(e.ach) })
     ),
     awards: resume.achievements.filter((a) => str(a)).map((title) => ({ title: str(title) })),
-    certificates: named(resume.certificates, "name").map((c) => clean({ name: c.name, issuer: c.certified, url: c.link, date: isoDate(c.desc) })),
+    certificates: present(resume.certificates).map((c) => clean({ name: c.name, issuer: c.certified, url: link(c.link), date: isoDate(c.desc) })),
     skills: resume.skills.filter((s) => str(s)).map((name) => ({ name: str(name) })),
-    languages: named(resume.languages, "name").map((l) => clean({ language: l.name, fluency: l.level })),
+    languages: present(resume.languages).map((l) => clean({ language: l.name, fluency: l.level })),
     interests: resume.interests.filter((s) => str(s)).map((name) => ({ name: str(name) })),
-    references: named(resume.references, "name").map((r) => clean({ name: r.name, reference: r.relation })),
-    projects: named(resume.projects, "name").map((p) =>
-      clean({ name: p.name, url: p.link, description: p.desc, keywords: csv(p.tech) })
+    references: present(resume.references).map((r) => clean({ name: r.name, reference: r.relation })),
+    projects: present(resume.projects).map((p) =>
+      clean({ name: p.name, url: link(p.link), description: p.desc, keywords: csv(p.tech) })
     ),
+    meta: { shortlist: extras },
   });
 }

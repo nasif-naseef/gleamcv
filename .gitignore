@@ -9,5 +9,9 @@ welcome/.taste-skill/chrome-*/
 welcome/.taste-skill/consistency/
 welcome/.taste-skill/shots/
 engine/dist/
+engine/LICENSE
 plugin/evals/results/
 engine/*.mcpb
+build-forward/
+build-forward-worker/
+.wrangler/

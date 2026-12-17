@@ -1,4 +1,4 @@
-// "Connect your AI": a live session on the Shortlist server that serves this
+// "Connect your AI": a live session on the GleamCV server that serves this
 // page (hosted/src/live.js). The page sends its resume to the session and gets
 // a personal MCP address; an agent connected there reads and edits the resume,
 // and the page applies each agent edit as a change to keep or undo.
@@ -7,11 +7,13 @@
 // GitHub Pages copy and this computer's copy answer 404 and show no button.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { normalizeResume } from "./model";
+import { merge3 } from "./merge";
 
 const apiUrl = (path = "") => new URL(`api/live${path}`, document.baseURI);
 const socketUrl = (id) => apiUrl(`/${id}`).href.replace(/^http/, "ws");
 const sessionKey = (key) => `shortlist:live:${key}`;
-// Typing is sent at most this often, as the whole resume.
+// Typing is sent at once, then at most this often (a trailing send follows), as the whole resume. Sending at
+// once keeps the window in which an agent could edit over it small; the pace stays under the server's limit.
 export const SEND_DELAY = 800;
 // A socket that closes before it opens (the server restarting or redeploying, a
 // rate limit, a laptop just woken) is tried again after each of these waits, a
@@ -19,11 +21,44 @@ export const SEND_DELAY = 800;
 export const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000, 30000];
 
 let probe = null;
+// The answer is kept in this browser for a few hours, so opening the editor does not
+// spend one of the server's daily requests each time. Only a clear answer is kept (the
+// server says it can, or the address has no live sessions); a busy server or a network
+// failure is asked again on the next load.
+const PROBE_KEY = "shortlist:live-probe";
+export const PROBE_HOURS = 6;
+const readProbe = (now) => {
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(PROBE_KEY));
+    if (saved && typeof saved.at === "number" && now - saved.at < PROBE_HOURS * 3600_000 && now >= saved.at) return saved;
+  } catch {
+    // No storage, or not ours.
+  }
+  return null;
+};
+const writeProbe = (now, body) => {
+  try {
+    window.localStorage.setItem(PROBE_KEY, JSON.stringify({ at: now, body }));
+  } catch {
+    // Private mode: it is asked again next time.
+  }
+};
 // Whether this copy of the app can start live sessions. Asked once a page load.
-export function liveAvailable(fetcher = fetch) {
-  probe ??= fetcher(apiUrl(), { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((body) => (body?.live === true ? body : null))
+export function liveAvailable(fetcher = fetch, now = Date.now()) {
+  if (probe) return probe;
+  const saved = readProbe(now);
+  if (saved) return (probe = Promise.resolve(saved.body));
+  probe = fetcher(apiUrl(), { cache: "no-store" })
+    .then(async (r) => {
+      if (!r.ok) {
+        if (r.status === 404) writeProbe(now, null);
+        return null;
+      }
+      const body = await r.json();
+      const answer = body?.live === true ? body : null;
+      writeProbe(now, answer);
+      return answer;
+    })
     .catch(() => null);
   return probe;
 }
@@ -72,6 +107,7 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
   const socket = useRef(null);
   const retry = useRef(null);
   const lastSent = useRef(null); // the resume as the session last had it, as JSON
+  const lastSentAt = useRef(0);
   const latest = useRef({ resume, onAgentEdit });
   latest.current = { resume, onAgentEdit };
 
@@ -102,9 +138,13 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
           if (json === lastSent.current) return;
           // Otherwise the first message is the session's copy: an agent may have
           // edited it while this tab was closed or on another resume.
-          if (json !== JSON.stringify(latest.current.resume)) {
+          const current = latest.current.resume;
+          if (json !== JSON.stringify(current)) {
+            const base = lastSent.current ? JSON.parse(lastSent.current) : null;
+            const typed = base && JSON.stringify(current) !== lastSent.current;
             lastSent.current = json;
-            latest.current.onAgentEdit(incoming);
+            // Typing the session has not seen stays: only the agent's own changes are applied over it.
+            latest.current.onAgentEdit(typed ? normalizeResume(merge3(base, incoming, current)) : incoming);
           } else lastSent.current = json;
         } else if (message.type === "ended") {
           ended = true;
@@ -149,12 +189,15 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
     if (state.status !== "live") return;
     const json = JSON.stringify(resume);
     if (json === lastSent.current) return;
+    // The first change goes out at once; later ones keep SEND_DELAY between sends.
+    const wait = Math.max(0, lastSentAt.current + SEND_DELAY - Date.now());
     const timer = setTimeout(() => {
       const ws = socket.current;
       if (ws?.readyState !== 1) return;
       ws.send(JSON.stringify({ type: "update", resume }));
       lastSent.current = json;
-    }, SEND_DELAY);
+      lastSentAt.current = Date.now();
+    }, wait);
     return () => clearTimeout(timer);
   }, [resume, state.status]);
 
@@ -167,7 +210,10 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
         body: JSON.stringify({ resume: latest.current.resume }),
       });
       const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.error || `The server answered ${response.status}.`);
+      if (!response.ok) {
+        const busy = response.status === 429 || response.status >= 500;
+        throw new Error(body.error || (busy ? "Live sessions are busy right now. Try again later; the editor itself still works." : `The server answered ${response.status}.`));
+      }
       const session = { id: body.id, mcp: body.mcp, idleMinutes: body.idleMinutes, maxHours: body.maxHours };
       lastSent.current = JSON.stringify(latest.current.resume);
       writeSaved(key, session);

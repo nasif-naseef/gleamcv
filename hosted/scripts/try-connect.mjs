@@ -63,7 +63,7 @@ try {
   await page.getByRole("button", { name: "Close" }).click();
 
   // The agent.
-  const client = new Client({ name: "shortlist-try-connect", version: "1" });
+  const client = new Client({ name: "gleamcv-try-connect", version: "1" });
   await client.connect(new StreamableHTTPClientTransport(new URL(mcp)));
   const { tools } = await client.listTools();
   check(tools.some((t) => t.name === "get_resume") && tools.some((t) => t.name === "update_resume"), `the agent sees ${tools.length} tools, get_resume and update_resume among them`);

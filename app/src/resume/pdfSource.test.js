@@ -34,11 +34,11 @@ describe("sourceFromPdf", () => {
     expect(await sourceFromPdf(await pdf({ attach: backup(), objectStreams: false }))).toBe(backup());
   });
 
-  it("says clearly when a PDF has no Shortlist data", async () => {
+  it("says clearly when a PDF has no GleamCV data", async () => {
     await expect(sourceFromPdf(await pdf())).rejects.toThrow(NO_SOURCE_MESSAGE);
   });
 
-  it("ignores attachments that aren't a Shortlist backup", async () => {
+  it("ignores attachments that aren't a GleamCV backup", async () => {
     await expect(sourceFromPdf(await pdf({ attach: '{"hello":1}' }))).rejects.toThrow(NO_SOURCE_MESSAGE);
     await expect(sourceFromPdf(await pdf({ attach: "not json" }))).rejects.toThrow(NO_SOURCE_MESSAGE);
   });
@@ -54,5 +54,24 @@ describe("sourceFromPdf", () => {
   it("refuses an attachment that inflates past the cap", async () => {
     const huge = JSON.stringify({ format: BACKUP_FORMAT, pad: "x".repeat(3 * 1024 * 1024) });
     await expect(sourceFromPdf(await pdf({ attach: huge }))).rejects.toThrow(NO_SOURCE_MESSAGE);
+  });
+});
+
+describe("a crafted PDF", () => {
+  it("does not freeze the search for our attachment (page-12)", async () => {
+    // 100,000 markers, none with a stream: the search used to be quadratic.
+    const marker = "1 0 obj << /Type /EmbeddedFile >> endobj\n";
+    const body = new TextEncoder().encode(`%PDF-1.7\n${marker.repeat(100000)}%%EOF`);
+    const started = performance.now();
+    await expect(sourceFromPdf(body)).rejects.toThrow(NO_SOURCE_MESSAGE);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it("still finds ours when other embedded files come first", async () => {
+    const doc = await PDFDocument.create();
+    doc.addPage();
+    await doc.attach(new TextEncoder().encode("hello"), "notes.txt", { mimeType: "text/plain" });
+    await doc.attach(new TextEncoder().encode(backup()), SOURCE_NAME, { mimeType: "application/json", afRelationship: "Source" });
+    expect(await sourceFromPdf(await doc.save({ useObjectStreams: false }))).toBe(backup());
   });
 });

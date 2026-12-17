@@ -3,8 +3,12 @@
 // passed in rather than imported, so the app can load it only when someone
 // saves a Word file (it stays out of the main bundle) and the engine can use
 // its own copy. Content comes from resumeDocument, the same as the plain text.
-import { DEFAULT_FONT } from "./model";
+import { DEFAULT_FONT, safeUrl } from "./model";
 import { inlineRuns, resumeDocument } from "./plaintext";
+import { direction } from "./i18n";
+
+// Word language tags for the page languages that need one set.
+const WORD_LANG = { ar: "ar-SA", he: "he-IL", fa: "fa-IR" };
 
 // The font Word should ask for: the variable web fonts are installed under
 // their family name without "Variable".
@@ -25,7 +29,12 @@ const PAPER = { a4: { width: 11906, height: 16838 }, letter: { width: 12240, hei
 const BULLETS = "resume-bullets";
 
 export function buildDocx(resume, docx) {
-  const { AlignmentType, Document, ExternalHyperlink, HeadingLevel, LevelFormat, Paragraph, TextRun } = docx;
+  const { AlignmentType, Document, ExternalHyperlink, HeadingLevel, LevelFormat } = docx;
+  // Right-to-left pages: every paragraph runs right to left and every run is marked, so Word lays them out like the PDF.
+  const rtl = direction(resume.theme.language) === "rtl";
+  const Paragraph = rtl ? class extends docx.Paragraph { constructor(o) { super({ ...o, bidirectional: true }); } } : docx.Paragraph;
+  const TextRun = rtl ? class extends docx.TextRun { constructor(o) { super({ ...(typeof o === "string" ? { text: o } : o), rightToLeft: true }); } } : docx.TextRun;
+  const lang = WORD_LANG[resume.theme.language];
   const doc = resumeDocument(resume);
   const color = hexColor(resume.theme.primary);
   const font = wordFont(resume.theme.fontFamily);
@@ -55,7 +64,7 @@ export function buildDocx(resume, docx) {
       for (const e of s.entries) {
         const head = [new TextRun(e.title)];
         if (e.org && s.kind !== "references") head.push(new TextRun({ text: `, ${e.org}`, bold: false }));
-        if (e.link) head.push(new TextRun({ text: "  " }), new ExternalHyperlink({ link: e.link, children: [new TextRun({ text: e.link, style: "Hyperlink", bold: false })] }));
+        if (e.link && safeUrl(e.link)) head.push(new TextRun({ text: "  " }), new ExternalHyperlink({ link: safeUrl(e.link), children: [new TextRun({ text: e.link, style: "Hyperlink", bold: false })] }));
         if (e.dates) head.push(new TextRun({ text: `  |  ${e.dates}`, bold: false }));
         body.push(para(head, { heading: HeadingLevel.HEADING_2 }));
         if (s.kind === "references" && e.org) body.push(para([new TextRun(e.org)]));
@@ -67,11 +76,11 @@ export function buildDocx(resume, docx) {
 
   const heading = (size, extra = {}) => ({ run: { font, size, bold: true, color, ...extra }, paragraph: { spacing: { before: 200, after: 80 } } });
   return new Document({
-    creator: "Shortlist",
+    creator: "GleamCV",
     title: doc.name || "Resume",
     styles: {
       default: {
-        document: { run: { font, size: 21 }, paragraph: { spacing: { after: 60 } } },
+        document: { run: { font, size: 21, ...(lang ? { language: { value: lang, bidirectional: lang } } : {}) }, paragraph: { spacing: { after: 60 } } },
         title: heading(40, { color }),
         heading1: { ...heading(26), paragraph: { spacing: { before: 280, after: 100 }, border: color ? { bottom: { color, space: 2, style: "single", size: 6 } } : undefined } },
         heading2: heading(22, { color: undefined }),

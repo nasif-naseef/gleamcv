@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  BACKUP_FORMAT, INDEX_KEY, MAIN_ID, backupFile, consumeHandoff, describe as describeResume, jsonResumeFile, plainTextFile, wordSource, loadReview, reviewKey, createResume, deleteResume, deleteResumeWithUndo, undeleteResume, importResume, keyFor, loadIndex, parseBackup, renameResume,
+  BACKUP_FORMAT, INDEX_KEY, MAIN_ID, backupFile, consumeHandoff, describe as describeResume, jsonResumeFile, plainTextFile, wordSource, loadReview, reviewKey, createResume, deleteResume, deleteResumeWithUndo, checkDismissedKey, eraseEverything, undeleteResume, importResume, keyFor, loadIndex, parseBackup, renameResume,
 } from "./library";
 import { STORAGE_KEY, saveResume, emptyResume, loadResume } from "./model";
 
@@ -28,6 +28,28 @@ describe("resume library", () => {
     expect(after).toEqual({ active: MAIN_ID, items: [{ id: MAIN_ID, name: "" }] });
     expect(localStorage.getItem(keyFor(next.active))).toBeNull();
     expect(loadResume(localStorage).info.name).toBe("Jane");
+  });
+
+  it("deleting a resume also removes its put-away hints, and undo brings them back", () => {
+    saveResume({ ...emptyResume(), info: { ...emptyResume().info, name: "Jane" } }, localStorage);
+    const index = createResume(loadIndex(localStorage), { from: MAIN_ID, name: "Copy" }, localStorage);
+    const copy = index.items[1];
+    localStorage.setItem(checkDismissedKey(copy.id), '["a hint"]');
+    const { index: after, deleted } = deleteResumeWithUndo(index, copy.id, localStorage);
+    expect(localStorage.getItem(checkDismissedKey(copy.id))).toBeNull();
+    undeleteResume(after, deleted, localStorage);
+    expect(localStorage.getItem(checkDismissedKey(copy.id))).toBe('["a hint"]');
+  });
+
+  it("erases everything this site keeps in the browser and nothing else", () => {
+    saveResume({ ...emptyResume(), info: { ...emptyResume().info, name: "Jane" } }, localStorage);
+    createResume(loadIndex(localStorage), { from: MAIN_ID, name: "Copy" }, localStorage);
+    for (const key of ["jobs:v1", "shortlist:theme", "shortlist:review:main", "shortlist:check:dismissed:main", "shortlist:moved-in", "shortlist:backup:at", "shortlist:live-probe", "exp", "activeColor"]) localStorage.setItem(key, "x");
+    sessionStorage.setItem("shortlist:live:resume:v2", "{}");
+    localStorage.setItem("other-site-thing", "keep");
+    eraseEverything(localStorage, sessionStorage);
+    expect(Object.keys(localStorage)).toEqual(["other-site-thing"]);
+    expect(sessionStorage.length).toBe(0);
   });
 
   it("deleting the only resume leaves a blank one", () => {
@@ -153,11 +175,11 @@ it("backups saved under the old name still import", () => {
   expect(name).toBe("Old file");
 });
 
-it("new backups use the shortlist format id", () => {
+it("new backups use the original format id", () => {
   expect(BACKUP_FORMAT).toBe("shortlist");
 });
 
-describe("consumeHandoff (shortlist-resume open)", () => {
+describe("consumeHandoff (gleamcv open)", () => {
   const backup = JSON.stringify({ format: "shortlist", version: 1, name: "From CLI", resume: { info: { name: "Ada" } } });
 
   it("imports the file as a new, active resume", () => {
@@ -222,5 +244,13 @@ describe("hostile files", () => {
   it("doesn't let __proto__ or constructor keys reach Object.prototype", () => {
     parseBackup('{"format":"shortlist","resume":{"__proto__":{"polluted":1},"info":{"__proto__":{"x":1},"name":"A"},"constructor":{"prototype":{"y":1}}}}');
     expect({}.polluted ?? {}.x ?? {}.y).toBeUndefined();
+  });
+});
+
+describe("backup names", () => {
+  it("keeps at most 200 characters of a backup's name", async () => {
+    const { parseBackup } = await import("./library");
+    const file = JSON.stringify({ format: "shortlist", version: 1, name: "n".repeat(500), resume: { info: { name: "Ada" } } });
+    expect(parseBackup(file).name).toHaveLength(200);
   });
 });

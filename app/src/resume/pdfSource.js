@@ -1,5 +1,5 @@
-// Reading the resume back out of a Shortlist PDF. PDFs printed by the
-// shortlist-resume engine carry the resume's backup file as an embedded file
+// Reading the resume back out of a GleamCV PDF. PDFs printed by the
+// gleamcv engine carry the resume's backup file as an embedded file
 // (/EmbeddedFiles, named shortlist-resume.json, AFRelationship /Source). This
 // finds it without a full PDF parser, so the app loads only this small module
 // when someone opens a PDF. Incoming PDFs are untrusted: sizes are capped, and
@@ -9,10 +9,11 @@ import { BACKUP_FORMAT } from "./library.js";
 
 export const SOURCE_NAME = "shortlist-resume.json";
 export const MAX_PDF_BYTES = 20 * 1024 * 1024; // a resume PDF is far smaller
+export const MAX_MARKERS = 16; // embedded-file objects examined in one PDF
 export const MAX_SOURCE_BYTES = 2 * 1024 * 1024; // the backup itself, after inflating
 
 export const NO_SOURCE_MESSAGE =
-  "That PDF has no Shortlist resume data in it. Only PDFs printed by the shortlist-resume engine carry it (PDFs printed from the browser can't). Open the backup file (.json) instead.";
+  "That PDF has no GleamCV resume data in it. Only PDFs printed by the gleamcv engine carry it (PDFs printed from the browser can't). Open the backup file (.json) instead.";
 
 export const isPdf = (bytes) => bytes.length >= 5 && String.fromCharCode(...bytes.subarray(0, 5)) === "%PDF-";
 
@@ -51,12 +52,17 @@ function* embeddedStreams(bytes) {
   const text = new TextDecoder("latin1").decode(bytes);
   const marker = /\/Type\s*\/EmbeddedFile\b/g;
   let m;
+  // A hostile file can hold hundreds of thousands of markers, and each one makes
+  // the searches below walk far ahead. Ours is one object, so only the first few
+  // markers are looked at: the time is bounded however the file is made.
+  let looked = 0;
   while ((m = marker.exec(text))) {
+    if (++looked > MAX_MARKERS) return;
     const dictStart = text.lastIndexOf(" obj", m.index);
     const streamAt = text.indexOf("stream", m.index);
     if (streamAt < 0) return;
-    const between = text.slice(m.index, streamAt);
-    if (between.includes("endobj")) continue;
+    const objectEnd = text.indexOf("endobj", m.index);
+    if (objectEnd >= 0 && objectEnd < streamAt) continue;
     const dict = text.slice(dictStart < 0 ? m.index : dictStart, streamAt);
     let start = streamAt + "stream".length;
     if (text[start] === "\r") start++;
@@ -71,12 +77,12 @@ function* embeddedStreams(bytes) {
   }
 }
 
-// The backup file's text carried by a Shortlist PDF. Throws a message the
+// The backup file's text carried by a GleamCV PDF. Throws a message the
 // person can act on when the file isn't a PDF, is too big, or has no data.
 export async function sourceFromPdf(input) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (!isPdf(bytes)) throw new Error("That file isn't a PDF.");
-  if (bytes.length > MAX_PDF_BYTES) throw new Error("That PDF is too large to be a Shortlist resume.");
+  if (bytes.length > MAX_PDF_BYTES) throw new Error("That PDF is too large to be a GleamCV resume.");
   for (const { data, filter } of embeddedStreams(bytes)) {
     let raw;
     if (filter === null) raw = data.length <= MAX_SOURCE_BYTES ? data : null;

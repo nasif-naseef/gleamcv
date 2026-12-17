@@ -1,27 +1,27 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.nasif-naseef/shortlist-resume",
-  "title": "Shortlist",
-  "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind Shortlist.",
+  "name": "io.github.nasif-naseef/gleamcv",
+  "title": "GleamCV",
+  "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind GleamCV.",
   "repository": {
-    "url": "https://github.com/nasif-naseef/shortlist-resume",
+    "url": "https://github.com/nasif-naseef/gleamcv",
     "source": "github",
     "subfolder": "engine"
   },
-  "websiteUrl": "https://nasif-naseef.github.io/shortlist-resume/",
-  "version": "0.1.2",
+  "websiteUrl": "https://gleamcv.pages.dev/",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "shortlist-resume",
-      "version": "0.1.2",
+      "identifier": "gleamcv",
+      "version": "0.2.0",
       "transport": { "type": "stdio" },
       "packageArguments": [
         { "type": "positional", "value": "mcp" }
       ],
       "environmentVariables": [
         {
-          "name": "SHORTLIST_DIR",
+          "name": "GLEAMCV_DIR",
           "description": "The folder for resume files and the workspace (default: the folder the server starts in).",
           "isRequired": false,
           "format": "filepath"

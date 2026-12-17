@@ -1,0 +1,76 @@
+/* Where have you sent it: the list, the opened application, and the files. */
+.jobs-view .rows { grid-template-columns: minmax(0, 1fr); }
+.jobs-text { margin: 8px 0 0; font-size: 14.5px; color: var(--ink2); overflow-wrap: anywhere; }
+.jobs-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 12px 4px; }
+.jobs-view .sub { margin-block: 24px 6px; }
+.jobs-view .field { min-inline-size: 0; }
+.jobs-status {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--sel);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.jobs-status[data-status="interview"], .jobs-status[data-status="offer"] { background: var(--tint, var(--sel)); }
+.jobs-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 52px 12px 12px;
+  margin-block: 8px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--sel-edge);
+}
+.jobs-item > * { min-inline-size: 0; }
+.jobs-remove {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.jobs-remove:hover { background: var(--sel); color: var(--ink); }
+.jobs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; padding: 0; list-style: none; }
+.jobs-chips li { padding: 4px 10px; border-radius: 999px; font-size: 14.5px; box-shadow: inset 0 0 0 1px var(--sel-edge); overflow-wrap: anywhere; }
+.jobs-mini { margin: 12px 0 0; font-size: 15px; font-weight: 600; }
+.jobs-danger { margin-block-start: 40px; padding-block-start: 12px; border-block-start: 1px solid var(--sel-edge); }
+.jobs-add-form { margin-block-end: 16px; }
+.jobs-row b { overflow-wrap: anywhere; }
+@media (forced-colors: active) {
+  .jobs-status { border: 1px solid CanvasText; box-shadow: none; }
+  .jobs-item { border: 1px solid CanvasText; box-shadow: none; }
+  .jobs-chips li { border: 1px solid CanvasText; box-shadow: none; }
+}
+/* A job row: the title, then what to do next under it, the status on the right. Text wraps instead of being cut. */
+.jobs-view .jobs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  padding-block: 10px;
+}
+.jobs-view .jobs-row b,
+.jobs-view .jobs-row > span:not(.jobs-status) {
+  grid-column: 1;
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.jobs-view .jobs-row .jobs-status {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  overflow: visible;
+  color: inherit;
+}

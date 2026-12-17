@@ -1,6 +1,6 @@
 ---
 name: build-resume
-description: Builds a Shortlist resume file (resume.json) from a conversation, asking one question at a time and never inventing facts. Use when the user wants to write a resume or CV from scratch, start over, or fill gaps in an existing resume.json.
+description: Builds a GleamCV resume file (resume.json) from a conversation, asking one question at a time and never inventing facts. Use when the user wants to write a resume or CV from scratch, start over, or fill gaps in an existing resume.json.
 ---
 
 <!-- Generated from plugin/skills by scripts/sync-skills.js. Edit the source, then run npm run sync:skills. -->
@@ -15,12 +15,13 @@ Write `resume.json` with the user, one question at a time. You are the interview
 2. **One question per message.** Short, concrete, easy to answer. Offer examples when a question is vague ("What changed because of your work? For example: faster, cheaper, more users, fewer errors").
 3. **Write as you go.** Update the file after each answer and validate it, so nothing is lost if the conversation stops.
 4. **Personal data stays local.** Write files only on this machine.
+5. **Keep the person's own words.** Use their specific names, tools, places and numbers, and their way of saying things. Avoid stock phrases ("results-driven", "passionate", "proven track record", "dynamic team player"): a line that could sit on anyone's resume says nothing about this person. After writing a line, read it back and ask whether it sounds like them. Don't promise that a resume will pass an AI detector or beat any filter.
 
 ## Before you start
 
 1. Read `career/MEMORY.md` if it exists: facts and preferences from earlier sessions. Confirmed facts there can be used without asking again.
 2. If `resume.json` exists, validate it and build on it instead of starting over. Ask before replacing anything.
-3. Read the file format once: the `resume_format` tool, or `npx -y shortlist-resume format`. Look at an example for the chosen mode (`example_resume`, or `npx -y shortlist-resume example <mode>`).
+3. Read the file format once: the `resume_format` tool, or `npx -y gleamcv format`. Look at an example for the chosen mode (`example_resume`, or `npx -y gleamcv example <mode>`).
 
 ## The interview
 
@@ -38,6 +39,6 @@ Write dates as the user says them (e.g. "Mar 2021"); use "Present" for a current
 ## Finish
 
 1. Validate. If anything would be dropped or changed, fix it.
-2. Count the pages (`count_pages`, or `npx -y shortlist-resume pages resume.json`). Students: one page. Others: one or two. If it's over, say which lines are weakest and ask what to cut.
-3. Offer the next steps: the PDF (resume-pdf skill), a critique, or opening it in the visual editor to adjust the look (`open_editor`, or `npx -y shortlist-resume open resume.json`). When you changed an existing workspace file, say that the editor lists your changes with Keep or Undo for each.
+2. Count the pages (`count_pages`, or `npx -y gleamcv pages resume.json`). Students: one page. Others: one or two. If it's over, say which lines are weakest and ask what to cut.
+3. Offer the next steps: the PDF (resume-pdf skill), a critique, or opening it in the visual editor to adjust the look (`open_editor`, or `npx -y gleamcv open resume.json`). When you changed an existing workspace file, say that the editor lists your changes with Keep or Undo for each.
 4. Offer to remember the facts they gave for next time (career-memory skill). Don't save anything without asking.

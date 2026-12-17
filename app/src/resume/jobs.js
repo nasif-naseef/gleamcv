@@ -1,5 +1,5 @@
 // The job tracker: applications across all resumes, kept in this browser.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export const JOBS_KEY = "jobs:v1";
 import { blankContact, blankInterview, blankJob, mergeJobs, normalizeJobs } from "./applications.js";
@@ -57,10 +57,19 @@ const ITEM_LABELS = { interviews: "Interview removed", contacts: "Contact remove
 const isBlankItem = (item) => Object.entries(item).every(([k, v]) => k === "id" || k === "kind" || !String(v).trim());
 const mapItems = (jobId, list, fn) => (jobs) => jobs.map((j) => (j.id === jobId ? { ...j, [list]: fn(j[list]) } : j));
 
-export function useJobs() {
+// `locked` stops saving, like useResume's (an older tab that met a newer list).
+export function useJobs({ locked = false } = {}) {
   const [jobs, setJobs] = useState(() => loadJobs());
   const [saved, setSaved] = useState(true);
-  useEffect(() => setSaved(saveJobs(jobs)), [jobs]);
+  // An empty list nobody has touched is not written (see useResume).
+  const opened = useRef(jobs);
+  useEffect(() => {
+    if (locked) return;
+    if (jobs === opened.current && !jobs.length && window.localStorage.getItem(JOBS_KEY) === null) return;
+    setSaved(saveJobs(jobs));
+  }, [jobs, locked]);
+  // The whole list, replaced (loading the newer copy another tab saved).
+  const replaceJobs = useCallback((next) => setJobs(normalizeJobs(next)), []);
 
   // Newest first: the one you just added is the one you're about to fill in.
   const add = useCallback((resume) => {
@@ -129,7 +138,7 @@ export function useJobs() {
   );
 
   return useMemo(
-    () => ({ jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem }),
-    [jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem]
+    () => ({ jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem, replaceJobs }),
+    [jobs, saved, removed, add, update, remove, undoRemove, dismissUndo, importJobs, addItem, updateItem, removeItem, replaceJobs]
   );
 }

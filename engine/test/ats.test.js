@@ -26,7 +26,7 @@ const resume = {
 
 // Prints the resume and returns its text, one line per array item.
 async function printedLines(mode, template = "auto") {
-  const dir = mkdtempSync(join(tmpdir(), "shortlist-ats-"));
+  const dir = mkdtempSync(join(tmpdir(), "gleamcv-ats-"));
   try {
     const out = join(dir, "cv.pdf");
     expect((await render({ ...resume, mode, theme: { ...resume.theme, template } }, { out })).match).toBe(true);
