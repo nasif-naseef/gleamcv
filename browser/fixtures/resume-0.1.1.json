@@ -1,0 +1,97 @@
+{
+  "format": "shortlist",
+  "version": 1,
+  "name": "Example: Developer",
+  "resume": {
+    "mode": "developer",
+    "info": {
+      "name": "Sam Rivera",
+      "subtitle": "Backend Engineer",
+      "userdesc": "Backend engineer who likes boring, reliable systems. Seven years of Go and Postgres at scale, plus open-source work on observability tools.",
+      "email": "sam.rivera@example.com",
+      "contact": "",
+      "address": "Lisbon, Portugal",
+      "github": "github.com/sam-rivera-example",
+      "linkedin": "",
+      "portfolio": "samrivera.example.dev",
+      "photourl": ""
+    },
+    "projects": [
+      {
+        "name": "tracelite",
+        "link": "github.com/sam-rivera-example/tracelite",
+        "tech": "Go, OpenTelemetry",
+        "desc": "A small tracing collector for teams without a platform group. 1.8k stars; used in production by about 30 companies."
+      },
+      {
+        "name": "pg-migrate-check",
+        "link": "github.com/sam-rivera-example/pg-migrate-check",
+        "tech": "Rust, PostgreSQL",
+        "desc": "Flags migrations that would lock a busy table, before they reach production."
+      }
+    ],
+    "skills": [
+      "Go",
+      "PostgreSQL",
+      "Kafka",
+      "Kubernetes",
+      "OpenTelemetry",
+      "Rust"
+    ],
+    "experience": [
+      {
+        "postname": "Senior Backend Engineer",
+        "company": "Parcelhop",
+        "from": "Feb 2021",
+        "to": "Present",
+        "expdesc": "Rebuilt order routing in Go: p99 latency down from 900 ms to 120 ms at 3,000 requests a second.\nLed the move from cron jobs to Kafka consumers; on-call pages fell by half."
+      },
+      {
+        "postname": "Software Engineer",
+        "company": "Quaystack",
+        "from": "Jul 2019",
+        "to": "Jan 2021",
+        "expdesc": "Built the billing service and its Postgres schema, still in use."
+      }
+    ],
+    "education": [
+      {
+        "school": "Instituto Superior T\u00e9cnico",
+        "course": "MSc Computer Science",
+        "from": "2017",
+        "to": "2019",
+        "ach": ""
+      }
+    ],
+    "achievements": [
+      "Speaker, GopherCon EU 2024"
+    ],
+    "languages": [
+      {
+        "name": "English",
+        "level": "Fluent"
+      },
+      {
+        "name": "Portuguese",
+        "level": "Native"
+      }
+    ],
+    "theme": {
+      "template": "sidebar",
+      "size": "medium",
+      "spacing": "normal",
+      "margins": "normal",
+      "align": "left",
+      "photo": "auto",
+      "language": "en",
+      "primary": "#2f5d3a",
+      "secondary": "#e5efe7",
+      "fontFamily": "Instrument Sans Variable",
+      "activeIndex": -1,
+      "styledFor": null,
+      "styles": {},
+      "paper": "letter"
+    }
+  },
+  "exportedAt": "2026-02-15T09:00:00.000Z"
+}

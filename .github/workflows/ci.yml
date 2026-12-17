@@ -98,11 +98,10 @@ jobs:
       - run: npm run looks:print -- --tier ${{ matrix.tier }} --quick
 
   # The built site in the installed Chrome: clicks, keys, offline, print (browser/).
-  # Until the package.json script exists the job passes and says so.
   browser:
     name: Browser tests (built site)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       GLEAMCV_CHROME: /usr/bin/google-chrome
     steps:
@@ -114,13 +113,7 @@ jobs:
       - run: npm ci
       - name: PDF text tools (poppler)
         run: command -v pdftotext >/dev/null || (sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils)
-      - name: Run the browser tests
-        run: |
-          if node -e 'process.exit(JSON.parse(require("fs").readFileSync("package.json", "utf8")).scripts["test:browser"] ? 0 : 1)'; then
-            npm run test:browser
-          else
-            echo "::notice title=No browser tests yet::package.json has no test:browser script, so this job did nothing."
-          fi
+      - run: npm run test:browser
       - name: Keep the screenshots of a failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

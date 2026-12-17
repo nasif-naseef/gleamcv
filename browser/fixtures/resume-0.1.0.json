@@ -1,0 +1,80 @@
+{
+  "format": "shortlist",
+  "version": 1,
+  "name": "Example: Student",
+  "resume": {
+    "mode": "student",
+    "info": {
+      "name": "Lena Fischer",
+      "subtitle": "Mechanical Engineering Student",
+      "userdesc": "Third-year mechanical engineering student who builds things that move. Looking for a summer 2027 internship in robotics or product design.",
+      "email": "lena.fischer@example.com",
+      "contact": "+49 30 000000",
+      "address": "Berlin, Germany",
+      "github": "github.com/lena-fischer-example",
+      "linkedin": "linkedin.com/in/lena-fischer-example",
+      "portfolio": "",
+      "photourl": ""
+    },
+    "education": [
+      {
+        "school": "Technical University of Berlin",
+        "course": "BSc Mechanical Engineering",
+        "from": "Oct 2024",
+        "to": "Expected Sep 2027",
+        "ach": "Grade average 1.6\nDean's list, 2025"
+      }
+    ],
+    "projects": [
+      {
+        "name": "Line-following robot",
+        "link": "github.com/lena-fischer-example/linebot",
+        "tech": "Arduino, C++, Fusion 360",
+        "desc": "Designed the chassis and PID controller; placed 2nd of 18 teams in the faculty race."
+      },
+      {
+        "name": "Bike trailer hitch",
+        "link": "",
+        "tech": "SolidWorks, 3D printing",
+        "desc": "A quick-release hitch that fits three bike frame types; 40 sold to friends and family."
+      }
+    ],
+    "skills": [
+      "SolidWorks",
+      "Fusion 360",
+      "C++",
+      "MATLAB",
+      "3D printing",
+      "German (native)",
+      "English (fluent)"
+    ],
+    "experience": [
+      {
+        "postname": "Workshop Assistant (part-time)",
+        "company": "TU Berlin Makerspace",
+        "from": "Jan 2025",
+        "to": "Present",
+        "expdesc": "Train about 30 students a term on the laser cutter and 3D printers.\nKeep the printer fleet running; failed prints down by a third."
+      }
+    ],
+    "achievements": [
+      "Deutschlandstipendium scholarship, 2025"
+    ],
+    "theme": {
+      "template": "ledger",
+      "size": "medium",
+      "spacing": "normal",
+      "margins": "normal",
+      "align": "left",
+      "photo": "auto",
+      "language": "en",
+      "primary": "#2f5d3a",
+      "secondary": "#e5efe7",
+      "fontFamily": "Instrument Sans Variable",
+      "activeIndex": -1,
+      "styledFor": null,
+      "styles": {}
+    }
+  },
+  "exportedAt": "2026-01-15T09:00:00.000Z"
+}

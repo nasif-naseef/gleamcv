@@ -36,7 +36,9 @@ export function precacheManifest(files) {
   const kept = files.filter((file) => shouldPrecache(file.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
   const hash = createHash("sha256");
   for (const file of kept) hash.update(file.path).update("\0").update(file.content).update("\0");
-  const urls = kept.map((file) => (file.path === "index.html" ? "./" : file.path.replace(/(^|\/)index\.html$/, "$1")));
+  // A page is kept under the address people open: the host answers welcome/privacy.html with a redirect to
+  // welcome/privacy, so the copy stored under the .html name would never match a visit made offline.
+  const urls = kept.map((file) => (file.path === "index.html" ? "./" : file.path.replace(/(^|\/)index\.html$/, "$1").replace(/\.html$/, "")));
   return { version: hash.digest("hex").slice(0, 12), urls, core: coreUrls(files) };
 }
 

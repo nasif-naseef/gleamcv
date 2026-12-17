@@ -189,5 +189,9 @@ if (row && root.classList.contains("js")) {
     track.append(copy);
   });
   row.append(track);
+  // With reduced motion the row stands still and scrolls by hand, so the keyboard must be able to reach it.
+  const reach = () => (calm.matches ? row.setAttribute("tabindex", "0") : row.removeAttribute("tabindex"));
+  reach();
+  calm.addEventListener("change", reach);
   retint(232, 0.115);
 }
