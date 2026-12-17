@@ -10,6 +10,9 @@
   },
   "websiteUrl": "https://gleamcv.pages.dev/",
   "version": "0.2.0",
+  "remotes": [
+    { "type": "streamable-http", "url": "https://gleamcv.pages.dev/mcp" }
+  ],
   "packages": [
     {
       "registryType": "npm",
