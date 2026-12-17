@@ -1,11 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { readShareHash } from "./resume/share";
+import LoadBoundary from "./ui/LoadBoundary";
 
 // The editor and the read-only shared page are two separate pieces of code with
 // their own styles, loaded only when they are needed: a share link (#r=...)
 // opens the shared page, anything else the editor. The fragment never reaches a server.
 const Editor = lazy(() => import("./ui/EditorRoot"));
 const Shared = lazy(() => import("./ui/SharedRoute"));
+
+// Nothing is on the page: public/early.js loads it again, or says so.
+const notLoaded = () => window.dispatchEvent(new Event("gleamcv:not-loaded"));
 
 const shareFromHash = () => (typeof window === "undefined" ? null : readShareHash(window.location.hash));
 
@@ -31,9 +35,11 @@ function App({ initial, blocked = false, reload = () => window.location.reload()
     reload();
   };
   return (
-    <Suspense fallback={null}>
-      {payload !== null ? <Shared payload={payload} onDone={leave} /> : <Editor initial={initial} blocked={blocked} />}
-    </Suspense>
+    <LoadBoundary onFail={notLoaded}>
+      <Suspense fallback={null}>
+        {payload !== null ? <Shared payload={payload} onDone={leave} /> : <Editor initial={initial} blocked={blocked} />}
+      </Suspense>
+    </LoadBoundary>
   );
 }
 
