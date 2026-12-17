@@ -240,14 +240,16 @@ jobs:
     permissions:
       contents: write # push to gh-pages
     steps:
+      # This job holds a write token, so it installs nothing from the repository and the
+      # checkout does not keep the token on disk: the only package it runs is gh-pages,
+      # pinned to one version, and the push passes its own token.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.SHA }}
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: site
@@ -268,7 +270,7 @@ jobs:
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ -z "$FORWARDER_REPO" ]; then
             # -t: include dotfiles (.nojekyll).
-            npx gh-pages -d build-forward -t \
+            npx --yes gh-pages@6.3.0 -d build-forward -t \
               -m "Forward $(git rev-parse --short HEAD)" \
               -r "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           else
