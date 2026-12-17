@@ -6,6 +6,8 @@ import Panel from "./Panel";
 import SectionBar from "./SectionBar";
 import Stage from "./Stage";
 import Toast from "./Toast";
+import LoadBoundary from "./LoadBoundary";
+import { Button, Notice } from "./controls";
 import Room from "./room/Room";
 import { VIEWS, isWriteView, viewComponent } from "./registry";
 import { isShort, useKeyboardLift, usePhoneSheet } from "./sheet";
@@ -16,6 +18,16 @@ import "./glass.css";
 import "./shell.css";
 import "./toast.css";
 import "./print.css";
+
+// A screen whose file did not arrive. The page and everything typed stay.
+const NotLoaded = ({ title }) => (
+  <div className="view">
+    <h1 className="panel-title display" tabIndex={-1} data-panel-heading>{title}</h1>
+    <Notice tone="error" title="This screen did not load" action={<Button variant="line" onClick={() => window.location.reload()}>Load again</Button>}>
+      Check your connection, then load it again. Your resume is saved in this browser.
+    </Notice>
+  </div>
+);
 
 // The frame: the room behind, the page on the right, the two bars at the top,
 // the panel on the left, the section bar at the bottom, and the messages.
@@ -103,9 +115,11 @@ export default function Shell() {
         <RightBar follow={lens} />
         <PhoneMenu open={menu.open} onClose={menu.close} />
         <Panel sheet={sheet} scroll={scroll} setFoot={setFoot} title={title} notices={<Banners />}>
-          <Suspense fallback={<div className="view view-loading" aria-busy="true"><p className="panel-title display">{title}</p></div>}>
-            <View />
-          </Suspense>
+          <LoadBoundary of={app.view} fallback={<NotLoaded title={title} />}>
+            <Suspense fallback={<div className="view view-loading" aria-busy="true"><p className="panel-title display">{title}</p></div>}>
+              <View />
+            </Suspense>
+          </LoadBoundary>
         </Panel>
         <SectionBar hidden={!dock} follow={followWith} />
         {/* After the editor in the page, so the keyboard reaches the editor first (it sits behind the bars on screen). */}

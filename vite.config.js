@@ -97,9 +97,9 @@ export default defineConfig({
   build: {
     outDir: here("build"),
     emptyOutDir: true,
-    // Pages: the app (index.html), the landing page (welcome/index.html) and its privacy page.
+    // Pages: the app (index.html), the landing page (welcome/index.html) and its privacy and terms pages.
     rollupOptions: {
-      input: { app: here("app/index.html"), welcome: here("app/welcome/index.html"), privacy: here("app/welcome/privacy.html") },
+      input: { app: here("app/index.html"), welcome: here("app/welcome/index.html"), privacy: here("app/welcome/privacy.html"), terms: here("app/welcome/terms.html") },
     },
   },
   test: {

@@ -124,7 +124,9 @@ describe("the faint example on the page", () => {
     mount({ initial: { view: "look" } });
     await waitFor(() => expect(samples().length).toBeGreaterThan(3));
     const before = document.querySelector(".stage .resume").getAttribute("style");
-    await user.click(screen.getAllByRole("radio", { name: /colour|blue|green|red|teal|violet|orange|amber|rose/i })[3] ?? screen.getAllByRole("radio")[3]);
+    // The Look screen is its own file, so it can arrive after the page does.
+    const colours = await screen.findAllByRole("radio", { name: /colour|blue|green|red|teal|violet|orange|amber|rose/i });
+    await user.click(colours[3] ?? screen.getAllByRole("radio")[3]);
     expect(samples().length).toBeGreaterThan(3);
     expect(document.querySelector(".stage .resume").getAttribute("style")).not.toBe(before);
   });
