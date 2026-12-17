@@ -94,11 +94,17 @@ describe("Saved", () => {
     expect(screen.getByText("Your page is empty")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Good to go" })).toBeNull();
     expect(screen.queryByText(/can be read as text/)).toBeNull();
+    // Nothing to fix, no page count and no print advice for a page that will not print.
+    expect(screen.queryByRole("list", { name: "Things to fix" })).toBeNull();
+    expect(screen.queryByText(/is missing|no way to contact/i)).toBeNull();
+    expect(screen.queryByText(/Fits one page/)).toBeNull();
+    expect(screen.queryByText(/Headers and footers/)).toBeNull();
     const save = within(screen.getByRole("main")).getByRole("button", { name: "Save as PDF" });
     expect(save).toBeEnabled();
     await user.click(save);
     expect(printed).not.toHaveBeenCalled();
     expect(await screen.findByText(/nothing on your page yet/i)).toBeInTheDocument();
+    expect(screen.getByText("Add something before you save")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 }).textContent).not.toMatch(/Ready to save/);
   });
 

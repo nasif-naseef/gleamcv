@@ -104,7 +104,7 @@
 @media (max-width: 1000px), (max-height: 500px) {
   /* On a phone the sheet's footer holds the main button: a toast rests above it, never over it. */
   .toast-region:not(.update-region) {
-    bottom: 94px;
+    bottom: 78px;
   }
 }
 @media (forced-colors: active) {

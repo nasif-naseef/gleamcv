@@ -24,6 +24,9 @@
 /* The templates scroll in their own box: two rows and a hint of the third, so the controls under
    them stay in view. A row is the picture (a crop of the top of the page), its name and the gap. */
 .look-box {
+  /* The screen-reader-only text inside each card is positioned: without this it escapes the box's clipping
+     and gives the whole panel thousands of pixels of empty scroll. */
+  position: relative;
   --row: calc(var(--thumb) * 1px * 0.85 + 44px);
   max-block-size: clamp(calc(var(--row) * 1.5), calc(100dvh - 575px), calc(var(--row) * 2.3));
   overflow-y: auto;

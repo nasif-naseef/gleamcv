@@ -447,7 +447,23 @@
     margin-bottom: 16px;
   }
   .panel-foot {
-    padding: 10px 18px 22px;
+    padding: 8px 18px max(12px, env(safe-area-inset-bottom));
+  }
+  .panel-foot .foot-next {
+    min-height: 46px;
+  }
+  /* At the middle height the heading and the first fields come first: the line under the heading stays for
+     a screen reader, and shows once the sheet is tall. */
+  .shell[data-view^="write"] .panel[data-stop="1"] .view-lede {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .shell[data-view^="write"] .panel[data-stop="1"] .panel-title {
+    margin-bottom: 10px;
   }
   .dock {
     top: 72px;

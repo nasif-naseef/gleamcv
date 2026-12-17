@@ -49,6 +49,8 @@ export default function View() {
   const result = useCheck(app);
   const { faults, hints, fine, page } = result;
   const [saving, setSaving] = useState(false);
+  // Pressing Save as PDF on an empty page: the note at the top says why, where the eye already is.
+  const [tried, setTried] = useState(false);
 
   // The last note the list can make: the page itself, read as text.
   // An empty page has nothing to be good about, so there is no list of ticks for it.
@@ -59,7 +61,7 @@ export default function View() {
     if (saving) return;
     // The button stays at full strength so it can say why it will not print a blank sheet.
     if (app.empty) {
-      app.toast(NOTHING_TO_SAVE);
+      setTried(true);
       return;
     }
     setSaving(true);
@@ -78,13 +80,18 @@ export default function View() {
   }, []);
 
   return (
-    <ViewFrame title={headline(faults.length, hints.length, app.empty)} dock={false} sheet="half" className="check-view" note={<FitNote />} next={{ label: "Save as PDF", icon: "save", onClick: save }}>
+    <ViewFrame title={headline(faults.length, hints.length, app.empty)} dock={false} sheet="half" className="check-view" note={app.empty ? "No page to count yet" : <FitNote />} next={{ label: "Save as PDF", icon: "save", onClick: save }}>
       {app.empty && (
-        <Notice title="Your page is empty" action={<Button variant="line" onClick={() => app.go("write")}>Start writing</Button>}>
-          Add your name and one job or school first. The checks and the PDF need something on the page.
+        <Notice
+          tone={tried ? "warn" : "info"}
+          live={tried}
+          title={tried ? "Add something before you save" : "Your page is empty"}
+          action={<Button variant="line" onClick={() => app.go("write")}>Start writing</Button>}
+        >
+          {tried ? NOTHING_TO_SAVE : "Add your name and one job or school first. The checks and the PDF need something on the page."}
         </Notice>
       )}
-      {faults.length > 0 && (
+      {!app.empty && faults.length > 0 && (
         <ol className="check-list" aria-label="Things to fix">
           {faults.map((f, i) => (
             <Item key={f.id} number={i + 1} item={f} action="Fix" onAction={() => showWhere(app, f.where)} />
@@ -96,7 +103,7 @@ export default function View() {
           {`The page does not show: ${page.missing.map((m) => `“${m.length > 40 ? `${m.slice(0, 39)}…` : m}”`).join(", ")}. A section may be hidden, or the text may be cut off.`}
         </Notice>
       )}
-      {hints.length > 0 && (
+      {!app.empty && hints.length > 0 && (
         <>
           <h2 className="sub check-sub">Could be stronger</h2>
           <ul className="check-list" aria-label="Questions about your wording">
@@ -111,7 +118,7 @@ export default function View() {
           {`Show the ${result.away} you put away`}
         </TextButton>
       )}
-      <p className="check-print-hint">In the print window, choose Save as PDF and turn off Headers and footers, so the date and address stay off your pages.</p>
+      {!app.empty && <p className="check-print-hint">In the print window, choose Save as PDF and turn off Headers and footers, so the date and address stay off your pages.</p>}
       {lines.length > 0 && (
         <>
           <h2 className="sub check-sub">Good to go</h2>
