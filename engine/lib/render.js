@@ -80,7 +80,9 @@ async function settle(page) {
   for (let i = 0; i < 40 && stable < 3; i++) {
     await page.waitForTimeout(100);
     const now = await page.locator(".page-count").first().textContent();
-    stable = now === last ? stable + 1 : 0;
+    // A font still loading, or a measure still to come (Paper.jsx marks it), can change the count.
+    const busy = await page.evaluate(() => document.fonts.status !== "loaded" || Boolean(document.querySelector("[data-measuring]")));
+    stable = now === last && !busy ? stable + 1 : 0;
     last = now;
   }
 }

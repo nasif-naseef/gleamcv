@@ -111,8 +111,13 @@ export async function printedPdf(context, origin, printed) {
       document.write(html);
       document.close();
     }, printed.html);
-    await sheet.evaluate(() => document.fonts.ready);
-    await sheet.waitForLoadState("load");
+    // The written page fetches its stylesheets again, and until they are in it prints blank.
+    await sheet.waitForFunction(() => document.readyState === "complete" && [...document.querySelectorAll('link[rel="stylesheet"]')].every((l) => l.sheet));
+    await sheet.evaluate(async () => {
+      document.body.getBoundingClientRect(); // lays the page out, so the fonts it needs start loading
+      await document.fonts.ready;
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+    });
     return await sheet.pdf({ preferCSSPageSize: true, printBackground: true });
   } finally {
     await sheet.close();
