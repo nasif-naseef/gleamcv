@@ -415,6 +415,14 @@
     touch-action: none;
     border-radius: 30px 30px 0 0;
   }
+  /* The ring goes round the handle itself, not the whole top of the sheet. */
+  .grab:focus-visible {
+    outline: none;
+  }
+  .grab:focus-visible::before {
+    outline: 2px solid var(--acc-ink, currentColor);
+    outline-offset: 6px;
+  }
   .grab::before {
     content: "";
     width: 40px;
@@ -471,6 +479,41 @@
   }
   .shell[data-dock="off"] .banners {
     margin-top: 0;
+  }
+  /* A notice takes as little height as it can, so it does not shove the field being typed in. */
+  .banners {
+    gap: 6px;
+    max-height: 30%;
+  }
+  .banner .notice {
+    padding: 9px 12px;
+    gap: 2px 10px;
+    border-radius: 16px;
+  }
+  /* The title and the button say it all; the longer line stays for a screen reader. */
+  .banner .notice p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .banner .notice-x {
+    margin: -8px -8px -8px 0;
+  }
+  /* More sections lie off to the side: a soft edge says so. */
+  .dock[data-fade="end"] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  }
+  .dock[data-fade="start"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 36px);
+    mask-image: linear-gradient(to right, transparent, #000 36px);
+  }
+  .dock[data-fade="both"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
   }
   .shell[data-dock] .banners + .panel-scroll {
     margin-top: 0;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "./context";
 import { isWriteView, sectionsFor } from "./registry";
 import { spring } from "./spring";
@@ -73,6 +73,30 @@ export default function SectionBar({ hidden = false, follow }) {
     buttons.current[index]?.scrollIntoView?.({ inline: "center", block: "nearest", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [index]);
 
+  // When the bar scrolls sideways, the edge that hides more sections fades.
+  const [fade, setFade] = useState("");
+  const edges = useCallback(() => {
+    const el = bar.current;
+    if (!el) return;
+    const max = el.scrollWidth - el.clientWidth;
+    if (max < 4) return setFade("");
+    const x = Math.abs(el.scrollLeft);
+    const more = x < max - 4;
+    const before = x > 4;
+    setFade(more && before ? "both" : more ? "end" : "start");
+  }, []);
+  useEffect(() => {
+    const el = bar.current;
+    edges();
+    el?.addEventListener("scroll", edges, { passive: true });
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(edges);
+    if (el) ro?.observe(el);
+    return () => {
+      el?.removeEventListener("scroll", edges);
+      ro?.disconnect();
+    };
+  }, [edges, SECTIONS.length]);
+
   const setBar = useCallback(
     (el) => {
       bar.current = el;
@@ -82,7 +106,7 @@ export default function SectionBar({ hidden = false, follow }) {
   );
 
   return (
-    <nav className="dock glass lens" aria-label="Sections" ref={setBar} hidden={hidden}>
+    <nav className="dock glass lens" aria-label="Sections" ref={setBar} hidden={hidden} data-fade={fade || undefined}>
       <span className="drop" ref={drop} aria-hidden="true" hidden />
       {SECTIONS.map((section, i) => (
         <button

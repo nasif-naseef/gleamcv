@@ -189,3 +189,24 @@ describe("the bars and the page", () => {
     expect(hue).toBeLessThan(40);
   });
 });
+
+describe("the section bar when it scrolls sideways", () => {
+  it("fades the edge that hides more sections", async () => {
+    const width = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(600);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
+    seed(sampleResume);
+    mount({ initial: { view: "write/about" } });
+    const bar = await screen.findByRole("navigation", { name: "Sections" });
+    await waitFor(() => expect(bar).toHaveAttribute("data-fade", "end"));
+    bar.scrollLeft = 300;
+    act(() => {
+      bar.dispatchEvent(new Event("scroll"));
+    });
+    await waitFor(() => expect(bar).toHaveAttribute("data-fade", "start"));
+    width.mockReturnValue(300);
+    act(() => {
+      bar.dispatchEvent(new Event("scroll"));
+    });
+    await waitFor(() => expect(bar).not.toHaveAttribute("data-fade"));
+  });
+});
