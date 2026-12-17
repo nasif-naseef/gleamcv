@@ -1,7 +1,7 @@
 // Files saved by older versions open, and keep the template they were made with.
-// browser/fixtures/resume-0.1.N.json are the example files from the 0.1.N releases (git tags of the old name,
-// v0.1.N, engine/examples/<mode>.json), with the template and look set the way
-// that version's editor wrote them: the older twelve templates have kept their names.
+// browser/fixtures/resume-0.1.N.json are written by hand in the shape the 0.1.N editor saved (theme template,
+// colours, paper). They are not copies of files that editor wrote: the example files tagged 0.1.N carry no theme.
+// The shape follows the old code (styledFor, activeIndex); the older twelve templates have kept their names.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";

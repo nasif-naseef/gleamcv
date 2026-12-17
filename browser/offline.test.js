@@ -31,15 +31,13 @@ describe.each(["desktop", "phone"])("offline, %s", (size) => {
     await see.that(async () => (await activeResume(page))?.info?.name, "Ada Quill");
     await expect.poll(async () => (await ready(page)).files, { timeout: 15_000 }).toBeGreaterThan(50);
 
-    // Visit the other pages once, as a person would.
-    await page.goto(`${env.server.origin}/welcome/privacy`);
-    await see.text(page.getByRole("heading", { level: 1 }), "Privacy");
-
+    // The landing and privacy pages are NOT visited before going offline: the worker keeps any file a page
+    // fetches, so a visit would put them in the cache and hide a page missing from the install list.
     const failed = [];
     page.on("requestfailed", (r) => failed.push(new URL(r.url()).pathname));
     await v.context.setOffline(true);
 
-    // The privacy page.
+    // The privacy page, never opened before.
     await page.goto(`${env.server.origin}/welcome/privacy`);
     await see.text(page.getByRole("heading", { level: 1 }), "Privacy");
     // The landing page.

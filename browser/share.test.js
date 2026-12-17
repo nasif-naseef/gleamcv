@@ -57,6 +57,7 @@ describe.each(["desktop", "phone"])("old share links, %s", (size) => {
     const page = await v.open("/#r=1not-a-resume");
     await see.text(page.getByRole("status").filter({ hasText: /link|resume/i }), "link");
     expect(resumeKeys((await saved(page)).keys)).toEqual([]);
+    expect(v.problems).toEqual([]);
     await v.close();
   });
 });

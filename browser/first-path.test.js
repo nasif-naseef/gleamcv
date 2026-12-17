@@ -34,6 +34,8 @@ describe.each(["desktop", "phone"])("first visit, %s", (size) => {
     // And it is saved on this device.
     await expect.poll(async () => (await activeResume(page))?.experience?.[0]?.postname).toBe("Platform Engineer");
     expect((await activeResume(page)).info.name).toBe("Ada Quill");
+    // The page does not scroll sideways (on a phone, a page wider than the screen).
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     expect(v.problems).toEqual([]);
     await v.close();
   });

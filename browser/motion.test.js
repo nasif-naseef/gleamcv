@@ -67,6 +67,7 @@ describe.each(["desktop", "phone"])("the background, %s", (size) => {
       const { v, page } = await open("no-preference");
       const first = await draws(page);
       await expect.poll(async () => { await frames(page, 10); return (await draws(page)) - first; }, { timeout: 15_000 }).toBeGreaterThan(5);
+      expect(v.problems).toEqual([]);
       await v.close();
     });
   });
