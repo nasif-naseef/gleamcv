@@ -32,22 +32,23 @@ Optional. You review every change before it reaches your page.
 
 See [hosted/README.md](hosted/README.md) for how the server works and what it limits.
 
-## The Claude plugin
+## The plugin
 
-In Claude Code (2.1.275 or later):
+For an agent that works with files on your computer. It brings the GleamCV skills (build, import, tailor, review, cover letter and more) and a local MCP server that prints the PDF on your machine. It is at an early stage. Needs Node.js 22.13 or newer, and Google Chrome or Chromium for PDFs.
 
-```
-/plugin install gleamcv --marketplace nasif-naseef/gleamcv
-```
+| Agent | Install |
+|---|---|
+| Claude Code (2.1.275 or later) | `/plugin install gleamcv --marketplace nasif-naseef/gleamcv` in a session, or `claude plugin marketplace add nasif-naseef/gleamcv` and then `claude plugin install gleamcv@gleamcv` in a terminal |
+| Claude Desktop | Download [gleamcv.mcpb](https://github.com/nasif-naseef/gleamcv/releases/latest/download/gleamcv.mcpb), open it and pick the folder for your resumes. It holds the tools, not the skills |
+| Codex | `codex plugin marketplace add nasif-naseef/gleamcv`, then `codex plugin add gleamcv@gleamcv` |
+| Gemini CLI | `gemini extensions install https://github.com/nasif-naseef/gleamcv` |
+| VS Code (Copilot) | [Install the plugin](https://vscode.dev/redirect?url=vscode%3A%2F%2Fchat-plugin%2Finstall%3Fsource%3Dnasif-naseef%252Fgleamcv%26plugin%3Dgleamcv) |
+| Cursor | [Add the MCP server](https://cursor.com/install-mcp?name=gleamcv&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsImdsZWFtY3YiLCJtY3AiXX0%3D), then `npx skills add nasif-naseef/gleamcv` for the skills |
+| Others that read skills (OpenCode and more) | `npx skills add nasif-naseef/gleamcv`, and `npx -y gleamcv mcp` in the agent's MCP settings |
 
-Or in two steps: `/plugin marketplace add nasif-naseef/gleamcv`, then `/plugin install gleamcv@gleamcv`. The plugin is at an early stage (see `docs/plans/2026-12-07-plugin-brainstorm.md`).
+If Gemini CLI stops with "Unsupported file extension for extraction", clone the repository and run `gemini extensions link <the cloned folder>`.
 
-- **Claude Desktop:** download `gleamcv.mcpb` from the [latest release](https://github.com/nasif-naseef/gleamcv/releases/latest) and open it (or drag it into Settings > Extensions). Pick the folder for your resumes when it asks. Printing PDFs needs Google Chrome or Chromium.
-- **Codex:** `codex plugin marketplace add nasif-naseef/gleamcv`, then `codex plugin add gleamcv@gleamcv`.
-- **Gemini CLI:** `gemini extensions install https://github.com/nasif-naseef/gleamcv`. If it stops with "Unsupported file extension for extraction", clone the repository and run `gemini extensions link <the cloned folder>` instead (tried with Gemini CLI 0.72.1).
-- **Other agents that read skills** (Cursor, Copilot, OpenCode and others): `npx skills add nasif-naseef/gleamcv`, plus the MCP server (`npx -y gleamcv mcp`) in the agent's MCP settings.
-
-The first `npx` run downloads about 100 MB (159 MB on disk) and can take 20 seconds or more; Claude Code may show "Failed to connect" while it does. Run `npx -y gleamcv doctor` once first, or start Claude Code with a longer wait, for example `MCP_TIMEOUT=60000 claude`. After that it starts in about a quarter of a second. The `.mcpb` includes everything, so it needs no download when it starts.
+The first `npx` run downloads about 100 MB (159 MB on disk) and can take 20 to 60 seconds; Claude Code may show "Failed to connect" while it does. Run `npx -y gleamcv doctor` once first (it also checks that this computer can print), choose Reconnect in `/mcp`, or start Claude Code with a longer wait, for example `MCP_TIMEOUT=60000 claude`. After that it starts in about a quarter of a second. The `.mcpb` includes everything, so it needs no download when it starts.
 
 ## The command line
 

@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useApp } from "../context";
 import { Button, Notice, TextButton } from "../controls";
 import { copyText } from "../clipboard";
 import { timeOfDay } from "../time";
-import OpenIn from "./OpenIn";
 import { extraFor, messageFor, promptFor, requestFor } from "./askAi";
+
+// Loaded when someone first asks, so the editor does not carry it.
+const OpenIn = lazy(() => import("./OpenIn"));
 
 // "Ask your AI about this", next to a part that is hard to write.
 // - With a live session on, it tells the session what the person is asking about and copies a short
@@ -70,7 +72,11 @@ export default function AskAi({ kind, data, label = "Ask your AI about this" }) 
               : "Copied. Paste it into the AI chat you connected. It opens this resume itself, and what it writes shows up here for you to keep or undo."}
         </p>
       )}
-      {(step === "copied" || step?.text) && !heard && <OpenIn text={sent} connected={live} />}
+      {(step === "copied" || step?.text) && !heard && (
+        <Suspense fallback={null}>
+          <OpenIn text={sent} connected={live} />
+        </Suspense>
+      )}
       {step?.text && (
         <Notice title="Copy this and paste it into your AI" live>
           {live ? "It opens this resume itself with the session code." : held}

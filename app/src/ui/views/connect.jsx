@@ -141,6 +141,9 @@ export default function View() {
                 <Copy text={command} label={`Copy for ${name}`} />
               </div>
             ))}
+            <p className="connect-text">
+              There is also a <a href="https://github.com/nasif-naseef/gleamcv#the-plugin" target="_blank" rel="noopener noreferrer">plugin for these<span className="visually-hidden"> (opens a new tab)</span></a>. It works on resume files on your computer and prints the PDF there.
+            </p>
           </details>
 
           <Subheading>Send your AI this message</Subheading>
