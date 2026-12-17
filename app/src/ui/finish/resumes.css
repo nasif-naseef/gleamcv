@@ -33,6 +33,11 @@
   border: 2px solid var(--sel-edge);
   border-radius: 14px;
 }
+.resumes-confirm .btn {
+  white-space: normal;
+  max-inline-size: 100%;
+  text-align: start;
+}
 .resumes-confirm h3 {
   margin: 0 0 6px;
   font-size: 17px;
