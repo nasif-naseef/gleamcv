@@ -68,19 +68,30 @@ export async function readResumeFile(path) {
 
 // What normalising did to the file: every value that was dropped or changed.
 // Defaults the normaliser fills in are not reported; only what the user wrote.
+// A value quoted in the report is shortened past this many characters, so a hostile file of
+// over-long fields cannot make a report as large as the file (it all goes to the assistant).
+const QUOTE_MAX = 300;
+function quote(value) {
+  if (value === null || typeof value !== "object") {
+    if (typeof value !== "string" || value.length <= QUOTE_MAX) return value;
+    return `${value.slice(0, QUOTE_MAX)}... (${value.length} characters in all)`;
+  }
+  const text = JSON.stringify(value);
+  return text.length <= QUOTE_MAX ? value : `${text.slice(0, QUOTE_MAX)}... (${text.length} characters in all)`;
+}
 export function changes(raw, normalized) {
   const found = [];
   const walk = (value, target, path) => {
     if (Array.isArray(value)) {
-      if (!Array.isArray(target)) return found.push({ path, kind: "dropped", from: value });
+      if (!Array.isArray(target)) return found.push({ path, kind: "dropped", from: quote(value) });
       value.forEach((v, i) => walk(v, target[i], `${path}[${i}]`));
     } else if (isObject(value)) {
-      if (!isObject(target)) return found.push({ path, kind: "dropped", from: value });
+      if (!isObject(target)) return found.push({ path, kind: "dropped", from: quote(value) });
       for (const [k, v] of Object.entries(value)) walk(v, target[k], path ? `${path}.${k}` : k);
     } else if (target === undefined) {
-      found.push({ path, kind: "dropped", from: value });
+      found.push({ path, kind: "dropped", from: quote(value) });
     } else if (target !== value) {
-      found.push({ path, kind: "changed", from: value, to: target });
+      found.push({ path, kind: "changed", from: quote(value), to: quote(target) });
     }
   };
   if (isObject(raw)) walk(raw, normalized, "");

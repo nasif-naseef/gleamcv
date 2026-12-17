@@ -28,7 +28,7 @@ import {
   MODE_TEMPLATES,
 } from "../dist/model.js";
 import { changes, parseResumeText } from "./resume-file.js";
-import { resolveReal } from "./guard.js";
+import { climbs, isMetaDir, resolveReal } from "./guard.js";
 
 export class WorkspaceError extends Error {}
 
@@ -45,8 +45,8 @@ function resumePath(dir, file) {
   if (!name || isAbsolute(name)) throw new WorkspaceError(`"${name}": give a file name inside the workspace, like resume.json.`);
   const full = resolve(dir, name);
   const rel = relative(resolve(dir), full);
-  if (!rel || rel.startsWith("..") || isAbsolute(rel)) throw new WorkspaceError(`"${name}" isn't inside the workspace.`);
-  if (rel.split(sep)[0] === META_DIR) throw new WorkspaceError(`"${name}": the .shortlist folder is GleamCV's own; save resumes next to it.`);
+  if (!rel || climbs(rel) || isAbsolute(rel)) throw new WorkspaceError(`"${name}" isn't inside the workspace.`);
+  if (isMetaDir(rel.split(sep)[0])) throw new WorkspaceError(`"${name}": the .shortlist folder is GleamCV's own; save resumes next to it.`);
   if (!rel.toLowerCase().endsWith(".json")) throw new WorkspaceError(`"${name}": resume files end in .json.`);
   if (rel.toLowerCase() === APPLICATIONS) throw new WorkspaceError(`"${name}" is the applications tracker; use track_application for it.`);
   return { full, rel: rel.split(sep).join("/") };
@@ -57,7 +57,7 @@ async function assertReal(dir, full, name) {
   const root = await resolveReal(dir);
   const real = await resolveReal(full);
   const rel = relative(root, real);
-  if (rel.startsWith("..") || isAbsolute(rel)) throw new WorkspaceError(`"${name}" leads outside the workspace (a link?), so it can't be used.`);
+  if (climbs(rel) || isAbsolute(rel)) throw new WorkspaceError(`"${name}" leads outside the workspace (a link?), so it can't be used.`);
 }
 
 // A path inside .shortlist, checked: if .shortlist (or a folder in it) is a link
@@ -68,7 +68,7 @@ async function metaPath(dir, ...parts) {
   const path = join(dir, META_DIR, ...parts);
   const real = await resolveReal(path);
   const rel = relative(meta, real);
-  if ((await resolveReal(join(dir, META_DIR))) !== meta || rel.startsWith("..") || isAbsolute(rel)) {
+  if ((await resolveReal(join(dir, META_DIR))) !== meta || climbs(rel) || isAbsolute(rel)) {
     throw new WorkspaceError("The .shortlist folder (or a folder in it) is a link that leads outside the workspace, so versions can't be kept there. Replace it with a real folder.");
   }
   return path;

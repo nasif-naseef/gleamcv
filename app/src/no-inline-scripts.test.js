@@ -18,3 +18,13 @@ test("no page carries an inline script or handler", () => {
     expect(html, page).not.toMatch(/\son[a-z]+=["']/i);
   }
 });
+
+// The editor holds a whole resume, so a script that got in could send it to any host a rule lets
+// it reach. A live session's socket goes to the page's own host, which 'self' covers in Chrome
+// and Firefox (checked with a real socket in both); the own host is also named for browsers that
+// read 'self' as http and https only. No open `wss:`.
+test("the connection rule names no open socket scheme", () => {
+  const policy = readFileSync(resolve(app, "public/_headers"), "utf8").match(/Content-Security-Policy: (.+)/)[1];
+  const connect = policy.split(";").map((d) => d.trim()).find((d) => d.startsWith("connect-src ")).split(/\s+/).slice(1);
+  expect(connect).toEqual(["'self'", "data:", "blob:", "wss://gleamcv.pages.dev"]);
+});

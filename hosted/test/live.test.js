@@ -2,7 +2,7 @@
 // storage. The page's WebSocket is tried end to end by scripts/try-session.mjs.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker from "../src/index.js";
-import { ABANDON_MS, AGENT_PER_MINUTE, IDLE_MS, LiveSession, MAX_AGE_MS, isSessionId, newSessionId } from "../src/live.js";
+import { ABANDON_MS, AGENT_PER_MINUTE, DAILY_STARTS, DayCount, IDLE_MS, LiveSession, MAX_AGE_MS, isSessionId, newSessionId } from "../src/live.js";
 import professional from "../../engine/examples/professional.json";
 
 const ORIGIN = "https://gleamcv.pages.dev";
@@ -121,6 +121,52 @@ async function started(env, resume = professional.resume) {
   return response.json();
 }
 
+// A LIVE_DAY namespace whose counters run here, one per name.
+function fakeDays(clock) {
+  const counters = new Map();
+  return {
+    idFromName: (name) => name,
+    get: (name) => {
+      if (!counters.has(name)) counters.set(name, new DayCount(fakeCtx(), {}));
+      const counter = counters.get(name);
+      counter.now = () => clock.now;
+      return { fetch: (input, init) => counter.fetch(input instanceof Request ? input : new Request(input, init)) };
+    },
+    counters,
+  };
+}
+
+describe("a daily limit on starting sessions", () => {
+  const from = (ip) => ({ "cf-connecting-ip": ip });
+  const start = (env, ip) => page(env, "/api/live", { method: "POST", body: JSON.stringify({ resume: professional.resume }), headers: from(ip) });
+
+  it("stops one address after its day's starts, says so in plain words, and leaves others alone", async () => {
+    const live = fakeNamespace();
+    const env = { LIVE: live, LIVE_DAY: fakeDays(live.clock) };
+    for (let i = 0; i < DAILY_STARTS; i++) expect((await start(env, "198.51.100.7")).status).toBe(200);
+    const over = await start(env, "198.51.100.7");
+    expect(over.status).toBe(429);
+    expect((await over.json()).error).toMatch(/today/i);
+    expect((await start(env, "198.51.100.8")).status).toBe(200);
+  });
+
+  it("counts again the next day, and keeps no address in what it stores", async () => {
+    const live = fakeNamespace();
+    const days = fakeDays(live.clock);
+    const env = { LIVE: live, LIVE_DAY: days };
+    for (let i = 0; i <= DAILY_STARTS; i++) await start(env, "198.51.100.7");
+    expect((await start(env, "198.51.100.7")).status).toBe(429);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1000);
+      expect((await start(env, "198.51.100.7")).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+    for (const name of days.counters.keys()) expect(name).not.toContain("198.51.100.7");
+  });
+});
+
 describe("live sessions", () => {
   it("makes 256-bit url-safe ids", () => {
     const ids = new Set(Array.from({ length: 50 }, newSessionId));
@@ -154,6 +200,15 @@ describe("live sessions", () => {
     const env = { LIVE: fakeNamespace(), MCP_LIMITER: { limit: async () => ({ success: false }) } };
     const response = await page(env, "/api/live", { method: "POST", body: JSON.stringify({ resume: professional.resume }) });
     expect(response.status).toBe(429);
+  });
+
+  it("names the Stop button the editor shows when a person opens a session address", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env, professional.resume);
+    const response = await page(env, `/mcp/s/${sessionId}`, { headers: { accept: "text/html" } });
+    const body = await response.text();
+    expect(body).toMatch(/until Stop is pressed/);
+    expect(body).not.toMatch(/\bEnd\b/);
   });
 
   it("gives the agent the open resume and its tools, without the photo", async () => {

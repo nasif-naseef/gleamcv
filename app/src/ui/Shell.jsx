@@ -76,7 +76,7 @@ export default function Shell() {
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (isWriteView(app.view) || document.querySelector("dialog[open], [role=dialog], [aria-modal=true]")) return;
+      if (isWriteView(app.view) || document.querySelector("dialog[open], [role=dialog], [role=alertdialog], [aria-modal=true]")) return;
       app.go("write");
     };
     window.addEventListener("keydown", onKey);

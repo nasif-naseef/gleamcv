@@ -23,6 +23,25 @@ async function tinyPdf() {
 }
 
 describe("attachSource", () => {
+  it("carries only what the printed document shows", async () => {
+    const resume = structuredClone(seed);
+    resume.letter = { ...resume.letter, body: "I want 170k" };
+    resume.sections = { ...resume.sections, hidden: ["projects"] };
+    const secret = JSON.stringify(resume.projects);
+    expect(secret.length).toBeGreaterThan(10);
+    const read = async (doc) => {
+      const out = join(dir, `shown-${doc}.pdf`);
+      writeFileSync(out, await attachSource(await tinyPdf(), resume, { doc }));
+      return JSON.stringify((await readResumeFile(out)).resume);
+    };
+    const asResume = await read("resume");
+    expect(asResume).not.toContain("170k");
+    expect(asResume).not.toContain(JSON.stringify(resume.projects[0]));
+    const asLetter = await read("letter");
+    expect(asLetter).toContain("170k");
+    expect(asLetter).not.toContain(resume.experience[0].company);
+  });
+
   it("attaches the backup, which reads back losslessly as the same resume", async () => {
     const { resume } = await readResumeFile(new URL("./fixtures/seed.json", import.meta.url).pathname);
     const out = join(dir, "cv.pdf");

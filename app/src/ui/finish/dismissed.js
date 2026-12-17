@@ -1,8 +1,9 @@
 import { useCallback, useState } from "react";
+import { checkDismissedKey } from "../../resume/library";
 
 // The hints a person put away, kept for each resume. A hint's id depends on their words, so
 // one comes back only when the words it quoted change.
-export const dismissedKey = (id) => `shortlist:check:dismissed:${id}`;
+export const dismissedKey = checkDismissedKey;
 
 function read(id) {
   try {

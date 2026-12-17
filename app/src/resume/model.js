@@ -221,10 +221,40 @@ export const LIMITS = {
   tag: 200, // characters in one tag
   palette: 32, // colour pairs
   photo: 2_000_000, // characters of the embedded photo
+  // Each line of a description is a list item on the page, so lines need a cap of their own: 20,000
+  // characters of "a\n" make 10,000 items in one field. The example resumes and a long real one
+  // (a dozen jobs of twenty lines, a sixty-line letter) stay far under both; an A4 page holds about
+  // sixty lines, so a field of a hundred cannot fit on two pages anyway. The first lines are kept.
+  lines: 100, // per text field
+  resumeRoles: 300, // earlier roles in the whole resume (twenty jobs of a few roles each are far under)
+  resumeLines: 3000, // line breaks in the whole resume; past that a field keeps its first line
 };
 const clip = (s, n = LIMITS.text) => (s.length > n ? s.slice(0, n) : s);
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const str = (v) => (typeof v === "string" ? clip(v) : "");
+// The lines left to hand out while one resume is normalised (set at the start of `normalize`,
+// which never awaits, so two resumes cannot mix).
+let lineBudget = Infinity;
+// The most lines one field keeps. Only a file or link from someone else is capped; what this browser
+// stored itself is read back whole, so a real long field is never cut when the editor opens.
+let lineMax = Infinity;
+let roleBudget = Infinity;
+// The first `max` lines of a text, cutting before it is split so a hostile field costs little.
+function clipLines(text, max) {
+  let at = -1;
+  for (let i = 0; i < max; i++) {
+    at = text.indexOf("\n", at + 1);
+    if (at === -1) return text;
+  }
+  return text.slice(0, at);
+}
+const str = (v) => {
+  if (typeof v !== "string") return "";
+  const text = clip(v);
+  if (!text.includes("\n")) return text;
+  const kept = clipLines(text, Math.min(lineMax, lineBudget + 1));
+  lineBudget = Math.max(0, lineBudget - (kept.split("\n").length - 1));
+  return kept;
+};
 
 // A file from someone else (a share link, a backup, an agent's file) must not
 // make the page fetch from another site, which tells that site who opened it
@@ -256,7 +286,8 @@ function normalizeEntries(section, raw, { dropBlank = false } = {}) {
     const base = blankEntry(section);
     if (isObject(item)) for (const k of Object.keys(base)) base[k] = str(item[k]);
     if (section === "experience" && isObject(item) && Array.isArray(item.roles)) {
-      const roles = item.roles.slice(0, LIMITS.roles).filter(isObject).map((role) => Object.fromEntries(ROLE_FIELDS.map((k) => [k, str(role[k])])));
+      const roles = item.roles.slice(0, Math.min(LIMITS.roles, roleBudget)).filter(isObject).map((role) => Object.fromEntries(ROLE_FIELDS.map((k) => [k, str(role[k])])));
+      roleBudget = Math.max(0, roleBudget - roles.length);
       if (roles.length) base.roles = roles;
     }
     return base;
@@ -331,7 +362,10 @@ export function startsNewPage(resume, id) {
   return !inSideColumn(getTemplate(resume), id);
 }
 
-function normalize(raw, { dropBlank = false } = {}) {
+function normalize(raw, { dropBlank = false, own = false } = {}) {
+  lineBudget = own ? Infinity : LIMITS.resumeLines;
+  lineMax = own ? Infinity : LIMITS.lines;
+  roleBudget = own ? Infinity : LIMITS.resumeRoles;
   const resume = emptyResume();
   if (!isObject(raw)) return resume;
   if (typeof raw.mode === "string" && Object.hasOwn(MODES, raw.mode)) resume.mode = raw.mode;
@@ -363,7 +397,7 @@ function normalize(raw, { dropBlank = false } = {}) {
 
 // ---- legacy format (one localStorage key per field, before v2) ----
 
-const LEGACY_KEYS = [
+export const LEGACY_KEYS = [
   ...INFO_FIELDS, "skills", "list", "edu", "exp", "project", "certificate",
   "themes", "theme_primary", "theme_secondary", "activeColor",
 ];
@@ -414,7 +448,7 @@ export function loadResume(storage = window.localStorage, key = STORAGE_KEY) {
   const stored = storage.getItem(key);
   if (stored !== null) {
     const parsed = parseJSON(stored);
-    if (parsed !== undefined) return normalize(parsed);
+    if (parsed !== undefined) return normalize(parsed, { own: true });
   }
   return (key === STORAGE_KEY && migrateLegacyStorage(storage)) || newResume(browserPaper());
 }

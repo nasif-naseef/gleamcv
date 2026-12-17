@@ -5,11 +5,13 @@
 # At most 100 rules and 2000 characters a line (checked in hosted/test/pages.test.js).
 # No inline scripts anywhere: script-src 'self'. Inline styles stay allowed because the
 # printed page sets its paper size (A4 or Letter) in a style element. blob: and data:
-# images are the photo upload and the QR code. wss: is the live session's socket.
+# images are the photo upload and the QR code. The live session's socket goes to the page's own
+# host: 'self' covers it in Chrome and Firefox, and the own host is named for any browser that
+# reads 'self' as http and https only. No open wss: (a script that got in could send the resume anywhere).
 # GitHub Pages cannot send headers: the build puts the same policy (without
 # frame-ancestors, which a meta tag ignores) in a meta tag (vite.config.js).
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob: wss://gleamcv.pages.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()

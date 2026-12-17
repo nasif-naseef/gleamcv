@@ -35,15 +35,25 @@
   },
   // Live sessions ("Connect your AI" in the editor): one SQLite-backed Durable
   // Object per session, which the free plan allows.
-  "durable_objects": { "bindings": [{ "name": "LIVE", "class_name": "LiveSession" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["LiveSession"] }],
+  "durable_objects": {
+    "bindings": [
+      { "name": "LIVE", "class_name": "LiveSession" },
+      // LIVE_DAY: how many sessions an address started today (src/live.js, DayCount).
+      { "name": "LIVE_DAY", "class_name": "DayCount" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["LiveSession"] },
+    { "tag": "v2", "new_sqlite_classes": ["DayCount"] }
+  ],
   // Per-address limits, counted in each Cloudflare location. MCP_LIMITER is on
   // /mcp and /api calls (hosted/src/guard.js): far above what one chat uses, it
   // stops scripts that would spend the account's daily request allowance for
-  // everyone. LIVE_STARTS: at most 10 live sessions started a minute.
+  // everyone. LIVE_STARTS: at most 3 live sessions started a minute; and 40 a day
+  // (the LIVE_DAY counter), so one address cannot use up the free daily allowance.
   "ratelimits": [
     { "name": "MCP_LIMITER", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } },
-    { "name": "LIVE_STARTS", "namespace_id": "2201", "simple": { "limit": 10, "period": 60 } }
+    { "name": "LIVE_STARTS", "namespace_id": "2201", "simple": { "limit": 3, "period": 60 } }
   ],
   // No request logs or traces are kept.
   "observability": { "enabled": false }

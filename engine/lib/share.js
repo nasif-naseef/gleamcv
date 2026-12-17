@@ -8,7 +8,7 @@ import { parseResumeText, readResumeFile } from "./resume-file.js";
 export { SHARE_BASE };
 
 export const SHARE_NOTE =
-  "Anyone with the link can read the whole resume. Nothing is uploaded: the resume is in the link's # part, which browsers don't send to servers. Opening it shows a read-only page with Print and 'Make a copy to edit'.";
+  "Anyone with the link can read the resume as it prints (hidden sections, the cover letter and a hidden photo are left out). Nothing is uploaded: the resume is in the link's # part, which browsers don't send to servers. Opening it shows a read-only page with Print and 'Make a copy to edit'.";
 
 // `source` is a parsed resume file object; returns { url, length, safe, photo, note }.
 export async function shareLinkFor(source, { photo = false, base = SHARE_BASE } = {}) {

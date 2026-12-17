@@ -54,11 +54,12 @@
       <li>the list of your resumes, and the job applications you track;</li>
       <li>small settings, such as light or dark and your colour.</li>
     </ul>
-    <p>It stays until you delete it in the editor or clear your browser's data for the site. The editor also keeps a copy of its own files so it works offline. That copy holds no resume.</p>
-    <p>Saving a PDF, printing, exporting a file, reading an old resume and making a QR code all happen in your browser.</p>
+    <p>It stays until you delete it in the editor or clear your browser's data for the site. On a shared computer, Your resumes has <strong>Erase everything in this browser</strong>: it removes all of the above in one step, after offering a backup file. The editor also keeps a copy of its own files so it works offline. That copy holds no resume.</p>
+    <p>Saving a PDF, printing, exporting a file, reading an old resume and making a QR code all happen in your browser. The PDF you save from the editor with the browser is only the printed pages.</p>
+    <p>A PDF printed by the command line or the assistant tool carries a copy of its resume inside it, so the PDF can be opened and edited again. Most PDF readers list it under attachments, and anyone who gets the PDF can read it. The copy holds only what that PDF shows: no hidden sections, no cover letter inside a resume (or resume inside a letter), no hidden photo. To leave it out, use <code>--no-source</code> on the command line, or ask the assistant for a PDF without the resume attached.</p>
 
     <h2>Share links</h2>
-    <p>A share link holds the resume inside the link, after the <code>#</code>. Browsers do not send that part of an address to any server, so the resume goes only to the people you give the link to. Anyone with the link can read it, and a link cannot be taken back once sent. Share it as you would the resume itself.</p>
+    <p>A share link holds the resume inside the link, after the <code>#</code>. Browsers do not send that part of an address to any server, so the resume goes only to the people you give the link to. Only what the page shows goes into the link: sections you hid, the cover letter and a photo you hid are left out. Anyone with the link can read it, and a link cannot be taken back once sent. Share it as you would the resume itself.</p>
 
     <h2>Connecting an AI assistant</h2>
     <p>GleamCV has an MCP server that assistants such as Claude or ChatGPT can use. There are two ways it meets your resume:</p>
@@ -66,7 +67,7 @@
       <li><strong>The general server at <code>/mcp</code>.</strong> Your assistant sends the resume with each request, the server works on it and sends the answer back. Nothing from the request is stored or logged.</li>
       <li><strong>A live session (Connect AI in the editor).</strong> The editor sends the open resume to the server and gets a private address. The server holds that resume only while the session lasts, so your assistant can read and edit it. The session ends when you press Stop, 30 minutes after the last editor page for it closes, or 12 hours after it began, whichever is first. Then everything it held is deleted. The address is the only key, so keep it to yourself.</li>
     </ul>
-    <p>Your AI assistant's own provider also sees what you share with it, under its own privacy policy. To stop abuse, Cloudflare counts requests per address over a minute and turns away an address that sends too many. GleamCV does not store or log those addresses.</p>
+    <p>Your AI assistant's own provider also sees what you share with it, under its own privacy policy. To stop abuse, Cloudflare counts requests per address over a minute and turns away an address that sends too many, and starting a live session is also limited to a number a day for each address. That daily count is kept under a scrambled name that holds no address, and is deleted at the end of the day. GleamCV does not store or log those addresses.</p>
 
     <h2>The old address</h2>
     <p>GleamCV was called Shortlist before 0.2.0 and used to live at two other addresses: a GitHub Pages address, and then the address of its server on workers.dev. Both now forward to this site. If you had resumes saved at either, the forwarding page carries them to the new address inside the link's <code>#</code> part, which never reaches a server. <strong>A copy stays at the old address</strong> (each one that held resumes) in that browser until you delete it. The forwarding page has a button to do that, and it asks first. Check your resumes arrived before you press it.</p>

@@ -121,7 +121,7 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
 
   it("when storage fills up, takes in what fits and adds the rest when offered again", () => {
     const editor = memory();
-    const payload = movePayload(pagesWithResumes(), "m1");
+    const payload = movePayload(pagesWithResumes(), "cm1");
     let room = 1;
     const tight = { ...editor, setItem: (k, v) => { if (k.startsWith("resume:v2:") && room-- <= 0) throw new Error("quota"); editor.setItem(k, v); } };
     const first = receiveMove(payload, tight);
@@ -131,9 +131,24 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     expect(loadIndex(editor).items.map((i) => loadResume(editor, keyFor(i.id)).info.name).sort()).toEqual(["Ada", "Grace"]);
   });
 
+  it("takes only ids it makes itself, and keeps the list of taken moves short", () => {
+    const editor = memory();
+    const base = movePayload(pagesWithResumes(), "cx");
+    // An id that holds a space could make a real id look taken; a long or odd one grows the key.
+    for (const id of ["c1 c2", "x1", "C1", `c${"a".repeat(25)}`, "", "c"]) {
+      expect(receiveMove({ ...base, id }, editor), JSON.stringify(id)).toBeNull();
+    }
+    expect(editor.getItem(MOVED_IN_KEY)).toBeNull();
+    for (let i = 0; i < 30; i++) receiveMove({ ...base, id: `c${i}x`, resumes: [] }, editor);
+    const kept = editor.getItem(MOVED_IN_KEY).split(" ");
+    expect(kept).toHaveLength(20);
+    expect(kept.at(-1)).toBe("c29x");
+    expect(kept[0]).toBe("c10x");
+  });
+
   it("brings the resumes into a new editor as they were, with no blank one beside them", () => {
     const editor = memory();
-    const payload = movePayload(pagesWithResumes(), "m1");
+    const payload = movePayload(pagesWithResumes(), "cm1");
     expect(receiveMove(payload, editor)).toEqual({ resumes: 2, jobs: 1 });
     const index = loadIndex(editor);
     expect(index.items.map((i) => i.name)).toEqual(["Mine", ""]);
@@ -151,16 +166,16 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     saveResume(named("Ada"), editor);
     saveResume(named("Linus"), editor, keyFor("x"));
     saveIndex({ active: "main", items: [{ id: "main", name: "" }, { id: "x", name: "Linus" }] }, editor);
-    expect(receiveMove(movePayload(pagesWithResumes(), "m2"), editor)).toEqual({ resumes: 1, jobs: 1 });
+    expect(receiveMove(movePayload(pagesWithResumes(), "cm2"), editor)).toEqual({ resumes: 1, jobs: 1 });
     const index = loadIndex(editor);
     expect(index.items.map((i) => loadResume(editor, keyFor(i.id)).info.name)).toEqual(["Ada", "Linus", "Grace"]);
   });
 
   it("carries the move in the editor's address, in the same tab", async () => {
     const pages = pagesWithResumes();
-    const url = await moveUrl(pages, "m3");
+    const url = await moveUrl(pages, "cm3");
     expect(url.startsWith(`${EDITOR_URL}#move=`)).toBe(true);
-    expect(await readMoveHash(new URL(url).hash)).toEqual(movePayload(pages, "m3"));
+    expect(await readMoveHash(new URL(url).hash)).toEqual(movePayload(pages, "cm3"));
     const win = { location: { replace: (to) => (win.went = to) } };
     expect(await moveAway(win, pages)).toBe(true);
     expect(win.went.startsWith(`${EDITOR_URL}#move=`)).toBe(true);
@@ -188,7 +203,7 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
   };
 
   it("takes in a move only from GitHub Pages, says so once, and clears the address", async () => {
-    const url = await moveUrl(pagesWithResumes(), "m4");
+    const url = await moveUrl(pagesWithResumes(), "cm4");
     const elsewhere = editorAt(url, "https://evil.example/");
     const other = memory();
     await takeMove(elsewhere, other);
@@ -208,7 +223,7 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
   });
 
   it("takes in a move from either old address, and from no other", async () => {
-    const url = await moveUrl(pagesWithResumes(), "m7");
+    const url = await moveUrl(pagesWithResumes(), "cm7");
     for (const home of OLD_HOMES) {
       const editor = memory();
       await takeMove(editorAt(url, `${home.origin}/`), editor);
@@ -224,7 +239,7 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     // carried them (new ids there), and the person then added a third there.
     const github = pagesWithResumes();
     const worker = memory();
-    expect(receiveMove(movePayload(github, "first"), worker)).toEqual({ resumes: 2, jobs: 1 });
+    expect(receiveMove(movePayload(github, "cfirst"), worker)).toEqual({ resumes: 2, jobs: 1 });
     saveResume(named("Linus"), worker, keyFor("l1"));
     const wIndex = loadIndex(worker);
     saveIndex({ ...wIndex, items: [...wIndex.items, { id: "l1", name: "" }] }, worker);
@@ -255,7 +270,7 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
   });
 
   it("asks before adding a move that came with no sign of who sent it", async () => {
-    const url = await moveUrl(pagesWithResumes(), "m5");
+    const url = await moveUrl(pagesWithResumes(), "cm5");
     const editor = memory();
     await takeMove(editorAt(url, ""), editor);
     expect(loadIndex(editor).items).toHaveLength(1); // nothing yet
@@ -264,7 +279,7 @@ describe("GitHub Pages forwards to the one home, and carries saved resumes along
     expect(pendingMove()).toBeNull();
     expect(loadIndex(editor).items.map((i) => loadResume(editor, keyFor(i.id)).info.name)).toEqual(["Ada", "Grace"]);
     // Saying no adds nothing, and the question is gone.
-    await takeMove(editorAt(await moveUrl(pagesWithResumes(), "m6"), ""), memory());
+    await takeMove(editorAt(await moveUrl(pagesWithResumes(), "cm6"), ""), memory());
     expect(pendingMove()).toEqual({ resumes: 2 });
     expect(answerMove(false, memory())).toBeNull();
     expect(pendingMove()).toBeNull();

@@ -21,6 +21,16 @@ const reasonOf = (error) => {
 };
 
 // Where file handles are kept between visits: IndexedDB, or memory when that is not there.
+// Forget the file the person chose to keep saving to (the link to it; the file stays).
+export function forgetFile(win = window) {
+  try {
+    const request = win.indexedDB?.deleteDatabase("shortlist-files");
+    if (request) request.onerror = () => {};
+  } catch {
+    // Nothing was kept there.
+  }
+}
+
 export function handleStore(win = window) {
   const memory = new Map();
   const open = () =>

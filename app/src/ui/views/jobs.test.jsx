@@ -141,6 +141,19 @@ describe("Where have you sent it", () => {
     expect(JSON.parse(localStorage.getItem("jobs:v1"))[0].ad).toBe(ad);
   });
 
+  it("refuses an applications file over the size limit before reading it", async () => {
+    const user = userEvent.setup({ applyAccept: false });
+    seed();
+    mount({ initial: { view: "jobs" } });
+    await screen.findByText(/Nothing here yet/);
+    const big = new File(["{}"], "applications.json", { type: "application/json" });
+    Object.defineProperty(big, "size", { value: 300 * 1024 * 1024 });
+    const read = vi.spyOn(big, "text");
+    await user.upload(screen.getByLabelText("Open an applications file"), big);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/too big to read/i);
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it("opens an applications file from the plugin, adds only what is new, and keeps the resume file name", async () => {
     const user = userEvent.setup({ applyAccept: false });
     seed();

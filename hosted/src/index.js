@@ -6,12 +6,13 @@
 // logged or stored.
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { MAX_BODY, VERSION, createServer } from "./server.js";
-import { IDLE_MS, LiveSession, MAX_AGE_MS, MAX_RESUME, isSessionId, newSessionId } from "./live.js";
+import { DayCount, IDLE_MS, LiveSession, MAX_AGE_MS, MAX_RESUME, dayCounterName, isSessionId, newSessionId } from "./live.js";
 import { clientKey, originAllowed, overLimit } from "./guard.js";
 
-// The main module exports the handler and the live sessions' Durable Object
-// class, nothing else: workerd refuses other named exports from it.
-export { LiveSession };
+// The main module exports the handler and the Durable Object classes (the live
+// sessions, and the daily count of starts), nothing else: workerd refuses other
+// named exports from it.
+export { DayCount, LiveSession };
 
 // Headers on every answer this code makes (the site's own files get theirs from
 // app/public/_headers, which Cloudflare applies to static files only).
@@ -68,9 +69,9 @@ resume open on that page; the page shows each change to keep or undo.
 Add it as a custom connector (no sign-in) in claude.ai or ChatGPT, or in
 Claude Code: claude mcp add --transport http gleamcv <this address>
 
-The resume is kept on the server only while the session lasts: until End is
-pressed, 30 minutes after the page closes, or 12 hours at most. Anyone with
-this address can read and edit the resume until then.
+The resume is kept on the server only while the session lasts: until Stop is pressed,
+30 minutes after the page closes, or 12 hours at most. Anyone with this address
+can read and edit the resume until then.
 `;
 }
 
@@ -170,6 +171,11 @@ async function handleApiCall(request, env, url, id) {
     const ip = clientKey(request);
     if (env.LIVE_STARTS && !(await env.LIVE_STARTS.limit({ key: ip })).success) {
       return apiError("Too many live sessions started from here; wait a minute.", 429);
+    }
+    if (env.LIVE_DAY) {
+      const counter = env.LIVE_DAY.get(env.LIVE_DAY.idFromName(await dayCounterName(ip)));
+      const counted = await (await counter.fetch("https://day/start", { method: "POST" })).json();
+      if (!counted.ok) return apiError("This address has started as many live sessions as it can today. Try again tomorrow.", 429);
     }
     const body = await request.text();
     if (body.length > MAX_RESUME) return apiError("The resume is too large for a live session (is the photo very large?).", 413);

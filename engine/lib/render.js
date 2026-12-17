@@ -98,7 +98,8 @@ export async function pages(resume, { paper, ...options } = {}) {
 // must agree; `match: false` means the preview and the printout disagree.
 // The resume's backup file rides along as a PDF attachment (`source: false`
 // leaves it out), so the PDF opens again as an editable resume; `name` is the
-// name it gets when opened.
+// name it gets when opened. It holds only what that PDF shows: no hidden section,
+// no cover letter inside a resume (or resume inside a letter), no hidden photo.
 // `paper` ("a4" or "letter") overrides the resume's own; pageSize is the PDF's, in points.
 // By default the PDF is tagged (headings, lists and links are marked, which screen
 // readers use) and carries the page language; `tagged: false` leaves both out.
@@ -115,7 +116,7 @@ export async function render(resume, { out, doc = "resume", paper, source = true
     // The PDF's language is the page's language, not the app's own (English); for Chinese, Japanese, Korean, Hindi and Thai text, which the page languages don't list, it is read from the text.
     if (tagged) await page.evaluate((lang) => document.documentElement.setAttribute("lang", lang), pdfLanguage(resume));
     const printedPdf = await page.pdf({ preferCSSPageSize: true, printBackground: true, tagged });
-    const pdf = source ? await attachSource(printedPdf, resume, { name }) : printedPdf;
+    const pdf = source ? await attachSource(printedPdf, resume, { name, doc }) : printedPdf;
     if (out) await writeFile(out, pdf);
     const printed = await countPdfPages(pdf);
     const pageSize = await pdfPageSize(pdf);

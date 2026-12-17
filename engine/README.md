@@ -2,7 +2,7 @@
 
 The engine behind [GleamCV](https://github.com/nasif-naseef/gleamcv): validate, render and check resumes from a JSON file. It prints the PDF **through the GleamCV web app itself**, so the PDF is exactly what the editor previews, page breaks included. Website: [nasif-naseef.github.io/shortlist-resume](https://gleamcv.pages.dev/).
 
-It works on its own, and it's what the GleamCV skills call from any agent (Claude Code, Codex, Gemini CLI, …). There's no AI in it and no network calls: everything runs on your machine.
+It works on its own, and it's what the GleamCV skills call from any agent (Claude Code, Codex, Gemini CLI, …). There's no AI in it and it makes no network calls: everything runs on your machine. The assistant that calls it reads what the tools return (your resume, the text of a PDF you ask it to read), and that goes to the assistant's provider.
 
 ```sh
 npx gleamcv validate resume.json     # is the file valid? what would the app drop or change?
@@ -34,7 +34,7 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 **Tagged PDFs:** `render` marks headings, lists and links in the PDF and sets its language, which screen readers use; the printed page and the text are the same (checked with pdf.js and pdftotext on five templates, tagged and not). It adds about 12 KB. `--no-tags` leaves it out. Nothing shows that applicant systems read tags.
 
-**The resume inside the PDF:** `render` attaches the resume's backup file to the PDF it prints (an embedded file named `shortlist-resume.json`, marked as the PDF's source). Drop that PDF on the editor's Open file, or pass it to any command here, and you get the editable resume back, exactly. The printed page and the text an ATS reads are the same with or without it; most PDF readers list it under attachments. If you'd rather not send your data along inside the file, use `--no-source` (MCP: `include_source: false`). PDFs printed from the browser (the editor's own Download PDF) can't carry it; for those, keep the backup file. Incoming PDFs are size-capped and the data goes through the same checks as a backup file.
+**The resume inside the PDF:** `render` attaches the resume's backup file to the PDF it prints (an embedded file named `shortlist-resume.json`, marked as the PDF's source). Drop that PDF on the editor's Open file, or pass it to any command here, and you get the editable resume back, exactly. The printed page and the text an ATS reads are the same with or without it; most PDF readers list it under attachments, so anyone who gets the PDF can read it. The copy holds only what that PDF shows: no hidden sections or entries, no cover letter inside a resume (or resume inside a letter), no hidden photo. A share link follows the same rule. If you'd rather not send your data along inside the file, use `--no-source` (MCP: `include_source: false`). PDFs printed from the browser (the editor's own Download PDF) can't carry it; for those, keep the backup file. Incoming PDFs are size-capped and the data goes through the same checks as a backup file.
 
 **A browser for printing:** `render` and `pages` use Chrome, Edge or Chromium. If none is installed, run `npx playwright install chromium`, or set `GLEAMCV_CHROME` to a browser executable. No browser is bundled.
 

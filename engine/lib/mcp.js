@@ -39,7 +39,7 @@ import { REGISTER_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 import { shareLinkFor } from "./share.js";
 import { setting } from "./env.js";
 import { SITE_URL } from "./site.js";
-import { guardRead, guardWrite, rootOf } from "./guard.js";
+import { guardNamed, guardRead, guardWrite, rootOf } from "./guard.js";
 import { LOCAL_INSTRUCTIONS } from "./guidance.js";
 
 // Writes that are safe to repeat with the same input (the same file results).
@@ -262,14 +262,14 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Render the PDF",
       description:
-        "Prints the resume (or cover letter) to a PDF through the GleamCV app, so it matches the editor's preview, on its paper (A4 or US Letter: theme.paper). Returns the page count, whether the preview agrees, the paper and the PDF's page size in points. The PDF carries the resume's backup as an attachment, so it opens again as an editable resume in the editor and in every tool that takes a resume file.",
+        "Prints the resume (or cover letter) to a PDF through the GleamCV app, so it matches the editor's preview, on its paper (A4 or US Letter: theme.paper). Returns the page count, whether the preview agrees, the paper and the PDF's page size in points. The PDF carries a copy of the resume as an attachment, so it opens again as an editable resume in the editor and in every tool that takes a resume file. Anyone who gets the PDF can read that copy. It holds only what the PDF shows: no hidden sections, no cover letter inside a resume (or resume inside a letter), no hidden photo. Set include_source to false to leave it out.",
       inputSchema: {
         ...source,
         out: z.string().describe("Where to write the PDF, e.g. cv.pdf. Relative to the project folder."),
         letter: z.boolean().default(false).describe("Render the cover letter instead of the resume."),
         paper,
         tagged: z.boolean().default(true).describe("Mark headings, lists and links in the PDF and set its language, which screen readers use. false for a PDF without them."),
-        include_source: z.boolean().default(true).describe("Attach the resume's data to the PDF so it can be opened and edited again. false for a PDF without it."),
+        include_source: z.boolean().default(true).describe("Attach a copy of what the PDF shows, so it can be opened and edited again. false for a PDF without it."),
       },
     },
     tool(async ({ out, letter, paper: size, include_source, tagged, ...args }) => {
@@ -333,12 +333,13 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     {
       title: "Extract PDF text",
       description: "The text of a PDF in reading order, one string per page: what an applicant tracking system's parser reads. It shows whether anything got lost or scrambled.",
-      inputSchema: { path: z.string().describe("Path to the PDF: relative to the project folder, or a full path to a PDF anywhere, such as an old resume in Downloads.") },
+      inputSchema: { path: z.string().describe("Path to the PDF: relative to the project folder, or a full path to a PDF in a folder that is not hidden, such as an old resume in Downloads. Its text is read by the assistant, so it goes to the assistant's provider.") },
       annotations: { readOnlyHint: true },
     },
-    // A person's old resume is often in Downloads, so a PDF is read from
-    // anywhere. Only its text comes back; a file that isn't a PDF is refused.
-    tool(async ({ path }) => extractText(/\.pdf$/i.test(path) ? resolve(cwd, path) : await readable(path)))
+    // A person's old resume is often in Downloads, so a PDF is read from anywhere, but only a real
+    // PDF (judged after following links) and never from a hidden folder. Only its text comes back,
+    // and it goes to the assistant and its provider.
+    tool(async ({ path }) => extractText(await guardNamed(cwd, path, "pdf", { outDir })))
   );
 
   server.registerTool(
@@ -416,10 +417,10 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
       title: "Open in the editor",
       description:
         "Starts the GleamCV web editor locally with this resume file loaded as a new resume, and returns its URL for the user to open. Changes are saved in the browser; the user saves a file back with \"Save file\". When the workspace kept a previous version of this file (an agent saved over it), the editor shows what changed against it, and the user can Keep or Undo each change; review is true then.",
-      inputSchema: { path: z.string().describe("Path to the resume file. Relative to the project folder.") },
+      inputSchema: { path: z.string().describe("Path to the resume file (or a PDF GleamCV printed): relative to the project folder, or a full path in a folder that is not hidden, such as Downloads.") },
     },
     uiTool(async ({ path }) => {
-      const editor = await openInEditor(resolve(cwd, path), { launch: false });
+      const editor = await openInEditor(await guardNamed(cwd, path, "resume", { outDir }), { launch: false });
       editors.push(editor);
       return {
         url: editor.url,

@@ -7,7 +7,7 @@ import { safeHref } from "../../resume/inline";
 import { INTERVIEW_KINDS, INTERVIEW_KIND_LABELS, STATUSES, STATUS_LABELS, applicationsCsv, applicationsFile, parseApplications } from "../../resume/jobs";
 import { calendarFile } from "../../resume/ics";
 import { fileSlug } from "../../resume/filename";
-import { describe, keyFor } from "../../resume/library";
+import { checkFileSize, describe, keyFor } from "../../resume/library";
 import { loadResume } from "../../resume/model";
 import { OTHER_SCRIPT_NOTE, adTerms, matchTerms, nonLatinShare, skillsInAd } from "../../resume/keywords";
 import { downloadText } from "../safety/backup";
@@ -242,6 +242,7 @@ export default function View() {
     e.target.value = "";
     if (!picked) return;
     try {
+      checkFileSize(picked);
       const { added, skipped } = jobs.importJobs(parseApplications(await picked.text()));
       const n = (c) => `${c} application${c === 1 ? "" : "s"}`;
       setMessage({ text: [added ? `Added ${n(added)}.` : "Nothing new to add.", skipped ? `${n(skipped)} ${skipped === 1 ? "was" : "were"} already here and kept as they are.` : ""].filter(Boolean).join(" "), error: false });

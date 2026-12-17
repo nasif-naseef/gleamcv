@@ -4,12 +4,13 @@
 // there were several resumes simply becomes resume number one.
 
 import { fileSlug } from "./filename";
-import { STORAGE_KEY, loadResume, saveResume, clearResume, emptyResume, isResumeEmpty, normalizeResume } from "./model";
+import { LEGACY_KEYS, STORAGE_KEY, loadResume, saveResume, clearResume, emptyResume, isResumeEmpty, normalizeResume } from "./model";
 import { getMode } from "./modes";
 import { fromJsonResume, isJsonResume, toJsonResume } from "./jsonresume";
 import { toPlainText } from "./plaintext";
 import { browserPaper } from "./paper";
 import { newResume } from "./styles";
+import { problems } from "../import/errors";
 
 export const INDEX_KEY = "resumes:index";
 export const MAIN_ID = "main";
@@ -64,9 +65,13 @@ export function renameResume(index, id, name) {
   return { ...index, items: index.items.map((i) => (i.id === id ? { ...i, name } : i)) };
 }
 
+// The hints a person put away on the check screen, kept for each resume.
+export const checkDismissedKey = (id) => `shortlist:check:dismissed:${id}`;
+
 export function deleteResume(index, id, storage = window.localStorage) {
   clearResume(storage, keyFor(id));
   storage.removeItem(reviewKey(id));
+  storage.removeItem(checkDismissedKey(id));
   const items = index.items.filter((i) => i.id !== id);
   if (!items.length) return { active: MAIN_ID, items: [{ id: MAIN_ID, name: "" }] };
   const at = index.items.findIndex((i) => i.id === id);
@@ -78,7 +83,7 @@ export function deleteResume(index, id, storage = window.localStorage) {
 // (the stored text, the name and the place in the list) to put it back.
 export function deleteResumeWithUndo(index, id, storage = window.localStorage) {
   const at = index.items.findIndex((i) => i.id === id);
-  const deleted = { section: "resume", label: "Resume deleted", item: index.items[at], at, text: storage.getItem(keyFor(id)), review: storage.getItem(reviewKey(id)), last: index.items.length === 1 };
+  const deleted = { section: "resume", label: "Resume deleted", item: index.items[at], at, text: storage.getItem(keyFor(id)), review: storage.getItem(reviewKey(id)), dismissed: storage.getItem(checkDismissedKey(id)), last: index.items.length === 1 };
   return { index: deleteResume(index, id, storage), deleted };
 }
 
@@ -88,6 +93,7 @@ export function undeleteResume(index, deleted, storage = window.localStorage) {
   try {
     if (text !== null) storage.setItem(keyFor(item.id), text);
     if (deleted.review) storage.setItem(reviewKey(item.id), deleted.review);
+    if (deleted.dismissed) storage.setItem(checkDismissedKey(item.id), deleted.dismissed);
   } catch {
     return index; // storage full: leave things as they are rather than restore half
   }
@@ -100,6 +106,23 @@ export function undeleteResume(index, deleted, storage = window.localStorage) {
   }
   items.splice(Math.min(at, items.length), 0, item);
   return { active: item.id, items };
+}
+
+// Everything this site keeps in the browser: every resume, the list, the applications, the
+// review copies, the put-away hints, the look, the backup date and the session's address. Other
+// sites' keys (on localhost, another project's) stay.
+const OWN_KEYS = [INDEX_KEY, "jobs:v1", ...LEGACY_KEYS];
+const isOwnKey = (key) => key === STORAGE_KEY || key.startsWith(`${STORAGE_KEY}:`) || key.startsWith("shortlist:") || OWN_KEYS.includes(key);
+export function eraseEverything(storage = window.localStorage, session = window.sessionStorage) {
+  for (const area of [storage, session]) {
+    try {
+      const keys = [];
+      for (let i = 0; i < area.length; i++) keys.push(area.key(i));
+      for (const key of keys) if (key !== null && isOwnKey(key)) area.removeItem(key);
+    } catch {
+      // A browser that blocks site data has nothing kept to erase.
+    }
+  }
 }
 
 // ---- backup files ----
@@ -147,6 +170,13 @@ export function wordSource(id, name, storage = window.localStorage, resume = loa
 
 // Reads a backup (or a bare resume object). Throws an Error whose message is
 // written for the person who picked the file.
+// The biggest backup or applications file that is read. A resume with a photo is under 3 MB, and
+// a file is refused by its size before it is read, because reading a file of hundreds of MB freezes the tab.
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export function checkFileSize(file) {
+  if (file.size > MAX_FILE_BYTES) throw problems.tooBig(MAX_FILE_BYTES);
+}
+
 export function parseBackup(text) {
   let data;
   try {

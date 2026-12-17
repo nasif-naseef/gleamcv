@@ -41,8 +41,10 @@ Commands:
 
 Options:
   --out <file>    render: where to write the PDF (default: <resume>.pdf)
-  --no-source     render: leave the resume's data out of the PDF (by default it is attached, so
-                  the PDF opens again in the editor or here; the page and ATS text are the same)
+  --no-source     render: leave the resume's data out of the PDF. By default a copy is attached, so
+                  the PDF opens again in the editor or here; anyone who gets the PDF can read it.
+                  It holds only what that PDF shows: no hidden sections, no letter inside a resume
+                  (or resume inside a letter), no hidden photo
   --no-tags       render: leave out the PDF's structure tags and language (by default they are
                   there, which screen readers use; the printed page and the text are the same)
   --pages <n>     fit: the page target (default: the mode's norm); check: the page count, when you have it
