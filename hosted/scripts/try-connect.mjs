@@ -48,19 +48,22 @@ const shot = (name) => page.screenshot({ path: join(out, name) });
 try {
   await page.goto(shareUrl, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /make a copy to edit/i }).click();
-  await page.waitForSelector('input[autocomplete="name"]');
-  check((await page.inputValue('input[autocomplete="name"]')) === person, `the editor opens ${person}'s resume from a share link`);
+  const connect = page.getByRole("button", { name: "Connect AI" });
+  await connect.waitFor();
+  const sheet = page.locator(".stage");
+  await sheet.getByText(person, { exact: false }).first().waitFor();
+  check(true, `the editor opens ${person}'s resume from a share link`);
 
-  await page.getByRole("button", { name: /connect your ai/i }).click();
-  await page.getByRole("button", { name: /start a live session/i }).click();
-  const address = page.getByLabel(/your personal connector address/i);
+  await connect.click();
+  await page.getByRole("button", { name: "Start a session" }).click();
+  const address = page.getByLabel("Your personal address");
   await address.waitFor();
   const mcp = await address.inputValue();
   check(new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/mcp/s/[A-Za-z0-9_-]{43}$`).test(mcp), "Start gives a personal MCP address on this server");
-  await page.getByText(/^Live:/).waitFor();
+  await page.getByText(/^Connected\. /).waitFor();
   check(true, "the page is live");
-  await shot("1-connect-dialog.png");
-  await page.getByRole("button", { name: "Close" }).click();
+  await shot("1-connect.png");
+  await page.getByRole("button", { name: "Back to my resume" }).click();
 
   // The agent.
   const client = new Client({ name: "gleamcv-try-connect", version: "1" });
@@ -74,20 +77,23 @@ try {
   const saved = JSON.parse((await client.callTool({ name: "update_resume", arguments: { resume: edited, version: read.version } })).content[0].text);
   check(saved.ok && saved.pageOpen, "update_resume saves and the page is open");
 
-  await page.getByRole("region", { name: /to review/i }).waitFor({ timeout: 10000 });
+  await page.getByRole("button", { name: /to review/i }).click({ timeout: 10000 });
+  await page.getByRole("list", { name: "Changes" }).waitFor();
   check(true, "the open page shows the agent's edit to keep or undo");
   // innerText follows the template's CSS, which may set the title in capitals.
-  const preview = (await page.locator(".preview-pane").innerText()).toLowerCase();
+  const preview = (await sheet.innerText()).toLowerCase();
   check(preview.includes(subtitle.toLowerCase()), "the preview shows the new title");
   await shot("2-agent-edit-on-the-page.png");
 
   // The person keeps it; the page's state goes back to the session.
-  await page.getByRole("button", { name: /^keep all$/i }).click().catch(() => {});
-  await page.getByRole("button", { name: /ai connected/i }).click();
-  await page.getByRole("button", { name: /end session/i }).click();
-  await page.getByRole("button", { name: /start a live session/i }).waitFor();
+  await page.getByRole("button", { name: /^keep all$/i }).click();
+  await page.getByText("Nothing to review.", { exact: false }).waitFor();
+  await page.getByRole("button", { name: "Back to my resume" }).click();
+  await connect.click();
+  await page.getByRole("button", { name: "Stop the session" }).click();
+  await page.getByRole("button", { name: "Start a session" }).waitFor();
   const after = await client.callTool({ name: "get_resume", arguments: {} });
-  check(after.isError && /has ended/.test(after.content[0].text), "after End, the personal address stops working");
+  check(after.isError && /has ended/.test(after.content[0].text), "after Stop, the personal address stops working");
   await client.close();
 } catch (error) {
   check(false, `stopped: ${error.message.split("\n")[0]}`);
