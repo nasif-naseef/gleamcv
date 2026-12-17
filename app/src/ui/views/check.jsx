@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useApp } from "../context";
 import { Icon } from "../icons";
 import { Button, Notice, TextButton } from "../controls";
+import AskAi from "../write/AskAi";
 import ViewFrame from "../ViewFrame";
 import FitNote from "../finish/FitNote";
 import { useCheck } from "../finish/useCheck";
@@ -119,6 +120,7 @@ export default function View() {
         </TextButton>
       )}
       {!app.empty && <p className="check-print-hint">In the print window, choose Save as PDF and turn off Headers and footers, so the date and address stay off your pages.</p>}
+      {!app.empty && <AskAi kind="resume" data={app.resume} />}
       {lines.length > 0 && (
         <>
           <h2 className="sub check-sub">Good to go</h2>

@@ -1,6 +1,6 @@
 # GleamCV
 
-GleamCV (its earlier names are in CHANGELOG.md; the GitHub repository is renamed to gleamcv when 0.2.0 ships) is a local-first resume builder. React 19 and Vite 8. It edits a resume next to a live A4/Letter preview, then prints it to PDF through the browser. There is no account and no AI call inside the app. Everything lives in `localStorage`, and a resume leaves the browser only in a live AI session you start (the hosted Worker keeps a copy until 30 minutes after the page closes) or in a share link, which holds it after the `#` and sends nothing.
+GleamCV (its earlier names are in CHANGELOG.md) is a local-first resume builder. React 19 and Vite 8. It edits a resume next to a live A4/Letter preview, then prints it to PDF through the browser. There is no account and no AI call inside the app. Everything lives in `localStorage`, and a resume leaves the browser only in a live AI session you start (the hosted Worker keeps a copy until 30 minutes after the page closes) or in a share link, which holds it after the `#` and sends nothing.
 
 ## Commands
 
@@ -58,6 +58,7 @@ Other agents use the same plugin:
   - Applications are under `jobs:v1`.
   - Changing a key loses users' data, so add a migration instead (see `migrateLegacyStorage`).
 - **Backup file:** `{format: "shortlist", version: 1, exportedAt, name, resume}`. The old id `"custom-resume-generator"` must keep importing (`LEGACY_BACKUP_FORMATS`). Importing always creates a new resume and never overwrites one.
+- **Printed QR codes:** `app/src/resume/qrBase.js` is frozen; codes already printed are read with it. A better word list is a new payload kind in `share.js`, next to the old one.
 - **CLI hand-off:** `gleamcv open` serves the app with `window.__SHORTLIST_IMPORT__ = {id, text}`. `consumeHandoff` in `library.js` imports it once per id, as a new resume. An optional `before` (the previous version, from a workspace) is kept under `shortlist:review:<id>` for the change review (`review.js`).
 - **The preview is the PDF.** Page count in the preview must match the printed PDF. After any change to `resumestyling.css` or `preview/`, check a printed PDF in all three modes, not just the tests.
 

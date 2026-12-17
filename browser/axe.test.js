@@ -158,7 +158,7 @@ const VIEWS = [
   ["connect", "Connect your AI"],
   ["review", /./],
   ["letter", "Write a cover letter"],
-  ["jobs", "Where have you sent it?"],
+  ["jobs", "Jobs you are applying for"],
   ["resumes", "Your resumes"],
   ["share", "Share as a link"],
 ];

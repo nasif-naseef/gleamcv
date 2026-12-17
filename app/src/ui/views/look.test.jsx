@@ -1,10 +1,12 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { LOOKS } from "../../looks";
 import { clearThumbCache } from "../finish/LookThumb";
 import { mount, sampleResume, seed } from "../testing";
 
+// The screen is loaded on demand; loading it here keeps that time out of the first test.
+beforeAll(() => import("./look.jsx"), 30000);
 beforeEach(() => {
   localStorage.clear();
   clearThumbCache();

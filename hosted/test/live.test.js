@@ -168,7 +168,7 @@ describe("a daily limit on starting sessions", () => {
 });
 
 describe("live sessions", () => {
-  it("makes 256-bit url-safe ids", () => {
+  it("makes url-safe ids that do not repeat", () => {
     const ids = new Set(Array.from({ length: 50 }, newSessionId));
     expect(ids.size).toBe(50);
     for (const sessionId of ids) expect(isSessionId(sessionId)).toBe(true);

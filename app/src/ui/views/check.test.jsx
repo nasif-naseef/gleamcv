@@ -111,7 +111,7 @@ describe("Saved", () => {
   it("does not print a blank sheet from the Saved screen either", async () => {
     const user = userEvent.setup();
     mount({ initial: { view: "saved" } });
-    await user.click(await screen.findByRole("button", { name: "Save as PDF again" }));
+    await user.click(await screen.findByRole("button", { name: "Save the PDF again" }));
     expect(printed).not.toHaveBeenCalled();
     expect(await screen.findByText(/nothing on your page yet/i)).toBeInTheDocument();
   });

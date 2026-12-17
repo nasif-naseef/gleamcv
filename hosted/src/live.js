@@ -1,7 +1,9 @@
 // Live sessions: "Connect your AI" in the editor. The open page starts a
-// session with its resume and gets a personal MCP address,
-// <origin>/mcp/s/<id>. An agent connected to that address reads and edits the
-// resume, and the page shows each edit for the person to keep or undo.
+// session with its resume and gets a session code. An agent reads and edits the
+// resume by giving that code to the tools on <origin>/mcp, the one address a
+// person adds once, or by being connected to <origin>/mcp/s/<code>. The page
+// shows each edit for the person to keep or undo, and can tell the agent which
+// part the person is asking about.
 //
 // The resume lives in one Durable Object per session (SQLite-backed, free
 // plan), only while the session lasts: it ends when the person presses Stop,
@@ -10,8 +12,9 @@
 // keeps a session alive: an agent reading or writing does not. A session that
 // no page ever opened ends after two minutes.
 //
-// The id is 32 random bytes (256 bits): the address is the only key, so
-// anyone who has it can read and edit the resume until the session ends.
+// The code is the only key (100 random bits, so it cannot be guessed): anyone
+// who has it can read and edit the resume until the session ends. Why there is
+// no sign-in: docs/plans/2026-12-17-ask-your-ai.md.
 
 export const IDLE_MS = 30 * 60 * 1000;
 export const MAX_AGE_MS = 12 * 60 * 60 * 1000;
@@ -24,12 +27,27 @@ export const MAX_RESUME = 1_000_000;
 export const AGENT_PER_MINUTE = 60;
 const PAGE_PER_MINUTE = 240;
 
-const ID = /^[A-Za-z0-9_-]{43}$/;
+// 20 characters of Crockford's base 32: short enough to paste into a chat, and no i, l, o or u to misread.
+// The second form is what sessions had before 17 December 2026; none of those can outlive that day's deploy by more
+// than 12 hours, but a saved address must still get "this session has ended", not "no such page".
+const CODE = "0123456789abcdefghjkmnpqrstvwxyz";
+const ID = /^(?:[0-9a-hjkmnp-tv-z]{20}|[A-Za-z0-9_-]{43})$/;
 export const isSessionId = (id) => typeof id === "string" && ID.test(id);
 
 export function newSessionId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return Array.from(crypto.getRandomValues(new Uint8Array(20)), (b) => CODE[b % 32]).join("");
+}
+
+// What the page says the person is asking about: { part, about, want }, all short text, or null.
+const ASK_LIMITS = { part: 40, about: 300, want: 600 };
+function readAsk(ask) {
+  if (!ask || typeof ask !== "object") return null;
+  const kept = {};
+  for (const [field, max] of Object.entries(ASK_LIMITS)) {
+    if (typeof ask[field] !== "string" || ask[field].length > max) return null;
+    kept[field] = ask[field];
+  }
+  return kept.part && kept.want ? kept : null;
 }
 
 const json = (body, status = 200) => Response.json(body, { status });
@@ -51,7 +69,7 @@ function makeLimiter(perMinute) {
 
 // The Durable Object. A plain class (no base class) so it loads outside
 // workerd too; Cloudflare calls fetch, webSocketMessage, webSocketClose and
-// alarm. Storage keys: "session" = { resume, version, created, active }.
+// alarm. Storage keys: "session" = { resume, version, created, active, connected, agent, ask }.
 export class LiveSession {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -100,6 +118,16 @@ export class LiveSession {
     await this.ctx.storage.deleteAll();
   }
 
+  // Tells the page what the agent just did, and remembers when it first came (a reloaded page asks).
+  async heard(session, did) {
+    const at = this.now();
+    if (!session.agent) {
+      session.agent = at;
+      await this.save(session);
+    }
+    this.broadcast({ type: "agent", did, at });
+  }
+
   broadcast(message, except) {
     const text = JSON.stringify(message);
     for (const ws of this.ctx.getWebSockets()) {
@@ -138,13 +166,13 @@ export class LiveSession {
         server.close(1000, "ended");
         return new Response(null, { status: 101, webSocket: client });
       }
-      return json({ error: "This live session has ended. Ask the person to press Connect your AI again for a new address." }, 404);
+      return json({ error: "This live session has ended. Ask the person to open Connect AI in GleamCV and start a new one." }, 404);
     }
 
     if (request.headers.get("upgrade") === "websocket") {
       const [client, server] = Object.values(new WebSocketPair());
       this.ctx.acceptWebSocket(server);
-      server.send(JSON.stringify({ type: "resume", by: "server", version: session.version, resume: session.resume, ends: session.created + MAX_AGE_MS }));
+      server.send(JSON.stringify({ type: "resume", by: "server", version: session.version, resume: session.resume, ends: session.created + MAX_AGE_MS, agent: session.agent ?? null }));
       const first = !session.connected;
       session.connected = true;
       await this.save(session, true);
@@ -160,7 +188,8 @@ export class LiveSession {
     // The agent's side, from the MCP tools.
     if (!this.agentLimit(now)) return json({ error: "Too many calls on this live session; wait a minute." }, 429);
     if (url.pathname === "/resume" && request.method === "GET") {
-      return json({ version: session.version, resume: session.resume });
+      await this.heard(session, "read");
+      return json({ version: session.version, resume: session.resume, ...(session.ask ? { ask: session.ask } : {}) });
     }
     if (url.pathname === "/resume" && request.method === "PUT") {
       const { resume, version } = await request.json();
@@ -169,14 +198,16 @@ export class LiveSession {
       }
       session.resume = resume;
       session.version += 1;
+      delete session.ask; // answered
       await this.save(session);
       this.broadcast({ type: "resume", by: "agent", version: session.version, resume });
+      await this.heard(session, "edit");
       return json({ ok: true, version: session.version, pages: this.ctx.getWebSockets().length });
     }
     return json({ error: "Not found." }, 404);
   }
 
-  // The page's side: its own edits, as the whole resume.
+  // The page's side: its own edits, as the whole resume, and what the person is asking about.
   async webSocketMessage(ws, data) {
     let message;
     try {
@@ -186,6 +217,14 @@ export class LiveSession {
     }
     const session = await this.load();
     if (!session) return;
+    if (message?.type === "ask") {
+      const ask = readAsk(message.ask);
+      if (!ask || !this.pageLimit(this.now())) return;
+      session.ask = ask;
+      await this.save(session, true);
+      ws.send(JSON.stringify({ type: "asked", part: ask.part }));
+      return;
+    }
     if (message?.type !== "update" || !message.resume || typeof message.resume !== "object") return;
     if (!this.pageLimit(this.now())) return ws.send(JSON.stringify({ type: "slow-down" }));
     if (JSON.stringify(message.resume).length > MAX_RESUME) return ws.send(JSON.stringify({ type: "too-large" }));

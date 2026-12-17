@@ -1,46 +1,74 @@
 import { useState } from "react";
 import { useApp } from "../context";
-import { Notice, TextButton } from "../controls";
+import { Button, Notice, TextButton } from "../controls";
 import { copyText } from "../clipboard";
-import { LIVE_ASK, PROMPTS } from "./askAi";
+import { timeOfDay } from "../time";
+import { extraFor, messageFor, promptFor, requestFor } from "./askAi";
 
-// "Ask your AI about this", next to a part that is hard to write. Copies a ready prompt that holds only
-// that part's text, and says so. With a live session on, the AI can already see the resume, so it says
-// what to ask instead. If copying is not allowed the text is shown to copy by hand.
-//   <AskAi kind="summary" data={resume.info} />          kind: "summary" or "experience"
-export default function AskAi({ kind, data }) {
+// "Ask your AI about this", next to a part that is hard to write.
+// - With a live session on, it tells the session what the person is asking about and copies a short
+//   message to paste; the AI opens the resume itself and its changes come back to review.
+// - Without one, it offers the two ways there are: a prompt that holds only this part's text, or
+//   connecting the AI. Where the server has no sessions it copies the prompt at once.
+// If copying is not allowed the text is shown to copy by hand.
+//   <AskAi kind="summary" data={resume.info} />          kind: one of ASK_KINDS (askAi.js)
+export default function AskAi({ kind, data, label = "Ask your AI about this" }) {
   const app = useApp();
-  const [state, setState] = useState(null); // null, "copied" or the text to copy by hand
+  const [step, setStep] = useState(null); // null | "choose" | "copied" | { text } to copy by hand
+  const [askedAt, setAskedAt] = useState(0);
   const live = app.live?.status === "live";
 
-  const ask = async () => {
-    const text = PROMPTS[kind](data, app.resume.mode);
-    setState((await copyText(text)) ? "copied" : text);
+  const copy = async (text) => setStep((await copyText(text)) ? "copied" : { text });
+  const copyPrompt = () => copy(promptFor(kind, data, app.resume.mode));
+  const ask = () => {
+    if (live) {
+      const request = requestFor(kind, data);
+      app.live.ask(request);
+      setAskedAt(Date.now());
+      return copy(messageFor(request, app.live.id, extraFor(kind, data)));
+    }
+    if (!app.liveAvailable) return copyPrompt();
+    return setStep(step === "choose" ? null : "choose");
   };
+  const whole = kind === "resume" || kind === "tailor";
+  const held = `It holds ${whole ? "this resume without your contacts" : "only this part"}, and tells your AI to use only the facts you give it.`;
+  const heard = live && askedAt && app.live.agent > askedAt ? app.live.agent : 0;
 
   return (
     <div className="ask-ai">
-      {live ? (
-        <Notice title="Your AI is connected">
-          It can already see this resume. Ask it: "{LIVE_ASK[kind]}"
+      <TextButton icon="spark" onClick={ask} aria-expanded={!live && app.liveAvailable ? step === "choose" : undefined}>
+        {label}
+      </TextButton>
+      {step === "choose" && !live && (
+        <div className="ask-ways" role="group" aria-label="Ways to ask your AI">
+          <div className="ask-way">
+            <Button variant="line" icon="spark" onClick={() => app.go("connect", { ask: { ...requestFor(kind, data), extra: extraFor(kind, data) } })}>
+              Connect your AI
+            </Button>
+            <p className="ask-note">It opens this resume itself and writes here. You keep or undo each change.</p>
+          </div>
+          <div className="ask-way">
+            <Button variant="line" icon="copy" onClick={copyPrompt}>
+              Copy a prompt
+            </Button>
+            <p className="ask-note">Works in any AI chat, with no setup. You bring its answer back yourself.</p>
+          </div>
+        </div>
+      )}
+      {step === "copied" && (
+        <p className="ask-note" role="status">
+          {!live
+            ? `Copied. Paste it into your AI. ${held}`
+            : heard
+              ? `Your AI opened this resume at ${timeOfDay(heard)}. Answer its questions there; what it writes shows up here for you to keep or undo.`
+              : "Copied. Paste it into the AI chat you connected. It opens this resume itself, and what it writes shows up here for you to keep or undo."}
+        </p>
+      )}
+      {step?.text && (
+        <Notice title="Copy this and paste it into your AI" live>
+          {live ? "It opens this resume itself with the session code." : held}
+          <textarea className="input prompt-text" readOnly rows={6} value={step.text} aria-label="The message for your AI" onFocus={(e) => e.target.select()} />
         </Notice>
-      ) : (
-        <>
-          <TextButton icon="spark" onClick={ask}>
-            Ask your AI about this
-          </TextButton>
-          {state === "copied" && (
-            <p className="ask-note" role="status">
-              Copied. Paste it into your AI. It holds only this part, and tells your AI to use only the facts you give it.
-            </p>
-          )}
-          {state && state !== "copied" && (
-            <Notice title="Copy this and paste it into your AI" live>
-              It holds only this part, and tells your AI to use only the facts you give it.
-              <textarea className="input prompt-text" readOnly rows={6} value={state} aria-label="The prompt for your AI" onFocus={(e) => e.target.select()} />
-            </Notice>
-          )}
-        </>
       )}
     </div>
   );

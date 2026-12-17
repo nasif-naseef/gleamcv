@@ -7,9 +7,6 @@ import { SHARE_SAFE_LENGTH, encodeShare, shareLink } from "../../resume/share";
 import ViewFrame from "../ViewFrame";
 import "../finish/connect.css";
 
-// The most a QR code holds (version 40, low error correction, bytes).
-export const QR_MAX = 2953;
-
 // A link that holds the whole resume. It sits after the # of the address, which the browser never
 // sends anywhere, so nothing is uploaded. The photo is left out unless asked for.
 export default function View() {
@@ -38,22 +35,24 @@ export default function View() {
   }, [resume, app.name, photo, base]);
 
   const tooLong = link.length > SHARE_SAFE_LENGTH;
-  const fitsQr = Boolean(link) && !tooLong && link.length <= QR_MAX;
   useEffect(() => {
-    if (!fitsQr) return;
+    if (!link || tooLong) return;
     let on = true;
     // Loaded only when someone shares, so the editor does not carry it.
-    import("qrcode")
-      .then(async ({ default: QRCode }) => {
-        const opts = { errorCorrectionLevel: "L", margin: 2 };
-        const [svg, png] = await Promise.all([QRCode.toString(link, { ...opts, type: "svg" }), QRCode.toDataURL(link, { ...opts, width: 512 })]);
-        if (on) setQr({ svg, png });
+    import("../finish/qr")
+      .then(async ({ DENSE, qrCard, qrCode, qrSvg, svgUrl }) => {
+        const modules = await qrCode(link);
+        const svg = qrSvg(modules);
+        const made = { svg, picture: svgUrl(svg), dense: modules.size > DENSE };
+        // The card needs a canvas; without one the plain code is still there.
+        const card = await qrCard({ svg, name: resume.info.name.trim(), role: resume.info.subtitle.trim() }).catch(() => null);
+        if (on) setQr({ ...made, card });
       })
-      .catch(() => on && setQr({ failed: true }));
+      .catch((e) => on && setQr({ failed: /too big|amount of data/i.test(e?.message) ? "long" : "other" }));
     return () => {
       on = false;
     };
-  }, [link, fitsQr]);
+  }, [link, tooLong, resume.info.name, resume.info.subtitle]);
 
   const copy = async () => {
     try {
@@ -84,7 +83,7 @@ export default function View() {
           <label className="field-label" htmlFor={`${id}-link`}>
             Your link
           </label>
-          <textarea id={`${id}-link`} className="input share-link" readOnly rows={3} value={link} onFocus={(e) => e.target.select()} dir="ltr" />
+          <input id={`${id}-link`} className="input share-link" readOnly value={link} onFocus={(e) => e.target.select()} dir="ltr" />
           <p className="connect-text" aria-live="polite">
             {link.length.toLocaleString("en")} characters. {copied}
           </p>
@@ -95,24 +94,31 @@ export default function View() {
           </div>
         </>
       )}
-      {link && !tooLong && !fitsQr && <p className="connect-text">This link is too long for a QR code. Share the link instead.</p>}
       {qr && !qr.failed && (
         <>
           <Subheading>QR code</Subheading>
+          <p className="connect-text">For a printed page, a badge or a slide. Scanning it opens this resume.</p>
           <figure className="share-qr">
-            <img src={qr.png} alt="QR code of the share link" width={192} height={192} />
+            {qr.card ? (
+              <img className="share-card" src={qr.card} alt={`A card with ${resume.info.name.trim() || "your name"} and a QR code that opens this resume`} width={1080} height={1400} />
+            ) : (
+              <img className="share-code" src={qr.picture} alt="QR code that opens this resume" width={280} height={280} />
+            )}
             <figcaption className="connect-actions">
-              <Button variant="line" icon="save" onClick={() => fetch(qr.png).then((r) => r.blob()).then((b) => downloadBlob(b, `${file}-qr.png`))}>
-                Save PNG
-              </Button>
+              {qr.card && (
+                <Button variant="line" icon="save" onClick={() => fetch(qr.card).then((r) => r.blob()).then((b) => downloadBlob(b, `${file}-qr-card.png`))}>
+                  Save the card
+                </Button>
+              )}
               <Button variant="line" icon="save" onClick={() => downloadBlob(new Blob([qr.svg], { type: "image/svg+xml" }), `${file}-qr.svg`)}>
-                Save SVG
+                Save only the code
               </Button>
             </figcaption>
           </figure>
+          {qr.dense && <p className="connect-text">This resume is long, so the squares are small. Print the code at least 5 cm wide and try it with your own phone first.</p>}
         </>
       )}
-      {qr?.failed && <p className="connect-text">The QR code could not be made. The link still works.</p>}
+      {qr?.failed && <p className="connect-text">{qr.failed === "long" ? "This resume is too long for a QR code. Share the link instead." : "The QR code could not be made. The link still works."}</p>}
       <Subheading>Good to know</Subheading>
       <p className="connect-text">The link shows the resume as it is now. If you change it later, make a new link. If the resume is longer than a link can hold, the reader is told what was left out.</p>
     </ViewFrame>

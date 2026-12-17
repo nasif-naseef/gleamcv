@@ -3,7 +3,7 @@
 // MCP tools) read and write applications exactly as the editor does.
 export const STATUSES = ["wishlist", "applied", "interview", "offer", "rejected"];
 export const STATUS_LABELS = {
-  wishlist: "Wishlist",
+  wishlist: "To apply",
   applied: "Applied",
   interview: "Interview",
   offer: "Offer",

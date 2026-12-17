@@ -11,7 +11,8 @@
 // For the look package's small pictures: `exampleResume(mode)` is a whole
 // sample resume, and `isExample(resume, part)` says whether a part would still
 // show the sample.
-import { ENTRY_SECTIONS, emptyResume, hasText } from "../../resume/model";
+import { strings } from "../../resume/i18n";
+import { ENTRY_SECTIONS, emptyResume, hasText, isLetterEmpty } from "../../resume/model";
 import { getMode } from "../../resume/modes";
 
 // U+2063 INVISIBLE SEPARATOR: zero width, and not whitespace, so trim() keeps it.
@@ -175,4 +176,29 @@ export function withExample(resume) {
     next[section] = section === "skills" ? s.skills.map(mark) : s[section].map(markEntry);
   }
   return next;
+}
+
+// The letter's sample, one per audience. Shown only while the whole letter is empty.
+const LETTERS = {
+  professional: [
+    "I am applying for the Senior Product Manager role. For three years I have run invoicing for business customers at Ledgerline, and I would like to do that work for a larger market.",
+    "Last year I cut failed payments by launching smart retries. I spent the first month with the support team, reading what customers wrote, and that is where the idea came from.",
+    "I would be glad to talk through how your team decides what to build next.",
+  ],
+  student: [
+    "I am applying for the summer internship. I am in my second year of Computer Science, and your team makes a tool I use every week.",
+    "Last term I built a timetable app that my course now shares. I learned most from the people who found it confusing, and I rewrote the first screen twice because of them.",
+    "I am free from June and would be glad to talk.",
+  ],
+  developer: [
+    "I am applying for the Software Engineer role. I like work where a slow or fragile system becomes one nobody has to think about.",
+    "At Brightwell I moved the billing service to a new job queue with no downtime. I wrote the plan, ran both queues side by side for two weeks, and switched on a quiet Tuesday.",
+    "I would be glad to walk you through how I did it and what I would change.",
+  ],
+};
+export function withLetterExample(resume) {
+  if (!isLetterEmpty(resume)) return resume;
+  const t = strings(resume.theme.language);
+  const body = (LETTERS[resume.mode] ?? LETTERS.professional).map(mark).join("\n\n");
+  return { ...resume, letter: { ...resume.letter, greeting: mark(t.greeting), body, closing: mark(t.closing) } };
 }

@@ -43,7 +43,7 @@ describe("Start", () => {
     expect(JSON.parse(localStorage.getItem("resume:v2")).mode).toBe("student");
     // The bar now has Projects, because students write them.
     const bar = screen.getByRole("navigation", { name: "Sections" });
-    expect(within(bar).getAllByRole("button").map((b) => b.textContent)).toEqual(["About you", "Education", "Projects", "Skills", "Experience", "More"]);
+    expect(within(bar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Start", "About you", "Education", "Projects", "Skills", "Experience", "More"]);
   });
 
   it("shows only light or dark in the right bar, and the resume name and save line in the left one", async () => {

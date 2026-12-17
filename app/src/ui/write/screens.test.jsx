@@ -1,3 +1,4 @@
+import { normalizeResume } from "../../resume/model";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -111,7 +112,7 @@ describe("Education and projects", () => {
     seed(base({ education: [{ school: "", course: "BSc Economics", from: "", to: "", ach: "" }] }));
     mount({ initial: { view: "write/education" } });
     await heading("Where did you study?");
-    expect(screen.getByText(/Add a school title\. Until then this prints under "BSc Economics"/)).toBeInTheDocument();
+    expect(screen.getByText(/Add a school name\. Until then this prints under "BSc Economics"/)).toBeInTheDocument();
   });
 
   it("writes Projects for a student in a place of their own, with the question worded for them", async () => {
@@ -201,24 +202,74 @@ describe("More", () => {
   });
 });
 
-describe("Ask your AI with a live session", () => {
-  it("says what to ask instead of copying", async () => {
-    seed(base());
-    const spy = vi.fn();
-    copyTo(spy);
+describe("a job nobody has started", () => {
+  it("is not warned about when only its dates are set", async () => {
+    seed(base({ mode: "student", experience: [{ postname: "", company: "", from: "", to: "Present", expdesc: "" }] }));
+    mount({ initial: { view: "write/experience" } });
+    const title = await screen.findByLabelText("Job title");
+    expect(screen.queryByText(/no heading on the page/)).toBeNull();
+    // The example in the box is one of this audience's, not a manager's.
+    expect(title).toHaveAttribute("placeholder", "Barista and shift lead");
+  });
+});
+
+describe("Ask your AI", () => {
+  const show = async (app, props = { kind: "experience", data: { postname: "Engineer", company: "Acme", expdesc: "Secret words" } }) => {
     const { AppContext } = await import("../context");
-    expect(AppContext).toBeTruthy();
-    // A live session is on when the app says so: the component reads app.live.status.
     const { default: AskAi } = await import("./AskAi");
     const { render } = await import("@testing-library/react");
-    render(
-      <AppContext.Provider value={{ live: { status: "live" }, resume: { mode: "professional" } }}>
-        <AskAi kind="summary" data={{}} />
+    const value = { resume: { mode: "professional" }, go: vi.fn(), ...app };
+    const view = (v) => (
+      <AppContext.Provider value={v}>
+        <AskAi {...props} />
       </AppContext.Provider>
     );
-    expect(screen.getByText(/Your AI is connected/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Ask your AI about this" })).toBeNull();
-    expect(spy).not.toHaveBeenCalled();
+    const { rerender } = render(view(value));
+    return { app: value, update: (more) => rerender(view({ ...value, ...more })) };
+  };
+
+  it("tells a live session what is being asked and copies a message with its code, not the writing", async () => {
+    const copied = vi.fn();
+    copyTo(copied);
+    const ask = vi.fn();
+    const live = { status: "live", id: "abc123", ask, agent: 0 };
+    const { update } = await show({ live, liveAvailable: true });
+    fireEvent.click(screen.getByRole("button", { name: "Ask your AI about this" }));
+    expect(ask).toHaveBeenCalledWith({ part: "experience", about: "one job in my Experience (Engineer, Acme)", want: expect.stringMatching(/one at a time.*Use only facts I give you/) });
+    await screen.findByText(/Paste it into the AI chat you connected/);
+    expect(copied.mock.calls[0][0]).toMatch(/one job in my Experience \(Engineer, Acme\)[\s\S]*session code: abc123/);
+    expect(copied.mock.calls[0][0]).not.toContain("Secret words");
+    update({ live: { ...live, agent: Date.now() + 1000 } });
+    expect(screen.getByText(/Your AI opened this resume at/)).toBeInTheDocument();
+  });
+
+  it("offers both ways when no AI is connected, and takes the question along to Connect AI", async () => {
+    const copied = vi.fn();
+    copyTo(copied);
+    const { app } = await show({ live: { status: "off" }, liveAvailable: true });
+    fireEvent.click(screen.getByRole("button", { name: "Ask your AI about this" }));
+    expect(copied).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Connect your AI" }));
+    expect(app.go).toHaveBeenCalledWith("connect", { ask: expect.objectContaining({ part: "experience" }) });
+    fireEvent.click(screen.getByRole("button", { name: "Copy a prompt" }));
+    await screen.findByText(/^Copied\./);
+    expect(copied.mock.calls[0][0]).toContain("Secret words");
+  });
+
+  it("leaves the contacts out when the whole resume is copied, and adds the ad for one job", async () => {
+    const { promptFor, requestFor, ASK_KINDS } = await import("./askAi");
+    const resume = normalizeResume({ info: { name: "Ada", email: "ada@private.test", contact: "555-0100", userdesc: "Ten years." }, experience: [{ postname: "Engineer", company: "Acme" }] });
+    for (const text of [promptFor("resume", resume), promptFor("tailor", { role: "Lead", company: "Globex", ad: "Must know Rust", resume })]) {
+      expect(text).toContain("Ten years.");
+      expect(text).not.toMatch(/private\.test|555-0100/);
+    }
+    expect(promptFor("tailor", { role: "Lead", company: "Globex", ad: "Must know Rust", resume })).toContain("Must know Rust");
+    // The server keeps only short asks (hosted/src/live.js): none of these may be cut.
+    for (const kind of ASK_KINDS) {
+      const { about, want } = requestFor(kind, {});
+      expect(about.length).toBeLessThan(300);
+      expect(want).toMatch(/ask me\.$/);
+    }
   });
 });
 

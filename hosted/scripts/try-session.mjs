@@ -1,7 +1,7 @@
 // Tries a live session ("Connect your AI") from outside, as the editor page and
 // an AI agent would: node hosted/scripts/try-session.mjs <worker address>
 // Starts a session with the fictional example resume, opens the page's socket,
-// connects to the personal address with the MCP SDK's client, edits the resume
+// connects to the session code with the MCP SDK's client, edits the resume
 // as an agent and checks the page hears it, then ends the session and checks
 // the address stops working. Exits non-zero on the first thing that fails.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -27,7 +27,7 @@ check(refused.status === 403, "another site can't start a session");
 const started = await fetch(`${base}/api/live`, { method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify({ resume: example }) });
 check(started.ok, `the editor starts a session (HTTP ${started.status})`);
 const session = await started.json();
-check(/^[A-Za-z0-9_-]{43}$/.test(session.id) && session.mcp === `${base}/mcp/s/${session.id}`, "the session has a 256-bit id and a personal MCP address");
+check(/^[A-Za-z0-9_-]{20}$/.test(session.id) && session.mcp === `${base}/mcp/s/${session.id}`, "the session has a session code and a personal MCP address");
 
 // The page's socket.
 const heard = [];
@@ -75,7 +75,7 @@ const ended = await fetch(`${base}/api/live/${session.id}`, { method: "DELETE", 
 check(ended.ok, "the editor ends the session");
 await waitFor((m) => m.type === "ended", "the page hears that it ended");
 const after = await client.callTool({ name: "get_resume", arguments: {} });
-check(after.isError && /has ended/.test(after.content[0].text), "the personal address stops working once it ends");
+check(after.isError && /has ended/.test(after.content[0].text), "the session code stops working once it ends");
 await client.close();
 ws.close();
 console.log("Live sessions work end to end.");

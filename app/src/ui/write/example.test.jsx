@@ -104,7 +104,7 @@ describe("the faint example on the page", () => {
     expect(saved.experience.every((e) => !e.company)).toBe(true);
   });
 
-  it("shows the whole faint page on Look, Check and Import while the resume is empty, and never on the letter", async () => {
+  it("shows the whole faint page on Look, Check and Import while the resume is empty, and a sample letter that is never printed", async () => {
     for (const view of ["look", "check", "import"]) {
       localStorage.clear();
       const { unmount } = mount({ initial: { view } });
@@ -116,6 +116,11 @@ describe("the faint example on the page", () => {
     }
     mount({ initial: { view: "letter" } });
     await screen.findByRole("heading", { level: 1 });
+    expect(samples().length).toBeGreaterThan(3);
+    expect(document.querySelector(".stage .l-body").textContent).toContain("I am applying for");
+    expect(localStorage.length).toBe(0);
+    const box = screen.getByLabelText("Letter");
+    (await import("@testing-library/react")).fireEvent.change(box, { target: { value: "Hello." } });
     expect(samples()).toHaveLength(0);
   });
 

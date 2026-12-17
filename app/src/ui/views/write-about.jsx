@@ -23,10 +23,8 @@ export default function View() {
   return (
     <WriteFrame section="about" lede={lead.help}>
       <div className="about-group">
-        <TwoUp>
-          <Field label="Your name" placeholder={ex.name} value={info.name} changed={changed("name")} onChange={set("name")} autoComplete="name" data-field="name" />
-          <Field label="What do you do?" placeholder={ex.subtitle} value={info.subtitle} changed={changed("subtitle")} onChange={set("subtitle")} autoComplete="organization-title" data-field="subtitle" />
-        </TwoUp>
+        <Field label="Your name" placeholder={ex.name} value={info.name} changed={changed("name")} onChange={set("name")} autoComplete="name" data-field="name" />
+        <Field label="What do you do?" placeholder={ex.subtitle} value={info.subtitle} changed={changed("subtitle")} onChange={set("subtitle")} autoComplete="organization-title" data-field="subtitle" />
         <Area label="Summary" hint={summary.help} placeholder="Two or three sentences about you and what you want next." value={info.userdesc} changed={changed("userdesc")} onChange={set("userdesc")} data-field="userdesc" />
         <Examples examples={summary.examples} />
         <AskAi kind="summary" data={info} />

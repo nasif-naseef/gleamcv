@@ -73,7 +73,7 @@ describe("job tracker data", () => {
     const lines = text.split("\r\n");
     expect(lines[0]).toBe("\uFEFFCompany,Role,Status,Date,Link,Resume,Notes,Follow up,Interviews,Contacts");
     expect(lines[1]).toBe('"Acme, ""Inc""",\'=HYPERLINK(1),Interview,,,,"line1\nline2",,,');
-    expect(lines[2]).toBe("'-2+3,,Wishlist,2026-12-01,,,,,,");
+    expect(lines[2]).toBe("'-2+3,,To apply,2026-12-01,,,,,,");
     expect(text).not.toMatch(/never exported/);
   });
 
@@ -149,7 +149,7 @@ describe("job tracker data", () => {
     ]);
     const row = applicationsCsv(jobs).text.split("\r\n")[1];
     expect(row).toBe(
-      "Acme,,Wishlist,,,,,2026-12-20,2026-12-18 14:30 Video: =cmd; 2026-12-22 09:00 Onsite,'=Sam (Recruiter) sam@example.com; Ana"
+      "Acme,,To apply,,,,,2026-12-20,2026-12-18 14:30 Video: =cmd; 2026-12-22 09:00 Onsite,'=Sam (Recruiter) sam@example.com; Ana"
     );
   });
 

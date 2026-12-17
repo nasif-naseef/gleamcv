@@ -17,7 +17,7 @@ export default function View() {
   }, [app]);
 
   return (
-    <ViewFrame title="Nice. What next?" lede="If the PDF saved, these are worth doing while this is fresh." dock={false} sheet="half" className="saved-view" next={{ label: "Back to my resume", icon: "next", onClick: () => app.go("write") }} note={<Button variant="quiet" onClick={() => app.print()}>Save as PDF again</Button>}>
+    <ViewFrame title="Nice. What next?" lede="If the PDF saved, these are worth doing while this is fresh." dock={false} sheet="half" className="saved-view" next={{ label: "Back to my resume", icon: "next", onClick: () => app.go("write") }} note={<Button variant="quiet" onClick={() => app.print()}>Save the PDF again</Button>}>
       <Choices label="What next">
         <ChoiceCard title="Write a cover letter" text="It uses your name and contacts from this resume." onClick={() => app.go("letter")} />
         <ChoiceCard title="Keep a list of where you apply" text="Companies, dates, interviews and follow-ups." onClick={() => app.go("jobs")} />

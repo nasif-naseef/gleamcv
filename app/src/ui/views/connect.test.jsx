@@ -5,7 +5,7 @@ import { PROBE_HOURS, liveAvailable, resetLiveProbe } from "../../resume/live";
 import { mount, sampleResume, seed } from "../testing";
 
 // Connect your AI, in the editor as a person uses it: a live session over a fake socket and a fake server.
-const ID = "a".repeat(43);
+const ID = "a".repeat(20);
 const MCP = `https://gleam.example/mcp/s/${ID}`;
 let sockets;
 let requests;
@@ -79,7 +79,7 @@ describe("Connect your AI", () => {
     expect(screen.queryByRole("button", { name: "Start a session" })).toBeNull();
   });
 
-  it("starts a session with the open resume and shows the personal address and what is stored", async () => {
+  it("starts a session with the open resume and shows the one address, the message with its code, and what is stored", async () => {
     serve();
     seed({ ...sampleResume, info: { ...sampleResume.info, name: "Ada Lovelace" } });
     const user = userEvent.setup();
@@ -88,10 +88,33 @@ describe("Connect your AI", () => {
     const post = requests.find((r) => r.method === "POST");
     expect(JSON.parse(post.body).resume.info.name).toBe("Ada Lovelace");
     expect(sockets[0].url).toBe(new URL(`api/live/${ID}`, document.baseURI).href.replace(/^http/, "ws"));
-    expect(screen.getByDisplayValue(MCP)).toBeInTheDocument();
-    expect(screen.getByText(/claude mcp add --transport http/)).toBeInTheDocument();
+    expect(screen.getByLabelText("GleamCV's address")).toHaveValue("https://gleam.example/mcp");
+    expect(screen.getByLabelText("The message for your AI").value).toContain(`session code: ${ID}`);
+    expect(screen.getByText(/claude mcp add --transport http gleamcv https:\/\/gleam\.example\/mcp$/)).toBeInTheDocument();
     expect(screen.getByText(/deleted when you press Stop, 30 minutes after you close this page, or after 12 hours/)).toBeInTheDocument();
-    expect(await screen.findByText(/^Connected\. Changes your AI makes/)).toHaveAttribute("data-state", "live");
+    expect(await screen.findByText(/^Ready\. Waiting for your AI/)).toHaveAttribute("data-state", "live");
+  });
+
+  it("says connected only once an AI has come, and when it last did something", async () => {
+    serve();
+    const user = userEvent.setup();
+    mount({ initial: { view: "connect" } });
+    const ws = await startSession(user);
+    expect(screen.queryByText(/is connected/)).toBeNull();
+    act(() => ws.receive({ type: "agent", did: "read", at: 1 }));
+    expect(screen.getByText(/^Your AI is connected\. It last opened this resume at/)).toBeInTheDocument();
+    act(() => ws.receive({ type: "agent", did: "edit", at: 2 }));
+    expect(screen.getByText(/It last changed this resume at/)).toBeInTheDocument();
+  });
+
+  it("passes on what the person was asking about when they came from a part", async () => {
+    serve();
+    const user = userEvent.setup();
+    const ask = { part: "skills", about: "the skills on my resume", want: "Ask me." };
+    mount({ initial: { view: "connect", params: { ask } } });
+    const ws = await startSession(user);
+    expect(ws.sent).toContainEqual({ type: "ask", ask });
+    expect(screen.getByLabelText("The message for your AI").value).toContain("the skills on my resume");
   });
 
   it("shows an agent's edit as a change to keep or undo, and sends nothing back for it", async () => {
@@ -175,7 +198,7 @@ describe("Connect your AI", () => {
     }
     expect(await screen.findByText(/Cannot reach the session/)).toBeInTheDocument();
     expect(screen.getByText(/Reload this page to try again/)).toBeInTheDocument();
-    expect(screen.getByDisplayValue(MCP)).toBeInTheDocument();
+    expect(screen.getByLabelText("The message for your AI").value).toContain(ID);
     expect(screen.queryByRole("button", { name: "Start a session" })).toBeNull();
     expect(screen.queryByText(/last session ended/i)).toBeNull();
   });

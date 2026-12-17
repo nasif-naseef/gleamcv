@@ -4,6 +4,7 @@ import { Area, Field, TwoUp } from "../controls";
 import { isCustom } from "../../resume/model";
 import Dates from "./Dates";
 import Entries from "./Entries";
+import AskAi from "./AskAi";
 import Examples from "./Examples";
 import { guide } from "./guidance";
 
@@ -42,13 +43,12 @@ const EDITORS = {
       const g = guide("highlights", mode);
       return (
         <>
-          <TwoUp>
-            <Field label="School" placeholder="University of Leeds" hint={hint} value={item.school} onChange={(v) => change("school", v)} data-field="school" />
-            <Field label="Course" placeholder="BSc Economics" value={item.course} onChange={(v) => change("course", v)} data-field="course" />
-          </TwoUp>
+          <Field label="School" placeholder="University of Leeds" hint={hint} value={item.school} onChange={(v) => change("school", v)} data-field="school" />
+          <Field label="Course" placeholder="BSc Economics" value={item.course} onChange={(v) => change("course", v)} data-field="course" />
           <Dates entry={item} onChange={change} still="I still study here" hint="Not finished? Write the date you expect to finish in Ended." />
           <Area label={g.label} hint={g.help} placeholder={g.placeholder} value={item.ach} onChange={(v) => change("ach", v)} />
           <Examples examples={g.examples} />
+          <AskAi kind="education" data={item} />
         </>
       );
     },
@@ -65,12 +65,11 @@ const EDITORS = {
       return (
         <>
           <Field label="Project name" placeholder="Study timetable" hint={hint} value={item.name} onChange={(v) => change("name", v)} data-field="name" />
-          <TwoUp>
-            <Field label="Link" type="url" placeholder="github.com/you/project" value={item.link} onChange={(v) => change("link", v)} />
-            <Field label="Made with" placeholder="React, Node" value={item.tech} onChange={(v) => change("tech", v)} />
-          </TwoUp>
+          <Field label="Link" type="url" placeholder="github.com/you/project" value={item.link} onChange={(v) => change("link", v)} />
+          <Field label="Made with" placeholder="React, Node" value={item.tech} onChange={(v) => change("tech", v)} />
           <Area label={g.label} hint={g.help} placeholder={g.placeholder} value={item.desc} onChange={(v) => change("desc", v)} />
           <Examples examples={g.examples} />
+          <AskAi kind="projects" data={item} />
         </>
       );
     },
@@ -85,10 +84,8 @@ const EDITORS = {
     fields: (item, { change, hint }) => (
       <>
         <Field label="Certificate" placeholder="AWS Certified Developer" hint={hint} value={item.name} onChange={(v) => change("name", v)} data-field="name" />
-        <TwoUp>
-          <Field label="Given by" placeholder="Amazon Web Services" value={item.certified} onChange={(v) => change("certified", v)} />
-          <Field label="Link" type="url" placeholder="verify.example.com/you" value={item.link} onChange={(v) => change("link", v)} />
-        </TwoUp>
+        <Field label="Given by" placeholder="Amazon Web Services" value={item.certified} onChange={(v) => change("certified", v)} />
+        <Field label="Link" type="url" placeholder="verify.example.com/you" value={item.link} onChange={(v) => change("link", v)} />
         <Area label="Details" hint="The level, and the year." placeholder="Associate level, 2024." value={item.desc} onChange={(v) => change("desc", v)} />
       </>
     ),
@@ -102,10 +99,8 @@ const EDITORS = {
     detail: (e) => e.org,
     fields: (item, { change, hint }) => (
       <>
-        <TwoUp>
-          <Field label="Role" placeholder="Mentor" hint={hint} value={item.role} onChange={(v) => change("role", v)} data-field="role" />
-          <Field label="Organisation" placeholder="Code Club" value={item.org} onChange={(v) => change("org", v)} />
-        </TwoUp>
+        <Field label="Role" placeholder="Mentor" hint={hint} value={item.role} onChange={(v) => change("role", v)} data-field="role" />
+        <Field label="Organisation" placeholder="Code Club" value={item.org} onChange={(v) => change("org", v)} />
         <Dates entry={item} onChange={change} still="I still do this" />
         <Area label="What did you do?" hint="One line per point." placeholder="Ran weekly coding sessions for twenty children." value={item.desc} onChange={(v) => change("desc", v)} />
       </>
@@ -134,14 +129,10 @@ const EDITORS = {
     detail: (e) => e.relation,
     fields: (item, { change, hint }) => (
       <>
-        <TwoUp>
-          <Field label="Name" placeholder="Alex Morgan" hint={hint} value={item.name} onChange={(v) => change("name", v)} data-field="name" />
-          <Field label="Role and company" placeholder="Engineering Manager, Acme" value={item.relation} onChange={(v) => change("relation", v)} />
-        </TwoUp>
-        <TwoUp>
-          <Field label="Email" type="email" placeholder="alex@example.com" value={item.email} onChange={(v) => change("email", v)} />
-          <Field label="Phone" type="tel" placeholder="+1 555 0100" value={item.phone} onChange={(v) => change("phone", v)} />
-        </TwoUp>
+        <Field label="Name" placeholder="Alex Morgan" hint={hint} value={item.name} onChange={(v) => change("name", v)} data-field="name" />
+        <Field label="Role and company" placeholder="Engineering Manager, Acme" value={item.relation} onChange={(v) => change("relation", v)} />
+        <Field label="Email" type="email" placeholder="alex@example.com" value={item.email} onChange={(v) => change("email", v)} />
+        <Field label="Phone" type="tel" placeholder="+1 555 0100" value={item.phone} onChange={(v) => change("phone", v)} />
       </>
     ),
   },
@@ -154,10 +145,8 @@ const EDITORS = {
     detail: (e) => e.subtitle,
     fields: (item, { change, hint }) => (
       <>
-        <TwoUp>
-          <Field label="Title" placeholder="Designing calm interfaces" hint={hint} value={item.title} onChange={(v) => change("title", v)} data-field="title" />
-          <Field label="Subtitle" placeholder="Talk at FrontendConf" value={item.subtitle} onChange={(v) => change("subtitle", v)} />
-        </TwoUp>
+        <Field label="Title" placeholder="Designing calm interfaces" hint={hint} value={item.title} onChange={(v) => change("title", v)} data-field="title" />
+        <Field label="Subtitle" placeholder="Talk at FrontendConf" value={item.subtitle} onChange={(v) => change("subtitle", v)} />
         <Dates entry={item} onChange={change} still="This is still going" start="From" end="To" />
         <Area label="Details" hint="One line per point." value={item.desc} onChange={(v) => change("desc", v)} />
       </>
