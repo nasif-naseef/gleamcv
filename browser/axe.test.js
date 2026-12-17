@@ -210,6 +210,7 @@ describe.each(["desktop", "phone"])("axe, %s", (size) => {
   test.each([
     ["the landing page", "/welcome/"],
     ["the privacy page", "/welcome/privacy"],
+    ["the terms page", "/welcome/terms"],
   ])("%s, dark and light", async (_, path) => {
     // Reduced motion: the landing page's floating samples stand still while the colours are photographed.
     const v = await visitor(env, { size, reducedMotion: "reduce" });

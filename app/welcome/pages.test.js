@@ -8,6 +8,7 @@ const here = (path) => resolve(__dirname, path);
 const read = (path) => readFileSync(here(path), "utf8");
 const landing = read("index.html");
 const privacy = read("privacy.html");
+const terms = read("terms.html");
 const words = (html) =>
   html
     .replace(/<!--[\s\S]*?-->/g, "")
@@ -60,7 +61,7 @@ describe("what the pages say about storage", () => {
 describe("one home", () => {
   const home = EDITOR_URL.replace(/\/$/, "");
   it("points canonical links, the share image and the sitemap at the Cloudflare address", () => {
-    for (const html of [landing, privacy, read("../index.html")]) expect(html).toMatch(new RegExp(`<link rel="canonical" href="${home}/`));
+    for (const html of [landing, privacy, terms, read("../index.html")]) expect(html).toMatch(new RegExp(`<link rel="canonical" href="${home}/`));
     for (const html of [landing, read("../index.html")]) {
       expect(html).toContain(`content="${home}/welcome/share.jpg"`);
       expect(html).not.toContain(LANDING_ORIGIN);
@@ -91,5 +92,5 @@ it("draws the same logo as the editor", () => {
   const bars = (text) => [...text.matchAll(/<rect [^>]*?x="(\d+)" y="(\d+)" width="(\d+)"/g)].map((m) => m.slice(1).join(" "));
   const mark = bars(read("../src/ui/Mark.jsx"));
   expect(mark).toHaveLength(3);
-  for (const html of [landing, privacy]) expect(bars(html)).toEqual(mark);
+  for (const html of [landing, privacy, terms]) expect(bars(html)).toEqual(mark);
 });
