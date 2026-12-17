@@ -69,9 +69,9 @@ resume open on that page; the page shows each change to keep or undo.
 Add it as a custom connector (no sign-in) in claude.ai or ChatGPT, or in
 Claude Code: claude mcp add --transport http gleamcv <this address>
 
-The resume is kept on the server only while the session lasts: until End is
-pressed, 30 minutes after the page closes, or 12 hours at most. Anyone with
-this address can read and edit the resume until then.
+The resume is kept on the server only while the session lasts: until Stop is pressed,
+30 minutes after the page closes, or 12 hours at most. Anyone with this address
+can read and edit the resume until then.
 `;
 }
 

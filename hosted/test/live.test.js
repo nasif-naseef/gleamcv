@@ -202,6 +202,15 @@ describe("live sessions", () => {
     expect(response.status).toBe(429);
   });
 
+  it("names the Stop button the editor shows when a person opens a session address", async () => {
+    const env = { LIVE: fakeNamespace() };
+    const { id: sessionId } = await started(env, professional.resume);
+    const response = await page(env, `/mcp/s/${sessionId}`, { headers: { accept: "text/html" } });
+    const body = await response.text();
+    expect(body).toMatch(/until Stop is pressed/);
+    expect(body).not.toMatch(/\bEnd\b/);
+  });
+
   it("gives the agent the open resume and its tools, without the photo", async () => {
     const env = { LIVE: fakeNamespace() };
     const resume = { ...professional.resume, info: { ...professional.resume.info, photourl: "data:image/png;base64,AAAA" } };

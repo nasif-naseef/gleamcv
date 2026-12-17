@@ -4,7 +4,7 @@
 // resume, and the page shows each edit for the person to keep or undo.
 //
 // The resume lives in one Durable Object per session (SQLite-backed, free
-// plan), only while the session lasts: it ends when the person presses End,
+// plan), only while the session lasts: it ends when the person presses Stop,
 // 30 minutes after the last page closes, or 12 hours after it started,
 // whichever comes first, and then everything it held is deleted. Only the page
 // keeps a session alive: an agent reading or writing does not. A session that
