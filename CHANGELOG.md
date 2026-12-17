@@ -7,6 +7,8 @@ Each released version starts with a few plain sentences before its first heading
 ## Unreleased
 
 - "Ask your AI about this" works through the connection. With a session running it copies a short message with a secret code; your AI opens the resume itself, knows which part you asked about, and its changes come back for you to keep or undo. Without one you choose between connecting your AI and copying a prompt. It is now also beside projects, education, skills, the cover letter, the check before saving and each job.
+- One click takes you to your AI. After "Ask your AI about this", Claude, ChatGPT and Grok open with the message filled in for you to read and send; for Gemini, Perplexity, Mistral and Copilot it is copied, ready to paste.
+- "Add to Claude", "Add to Cursor" and "Add to VS Code" open with GleamCV filled in. There are steps for ChatGPT, Gemini, Perplexity, Grok and Mistral, and a line to run for Claude Code, Codex and Gemini CLI.
 - You add GleamCV to your AI once, at one address. Before, every session had an address of its own to add again. There is still no account and nothing to sign in to.
 - Connect AI says an AI is connected only after one has opened the resume, and when it last did something.
 - Start is the first step on the section bar: change what the resume is for at any time, and everything you wrote stays.
