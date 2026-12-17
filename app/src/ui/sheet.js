@@ -8,17 +8,21 @@ import { SHEET_QUERY } from "./layout";
 // the panel and the section bar only (never on <html>, which would restyle the
 // whole page for every frame of a drag).
 export { SHEET_QUERY };
+// A screen this short (a phone on its side, or a page at 200% zoom) has no room for a page above the writing:
+// the writing comes first.
+export const SHORT_QUERY = "(max-height: 500px)";
+export const isShort = () => window.matchMedia?.(SHORT_QUERY).matches === true;
 export const SHEET_NAMES = ["Tall", "Middle", "Low"];
-// The middle height is 40% down; Look opens higher (26%) so a row of templates and the colours fit under the page.
+// The middle height is 40% down; Look opens higher (23%) so a row of templates and the colours fit under the page.
 export const MIDDLE = 0.4;
-export const MIDDLE_HIGH = 0.26;
+export const MIDDLE_HIGH = 0.23;
 const stopsFor = (height, middle = MIDDLE) => [0, height * middle, height * 0.66];
 
 export function usePhoneSheet() {
   const els = useRef(new Set());
   const [phone, setPhone] = useState(() => window.matchMedia?.(SHEET_QUERY).matches === true);
   // Half height; on a screen too short for that (a phone on its side) the writing comes first.
-  const [stop, setStopState] = useState(() => (window.matchMedia?.("(max-height: 500px)").matches ? 0 : 1));
+  const [stop, setStopState] = useState(() => (isShort() ? 0 : 1));
   const middle = useRef(MIDDLE);
   // While the keyboard is up the sheet may sit this many pixels higher than its stop, so a field has room.
   const lifted = useRef(0);
@@ -40,6 +44,16 @@ export function usePhoneSheet() {
     const on = () => setPhone(query.matches);
     query.addEventListener?.("change", on);
     return () => query.removeEventListener?.("change", on);
+  }, []);
+
+  // A window that becomes too short to hold a page above the writing opens the sheet fully.
+  useEffect(() => {
+    const short = window.matchMedia?.(SHORT_QUERY);
+    if (!short) return undefined;
+    const on = () => short.matches && setStop(0);
+    short.addEventListener?.("change", on);
+    return () => short.removeEventListener?.("change", on);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Keep the sheet at its stop when the screen is turned or resized.

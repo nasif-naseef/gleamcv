@@ -153,6 +153,17 @@ describe("the sheet in the editor", () => {
     await waitFor(() => expect(panelY()).toBe("320px"));
   });
 
+  it("opens tall on a screen too short to hold a page above the writing (200% zoom, a phone on its side)", async () => {
+    const { mount } = await import("./testing.jsx");
+    window.innerHeight = 450;
+    window.matchMedia = vi.fn((q) => ({ matches: q.includes("max-height") || q.includes("reduced-motion"), media: q, addEventListener() {}, removeEventListener() {} }));
+    mount({ initial: { view: "start" } });
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: /My next job/ })));
+    await screen.findByRole("navigation", { name: "Sections" });
+    await waitFor(() => expect(panelY()).toBe("0px"));
+    expect(handleName()).toHaveAttribute("aria-valuetext", "Tall");
+  });
+
   it("keeps a height the person chose when moving between sections", async () => {
     const { mount } = await import("./testing.jsx");
     phoneMedia();
