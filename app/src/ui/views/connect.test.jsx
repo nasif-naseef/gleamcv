@@ -135,6 +135,27 @@ describe("Connect your AI", () => {
     expect(ws.readyState).toBe(3);
   });
 
+  it("says the session is stopped only once the server has deleted it, and lets the person try again", async () => {
+    serve();
+    const user = userEvent.setup();
+    mount({ initial: { view: "connect" } });
+    await startSession(user);
+    const answer = fetch.getMockImplementation();
+    let down = true;
+    fetch.mockImplementation(async (url, init = {}) => {
+      if (init.method === "DELETE" && down) throw new TypeError("Failed to fetch");
+      return answer(url, init);
+    });
+    await user.click(screen.getByRole("button", { name: "Stop the session" }));
+    expect(screen.queryByRole("button", { name: "Start a session" })).toBeNull();
+    expect(await screen.findByText(/could not be stopped/i, {}, { timeout: 5000 })).toBeInTheDocument();
+    expect(sessionStorage.length).toBe(1);
+    down = false;
+    await user.click(screen.getByRole("button", { name: "Stop the session" }));
+    expect(await screen.findByRole("button", { name: "Start a session" })).toBeInTheDocument();
+    expect(sessionStorage.length).toBe(0);
+  });
+
   it("says so when the session cannot be reached, keeps its address and offers no new one", async () => {
     serve();
     const user = userEvent.setup();

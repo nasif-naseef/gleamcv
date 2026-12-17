@@ -98,7 +98,7 @@ export default function View() {
     return app.go("write");
   };
   // A live session belongs to the open resume. Deleting that resume, or erasing everything, stops it too.
-  const sessionOpen = ["starting", "live", "unreachable"].includes(app.live?.status);
+  const sessionOpen = ["starting", "live", "unreachable", "stopping", "unstopped"].includes(app.live?.status);
   const [confirm, setConfirm] = useState(null); // "delete" | "erase"
   const keep = useRef(null);
   const triggers = { delete: useRef(null), erase: useRef(null) }; // the button that opened each confirm
@@ -112,8 +112,14 @@ export default function View() {
     setConfirm(null);
     triggers[confirm]?.current?.focus();
   };
+  // False when the server could not confirm it: nothing is deleted that time, and a second try goes on anyway.
   const stopSession = async () => {
-    if (sessionOpen) await app.live.end();
+    if (!sessionOpen) return true;
+    const triedBefore = app.live.status === "unstopped";
+    if ((await app.live.end()) || triedBefore) return true;
+    setError(`The live session could not be stopped, so nothing was deleted. Check your connection and try again. If it fails twice, the resume here is deleted anyway, and the server deletes its copy within ${app.live.idleMinutes ?? 30} minutes.`);
+    setConfirm(null);
+    return false;
   };
   const remove = guarded(() => {
     if (sessionOpen) return setConfirm("delete");
@@ -121,7 +127,7 @@ export default function View() {
   });
   const reallyDelete = async () => {
     setConfirm(null);
-    await stopSession();
+    if (!(await stopSession())) return;
     library.remove(index.active);
   };
   // One backup file for each resume, from what is on screen for the open one.
@@ -134,7 +140,7 @@ export default function View() {
     setNote(`Saved ${index.items.length === 1 ? "a backup file" : `${index.items.length} backup files`}.`);
   };
   const reallyErase = async () => {
-    await stopSession();
+    if (!(await stopSession())) return;
     eraseEverything();
     forgetFile();
     try {

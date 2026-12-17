@@ -19,6 +19,8 @@ export const SEND_DELAY = 800;
 // rate limit, a laptop just woken) is tried again after each of these waits, a
 // minute in all. A browser never says why a socket failed to open.
 export const RETRY_DELAYS = [1000, 2000, 4000, 8000, 15000, 30000];
+// Stopping is tried at once, then after each of these waits.
+const STOP_DELAYS = [0, 1000, 2000];
 
 let probe = null;
 // The answer is kept in this browser for a few hours, so opening the editor does not
@@ -98,7 +100,7 @@ const writeSaved = (key, value) => {
 // The live session of the resume stored under `key`. onAgentEdit(resume) gets
 // each edit an agent made, already normalized. The session survives a reload
 // of the tab (its address is kept in sessionStorage).
-// status: "off" | "starting" | "live" | "ended" | "unreachable" | "error".
+// status: "off" | "starting" | "live" | "ended" | "unreachable" | "error" | "stopping" | "unstopped".
 // Only the server ends a session (it sends "ended"). If it can't be reached for
 // about a minute the status is "unreachable", and the address stays saved so a
 // reload tries again.
@@ -223,15 +225,26 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
     }
   }, [key, connect]);
 
+  // Stopped only once the server says its copy is gone: until then the address would still answer.
+  // Resolves to false when that could not be confirmed ("unstopped": the address stays saved, to try again).
   const end = useCallback(async () => {
-    const id = state.id;
-    writeSaved(key, null);
+    const { id } = state;
+    clearTimeout(retry.current);
     const ws = socket.current;
     socket.current = null;
     ws?.close();
-    setState({ status: "off" });
-    if (id) await fetch(apiUrl(`/${id}`), { method: "DELETE" }).catch(() => {});
-  }, [key, state.id]);
+    setState((s) => ({ ...s, status: "stopping" }));
+    let gone = !id;
+    for (const wait of STOP_DELAYS) {
+      if (gone) break;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      // keepalive: it still goes out if the page is closed meanwhile. 404: the server has no such session.
+      gone = await fetch(apiUrl(`/${id}`), { method: "DELETE", keepalive: true }).then((r) => r.ok || r.status === 404, () => false);
+    }
+    if (gone) writeSaved(key, null);
+    setState((s) => (gone ? { status: "off" } : { ...s, status: "unstopped" }));
+    return gone;
+  }, [key, state]);
 
   return { ...state, start, end };
 }
