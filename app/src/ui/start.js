@@ -11,6 +11,7 @@ import { pendingMove } from "../move";
 //   anything saved      -> the editor, writing
 //   nothing saved, the root, first visit
 //                       -> the landing page (/welcome/)
+//   "?connect"          -> the editor, on Connect AI (the landing page's guide links to it)
 //   "?start"            -> the Start screen ("What is this resume for?")
 //
 // This computer's copy (the CLI's `open`, `npm run dev`) has no landing page
@@ -36,9 +37,11 @@ const hasLiveSession = (session) =>
     return false;
   }, false);
 
-// Returns { to: "write" | "start" | "landing", url? }.
+// Returns { to: "write" | "connect" | "start" | "landing", url? }.
 export function startRoute({ location = window.location, storage = window.localStorage, session = window.sessionStorage, handoff = window.__SHORTLIST_IMPORT__ } = {}) {
-  if (handoff || readShareHash(location.hash) !== null || /^#move=/.test(location.hash) || hasLiveSession(session) || pendingMove()) return { to: "write" };
+  if (handoff || readShareHash(location.hash) !== null || /^#move=/.test(location.hash) || pendingMove()) return { to: "write" };
+  if (new URLSearchParams(location.search).has("connect")) return { to: "connect" };
+  if (hasLiveSession(session)) return { to: "write" };
   if (hasSavedWork(storage)) return { to: "write" };
   if (new URLSearchParams(location.search).has("start") || awayFromSite(location)) return { to: "start" };
   return { to: "landing", url: new URL(LANDING, location.href).href };

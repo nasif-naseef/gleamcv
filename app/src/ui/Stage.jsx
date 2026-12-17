@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useApp } from "./context";
 import { findSections, findSectionsByIds, groupAt } from "./findSection";
 import { isWriteView } from "./registry";
-import { MARK, withExample } from "./write/example";
+import { MARK, withExample, withLetterExample } from "./write/example";
 import { spring } from "./spring";
 import { SHEET_QUERY } from "./layout";
 import Paper from "../component/preview/Paper";
@@ -10,7 +10,7 @@ import ResumePreview from "../component/preview/ResumePreview";
 import CoverLetter from "../component/preview/CoverLetter";
 import "./paper.css";
 
-const SAMPLE_VIEWS = ["look", "check", "import"];
+const SAMPLE_VIEWS = ["look", "check", "import", "jobs", "resumes", "connect", "saved"];
 const TYPING_MS = 1400;
 // How far from the top of the stage the section being edited rests.
 const offset = () => (window.matchMedia?.(SHEET_QUERY).matches ? 96 : 170);
@@ -24,14 +24,15 @@ export default function Stage() {
   const resume = app.resume;
   const writing = isWriteView(app.view);
   // While someone writes (or chooses what the resume is for) the page shows what each
-  // part could look like until they have written it. Look, Check and Import show the whole
+  // part could look like until they have written it. Look, Check, Import and the lists show the whole
   // sample while the resume is still empty, so a look can be judged on a page. Only on screen:
   // see write/example.js.
   const examples = (writing || app.view === "start" || (app.empty && !app.importing && SAMPLE_VIEWS.includes(app.view))) && !app.isLetter;
   const shown = useMemo(() => {
     const base = app.peek ?? resume;
+    if (app.isLetter) return withLetterExample(base);
     return examples ? withExample(base) : base;
-  }, [app.peek, resume, examples]);
+  }, [app.peek, resume, examples, app.isLetter]);
   const sampled = shown !== (app.peek ?? resume);
   const stage = useRef(null);
   const scroller = useRef(null);
@@ -151,11 +152,11 @@ export default function Stage() {
         <style>{`@media print { @page { size: ${app.paper.css}; } }`}</style>
         {/* Keyed by document, so Paper measures the one now showing. */}
         <Paper onPages={app.setPages} key={letter ? "letter" : "resume"} paper={app.paper}>
-          {letter ? <CoverLetter resume={resume} ref={previewRef} /> : <ResumePreview resume={shown} ref={previewRef} />}
+          {letter ? <CoverLetter resume={shown} ref={previewRef} /> : <ResumePreview resume={shown} ref={previewRef} />}
           {app.empty && !sampled && (
             <div className="sheet-empty">
-              <strong>{letter ? "Your letter starts here" : "Your page starts here"}</strong>
-              <span>{letter ? "Your name and contacts come from the resume." : app.importing ? "Each part appears here when you check it." : "It fills in as you write."}</span>
+              <strong>Your page starts here</strong>
+              <span>{app.importing ? "Each part appears here when you check it." : "It fills in as you write."}</span>
             </div>
           )}
         </Paper>

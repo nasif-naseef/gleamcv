@@ -10,11 +10,13 @@ import "./write.css";
 // What to say under a title field when the card has words but no title. The page prints such a card
 // headed by the line under the title (resume/entries.js headOf), so nothing is lost; the hint says so.
 export function titleHint(item, section, noun) {
-  if (!hasText({ ...item, roles: undefined })) return undefined;
+  // Dates alone ("I still work here" switched on) are not words yet: nothing to warn about.
+  if (!hasText({ ...item, roles: undefined, from: undefined, to: undefined })) return undefined;
+  const what = noun === "job" ? "job title" : noun === "volunteer role" ? "role" : noun === "entry" ? "title" : `${noun} name`;
   const key = { experience: "postname", education: "school", volunteering: "role", references: "name", custom: "title" }[section.startsWith("custom-") ? "custom" : section] ?? "name";
   if ((item[key] ?? "").trim()) return undefined;
   const head = headOf(item, section.startsWith("custom-") ? "custom" : section).title.trim();
-  return head ? `Add a ${noun} title. Until then this prints under "${head}".` : `Add a ${noun} title, or this has no heading on the page.`;
+  return head ? `Add a ${what}. Until then this prints under "${head}".` : `Add a ${what}, or this has no heading on the page.`;
 }
 
 // The list of entries of one section (jobs, schools, projects...): the open one shows its form, the

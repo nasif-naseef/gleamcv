@@ -1,7 +1,8 @@
 // "Connect your AI": a live session on the GleamCV server that serves this
 // page (hosted/src/live.js). The page sends its resume to the session and gets
-// a personal MCP address; an agent connected there reads and edits the resume,
-// and the page applies each agent edit as a change to keep or undo.
+// a session code; an agent that is given it reads and edits the resume,
+// and the page applies each agent edit as a change to keep or undo. The page can also
+// tell the session what the person is asking about (ask), for the agent to read.
 //
 // Only the copy of the app that the server itself serves has the API: the
 // GitHub Pages copy and this computer's copy answer 404 and show no button.
@@ -104,6 +105,7 @@ const writeSaved = (key, value) => {
 // Only the server ends a session (it sends "ended"). If it can't be reached for
 // about a minute the status is "unreachable", and the address stays saved so a
 // reload tries again.
+// agent: when an agent last read or edited the resume (0: none has yet); did: "read" or "edit".
 export function useLiveSession({ key, resume, onAgentEdit }) {
   const [state, setState] = useState(() => (readSaved(key) ? { status: "starting", ...readSaved(key) } : { status: "off" }));
   const socket = useRef(null);
@@ -122,7 +124,7 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
       let ended = false;
       ws.addEventListener("open", () => {
         opened = true;
-        setState({ status: "live", ...session });
+        setState((s) => ({ agent: s.agent ?? 0, did: s.did, ...session, status: "live" }));
       });
       ws.addEventListener("message", (event) => {
         let message;
@@ -131,6 +133,9 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
         } catch {
           return;
         }
+        if (message.type === "agent") setState((s) => ({ ...s, agent: Date.now(), did: message.did }));
+        // A page that opens later is told when an agent first came.
+        if (message.by === "server" && message.agent) setState((s) => ({ ...s, agent: s.agent || message.agent }));
         if (message.type === "resume" && message.resume && message.by !== "page") {
           const incoming = normalizeResume(message.resume);
           const json = JSON.stringify(incoming);
@@ -164,7 +169,7 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
           setState({ status: "unreachable", ...session });
           return;
         }
-        setState({ status: "starting", ...session });
+        setState((s) => ({ agent: s.agent, did: s.did, ...session, status: "starting" }));
         retry.current = setTimeout(
           () => socket.current === null && readSaved(key)?.id === session.id && connect(session, tries),
           RETRY_DELAYS[Math.max(tries - 1, 0)]
@@ -225,6 +230,14 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
     }
   }, [key, connect]);
 
+  // What the person is asking about: { part, about, want } (ui/write/askAi.js). False when the session can't hear it.
+  const ask = useCallback((request) => {
+    const ws = socket.current;
+    if (ws?.readyState !== 1) return false;
+    ws.send(JSON.stringify({ type: "ask", ask: request }));
+    return true;
+  }, []);
+
   // Stopped only once the server says its copy is gone: until then the address would still answer.
   // Resolves to false when that could not be confirmed ("unstopped": the address stays saved, to try again).
   const end = useCallback(async () => {
@@ -246,5 +259,5 @@ export function useLiveSession({ key, resume, onAgentEdit }) {
     return gone;
   }, [key, state]);
 
-  return { ...state, start, end };
+  return { ...state, start, end, ask };
 }

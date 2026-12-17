@@ -3,7 +3,7 @@ import { DEFAULT_SECTION, isWriteView, resolveView, sectionOf } from "./registry
 
 // Which screen is showing, with one browser history entry per screen, so the
 // browser's Back button goes to the screen before. The address stays the same
-// except for "?start" on the Start screen.
+// except for "?start" on the Start screen ("?connect" only opens a visit, so it is taken away).
 //
 // go("look")                      open a screen (focus moves to its heading)
 // go("write")                     back to writing, in the section last used
@@ -16,6 +16,7 @@ const KEY = "shortlist";
 const addressFor = (view, location) => {
   const search = new URLSearchParams(location.search);
   search.delete("start");
+  search.delete("connect");
   if (view === "start") search.set("start", "");
   const text = search.toString().replace(/=(&|$)/g, "$1");
   return `${location.pathname}${text ? `?${text}` : ""}`;

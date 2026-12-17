@@ -61,3 +61,14 @@
     box-shadow: none;
   }
 }
+.resumes-more summary {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
+  font-weight: 600;
+  color: var(--acc-ink);
+  cursor: pointer;
+}
+.resumes-more .resumes-actions {
+  margin-block-start: 0;
+}

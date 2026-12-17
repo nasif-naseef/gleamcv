@@ -6,6 +6,17 @@ Each released version starts with a few plain sentences before its first heading
 
 ## Unreleased
 
+- "Ask your AI about this" works through the connection. With a session running it copies a short message with a secret code; your AI opens the resume itself, knows which part you asked about, and its changes come back for you to keep or undo. Without one you choose between connecting your AI and copying a prompt. It is now also beside projects, education, skills, the cover letter, the check before saving and each job.
+- You add GleamCV to your AI once, at one address. Before, every session had an address of its own to add again. There is still no account and nothing to sign in to.
+- Connect AI says an AI is connected only after one has opened the resume, and when it last did something.
+- Start is the first step on the section bar: change what the resume is for at any time, and everything you wrote stays.
+- Jobs, the list of where you apply, is on the top bar. Before, you could reach it only after saving a PDF. "Bring in an old resume" is also on Your resumes.
+- Long titles and names fit their boxes, and two boxes side by side line up. A new job no longer warns about a missing title before you start. The examples in the boxes match what the resume is for.
+- The page fades out under the top bar instead of running behind it. Buttons at the bottom of the phone screen are no longer cut off.
+- An empty cover letter shows a sample letter in grey. It is never saved or printed.
+- Your resumes, Jobs and Share are tidier: fewer buttons, plainer words.
+- The QR code for your resume is now a GleamCV card with your name and role, ready to print or put on a slide. You can also save only the code. The code holds the same resume in about half as many squares, with softer shapes, so it is easier to scan; it warns you when they get small.
+- The landing page has a short guide to connecting an AI.
 - "Stop the session" says the session is stopped only once the server has deleted its copy. If that fails, for example with no connection, it says so and you can press Stop again. Deleting a resume or erasing everything waits for it too.
 
 ## 0.2.0 (2026-12-17)

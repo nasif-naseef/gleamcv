@@ -20,6 +20,12 @@ describe("where a visit begins", () => {
     expect(visit({ url: "https://editor.example/app/?start" })).toEqual({ to: "start" });
   });
 
+  it("opens Connect AI for ?connect (the landing page's guide), with or without saved work", () => {
+    expect(visit({ url: "https://editor.example/app/?connect" })).toEqual({ to: "connect" });
+    expect(visit({ url: "https://editor.example/app/?connect", saved: { "resume:v2": "{}" } })).toEqual({ to: "connect" });
+    expect(visit({ url: "https://editor.example/app/?connect#r=abc" })).toEqual({ to: "write" });
+  });
+
   it("goes straight to writing when anything is saved (the first resume or a list of resumes)", () => {
     expect(visit({ saved: { "resume:v2": "{}" } })).toEqual({ to: "write" });
     expect(visit({ saved: { "resumes:index": '{"active":"main","items":[]}' } })).toEqual({ to: "write" });

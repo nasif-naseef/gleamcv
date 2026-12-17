@@ -62,7 +62,7 @@ describe("Your resumes while the device is full", () => {
     await editedWhileFull(user);
     await openResumes(user);
 
-    await user.click(button("Save file"));
+    await user.click(button("Save a backup"));
     expect(JSON.parse(await blobs.at(-1).text()).resume.experience[0].postname).toBe(onScreen);
     expect(names.at(-1)).toMatch(/\.json$/);
 
@@ -118,7 +118,7 @@ describe("Your resumes while the device is full", () => {
       () => user.click(button("New resume")),
       () => user.click(button("Delete this resume")),
       () => user.click(button("Clear this resume")),
-      () => user.click(button("Open file")),
+      () => user.click(button("Open a backup")),
     ];
     for (const attempt of attempts) {
       await attempt();
@@ -129,7 +129,7 @@ describe("Your resumes while the device is full", () => {
     }
 
     // With a backup file saved, switching goes ahead.
-    await user.click(button("Save file"));
+    await user.click(button("Save a backup"));
     expect(JSON.parse(await blobs.at(-1).text()).resume.experience[0].postname).toBe(onScreen);
     await user.click(button(/^Second/));
     await waitFor(() => expect(index().active).toBe("b"));
@@ -139,7 +139,7 @@ describe("Your resumes while the device is full", () => {
     const user = userEvent.setup();
     await editedWhileFull(user);
     await openResumes(user);
-    await user.click(button("Save file"));
+    await user.click(button("Save a backup"));
     await user.click(button("Back to writing"));
     await screen.findByLabelText("Job title");
     await user.type(jobTitle(), "!");

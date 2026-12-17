@@ -6,6 +6,7 @@ import AskAi from "../write/AskAi";
 import Dates from "../write/Dates";
 import Entries from "../write/Entries";
 import Examples from "../write/Examples";
+import { exampleFor } from "../write/example";
 import { guide } from "../write/guidance";
 import WriteFrame from "./WriteFrame";
 
@@ -63,15 +64,14 @@ export default function View() {
   const app = useApp();
   const points = guide("points", app.resume.mode);
   const lead = guide("experience", app.resume.mode);
+  const example = exampleFor(app.resume.mode).experience[0];
   return (
     <WriteFrame section="experience" lede={lead.help}>
       <Entries section="experience" noun="job" fallback="New job" add="Add another job" remove="Remove this job" title={(e) => e.postname} detail={(e) => e.company}>
         {(item, { change, hint }) => (
           <>
-            <TwoUp>
-              <Field label="Job title" placeholder="Senior Product Manager" hint={hint} value={item.postname} onChange={(v) => change("postname", v)} data-field="postname" />
-              <Field label="Company" placeholder="Ledgerline" value={item.company} onChange={(v) => change("company", v)} data-field="company" />
-            </TwoUp>
+            <Field label="Job title" placeholder={example.postname} hint={hint} value={item.postname} onChange={(v) => change("postname", v)} data-field="postname" />
+            <Field label="Company" placeholder={example.company} value={item.company} onChange={(v) => change("company", v)} data-field="company" />
             <Dates entry={item} onChange={change} />
             <Area label={points.label} hint={points.help} placeholder={points.placeholder} value={item.expdesc} onChange={(v) => change("expdesc", v)} />
             <Examples examples={points.examples} />

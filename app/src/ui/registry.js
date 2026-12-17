@@ -40,7 +40,7 @@ export const VIEWS = {
   connect: { title: "Connect your AI", load: () => import("./views/connect.jsx") },
   review: { title: "Changes to review", load: () => import("./views/review.jsx") },
   letter: { title: "Write a cover letter", load: () => import("./views/letter.jsx") },
-  jobs: { title: "Where have you sent it?", load: () => import("./views/jobs.jsx") },
+  jobs: { title: "Jobs you are applying for", load: () => import("./views/jobs.jsx") },
   resumes: { title: "Your resumes", load: () => import("./views/resumes.jsx") },
   share: { title: "Share as a link", load: () => import("./views/share.jsx") },
 };

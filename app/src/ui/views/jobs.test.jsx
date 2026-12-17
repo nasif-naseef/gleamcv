@@ -16,12 +16,12 @@ beforeEach(() => {
   });
 });
 
-describe("Where have you sent it", () => {
+describe("Jobs you are applying for", () => {
   it("asks only for company and role, then opens the application", async () => {
     const user = userEvent.setup();
     seed();
     mount({ initial: { view: "jobs" } });
-    await waitFor(() => expect(heading()).toBe("Where have you sent it?"));
+    await waitFor(() => expect(heading()).toBe("Jobs you are applying for"));
     await user.click(screen.getByRole("button", { name: "Add a job" }));
     await user.type(screen.getByLabelText("Company"), "Ledgerworks");
     await user.type(screen.getByLabelText("Role"), "Senior PM");
@@ -68,7 +68,7 @@ describe("Where have you sent it", () => {
     expect(stored()[0]).toMatchObject({ company: "Acme", role: "Engineer", status: "interview", resume: "main" });
 
     await user.click(screen.getByRole("button", { name: "Remove this application" }));
-    await waitFor(() => expect(heading()).toBe("Where have you sent it?"));
+    await waitFor(() => expect(heading()).toBe("Jobs you are applying for"));
     expect(stored()).toHaveLength(0);
     expect(screen.getByText("Application removed")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Undo" }));
@@ -91,7 +91,7 @@ describe("Where have you sent it", () => {
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       mount({ initial: { view: "jobs" } });
       // Older saved applications load as they were, and the one whose follow-up date has passed comes first.
-      const rows = await screen.findAllByRole("button", { name: /, (Applied|Interview|Wishlist|Offer|Rejected|Withdrawn|Closed)/ });
+      const rows = await screen.findAllByRole("button", { name: /, (Applied|Interview|To apply|Offer|Rejected|Withdrawn|Closed)/ });
       expect(rows.map((r) => r.textContent)[0]).toMatch(/Due/);
       expect(rows[0].textContent).toMatch(/due/i);
       expect(screen.getByRole("button", { name: /^Dev, Old/ })).toBeTruthy();
@@ -132,7 +132,7 @@ describe("Where have you sent it", () => {
     localStorage.setItem("jobs:v1", JSON.stringify([{ id: "a", status: "applied", company: "X", role: "Y", resume: "main" }]));
     mount({ initial: { view: "jobs", params: { id: "a" } } });
     const ad = "We build pipelines. You will use Python, Kafka, Airflow and Snowflake on AWS every day.";
-    fireEvent.change(await screen.findByLabelText("Job ad text"), { target: { value: ad } });
+    fireEvent.change(await screen.findByLabelText("The job ad"), { target: { value: ad } });
     const match = screen.getByRole("group", { name: "Keyword match" });
     expect(within(match).getByRole("status")).toHaveTextContent("3 of 5 terms from the ad are in this resume.");
     const [missing, present] = within(match).getAllByRole("list");
@@ -159,7 +159,7 @@ describe("Where have you sent it", () => {
     seed();
     mount({ initial: { view: "jobs" } });
     await screen.findByText(/Nothing here yet/);
-    expect(screen.getByRole("button", { name: "Save file" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Save a copy" })).toBeNull();
     const file = { format: "shortlist-applications", version: 1, applications: [{ id: "k3j9x2ab", status: "applied", company: "Acme", role: "PM", resume: "resume.acme.json" }] };
     const input = screen.getByLabelText("Open an applications file");
     await user.upload(input, new File([JSON.stringify(file)], "applications.json", { type: "application/json" }));

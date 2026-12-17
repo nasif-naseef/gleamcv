@@ -3,7 +3,10 @@ import { useApp } from "./context";
 import { isWriteView, sectionsFor } from "./registry";
 import { spring } from "./spring";
 
-// The section bar: About you, Experience, Skills, Education, More. A
+// Start comes before the sections: the question they all follow from, so it can be answered again.
+const START = { id: "start", title: "Start" };
+
+// The section bar: Start, About you, Experience, Skills, Education, More. A
 // marker slides behind the one you are on (a spring that can be interrupted,
 // squashing a little with speed). The buttons are plain buttons in tab order;
 // the current one says aria-current; choosing one moves focus to the new heading, so the next Tab is its first field. On a phone the bar sits at the top of the
@@ -11,7 +14,7 @@ import { spring } from "./spring";
 export default function SectionBar({ hidden = false, follow }) {
   const app = useApp();
   const writing = isWriteView(app.view);
-  const SECTIONS = sectionsFor(app.resume.mode);
+  const SECTIONS = [START, ...sectionsFor(app.resume.mode)];
   const bar = useRef(null);
   const drop = useRef(null);
   const buttons = useRef([]);
@@ -32,7 +35,7 @@ export default function SectionBar({ hidden = false, follow }) {
     widen.current = spring((w) => drop.current && (drop.current.style.width = `${w}px`), { response: 0.36 });
   }
 
-  const index = writing ? SECTIONS.findIndex((s) => s.id === app.section) : -1;
+  const index = app.view === "start" ? 0 : writing ? SECTIONS.findIndex((s) => s.id === app.section) : -1;
 
   // Slides the marker under the current button.
   const place = (animate) => {
@@ -114,7 +117,7 @@ export default function SectionBar({ hidden = false, follow }) {
           ref={(el) => (buttons.current[i] = el)}
           type="button"
           aria-current={i === index ? "page" : undefined}
-          onClick={() => app.go(`write/${section.id}`)}
+          onClick={() => app.go(section === START ? "start" : `write/${section.id}`)}
         >
           {section.title}
         </button>

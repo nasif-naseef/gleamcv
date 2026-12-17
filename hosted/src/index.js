@@ -51,7 +51,7 @@ resume in its # part; anyone with the link can read it. The one exception is a
 live session started from the editor, which keeps one resume on this server until
 you end it, 30 minutes after its page closes, or 12 hours, whichever is first.
 
-Source and setup: https://github.com/nasif-naseef/shortlist-resume/tree/main/hosted
+Source and setup: https://github.com/nasif-naseef/gleamcv/tree/main/hosted
 `;
 }
 
@@ -106,7 +106,8 @@ async function handleMcp(request, env, origin, live = null) {
   // Share links open on the website's home (SITE_ORIGIN), which is also where
   // the editor is when the call came through it; a connector set up on the old
   // Worker address still hands out links to the home.
-  const server = createServer({ site: `${env?.SITE_ORIGIN || origin}/`, live });
+  const open = env?.LIVE ? (code) => liveResume(env, code) : null;
+  const server = createServer({ site: `${env?.SITE_ORIGIN || origin}/`, live, open });
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);
   return transport.handleRequest(request, { parsedBody });

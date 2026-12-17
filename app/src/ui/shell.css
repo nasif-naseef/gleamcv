@@ -37,6 +37,14 @@
 .stage::-webkit-scrollbar {
   display: none;
 }
+/* The page fades out as it scrolls under the top bars, so its words never run behind theirs. */
+@media screen {
+  .stage {
+    --under: 92px;
+    -webkit-mask-image: linear-gradient(transparent calc(var(--under) - 40px), #000 var(--under));
+    mask-image: linear-gradient(transparent calc(var(--under) - 40px), #000 var(--under));
+  }
+}
 .stage:focus-visible {
   outline-offset: -6px;
 }
@@ -204,13 +212,9 @@
   font-size: 31px;
   margin-bottom: 22px;
 }
+/* Focus lands here when a screen opens, so a screen reader says its name. It is not a control, so no ring. */
 .panel-title:focus {
   outline: 0;
-}
-.panel-title:focus-visible {
-  outline: 2.5px solid var(--acc-ink);
-  outline-offset: 6px;
-  border-radius: 6px;
 }
 .view-lede {
   margin: -12px 0 20px;
@@ -220,6 +224,7 @@
 }
 .panel-foot {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -358,6 +363,7 @@
 /* ---- a phone ---- */
 @media (max-width: 1000px), (max-height: 500px) {
   .stage {
+    --under: 74px;
     padding: 78px 12px 60vh;
   }
   .bar-right {

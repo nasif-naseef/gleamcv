@@ -27,8 +27,8 @@ Other things it does: several resumes with undo, a cover letter for each, A4 or 
 
 Optional. You review every change before it reaches your page.
 
-- **In the app:** press **Connect AI**. It gives you a private address and three steps for Claude, ChatGPT, Claude Code or Cursor. The address works until the session ends.
-- **Without opening the app:** add `https://gleamcv.pages.dev/mcp` as a custom connector. In Claude: Settings, Connectors, Add custom connector. In ChatGPT: Settings, Connectors, then add a custom connector; if you do not see it, turn on developer mode in Settings first. The assistant then writes your resume as a file and hands you a link that opens it in the app. This address stores nothing.
+- **In the app:** press **Connect AI**. Add GleamCV to Claude, ChatGPT or Claude Code once, then paste the message it gives you in a chat. The message holds a secret code that works until you stop the session. There is no account and no sign-in. **Ask your AI about this**, beside each part, writes the message for that part.
+- **Without opening the app:** add `https://gleamcv.pages.dev/mcp` as a custom connector. In Claude: Settings, Connectors, Add custom connector. In ChatGPT: Settings, Connectors, then add a custom connector; if you do not see it, turn on developer mode in Settings first. The assistant then writes your resume as a file and hands you a link that opens it in the app. Used this way, the server stores nothing.
 
 See [hosted/README.md](hosted/README.md) for how the server works and what it limits.
 

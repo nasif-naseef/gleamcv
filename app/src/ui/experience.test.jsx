@@ -224,7 +224,7 @@ describe("Experience", () => {
     await ready();
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockRejectedValue(new Error("no")) } });
     await user.click(screen.getByRole("button", { name: "Ask your AI about this" }));
-    const box = await screen.findByLabelText("The prompt for your AI");
+    const box = await screen.findByLabelText("The message for your AI");
     expect(box.value).toMatch(/Senior Product Manager/);
     await act(async () => {});
   });

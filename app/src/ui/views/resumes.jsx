@@ -194,27 +194,58 @@ export default function View() {
         <Button variant="line" icon="copy" onClick={duplicate}>
           Duplicate
         </Button>
+        <Button variant="line" icon="file" onClick={guarded(() => app.go("import"))}>
+          Bring in an old resume
+        </Button>
       </div>
 
       <Field label="Name this resume" value={current?.name ?? ""} placeholder={resume.info.name.trim() || "Frontend roles"} onChange={(v) => library.rename(index.active, v)} />
 
+      <Subheading>Send it or save it</Subheading>
+      <div className="resumes-actions">
+        <Button variant="line" icon="link" onClick={() => app.go("share")}>
+          Share by link
+        </Button>
+        <Button variant="line" icon="save" onClick={saveWord}>
+          Save as Word
+        </Button>
+        <Button variant="line" icon="copy" onClick={copyText}>
+          Copy as plain text
+        </Button>
+      </div>
+      <details className="resumes-more">
+        <summary>Other formats</summary>
+        <div className="resumes-actions">
+          <Button variant="line" icon="save" onClick={() => download(library.plainText, plain)}>
+            Save as text
+          </Button>
+          <Button variant="line" icon="save" onClick={() => download(library.jsonResume)}>
+            Save as JSON Resume
+          </Button>
+        </div>
+        <p className="resumes-text">Text and Word are one column, for forms that ask for them. JSON Resume is for other resume tools: your own sections and the look are not part of it.</p>
+      </details>
+      <p className="resumes-text" role="status">
+        {note}
+      </p>
+
       <Subheading>Backup</Subheading>
-      <p className="resumes-text">Everything stays on this device. A file is the one thing that survives clearing your browser, and it moves a resume to another computer.</p>
+      <p className="resumes-text">Your resumes live only in this browser. A backup file survives clearing it, and moves a resume to another computer.</p>
       <div className="resumes-actions">
         <Button variant="line" icon="save" onClick={saveFile}>
-          Save file
+          Save a backup
         </Button>
         <Button variant="line" icon="file" onClick={guarded(() => file.current?.click())}>
-          Open file
+          Open a backup
         </Button>
         <input ref={file} type="file" accept="application/json,.json,application/pdf,.pdf" hidden aria-label="Open a resume backup file" onChange={onFile} />
       </div>
-      <p className="resumes-text">{lastBackup} Open file also reads JSON Resume files and PDFs printed by the gleamcv command line tool.</p>
+      <p className="resumes-text">{lastBackup}</p>
       {safety.file.supported && (
         <>
           {safety.file.status === "off" ? (
             <TextButton icon="file" onClick={safety.file.choose}>
-              Save to a file by itself
+              Keep a file up to date as I write
             </TextButton>
           ) : (
             <div className="resumes-file">
@@ -234,31 +265,9 @@ export default function View() {
               <TextButton onClick={safety.file.stop}>Stop saving to a file</TextButton>
             </div>
           )}
-          <p className="resumes-text">Chrome and Edge can keep a file up to date as you write. You choose where it goes.</p>
+          <p className="resumes-text">You choose where the file goes. Works in Chrome and Edge.</p>
         </>
       )}
-
-      <Subheading>Share and other formats</Subheading>
-      <div className="resumes-actions">
-        <Button variant="line" icon="link" onClick={() => app.go("share")}>
-          Share by link
-        </Button>
-        <Button variant="line" icon="save" onClick={saveWord}>
-          Save as Word
-        </Button>
-        <Button variant="line" icon="save" onClick={() => download(library.plainText, plain)}>
-          Save as text
-        </Button>
-        <Button variant="line" icon="save" onClick={() => download(library.jsonResume)}>
-          Save as JSON Resume
-        </Button>
-        <Button variant="line" icon="copy" onClick={copyText}>
-          Copy as plain text
-        </Button>
-      </div>
-      <p className="resumes-text" role="status">
-        {note || "Text and Word are one column, in the page language and section order, for forms that want them. JSON Resume is for other tools: custom sections and the look are not part of it."}
-      </p>
 
       <div className="resumes-danger">
         <Subheading>Clear or delete</Subheading>

@@ -17,6 +17,7 @@
 .look-show .look-select {
   inline-size: auto;
   min-inline-size: 9.5em;
+  margin-block-start: 0;
 }
 .look-count {
   margin: 0;

@@ -59,7 +59,7 @@ route().then((leaving) => {
     return;
   }
   startTheme();
-  const initial = { view: start.to === "start" ? "start" : "write" };
+  const initial = { view: start.to };
   createRoot(document.getElementById("root")).render(
     <React.StrictMode>
       <App initial={initial} blocked={blocked} />

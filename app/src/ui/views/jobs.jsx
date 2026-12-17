@@ -11,6 +11,8 @@ import { checkFileSize, describe, keyFor } from "../../resume/library";
 import { loadResume } from "../../resume/model";
 import { OTHER_SCRIPT_NOTE, adTerms, matchTerms, nonLatinShare, skillsInAd } from "../../resume/keywords";
 import { downloadText } from "../safety/backup";
+import AskAi from "../write/AskAi";
+import "../write/write.css";
 import Select from "../finish/Select";
 import { byNextThing, nowLocal } from "../finish/nextThing";
 import ViewFrame from "../ViewFrame";
@@ -115,11 +117,9 @@ function Detail({ job }) {
     app.go("jobs");
   };
   return (
-    <ViewFrame title={titleOf(job)} dock={false} sheet="full" className="jobs-view" next={{ label: "All applications", onClick: () => app.go("jobs") }} note={href ? <a href={href} target="_blank" rel="noreferrer">Open the job ad</a> : null}>
-      <TwoUp>
-        <Field label="Company" placeholder="Acme Inc." value={job.company} onChange={update("company")} />
-        <Field label="Role" placeholder="Senior Engineer" value={job.role} onChange={update("role")} />
-      </TwoUp>
+    <ViewFrame title={titleOf(job)} dock={false} sheet="full" className="jobs-view" next={{ label: "All jobs", onClick: () => app.go("jobs") }} note={href ? <a href={href} target="_blank" rel="noreferrer">Open the job ad</a> : null}>
+      <Field label="Company" placeholder="Acme Inc." value={job.company} onChange={update("company")} />
+      <Field label="Role" placeholder="Senior Engineer" value={job.role} onChange={update("role")} />
       <Select label="Where it stands" value={job.status} onChange={update("status")}>
         {STATUSES.map((s) => (
           <option key={s} value={s}>
@@ -179,12 +179,11 @@ function Detail({ job }) {
         )}
       />
 
-      <Subheading>Notes</Subheading>
       <Area label="Notes" placeholder="Who you spoke to, next steps, salary range" formatting={false} rows={3} value={job.notes} onChange={update("notes")} />
 
-      <Subheading>The job ad</Subheading>
-      <Area label="Job ad text" hint="Paste the ad to see which of its words your resume has." formatting={false} rows={5} value={job.ad} onChange={update("ad")} />
+      <Area label="The job ad" hint="Paste the ad to see which of its words your resume has." formatting={false} rows={5} value={job.ad} onChange={update("ad")} />
       <AdMatch job={job} resume={sent} />
+      {sent && sentId === library.index.active && !app.empty && <AskAi kind="tailor" data={{ role: job.role, company: job.company, ad: job.ad, resume: sent }} label="Ask your AI to fit my resume to this job" />}
 
       <Subheading>Calendar</Subheading>
       <p className="jobs-text">{events.count ? `${events.count === 1 ? "1 date" : `${events.count} dates`} here: interviews and the follow-up. The file opens in any calendar app, in your own time zone.` : "Add an interview time or a follow-up date to put it in your calendar."}</p>
@@ -255,12 +254,13 @@ export default function View() {
 
   return (
     <ViewFrame
-      title="Where have you sent it?"
+      title="Jobs you are applying for"
       dock={false}
       sheet="full"
       className="jobs-view"
-      next={{ label: "Add a job", icon: "plus", onClick: () => setAdding(true) }}
-      note={<span>{count === 1 ? "1 application" : `${count} applications`}</span>}
+      lede={count ? undefined : "A private list on this device: the job, the resume you sent, and what to do next."}
+      next={adding ? { label: "Back to my resume", onClick: () => app.go("write") } : { label: "Add a job", icon: "plus", onClick: () => setAdding(true) }}
+      note={adding ? undefined : <Button variant="quiet" onClick={() => app.go("write")}>Back to my resume</Button>}
     >
       {!jobs.saved && <Notice tone="error">Not saved: the device is full. Save a file below to keep this list.</Notice>}
       {adding && (
@@ -280,7 +280,7 @@ export default function View() {
         </form>
       )}
       {count === 0 && !adding ? (
-        <p className="jobs-text">Nothing here yet. Add a job when you find a role worth applying for.</p>
+        <p className="jobs-text">Nothing here yet. Add a job when you find one worth applying for. Paste its ad to see which of its words your resume has.</p>
       ) : (
         <Rows>
           {rows.map(({ job, next }) => (
@@ -288,8 +288,8 @@ export default function View() {
               key={job.id}
               className="jobs-row"
               title={titleOf(job)}
-              detail={next.text}
-              aria-label={`${titleOf(job)}, ${STATUS_LABELS[job.status]}, ${next.text}`}
+              detail={next.text === STATUS_LABELS[job.status] ? undefined : next.text}
+              aria-label={[titleOf(job), STATUS_LABELS[job.status], next.text === STATUS_LABELS[job.status] ? "" : next.text].filter(Boolean).join(", ")}
               trailing={<span className="jobs-status" data-status={job.status}>{STATUS_LABELS[job.status]}</span>}
               onClick={() => app.go("jobs", { id: job.id })}
             />
@@ -298,19 +298,23 @@ export default function View() {
       )}
 
       <Subheading>Files</Subheading>
-      <p className="jobs-text">Everything stays on this device. A file is a copy you can keep, and Open file adds applications from another computer.</p>
+      <p className="jobs-text">{count ? "Everything stays on this device. Save a copy to keep, or to move the list to another computer." : "Have a list from another computer? Open the file you saved there."}</p>
       <div className="jobs-actions">
-        <Button variant="line" icon="save" disabled={!count} onClick={() => save(applicationsFile, "application/json")}>
-          Save file
-        </Button>
+        {count > 0 && (
+          <>
+            <Button variant="line" icon="save" onClick={() => save(applicationsFile, "application/json")}>
+              Save a copy
+            </Button>
+            <Button variant="line" icon="save" onClick={() => save((list, nameOf) => applicationsCsv(list, nameOf), "text/csv;charset=utf-8")}>
+              Spreadsheet
+            </Button>
+            <Button variant="line" icon="save" disabled={!calendar.count} onClick={() => downloadText(calendar.filename, calendar.text, "text/calendar;charset=utf-8")}>
+              Calendar file
+            </Button>
+          </>
+        )}
         <Button variant="line" icon="file" onClick={() => fileInput.current?.click()}>
-          Open file
-        </Button>
-        <Button variant="line" icon="save" disabled={!count} onClick={() => save((list, nameOf) => applicationsCsv(list, nameOf), "text/csv;charset=utf-8")}>
-          Spreadsheet
-        </Button>
-        <Button variant="line" icon="save" disabled={!calendar.count} onClick={() => downloadText(calendar.filename, calendar.text, "text/calendar;charset=utf-8")}>
-          Calendar file
+          Open a saved list
         </Button>
         <input ref={fileInput} type="file" accept="application/json,.json" hidden aria-label="Open an applications file" onChange={onFile} />
       </div>

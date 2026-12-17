@@ -132,7 +132,8 @@ export function Area({ label, hint, error, changed, value, onChange, formatting 
         {...rest}
       />
       {formatting && (
-        <span className="visually-hidden" id={`${id}-keys`}>
+        <span className={/\*\*[^*]+\*\*/.test(value) ? "field-hint" : "visually-hidden"} id={`${id}-keys`}>
+          {/\*\*[^*]+\*\*/.test(value) && "Words between ** print in bold. "}
           Formatting keys: Control B for bold, I for italic, K for a link.
         </span>
       )}

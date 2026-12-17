@@ -481,8 +481,16 @@ html:not(.js) .cue {
 }
 .two {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 20px;
+}
+/* A card in two halves: what it is about, then the details. */
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px 60px;
+}
+.split > div > :is(h3, p):first-child {
+  margin-block-start: 6px;
 }
 .card {
   padding: 38px 40px 40px;
@@ -493,8 +501,44 @@ html:not(.js) .cue {
 .card .btn {
   margin-block-start: 26px;
 }
+.card .btn.glass {
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
 .card a:not(.btn) {
   font-weight: 600;
+}
+/* The typeface asks for a very thick underline: draw a fine one, clear of the letters. */
+.card a:not(.btn),
+.doc a:not(.btn),
+.foot a,
+.nojs a {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.22em;
+}
+.card h3 {
+  margin-block-start: 26px;
+  font-size: 19px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+.steps {
+  margin-block-start: 10px;
+  padding-inline-start: 1.4em;
+  list-style: decimal;
+  display: grid;
+  gap: 10px;
+  font-size: 18px;
+  font-weight: 470;
+  color: var(--ink2);
+  max-inline-size: 44ch;
+}
+.steps b {
+  color: var(--ink);
+  font-weight: 620;
+}
+.steps li::marker {
+  color: var(--ink);
+  font-weight: 620;
 }
 .end .card {
   max-inline-size: 640px;
@@ -640,7 +684,7 @@ html:not(.js) .cue {
   .cue h2 {
     font-size: 32px;
   }
-  .two {
+  .split {
     grid-template-columns: 1fr;
   }
   .part {

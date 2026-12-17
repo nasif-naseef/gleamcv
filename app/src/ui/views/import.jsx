@@ -248,7 +248,7 @@ export default function View() {
 
   if (!draft) {
     return (
-      <ViewFrame title="Bring in an old resume" dock={false} sheet="half">
+      <ViewFrame title="Bring in an old resume" dock={false} sheet="half" note={<Button variant="quiet" onClick={() => app.go(isResumeEmpty(app.resume) ? "start" : "write")}>Back</Button>}>
         <Choose onPick={begin} onPaste={(text) => begin({ text })} error={error} resume={!isResumeEmpty(app.resume)} />
       </ViewFrame>
     );

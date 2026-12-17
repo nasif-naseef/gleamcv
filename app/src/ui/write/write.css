@@ -61,6 +61,8 @@
   color: var(--acc-ink);
 }
 .prompt-text {
+  field-sizing: content;
+  max-block-size: 60vh;
   font-size: 14px;
 }
 
@@ -104,6 +106,19 @@
 }
 .ask-ai .notice {
   justify-self: stretch;
+}
+.ask-ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px 20px;
+  justify-self: stretch;
+  margin-block-end: 4px;
+}
+.ask-way {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  justify-items: start;
 }
 .ask-note {
   margin: 0;
