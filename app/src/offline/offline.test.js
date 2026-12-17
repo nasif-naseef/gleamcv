@@ -29,6 +29,11 @@ describe("precacheManifest", () => {
     expect(shouldPrecache("assets/instrument-sans-latin-wght-normal-AbC_123.woff2")).toBe(true);
   });
 
+  it("leaves out the .woff copies of the fonts: every browser with a service worker reads the .woff2 listed first", () => {
+    expect(shouldPrecache("assets/ibm-plex-sans-latin-400-normal-AbC_123.woff")).toBe(false);
+    expect(shouldPrecache("assets/ibm-plex-sans-latin-400-normal-AbC_123.woff2")).toBe(true);
+  });
+
   it("changes the version when any file's bytes change, and only then", () => {
     const a = precacheManifest([file("index.html", "a"), file("assets/x.js", "1")]);
     const same = precacheManifest([file("assets/x.js", "1"), file("index.html", "a")]);
