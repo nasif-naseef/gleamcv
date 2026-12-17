@@ -389,7 +389,7 @@ function normalize(raw, { dropBlank = false } = {}) {
 
 // ---- legacy format (one localStorage key per field, before v2) ----
 
-const LEGACY_KEYS = [
+export const LEGACY_KEYS = [
   ...INFO_FIELDS, "skills", "list", "edu", "exp", "project", "certificate",
   "themes", "theme_primary", "theme_secondary", "activeColor",
 ];
