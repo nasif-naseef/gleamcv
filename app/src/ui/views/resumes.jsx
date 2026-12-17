@@ -6,6 +6,7 @@ import { saveBlob } from "../../component/saveBlob";
 import { backupFile, checkFileSize, describe, eraseEverything } from "../../resume/library";
 import { isResumeEmpty } from "../../resume/model";
 import { downloadText } from "../safety/backup";
+import { forgetFile } from "../safety/fileSave";
 import ViewFrame from "../ViewFrame";
 import "../finish/resumes.css";
 
@@ -127,12 +128,7 @@ export default function View() {
   const reallyErase = async () => {
     await stopSession();
     eraseEverything();
-    try {
-      const request = window.indexedDB?.deleteDatabase("shortlist-files");
-      if (request) request.onerror = () => {};
-    } catch {
-      // Nothing was kept there.
-    }
+    forgetFile();
     try {
       window.location.reload();
     } catch {
