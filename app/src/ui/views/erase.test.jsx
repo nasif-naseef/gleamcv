@@ -141,6 +141,31 @@ describe("Deleting a resume with a live session open", () => {
     await waitFor(() => expect(requests.some((r) => r.method === "DELETE")).toBe(true));
   });
 
+  it("deletes nothing when the session cannot be stopped, and goes on at the second try", async () => {
+    seedTwo();
+    const user = userEvent.setup();
+    mount({ initial: { view: "connect" } });
+    await user.click(await screen.findByRole("button", { name: "Start a session" }));
+    await vi.waitFor(() => expect(FakeSocket.last).toBeTruthy());
+    act(() => FakeSocket.last.open());
+    const answer = fetch.getMockImplementation();
+    fetch.mockImplementation(async (url, init = {}) => {
+      if (init.method === "DELETE") throw new TypeError("Failed to fetch");
+      return answer(url, init);
+    });
+    const items = () => JSON.parse(localStorage.getItem("resumes:index")).items;
+    const remove = async () => {
+      await user.click(await screen.findByRole("button", { name: "Delete this resume" }));
+      await user.click(screen.getByRole("button", { name: "Delete and stop the session" }));
+    };
+    await user.click(await screen.findByRole("button", { name: /Your resumes/ }));
+    await remove();
+    expect(await screen.findByText(/could not be stopped, so nothing was deleted/)).toBeInTheDocument();
+    expect(items()).toHaveLength(2);
+    await remove();
+    await waitFor(() => expect(items()).toHaveLength(1));
+  }, 15000);
+
   it("deletes at once, with an undo, when no session is open", async () => {
     seedTwo();
     const user = userEvent.setup();

@@ -30,6 +30,7 @@ function Copy({ text, label }) {
 const STATE = {
   live: "Connected. Changes your AI makes appear on the page for you to review.",
   starting: "Connecting…",
+  stopping: "Stopping…",
   unreachable: "Cannot reach the session right now. Reload this page to try again.",
 };
 
@@ -77,11 +78,13 @@ export default function View() {
           </label>
           <input id="connect-address" className="input share-link" readOnly value={live.mcp} dir="ltr" onFocus={(e) => e.target.select()} />
           <p className="connect-text" role="status" data-state={live.status}>
-            {STATE[live.status] ?? "Reconnecting…"}
+            {live.status === "unstopped"
+              ? `The session could not be stopped, so the address may still work. Check your connection and press Stop again. Otherwise it ends by itself within ${idle} minutes of closing this page.`
+              : (STATE[live.status] ?? "Reconnecting…")}
           </p>
           <div className="connect-actions">
             <Copy text={live.mcp} label="Copy address" />
-            <Button variant="danger" icon="x" onClick={live.end}>
+            <Button variant="danger" icon="x" onClick={live.end} disabled={live.status === "stopping"}>
               Stop the session
             </Button>
           </div>
