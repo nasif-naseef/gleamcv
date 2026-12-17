@@ -4,10 +4,6 @@ What changed in GleamCV (called Shortlist before 0.2.0), newest first. The reaso
 
 Each released version starts with a few plain sentences before its first heading: what changed for the person using it. The release workflow uses them as the GitHub release's text.
 
-## Unreleased
-
-- If the connection drops while the editor loads, the page no longer stays blank: it loads again by itself once, then shows a "Load again" button.
-
 ## 0.2.0 (2026-12-17)
 
 Shortlist is now called GleamCV, with a new look and 108 new templates: 36 safe ones, 36 in the middle and 36 daring. You can bring in an old resume from a PDF, a Word file, LinkedIn or plain text, and it is read on your own device. Writing is easier too: each part has a question, an example and a check before you save. Resumes that use an older template still open and print the same.
@@ -22,6 +18,8 @@ The home is now `https://gleamcv.pages.dev/`. The Worker's own earlier address f
 - About you has a note on when to leave a photo off. Each section has a question, a line of help and, for the hard parts, two examples to read. "Ask your AI about this" sits by the summary and each job's points: it copies a prompt that holds only that part and tells your AI to use only the facts you give it.
 - More starts with "Add a section", then lists your sections, their order, and what the resume is for. Projects have their own place in the bar for students and tech.
 - A job, school or project with no title says what it will print under. Ctrl+B, I and K keep Ctrl+Z working. Focus stays put after adding, moving and deleting.
+- If the connection drops while the editor loads, the page no longer stays blank: it loads again by itself once, then shows a "Load again" button.
+- A short terms page, linked from the landing and privacy pages.
 
 ### Jobs, sharing, connecting an AI and review (new interface)
 - Jobs: the list is ordered by what to do next. Adding a job asks only for the company and the role. Each application has dates, interviews, contacts, notes, the resume sent and the job ad with its keyword match; an ad mostly in another script says what the match cannot see and lists the resume's skills the ad names. Interviews and follow-up dates go to any calendar as one `.ics` file. The spreadsheet file now opens correctly in Excel.

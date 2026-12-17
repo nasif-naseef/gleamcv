@@ -150,7 +150,7 @@ jobs:
           if npm view "gleamcv@$VERSION" version >/dev/null 2>&1; then
             echo "gleamcv@$VERSION is already on npm; not publishing again."
           else
-            npm publish "release/gleamcv-$VERSION.tgz" --provenance --access public
+            npm publish "./release/gleamcv-$VERSION.tgz" --provenance --access public
           fi
       - name: Create or update the GitHub release
         env:
