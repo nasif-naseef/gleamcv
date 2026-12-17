@@ -74,7 +74,7 @@ npm run dev                # the editor and landing page at http://localhost:517
 npm test                   # the app's tests (Vitest)
 npm run build              # the site, into build/
 npm run preview            # serve build/ locally
-npm run build:forward      # the pages GitHub Pages serves (they forward to the home address)
+npm run build:forward      # the old GitHub Pages address's forwarding pages (used by the forward test)
 npm run landing:row        # re-draw the template row on the landing page
 npm run build:engine       # then, from this folder: node engine/cli.js --help
 ```

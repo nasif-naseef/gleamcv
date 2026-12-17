@@ -50,7 +50,7 @@ There is one look for everyone, called window light (`DESIGN.md`): a resume page
 
 - Name: "GleamCV" (the web app); the Claude plugin is "GleamCV for Claude". Renamed from "Custom Resume Generator" on 2026-12-06; the GitHub repository keeps its old name until the owner renames it. A source link to the GitHub repository on the landing page.
 - No other binding brand assets. The old warm-paper editorial look (cream, serif display, ink-blue) remains an anti-reference *(from brief)*.
-- The approved prototype is `designs/window-light/`. The older redesign experiments in `designs/` are frozen and are not the product. One address is home (gleamcv.pages.dev); the two earlier addresses (GitHub Pages and the Worker's own) only forward to it.
+- The approved prototype is `designs/window-light/`. The older redesign experiments in `designs/` are frozen and are not the product. One address is home (gleamcv.pages.dev); the Worker's own earlier address only forwards to it, and the GitHub Pages address is switched off.
 
 ## Evidence on Hand
 

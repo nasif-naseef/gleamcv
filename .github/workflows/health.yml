@@ -1,8 +1,8 @@
 name: Health check
 
 # Every hour: the hosted MCP server end to end (hosted/scripts/smoke.mjs, with
-# the fictional example resume only), the website, and the two old addresses
-# (the Worker's own and GitHub Pages), which must still forward. When a
+# the fictional example resume only), the website, and the Worker's
+# own old address, which must still forward. When a
 # check fails it opens one issue labelled "health-check" (GitHub notifies the
 # repository's watchers), comments on it while it keeps failing, and closes it
 # when the checks pass again. Set the repository variable HOSTED_URL to check
@@ -28,7 +28,6 @@ jobs:
       HOSTED_URL: ${{ vars.HOSTED_URL || 'https://gleamcv.pages.dev' }}
       OLD_WORKER_URL: https://shortlist-resume-mcp.shortlist-resume.workers.dev
       SITE_URL: https://gleamcv.pages.dev/welcome/
-      OLD_PAGES_URL: https://nasif-naseef.github.io/shortlist-resume/
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,14 +51,13 @@ jobs:
             echo "ok - the website answers"
           } 2>&1 | tee "$RUNNER_TEMP/site.log"
           exit "${PIPESTATUS[0]}"
-      - name: Old addresses
+      - name: Old address
         id: old
         if: always()
         run: |
           {
             node hosted/scripts/smoke.mjs "$OLD_WORKER_URL" --old || exit 1
-            curl -fsS --retry 2 --max-time 30 "$OLD_PAGES_URL" | grep -q "Shortlist is now GleamCV" || { echo "::error::$OLD_PAGES_URL does not forward"; exit 1; }
-            echo "ok - the old addresses forward"
+            echo "ok - the old address forwards"
           } 2>&1 | tee "$RUNNER_TEMP/old.log"
           exit "${PIPESTATUS[0]}"
       - name: Open, update or close the health issue
@@ -79,15 +77,15 @@ jobs:
           fi
           # The last lines of each failed check, so the issue says what went wrong.
           tail_of() { [ "$2" = "success" ] || { echo "$1:"; tail -n 15 "$RUNNER_TEMP/$3.log" 2>/dev/null || echo "(no log)"; echo; }; }
-          details="$(tail_of "Hosted MCP server" "$HOSTED" hosted; tail_of "Website" "$SITE" site; tail_of "Old addresses" "$OLD" old)"
+          details="$(tail_of "Hosted MCP server" "$HOSTED" hosted; tail_of "Website" "$SITE" site; tail_of "Old address" "$OLD" old)"
           # The quota note only when a log shows it.
           note=""
           if grep -qE 'HTTP 429|1027' "$RUNNER_TEMP"/hosted.log "$RUNNER_TEMP"/site.log "$RUNNER_TEMP"/old.log 2>/dev/null; then
             note="Cloudflare error 1027 or HTTP 429 appears in the log: the free plan's 100,000 requests for the day may be used up (it resets at 00:00 UTC)."
           fi
-          body="$(printf 'Hosted MCP server: %s. Website: %s. Old addresses: %s. Run: %s\n\n```\n%s\n```\n\n%s' "$HOSTED" "$SITE" "$OLD" "$RUN_URL" "$details" "$note")"
+          body="$(printf 'Hosted MCP server: %s. Website: %s. Old address: %s. Run: %s\n\n```\n%s\n```\n\n%s' "$HOSTED" "$SITE" "$OLD" "$RUN_URL" "$details" "$note")"
           if [ -n "$open" ]; then
-            gh issue comment "$open" --body "$(printf 'Still failing. Hosted MCP server: %s. Website: %s. Old addresses: %s. %s\n\n```\n%s\n```' "$HOSTED" "$SITE" "$OLD" "$RUN_URL" "$details")"
+            gh issue comment "$open" --body "$(printf 'Still failing. Hosted MCP server: %s. Website: %s. Old address: %s. %s\n\n```\n%s\n```' "$HOSTED" "$SITE" "$OLD" "$RUN_URL" "$details")"
           else
             gh issue create --title "Health check failing" --label health-check --body "$body"
           fi

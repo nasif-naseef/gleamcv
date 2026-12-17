@@ -41,11 +41,11 @@ const ALLOWED = [
   { re: /shortlist-resume-mcp(?:\.shortlist-resume\.workers\.dev)?|shortlist-resume\.workers\.dev/g, why: "the Worker and its address" },
   { re: /shortlist-resume-v\d/g, why: "old release tags" },
   // The folder the old Pages address serves from, and the old npm package, named where they are forwarded or marked as moved.
-  { re: /\bshortlist-resume\b/g, why: "the old address's folder and the old package", files: /^(\.github\/workflows\/|scripts\/(old-pages-site\.js|try-forward\.mjs)$|docs\/(old-pages-address\/README|release-0\.2\.0)\.md$)/ },
+  { re: /\bshortlist-resume\b/g, why: "the old address's folder and the old package", files: /^(\.github\/workflows\/|scripts\/try-forward\.mjs$|docs\/release-0\.2\.0\.md$)/ },
   { re: /\/shortlist-resume\//g, why: "the folder the old Pages address serves from (site.js: LANDING_PATH)" },
   // Words that explain the rename.
   { re: /\bShortlist(?: is now GleamCV|, a free resume builder, is now called| before 0\.2\.0)/g, why: "the old address's notice", files: /^(app\/(forward|welcome)\/|hosted\/scripts\/smoke\.mjs$|\.github\/workflows\/(deploy|health)\.yml$)/ },
-  { re: /\bShortlist\b/g, why: "the rename, explained", files: /^(app\/src\/resume\/library\.js|README\.md|\.github\/workflows\/release\.yml|scripts\/old-pages-site\.js|docs\/(old-pages-address\/README|release-0\.2\.0)\.md)$/ },
+  { re: /\bShortlist\b/g, why: "the rename, explained", files: /^(app\/src\/resume\/library\.js|README\.md|\.github\/workflows\/release\.yml|docs\/release-0\.2\.0\.md)$/ },
   { re: /\bshortlist(?:ed|ing)\b/gi, why: "the ordinary word" },
 ];
 

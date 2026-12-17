@@ -8,7 +8,7 @@ Each released version starts with a few plain sentences before its first heading
 
 Shortlist is now called GleamCV. The app, the command line (`gleamcv`, and `shortlist-resume` still works), the plugin and the MCP server use the new name. Nothing you saved is lost: your resumes, backups, share links, PDFs and the `SHORTLIST_*` settings keep working as before.
 
-The home is now `https://gleamcv.pages.dev/`. The two earlier addresses (GitHub Pages and the Worker's own) forward there, carry resumes saved in your browser at those addresses, and keep share links working. Connectors already set up on the Worker's address keep working.
+The home is now `https://gleamcv.pages.dev/`. The Worker's own earlier address forwards there, carries over resumes saved in your browser at it, and keeps share links working. The GitHub Pages address (`nasif-naseef.github.io/shortlist-resume`) is switched off with the repository's new name, so links to it no longer open. Connectors already set up on the Worker's address keep working.
 
 ### Writing screens
 - Start asks "What is this resume for?" and shows each choice's template and example on the page as you hover or focus it. The top bar shows only light or dark there.

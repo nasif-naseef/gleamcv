@@ -46,13 +46,13 @@ jobs:
         env:
           URL: ${{ inputs.url }}
         run: node hosted/scripts/try-connect.mjs "$URL" try-live-out
-      # The old GitHub Pages address, forwarding people (and their resumes) to this address.
-      - name: Try the old GitHub Pages address
+      # The Worker's own old address, forwarding people (and their resumes) to this address.
+      - name: Try the old address
         id: move
         continue-on-error: true
         env:
           URL: ${{ inputs.url }}
-        run: node hosted/scripts/try-move.mjs https://nasif-naseef.github.io/shortlist-resume/ "$URL" try-live-out
+        run: node hosted/scripts/try-move.mjs https://shortlist-resume-mcp.shortlist-resume.workers.dev/ "$URL" try-live-out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

@@ -2,20 +2,19 @@ name: Deploy
 
 # GleamCV's home is the Cloudflare Pages project `gleamcv` (https://gleamcv.pages.dev),
 # whose function hands /mcp, /api and /.well-known to the Worker
-# `shortlist-resume-mcp` (hosted/). The two old addresses only forward to it:
-# the Worker's own address and GitHub Pages (app/forward/, app/src/move.js).
+# `shortlist-resume-mcp` (hosted/). The Worker's own address only forwards
+# to it (app/forward/, app/src/move.js).
 #
 # Every merge to main, in this order, stopping at the first failure:
 #   1. wait for CI on that commit (ci.yml): any failed run stops the deploy; a commit
 #      replaced on main by a newer one while its CI ran is skipped, the newer one deploys
-#   2. build once: the app, and the forwarding pages for both old addresses
-#   3. Cloudflare: deploy the Worker (still serving the app on its own address),
-#      create the Pages project if it is missing, deploy Pages, and check the
+#   2. build once: the app, and the forwarding pages for the Worker's old address
+#   3. Cloudflare: create the Pages project if it is missing, deploy the Worker (still
+#      serving the app on its own address), deploy Pages, and check the
 #      new address from outside (hosted/scripts/smoke.mjs and try-session.mjs).
-#      A failed check puts the Pages and Worker versions from before back.
+#      Any failure after the Worker went out puts the versions from before back.
 #   4. only then switch the old Worker address to its forwarding pages, and check
-#   5. only then publish the GitHub Pages forwarder (gh-pages branch), and check
-# Until step 4 the old addresses keep serving what they served before.
+# Until step 4 the old address keeps serving what it served before.
 #
 # Secrets (repository settings): CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
 # Without them the Cloudflare steps say so and are skipped, and so is everything
@@ -113,14 +112,12 @@ jobs:
       # The move code is the part that must not break: its tests run again here.
       - run: npx vitest run app/src/move.test.jsx app/src/site.test.js
       - run: npm run build
-      - run: npm run build:forward
       - run: npm run build:forward:worker
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
           path: |
             build
-            build-forward
             build-forward-worker
           include-hidden-files: true
           retention-days: 7
@@ -212,24 +209,24 @@ jobs:
             if node hosted/scripts/smoke.mjs "$HOME_URL" && node hosted/scripts/try-session.mjs "$HOME_URL"; then ok=true; break; fi
           done
           $ok
-      # Runs when the Worker went out and a later step of 3 (project, Pages, check) failed:
+      # Runs when the Worker went out and a later step of 3 (Pages, check) failed:
       # the Worker is put back whatever failed; Pages only when it had gone live and then
       # failed its check (a failed Pages deploy changed nothing there).
       - name: Go back if step 3 failed after the Worker was deployed
-        if: always() && steps.worker.outcome == 'success' && (steps.project.outcome == 'failure' || steps.pages.outcome == 'failure' || steps.homecheck.outcome == 'failure')
+        if: always() && steps.worker.outcome == 'success' && (steps.pages.outcome == 'failure' || steps.homecheck.outcome == 'failure')
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           HOMECHECK: ${{ steps.homecheck.outcome }}
         run: |
           if [ "$HOMECHECK" != "failure" ]; then
-            echo "::error title=Deploy stopped::Creating or deploying the Pages project failed, so Pages is as it was; the Worker is put back."
+            echo "::error title=Deploy stopped::Deploying Pages failed, so Pages is as it was; the Worker is put back."
           elif [ -n "$PREVIOUS_PAGES" ]; then
             curl -fsS -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
               "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PAGES_PROJECT/deployments/$PREVIOUS_PAGES/rollback" >/dev/null \
               && echo "::error title=Pages rolled back::The new site failed its check, so the previous Pages deployment is live again."
           else
-            echo "::error title=First Pages deploy failed::There is no earlier deployment to go back to. The old addresses still serve as before."
+            echo "::error title=First Pages deploy failed::There is no earlier deployment to go back to. The old address still serves as before."
           fi
           (cd hosted && ./node_modules/.bin/wrangler rollback --yes --message "Deploy failed after ${SHA::7}") || true
       # 4. Only now the old Worker address becomes a forwarder.
