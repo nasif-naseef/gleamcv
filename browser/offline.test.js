@@ -34,7 +34,8 @@ describe.each(["desktop", "phone"])("offline, %s", (size) => {
     // The landing and privacy pages are NOT visited before going offline: the worker keeps any file a page
     // fetches, so a visit would put them in the cache and hide a page missing from the install list.
     const failed = [];
-    page.on("requestfailed", (r) => failed.push(new URL(r.url()).pathname));
+    // Going on to the next page cancels what the last one was still loading (its icon, say): not a missing file.
+    page.on("requestfailed", (r) => r.failure()?.errorText !== "net::ERR_ABORTED" && failed.push(new URL(r.url()).pathname));
     await v.context.setOffline(true);
 
     // The privacy page, never opened before.
