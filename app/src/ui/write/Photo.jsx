@@ -1,12 +1,12 @@
 import { useId, useRef, useState } from "react";
-import { Button } from "../controls";
+import { Button, Switch } from "../controls";
 import { Icon } from "../icons";
 import { shrinkPhoto } from "./photo";
 import { photoNote } from "./photoNote";
 
 // The photo: optional, with a note on when to leave it off (photoNote.js). The file is read on this
 // device and shrunk before it is kept.
-export default function Photo({ value, onChange }) {
+export default function Photo({ value, onChange, shown = true, onShown }) {
   const input = useRef(null);
   const id = useId();
   const [error, setError] = useState("");
@@ -45,6 +45,7 @@ export default function Photo({ value, onChange }) {
           )}
         </div>
       </div>
+      {value && onShown && <Switch label="Show photo" hint={shown ? undefined : "Hidden on the page and in the PDF. Your photo is kept."} checked={shown} onChange={onShown} />}
       <p className="field-hint" id={`${id}-h`}>
         {note.when} {note.how}
       </p>

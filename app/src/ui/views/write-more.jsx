@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useApp } from "../context";
-import { Area, Button, Field, ListRow, Notice, Segmented, Subheading, TextButton } from "../controls";
+import { Area, Button, Field, ListRow, Notice, Segmented, Subheading, Switch, TextButton } from "../controls";
 import { Icon } from "../icons";
-import { entriesOf, hasText, isCustom, sectionOrder } from "../../resume/model";
+import { entriesOf, hasText, isCustom, sectionOrder, startsNewPage } from "../../resume/model";
 import { getMode } from "../../resume/modes";
 import { hasProjectsPlace } from "../sections";
 import EntrySection from "../write/EntrySection";
@@ -14,6 +14,9 @@ import "../write/write.css";
 import WriteFrame from "./WriteFrame";
 
 const TAGS = ["achievements", "interests"];
+
+// A section in a narrow side column cannot start a page, so it is not offered.
+const canStartPage = (resume, id) => startsNewPage({ ...resume, sections: { ...resume.sections, newPage: [id] } }, id);
 
 // How many things are in a section, for its row.
 function countOf(resume, id) {
@@ -187,6 +190,23 @@ export default function View() {
               Back to the usual order
             </TextButton>
           )}
+        </section>
+
+        <section className="more-block" aria-labelledby="more-pages">
+          <Subheading>
+            <span id="more-pages">Start on a new page</span>
+          </Subheading>
+          <p className="field-hint">Each switch puts that section at the top of a fresh printed page.</p>
+          {order
+            .filter((id) => !hidden.includes(id) && canStartPage(resume, id))
+            .map((id) => (
+              <Switch
+                key={id}
+                label={`Start ${sectionName(resume, id)} on a new page`}
+                checked={resume.sections.newPage.includes(id)}
+                onChange={() => app.toggleNewPage(id)}
+              />
+            ))}
         </section>
 
         <section className="more-block" aria-labelledby="more-for">

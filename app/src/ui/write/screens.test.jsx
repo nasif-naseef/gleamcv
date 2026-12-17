@@ -41,6 +41,24 @@ describe("About you", () => {
     expect(screen.getByRole("button", { name: "Add a photo" })).toBeInTheDocument();
   });
 
+  it("hides and shows the photo with a switch that only appears when there is a photo", async () => {
+    seed(base({ info: { name: "Sam", photourl: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }, theme: { photo: "round" } }));
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/about" } });
+    await heading("First, who are you?");
+    const on = screen.getByRole("switch", { name: "Show photo" });
+    expect(on).toHaveAttribute("aria-checked", "true");
+    expect(document.querySelector(".resume .r-photo")).toBeInTheDocument();
+    await user.click(on);
+    expect(saved().theme.photo).toBe("hidden");
+    expect(saved().info.photourl).toContain("data:image");
+    expect(document.querySelector(".resume .r-photo")).toBeNull();
+    await user.click(screen.getByRole("switch", { name: "Show photo" }));
+    expect(saved().theme.photo).toBe("auto");
+    await user.click(screen.getByRole("button", { name: "Remove photo" }));
+    expect(screen.queryByRole("switch", { name: "Show photo" })).toBeNull();
+  });
+
   it("copies a summary prompt that holds only the summary and says use only the facts given", async () => {
     seed(base({ info: { name: "Sam Secret", subtitle: "Nurse", userdesc: "Ten years on a ward.", email: "sam@private.test" } }));
     const user = userEvent.setup();
@@ -122,7 +140,7 @@ describe("More", () => {
     mount({ initial: { view: "write/more" } });
     await heading("Anything to be proud of?");
     const blocks = [...document.querySelectorAll(".more-block .sub")].map((h) => h.textContent);
-    expect(blocks).toEqual(["Add a section", "Your sections", "Order and hide", "What is this resume for?"]);
+    expect(blocks).toEqual(["Add a section", "Your sections", "Order and hide", "Start on a new page", "What is this resume for?"]);
     await user.click(screen.getByRole("button", { name: "A section of your own" }));
     await waitFor(() => expect(screen.getByLabelText("Name of this section")).toHaveFocus());
     await user.type(screen.getByLabelText("Name of this section"), "Talks");
@@ -221,5 +239,20 @@ describe("formatting keys keep the undo history", () => {
     expect(calls).toEqual([["insertText", "**billing**"]]);
     expect(area).toHaveValue("Built the billing platform");
     delete document.execCommand;
+  });
+});
+
+describe("Start on a new page", () => {
+  it("is a switch for Skills in More, saved with the resume, and not offered for a side column", async () => {
+    seed(base({ skills: ["Triage"] }));
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/more" } });
+    const sw = await screen.findByRole("switch", { name: "Start Skills on a new page" });
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    await user.click(sw);
+    expect(saved().sections.newPage).toEqual(["skills"]);
+    expect(screen.getByRole("switch", { name: "Start Skills on a new page" })).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("switch", { name: "Start Skills on a new page" }));
+    expect(saved().sections.newPage).toEqual([]);
   });
 });

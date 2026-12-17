@@ -46,7 +46,12 @@ export default function View() {
           <Field label="Website" type="url" placeholder="you.dev" value={info.portfolio} changed={changed("portfolio")} onChange={set("portfolio")} />
         </fieldset>
 
-        <Photo value={info.photourl} onChange={set("photourl")} />
+        <Photo
+          value={info.photourl}
+          onChange={set("photourl")}
+          shown={app.resume.theme.photo !== "hidden"}
+          onShown={(on) => app.setTheme({ photo: on ? "auto" : "hidden" })}
+        />
       </div>
     </WriteFrame>
   );
