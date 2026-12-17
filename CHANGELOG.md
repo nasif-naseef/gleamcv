@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in Shortlist and `shortlist-resume`, newest first. The reasons behind each change are in `docs/plans/`.
+What changed in GleamCV (called Shortlist before 0.2.0), newest first. The reasons behind each change are in `docs/plans/`.
 
 Each released version starts with a few plain sentences before its first heading: what changed for the person using it. The release workflow uses them as the GitHub release's text.
 
