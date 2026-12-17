@@ -4,6 +4,9 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "workspaces": [
     "engine"
   ],
@@ -22,6 +25,7 @@
     "build:mcpb": "npm run build:engine && node engine/scripts/build-mcpb.js",
     "build:web-skill": "npm run build:engine && node scripts/build-web-skill.js",
     "check:web-skill": "node scripts/build-web-skill.js --check",
+    "check:size": "node scripts/check-size.mjs",
     "version:set": "node scripts/version.js",
     "check:version": "node scripts/version.js --check",
     "sync:skills": "node scripts/sync-skills.js",
