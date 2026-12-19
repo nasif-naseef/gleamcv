@@ -24,7 +24,6 @@ import { checkPrint } from "./checks.mjs";
 import { lookTheme } from "./style.mjs";
 
 const ONE_PAGE = ["pm", "student"];
-const FIRST_SIX = ["quiet", "masthead", "band", "margin", "route", "headline"];
 const QUICK_CASES = ["twelve-jobs", "long-name", "arabic"];
 
 export async function printCheck(argv = process.argv.slice(2), harness) {
@@ -61,8 +60,8 @@ export async function printCheck(argv = process.argv.slice(2), harness) {
             const problems = checkPrint({ pages, raw, leaves, fonts: embedded, previewPages: previewPages === count ? count : previewPages, rtl: resume.theme.language === "ar" || resume.theme.language === "he" || resume.theme.language === "fa" });
             if (pages.length !== count) problems.push({ kind: "page count", detail: "poppler's two page counts differ" });
             // The two shorter people must fit one page on both papers (a spill of a line or two means the
-            // template's own spacing is too loose). The first six predate this rule and are left out.
-            if (ONE_PAGE.includes(sc.id) && count > 1 && !FIRST_SIX.includes(look.id)) problems.push({ kind: "one page", detail: `${sc.id} needs ${count} pages` });
+            // template's own spacing is too loose).
+            if (ONE_PAGE.includes(sc.id) && count > 1) problems.push({ kind: "one page", detail: `${sc.id} needs ${count} pages` });
             for (const p of problems) report.push({ id: look.id, paper, scenario: sc.id, pages: count, ...p });
             found += problems.length;
           })().finally(() => queue.delete(job));
