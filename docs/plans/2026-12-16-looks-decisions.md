@@ -28,6 +28,6 @@ Package B of the redesign (the parts that templates are made of). How to use it 
 ## Not done, on purpose
 
 - Old templates still print with no space glyphs in the PDF text, and Rail's role and Classic's name are still in forced capitals (see above).
-- The first six: Maya (three jobs) spills a line or two onto a second page in Masthead, Band, Route and Headline on A4. Fit to page fixes it, but a template should hold her on one page; the 108 should be tuned for that.
+- ~~The first six: Maya (three jobs) spills a line or two onto a second page in Masthead, Band, Route and Headline on A4.~~ Measured again on 2026-12-19 in CI's Chrome: Maya and Lena fit one page in all six on A4 and Letter (at least 37pt to spare), so the print check no longer leaves the first six out of the one-page rule.
 - The gallery list screen and the template picker are package E's. They should use `GALLERY_IDS` and `TEMPLATES[id].look`.
 - The engine's `ats-check` still keeps only entries with a title when it works out what the page should say. It never reports an entry missing that is not printed, so nothing breaks, but it will not check a title-less entry.
