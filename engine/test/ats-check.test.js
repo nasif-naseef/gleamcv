@@ -154,6 +154,40 @@ describe("earlier roles at one company", () => {
   });
 });
 
+describe("entries typed without a title", () => {
+  // The page prints such an entry under the line below its title (entries.js), so the
+  // check has to expect it there, or it never notices the entry missing from the PDF.
+  it("expects them as the page prints them", () => {
+    const r = parseResumeText(
+      JSON.stringify({
+        experience: [
+          { postname: "", company: "Acme", from: "2021", to: "2023", expdesc: "Shipped billing",
+            roles: [{ postname: "", from: "2019", to: "2021", expdesc: "Built the queue" }] },
+          { postname: "", company: "", expdesc: "Career break to care for family" },
+        ],
+        education: [{ school: "", course: "BSc Physics", from: "2015", to: "2018" }],
+        languages: [{ name: "", level: "Fluent" }],
+        projects: [{ name: "", tech: "Rust", desc: "A small search engine" }],
+      })
+    ).resume;
+    const of = (id) => expectedContent(r).find((s) => s.id === id)?.entries;
+    expect(of("experience")).toEqual([
+      { title: "Acme", org: "", dates: ["2021", "2023"], bullets: ["Shipped billing"] },
+      { title: "Acme", org: "", dates: ["2019", "2021"], bullets: ["Built the queue"] },
+      { title: "", org: "", dates: [], bullets: ["Career break to care for family"] },
+    ]);
+    expect(of("education")).toEqual([{ title: "BSc Physics", org: "", dates: ["2015", "2018"], bullets: [] }]);
+    expect(of("projects")).toEqual([{ title: "", org: "Rust", dates: [], bullets: ["A small search engine"] }]);
+    expect(of("languages")).toEqual([{ title: "Fluent", org: "", dates: [], bullets: [] }]);
+  });
+
+  it("fails when such an entry's lines are missing from the PDF text", () => {
+    const r = parseResumeText(JSON.stringify({ info: { name: "Ana Diaz" }, experience: [{ postname: "", company: "Acme", from: "2021", to: "2023", expdesc: "Shipped billing" }] })).resume;
+    const text = cleanText(r).replace("Shipped billing", "");
+    expect(statusOf(analyze(r, { ...base, pages: [text] }), "content")).toBe("fail");
+  });
+});
+
 // Arabic headings and Arabic text on a mirrored page: a parser must still get
 // the name first and each job's lines in order, with dates, emails and links intact.
 describe.each(EXAMPLE_MODES)("ATS check of the %s example printed right to left (printed)", (mode) => {

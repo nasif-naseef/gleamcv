@@ -6,6 +6,7 @@ Each released version starts with a few plain sentences before its first heading
 
 ## Unreleased
 
+- The ATS check now looks for every entry the page prints, including one typed without a job title (it prints under the company) and an earlier role without one. Before, it skipped them, so it could not tell you if they went missing from the PDF.
 - "Ask your AI about this" works through the connection. With a session running it copies a short message with a secret code; your AI opens the resume itself, knows which part you asked about, and its changes come back for you to keep or undo. Without one you choose between connecting your AI and copying a prompt. It is now also beside projects, education, skills, the cover letter, the check before saving and each job.
 - One click takes you to your AI. After "Ask your AI about this", Claude, ChatGPT and Grok open with the message filled in for you to read and send; for Gemini, Perplexity, Mistral and Copilot it is copied, ready to paste.
 - "Add to Claude", "Add to Cursor" and "Add to VS Code" open with GleamCV filled in. There are steps for ChatGPT, Gemini, Perplexity, Grok and Mistral, and a line to run for Claude Code, Codex and Gemini CLI.
