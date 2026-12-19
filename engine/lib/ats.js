@@ -5,7 +5,7 @@
 // critique skill.
 import { render } from "./render.js";
 import { extractText, listFonts } from "./text.js";
-import { CUSTOM_EDITOR, ENTRY_EDITORS, FONT_OPTIONS, LANGUAGES, bulletLines, getMode, getTemplate, strings, stripInline, visibleSections, weakColors } from "../dist/model.js";
+import { CUSTOM_EDITOR, ENTRY_EDITORS, FONT_OPTIONS, LANGUAGES, bulletLines, getMode, getTemplate, hasOwnText, headOf, languageHead, present, strings, stripInline, visibleSections, weakColors } from "../dist/model.js";
 
 const ENTRY_DATES = new Set(["experience", "education", "volunteering"]);
 // The line under an entry's title, and its bullets or description, per section.
@@ -55,19 +55,25 @@ export function expectedContent(resume) {
       if (resume[id].length) sections.push({ id, heading: t[id], entries: [], tags: resume[id] });
       continue;
     }
-    const editor = custom ? CUSTOM_EDITOR : ENTRY_EDITORS[id];
+    // Every entry the page prints, headed as the page heads it (entries.js): one typed without a
+    // title prints under its company or course, and earlier roles at one company print as their
+    // own items with the company (see ResumePreview), so a parser should find each as an entry.
     const all = custom ? custom.entries : resume[id];
-    // Earlier roles at one company print as their own items, with the company
-    // (see ResumePreview), so a parser should find each as an entry.
-    const entries = (all ?? [])
-      .filter((e) => e[editor.titleKey])
-      .flatMap((e) => [e, ...(id === "experience" ? (e.roles ?? []).filter((r) => r.postname).map((r) => ({ ...r, company: e.company })) : [])])
-      .map((e) => ({
-        title: e[editor.titleKey],
-        org: custom ? e.subtitle : id === "languages" ? t.level(e.level || "") : e[ORG_KEY[id]] || "",
-        dates: custom || ENTRY_DATES.has(id) ? [e.from, e.to ? t.end(e.to) : ""].filter(Boolean) : [],
-        bullets: lines(custom ? e.desc : e[BULLET_KEY[id]]),
-      }));
+    const kind = custom ? "custom" : id;
+    const entries = (id === "experience" ? (all ?? []).flatMap((e) => [...(hasOwnText(e) ? [e] : []), ...present(e.roles).map((r) => ({ ...r, company: e.company }))]) : present(all))
+      .map((e) => {
+        const head = id === "languages" ? languageHead(e, t) : headOf(e, kind);
+        // Typed without a title, the entry is headed by the line under it, which is then not printed twice.
+        const titled = String(e[(custom ? CUSTOM_EDITOR : ENTRY_EDITORS[id]).titleKey] ?? "").trim() !== "";
+        const under = e[ORG_KEY[id]] || "";
+        const org = custom || id === "languages" ? head.org : !titled && head.title === under ? "" : under;
+        return {
+          title: head.title,
+          org,
+          dates: custom || ENTRY_DATES.has(id) ? [e.from, e.to ? t.end(e.to) : ""].filter(Boolean) : [],
+          bullets: lines(custom ? e.desc : e[BULLET_KEY[id]]),
+        };
+      });
     if (entries.length) sections.push({ id, heading: custom ? custom.title.trim() || t.other : t[id], entries });
   }
   return sections;
@@ -91,7 +97,7 @@ export function undatedDates(resume) {
   for (const s of expectedContent(resume)) {
     if (s.tags) continue;
     for (const e of s.entries) {
-      for (const d of e.dates) if (!YEAR.test(flat(d)) && !isPresent(d)) found.push(`${s.heading}: "${d}" (${e.title})`);
+      for (const d of e.dates) if (!YEAR.test(flat(d)) && !isPresent(d)) found.push(`${s.heading}: "${d}"${e.title ? ` (${e.title})` : ""}`);
     }
   }
   return found;
