@@ -89,4 +89,25 @@ describe("fit", () => {
     expect(none.fits).toBe(false);
     expect(() => readFileSync(join(dir, "never.json"))).toThrow();
   }, 180_000);
+
+  it("writes a file that reads back with the look it was measured in", async () => {
+    // A file an agent wrote names a template and no style of its own, so it wears the template's
+    // look. Writing only the tightened options must not take that look (colours, font) away.
+    const looks = [
+      { mode: "professional", info: { name: "Ada" }, theme: { template: "classic" } },
+      // Template changed by hand: the file's style belongs to another template.
+      { mode: "professional", info: { name: "Ada" }, theme: { template: "classic", styledFor: "timetable", spacing: "normal" } },
+    ];
+    for (const [i, raw] of looks.entries()) {
+      const src = join(dir, `look-${i}.json`);
+      writeFileSync(src, JSON.stringify(raw));
+      const measured = [];
+      const count = async (r) => (measured.push(r.theme), { pages: measured.length === 1 ? 2 : 1 });
+      const result = await fitFile(src, { pages: 1, out: src, count });
+      expect(result.fits).toBe(true);
+      const back = parseResumeText(readFileSync(src, "utf8")).resume.theme;
+      const last = measured.at(-1);
+      for (const k of ["template", "primary", "secondary", "fontFamily", "size", "spacing", "margins", "align", "paper"]) expect([i, k, back[k]]).toEqual([i, k, last[k]]);
+    }
+  });
 });
