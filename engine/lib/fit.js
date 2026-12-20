@@ -6,7 +6,7 @@
 // the rest is for cutting words (the resume-pdf skill's next step).
 import { readFile, writeFile } from "node:fs/promises";
 import { checkOut } from "./out.js";
-import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS, getMode } from "../dist/model.js";
+import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS, STYLE_KEYS, getMode } from "../dist/model.js";
 import { onPaper, pages } from "./render.js";
 import { ResumeFileError, parseResumeText } from "./resume-file.js";
 
@@ -51,16 +51,23 @@ export async function fit(resume, { pages: target = normPages(resume), count = p
 
 // Fits a resume file; with `out`, writes the new page options into the file's
 // own JSON (everything else in it stays as written). Nothing is written unless it fits.
-export async function fitFile(path, { pages: target, out, paper, beforeWrite } = {}) {
+export async function fitFile(path, { pages: target, out, paper, beforeWrite, count } = {}) {
   if (out) checkOut(out, ".json", "The resume file");
   const text = await readFile(path, "utf8");
   const { resume, format } = parseResumeText(text);
-  const result = await fit(resume, { pages: target, paper });
+  const result = await fit(resume, { pages: target, paper, ...(count ? { count } : {}) });
   if (out && result.fits && Object.keys(result.theme).length) {
     if (format === "jsonresume") throw new ResumeFileError("Can't write page options into a JSON Resume file: it has no place for them. Import it into GleamCV first.");
     const data = JSON.parse(text);
     const holder = data.format === BACKUP_FORMAT || LEGACY_BACKUP_FORMATS.includes(data.format) ? data.resume : data;
-    holder.theme = { ...(holder.theme ?? {}), ...result.theme };
+    const own = holder.theme ?? {};
+    // The file is read through the template's look: one that names a template and no style of its
+    // own wears that template's, and one whose style was made for another template takes this one's
+    // on reading. Written as a bare page option, either would read back in another look (the default
+    // colours and font, or the template's own spacing), so the look it was measured in goes with it.
+    const settled = own.styledFor === resume.theme.styledFor && STYLE_KEYS.some((k) => k in own);
+    const look = settled ? {} : Object.fromEntries([...STYLE_KEYS, "styledFor", "styles"].filter((k) => resume.theme[k] !== undefined).map((k) => [k, resume.theme[k]]));
+    holder.theme = { ...own, ...look, ...result.theme };
     const version = beforeWrite ? await beforeWrite() : null;
     await writeFile(out, JSON.stringify(data, null, 2) + "\n");
     return { ...result, out, ...(version ? { version } : {}) };
