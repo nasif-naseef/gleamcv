@@ -14,3 +14,5 @@ The proof set (`app/src/import/proof.test.js`) holds 34 fixtures made by the sam
 
 ## Not covered by an automated test
 PDF import through the screen (pdf.js is not wired for jsdom); the screens test uses LinkedIn zips. The PDF path through the screen is checked by hand in Chrome on the built site.
+
+Since 2026-12-19 `browser/import-pdf.test.js` covers it in real Chrome on the built site, desktop and phone: Maya's one-column PDF from the proof set is brought in from the start screen, every step confirmed, and the saved resume checked. Writing it found that the browser tests' local server sent pdf.js's `.mjs` worker as `application/octet-stream`, so Chrome refused it and every PDF read as damaged there; the server now sends `.mjs` as JavaScript, as Cloudflare Pages does.
