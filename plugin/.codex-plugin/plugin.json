@@ -1,6 +1,6 @@
 {
   "name": "gleamcv",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Write, tailor and check your resume, then print it as a real, ATS-readable PDF. Local-first: your files never leave your machine.",
   "author": {
     "name": "nasif-naseef",

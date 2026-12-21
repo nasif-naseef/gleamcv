@@ -4,8 +4,13 @@ What changed in GleamCV (called Shortlist before 0.2.0), newest first. The reaso
 
 Each released version starts with a few plain sentences before its first heading: what changed for the person using it. The release workflow uses them as the GitHub release's text.
 
-## Unreleased
+## 0.2.1 (2026-12-21)
 
+Asking your AI for help is quicker. "Ask your AI about this" now works through the connection: your AI opens the resume itself, knows which part you asked about, and its changes come back for you to keep or undo. One click opens Claude, ChatGPT or Grok with the message filled in, and you add GleamCV to your AI once, at one address.
+
+The editor is tidier and easier on a phone, the QR code is now a GleamCV card, and Jobs is on the top bar. The command line's fit keeps a resume's look, and its ATS check now covers entries typed without a title.
+
+### What changed
 - Fitting a resume file to its pages (`gleamcv fit --out`, and the fit tool your AI uses) no longer changes its look. A file that named only a template used to come back in the default colours and font once a spacing or margin was written into it; it now keeps the template's look.
 - The ATS check now looks for every entry the page prints, including one typed without a job title (it prints under the company) and an earlier role without one. Before, it skipped them, so it could not tell you if they went missing from the PDF.
 - "Ask your AI about this" works through the connection. With a session running it copies a short message with a secret code; your AI opens the resume itself, knows which part you asked about, and its changes come back for you to keep or undo. Without one you choose between connecting your AI and copying a prompt. It is now also beside projects, education, skills, the cover letter, the check before saving and each job.
