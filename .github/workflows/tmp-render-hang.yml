@@ -8,7 +8,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -25,10 +25,10 @@ jobs:
       - run: npm ci
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk
       - run: npm run build:engine
-      - name: render test, five times
+      - name: whole engine suite, three times
         working-directory: engine
         run: |
-          for i in 1 2 3 4 5; do
+          for i in 1 2 3; do
             echo "=== round $i"
-            timeout 300 npx vitest run test/render.test.js --reporter=verbose || echo "ROUND $i FAILED with $?"
+            timeout 900 npx vitest run --reporter=verbose || echo "ROUND $i FAILED with $?"
           done
