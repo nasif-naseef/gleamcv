@@ -58,8 +58,25 @@ jobs:
           cache: npm
       - run: npm ci
       # The tests print Chinese, Japanese, Hindi and Thai; the runner has no fonts for them.
+      # The packages (75 MB) are kept in the Actions cache: on 2026-12-23 Ubuntu's mirror sent them
+      # at 100 kB/s, the download took 12 of the job's 15 minutes and the job was cancelled before
+      # its tests could finish, twice on main. A new runner OS starts a new cache.
+      - name: Font packages, kept between runs
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/font-debs
+          key: noto-fonts-${{ env.ImageOS }}-v1
       - name: Fonts for the scripts the tests print
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-core fonts-noto-cjk
+        timeout-minutes: 8
+        run: |
+          if ! ls ~/font-debs/*.deb >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends --download-only fonts-noto-core fonts-noto-cjk
+            mkdir -p ~/font-debs
+            cp /var/cache/apt/archives/fonts-noto*.deb ~/font-debs/
+          fi
+          sudo dpkg -i ~/font-debs/*.deb
+          fc-list | grep -c -i "noto sans cjk" >/dev/null || { echo "::error::The CJK fonts did not install."; exit 1; }
       # GitHub's Ubuntu runners come with Google Chrome (GLEAMCV_CHROME above);
       # doctor fails early with a clear message if that changes.
       - run: npm run build:engine
