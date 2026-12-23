@@ -1,6 +1,7 @@
 // These start a real browser and print real PDFs through the built app, the
 // way users get them. They need dist/ (npm run build:engine at the repo root)
 // and a Chromium-based browser (see lib/browser.js; GLEAMCV_CHROME works).
+import "./tmp-watch.setup.js"; // TEMPORARY
 import { afterAll, describe, expect, it } from "vitest";
 import { createServer } from "node:http";
 import { mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
