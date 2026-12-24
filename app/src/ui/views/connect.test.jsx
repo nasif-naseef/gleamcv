@@ -139,6 +139,23 @@ describe("Connect your AI", () => {
     expect(await screen.findByText("About you › name changed")).toBeInTheDocument();
   });
 
+  it("offers an agent's edit in the undo toast, and Undo takes back that edit and ends its review", async () => {
+    serve();
+    seed({ ...sampleResume, info: { ...sampleResume.info, name: "Ada Byron" } });
+    const user = userEvent.setup();
+    mount({ initial: { view: "connect" } });
+    const ws = await startSession(user);
+    const current = JSON.parse(requests.find((r) => r.method === "POST").body).resume;
+    act(() => ws.receive({ type: "resume", by: "agent", version: 3, resume: { ...current, info: { ...current.info, name: "Ada Lovelace" } } }));
+    expect(await screen.findByText("Your AI changed About you › name")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Ada Byron"));
+    await waitFor(() => expect(screen.queryByText("1 change is waiting for you.")).toBeNull());
+    // The undo is offered in turn: Undo again puts the agent's edit back.
+    await user.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Ada Lovelace"));
+  });
+
   it("sends typing to the session at once, then at a limited pace", async () => {
     serve();
     const user = userEvent.setup();

@@ -7,6 +7,8 @@ import { languageEntries, tags } from "./skills.js";
 import { companyScore, titleScore } from "./words.js";
 import { fromLinkedinTables } from "./fromLinkedin.js";
 import { TITLES, blankInfo } from "./parts.js";
+import { caps, nameLike, PARTICLE } from "./shape.js";
+import { recognise } from "./recognisers/index.js";
 
 export { TITLES, blankInfo };
 
@@ -72,18 +74,7 @@ function prepare(raw) {
   return out;
 }
 
-const caps = (t) => t.replace(/[^\p{L}]/gu, "").length >= 3 && t === t.toUpperCase() && t !== t.toLowerCase();
-
 // ---- the top of the resume: name, headline, contact details, summary ----
-
-const PARTICLE = /^(?:van|von|de|del|della|der|den|da|di|dos|das|du|la|le|bin|ibn|al|el|y|e|st\.?|ter|ten)$/i;
-const nameLike = (text) => {
-  if (text.length > 44 || /[\d@:/]/.test(text) || /[.!?]$/.test(text)) return false;
-  const words = text.split(/\s+/);
-  if (words.length < 2 || words.length > 5) return false;
-  if (titleScore(text) > 0) return false;
-  return words.every((w) => /^\p{Lu}[\p{L}.'’-]*$/u.test(w) || PARTICLE.test(w));
-};
 
 function readTop(top, links, bodySize, { strict = false } = {}) {
   const info = blankInfo();
@@ -188,22 +179,8 @@ export function understand(doc, { now = () => Date.now() } = {}) {
   const bodySize = [...sizes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 10;
   const linkedin = lines.some((l) => /^top skills$/i.test(l.text)) || lines.some((l) => /\(linkedin\)\s*$/i.test(l.text));
 
-  // headings
-  const seen = new Set();
-  lines.forEach((l, i) => {
-    l.h = null;
-    if (l.bullet || l.parts.length !== 1 || l.text.length > 60) return;
-    const h = headingKind(l.text);
-    if (h) {
-      l.h = h;
-      seen.add(l.col);
-      return;
-    }
-    const next = lines[i + 1];
-    const styled = l.style === "heading" && l.text.length <= 40 && seen.has(l.col);
-    const loud = seen.has(l.col) && next && !next.h && l.text.split(/\s+/).length <= 4 && !/\d/.test(l.text) && ((caps(l.text) && l.text.replace(/[^\p{L}]/gu, "").length >= 5 && !caps(next.text) && !(lines[i - 1] && lines[i - 1].col === l.col && caps(lines[i - 1].text))) || l.size >= bodySize * 1.15) && !isDateOnly(l.text) && !nameLike(l.text);
-    if ((styled || loud) && next && !headingKind(next.text)) l.custom = true;
-  });
+  // headings: the recognisers in recognisers/ mark the lines that start a part
+  recognise(lines, { bodySize });
 
   // blocks: a heading and the lines under it; lines before the first heading, and after a change of column, are loose
   // Two columns of equal width read as one flow: the second picks up where the first left off.

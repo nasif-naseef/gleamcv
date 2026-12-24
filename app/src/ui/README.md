@@ -14,12 +14,12 @@ Views: `start`, `write/about|experience|skills|education|more`, `look`, `check` 
 ## `useApp()`
 
 - The resume and every editing action from `resume/useResume.js`: `resume`, `setInfo`, `updateEntry`, `addEntry`, `removeEntry`, `moveEntry`, `undoRemove`, `addTag`, `setTheme`, `setMode`, `addSection` and the rest. Edits save themselves.
-- `id`, `name`, `resumeTitle`, `library` (resumes: create, switch, rename, delete with undo; `backup`, `jsonResume`, `plainText` and `word` read the stored copy, so for the open resume pass the resume on screen as the second argument: `library.backup(id, resume)`; a full device leaves the stored copy behind), `jobs` (the applications), `review` (what an agent changed), `live` and `liveAvailable` (Connect your AI).
+- `id`, `name`, `resumeTitle`, `library` (resumes: create, switch, rename, delete with undo; `backup`, `jsonResume`, `plainText` and `word` read the stored copy, so for the open resume pass the resume on screen as the second argument: `library.backup(id, resume)`; a full device leaves the stored copy behind), `jobs` (the applications), `review` (what an agent changed, and the person's own changes this visit, from the change log in `useChangeLog.js`), `live` and `liveAvailable` (Connect your AI).
 - `audience`: `{ mode, label, choice, choices, choose(mode) }`, the answer to "What is this resume for?" (`choices` are the three cards; each has `id`, `mode`, `title`, `text`; choosing sets the mode).
 - `theme`: `{ scheme, pick, set, toggle }` (light or dark; `pick` is null while following the device).
 - Where we are: `view`, `params`, `section`, `go`, `moves`, `newResume()`.
 - The page: `paper`, `pages`, `isLetter`, `empty`, `print()` (prints just the page), `savePdf()` (opens `check`), `previewRef`.
-- `toast(text, action?)` for a plain message. Removals offer one undo at a time, on their own.
+- `toast(text, action?)` for a plain message. Removals, an AI's edit and an undo offer one undo at a time, on their own.
 - `saveState` ("saved", "stale", "memory", "failed"), `savedLine`, `saveCount` (the logo moves when it goes up).
 - `safety`: `blocked`, `stale`, `lastBackup`, `backupLine`, `backupNow()`, `file` (save to a file: `supported`, `status`, `name`, `choose()`, `allow()`, `retry()`, `stop()`).
 
@@ -43,7 +43,7 @@ Views: `start`, `write/about|experience|skills|education|more`, `look`, `check` 
 
 ## Keeping work safe (`safety/`)
 
-An older tab that sees a newer saved copy stops saving and offers "Load the newer one" or "Keep mine" (`stale.js`; the data hooks take `locked`). `storage.js` falls back to memory and says so. `persist.js` asks the browser to keep the data after the first real edit. `backup.js` records the last backup date. `fileSave.js` saves the resume to a file with the File System Access API. Ctrl or Cmd+Z undoes the last removal outside text fields. `Banners.jsx` shows what needs saying (storage blocked, device full, another tab's copy, the file saving) at the top of the panel, never over the page; all can be hidden except the choice between two tabs' copies, and the bar's status line keeps saying what is wrong. On a phone a new notice lifts a low sheet. The status line is short on purpose; when it is long it wraps to two lines instead of crushing the resume name.
+An older tab that sees a newer saved copy stops saving and offers "Load the newer one" or "Keep mine" (`stale.js`; the data hooks take `locked`). `storage.js` falls back to memory and says so. `persist.js` asks the browser to keep the data after the first real edit. `backup.js` records the last backup date. `fileSave.js` saves the resume to a file with the File System Access API. Ctrl or Cmd+Z undoes what the undo toast offers, outside text fields. `Banners.jsx` shows what needs saying (storage blocked, device full, another tab's copy, the file saving) at the top of the panel, never over the page; all can be hidden except the choice between two tabs' copies, and the bar's status line keeps saying what is wrong. On a phone a new notice lifts a low sheet. The status line is short on purpose; when it is long it wraps to two lines instead of crushing the resume name.
 
 Nothing is written until there is something to keep: `useResume`, `useJobs` and the list of resumes skip the write for an untouched empty page, so opening Start does not count as saved work (reloading `/?start` asks the question again). Any change, even choosing what the resume is for, saves.
 

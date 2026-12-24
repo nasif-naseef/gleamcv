@@ -5,6 +5,7 @@ import { useNav } from "./nav";
 import { useScheme } from "./theme";
 import { applyTint, tintFor } from "./tint";
 import { useReview } from "./useReview";
+import { useChangeLog } from "./useChangeLog";
 import { removedLabel } from "./sections";
 import { AUDIENCES, audienceFor } from "./audience";
 import { useStaleLock } from "./safety/stale";
@@ -123,13 +124,15 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
 
   const store = useResume(storageKey, resumeLock);
   const jobs = useJobs(jobsLock);
-  const review = useReview(id, store, { go: nav.go, locked: reviewLock.locked });
+  // Every change to the resume, by the person or an AI, for the undo toast and the review.
+  const log = useChangeLog(store);
+  const review = useReview(id, store, { go: nav.go, log, locked: reviewLock.locked });
   const { resume } = store;
 
   // The tab guards read what this tab holds, and load what the other tab saved.
   resumeLock.bind({
     current: () => JSON.stringify(store.resume),
-    load: () => store.replaceResume(loadResume(window.localStorage, storageKey)),
+    load: () => log.change(loadResume(window.localStorage, storageKey), { skip: true }),
   });
   jobsLock.bind({ current: () => JSON.stringify(jobs.jobs), load: () => jobs.replaceJobs(loadJobs()) });
   reviewLock.bind({ current: review.snapshot, load: review.reload });
@@ -222,26 +225,29 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   const { removed: entryRemoved, dismissUndo: dismissEntry } = store;
   const { removed: jobRemoved, dismissUndo: dismissJob } = jobs;
   const { dismissDeleted } = library;
-  const { undone: reviewUndone, dismissUndone } = review;
+  const { toast: changeToast, dismissToast: dismissChange } = log;
   useEffect(() => {
     if (!entryRemoved) return;
     dismissJob();
     dismissDeleted();
-    dismissUndone();
-  }, [entryRemoved, dismissJob, dismissDeleted, dismissUndone]);
+    dismissChange();
+  }, [entryRemoved, dismissJob, dismissDeleted, dismissChange]);
   useEffect(() => {
-    if (!reviewUndone) return;
+    if (!changeToast) return;
     dismissEntry();
     dismissJob();
     dismissDeleted();
-  }, [reviewUndone, dismissEntry, dismissJob, dismissDeleted]);
+  }, [changeToast, dismissEntry, dismissJob, dismissDeleted]);
   useEffect(() => {
     if (!jobRemoved) return;
     dismissEntry();
     dismissDeleted();
-  }, [jobRemoved, dismissEntry, dismissDeleted]);
-  const undo = reviewUndone
-    ? { removed: reviewUndone, onUndo: review.redo, onDismiss: dismissUndone }
+    dismissChange();
+  }, [jobRemoved, dismissEntry, dismissDeleted, dismissChange]);
+  // An AI's edit, or an undo, from the change log: Undo takes back that one step and keeps what was typed since.
+  const undoChange = () => log.undoToast().then((done) => done || toast("That was changed again since, so there is nothing to undo."));
+  const undo = changeToast
+    ? { removed: changeToast, onUndo: undoChange, onDismiss: dismissChange }
     : entryRemoved
       ? { removed: entryRemoved, onUndo: store.undoRemove, onDismiss: dismissEntry }
       : jobRemoved

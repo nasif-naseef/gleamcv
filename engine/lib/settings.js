@@ -1,6 +1,6 @@
 // Changes a resume's page settings (text size, spacing, margins, header alignment, photo, paper),
 // checked against the list the editor's Look screen uses (app/src/resume/settings.js). The engine's
-// set_page_settings tool and the library use it.
+// set_page_settings tool, the hosted server's (in a live session) and the library use it.
 import { readFile } from "node:fs/promises";
 import { PAGE_SETTINGS, getTemplate, normalizeResume, sizeAllowed } from "../dist/model.js";
 import { checkOut } from "./out.js";
@@ -14,6 +14,17 @@ export const settingsGuide = () =>
   Object.entries(PAGE_SETTINGS)
     .map(([key, s]) => `${key} (${s.label.toLowerCase()}): ${s.shown.map((v) => `${v}${s.labels[v].toLowerCase() !== v ? ` (${s.labels[v].toLowerCase()})` : ""}`).join(", ")}`)
     .join("; ");
+
+// What a set_page_settings tool says before its own part (the engine's and the hosted server's).
+export const settingsRules = () =>
+  `Changes the page settings the editor's Look screen has, and nothing else: ${settingsGuide()}. Give only the ones to change. A value the editor doesn't offer is refused with the allowed ones, and so is the small text size where a template's text would print under 9.5pt.`;
+
+// One optional field per page setting, for a tool's input schema. `z` is the caller's zod, so this
+// module imports none and the hosted Worker can bundle it.
+export const settingsShape = (z) =>
+  Object.fromEntries(
+    Object.entries(PAGE_SETTINGS).map(([key, s]) => [key, z.enum(s.values).optional().describe(`${s.label}: ${s.shown.map((v) => `${v} (${s.labels[v]})`).join(", ")}.`)])
+  );
 
 // Checks `settings` ({ spacing: "compact", ... }) for this resume: every key a page setting, every value
 // one it allows, and the small text size only where the editor offers it. Returns only what changes.
