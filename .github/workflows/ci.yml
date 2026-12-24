@@ -42,9 +42,6 @@ jobs:
       - name: First-load size, file by file
         if: ${{ !cancelled() && matrix.node == 22 && steps.build.outcome == 'success' }}
         run: node scripts/check-size.mjs --measure --files
-      - name: TEMP module sizes
-        if: ${{ !cancelled() && matrix.node == 22 && steps.build.outcome == 'success' }}
-        run: node scripts/tmp-module-sizes.mjs
 
   engine:
     name: Engine (real PDFs, Node ${{ matrix.node }})
