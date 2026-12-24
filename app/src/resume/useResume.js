@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   DEFAULT_PALETTE, OPTIONAL_SECTIONS, STORAGE_KEY, blankEntry, clearResume, emptyResume, entriesOf, isCustom,
-  isResumeEmpty, loadResume, newCustomSection, saveResume, sectionOrder,
+  isResumeEmpty, newCustomSection, readResume, sectionOrder,
 } from "./model";
+import { useSaved } from "./useSaved";
 import { getMode } from "./modes";
 import { newResume, resetStyle, restyle, withAudience } from "./styles";
 import { applyCard } from "./deal";
@@ -16,26 +17,23 @@ function withEntries(r, section, list) {
 }
 
 // Holds the whole resume in one piece of state and saves it on every change.
-// `key` is the resume's storage key (see library.js). `locked` stops saving
+// `key` is the resume's storage key (see library.js). `lock.locked` stops saving
 // (an older tab that has met a newer saved copy waits for its owner; see
-// ui/safety): nothing is written until it is false again.
-export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
-  // Lazy initialiser: read storage once, synchronously, before the first render.
-  const [resume, setResume] = useState(() => loadResume(window.localStorage, key));
-  const [saved, setSaved] = useState(true);
+// ui/safety): nothing is written until it is false again. A save over a copy
+// another tab saved since this one read it is refused, and `lock.found` hears of it.
+// The storage is read once, synchronously, before the first render, and an empty
+// resume nobody has touched is not written; the first change, even choosing what
+// it is for, saves (useSaved.js).
+export function useResume(key = STORAGE_KEY, lock) {
+  const {
+    value: resume,
+    setValue: setResume,
+    saved,
+    cleared: keyCleared,
+  } = useSaved(key, () => readResume(window.localStorage, key), lock, isResumeEmpty);
   // The last removed entry (or, after Clear all, the whole resume), kept so
   // the removal can be undone.
   const [removed, setRemoved] = useState(null);
-
-  // An empty resume nobody has touched is not written: opening the editor on a
-  // blank page must not look like saved work (a first visit still gets its Start
-  // screen on reload). The first change, even choosing what it is for, saves.
-  const opened = useRef(resume);
-  useEffect(() => {
-    if (locked) return;
-    if (resume === opened.current && isResumeEmpty(resume) && window.localStorage.getItem(key) === null) return;
-    setSaved(saveResume(resume, window.localStorage, key));
-  }, [resume, key, locked]);
 
   // Closing the tab while the last write failed would lose what is on screen.
   useEffect(() => {
@@ -272,12 +270,13 @@ export function useResume(key = STORAGE_KEY, { locked = false } = {}) {
   // held for the undo toast: the one destructive action is never final at once.
   const reset = useCallback(() => {
     clearResume(window.localStorage, key);
+    keyCleared();
     setResume((r) => {
       const cleared = newResume(r.theme.paper, r.mode);
       setRemoved({ section: "all", resume: r, clearedJson: JSON.stringify(cleared) });
       return cleared;
     });
-  }, [key]);
+  }, [key, keyCleared]);
 
   // Puts a whole resume in place (reviewing an agent's changes: Undo).
   const replaceResume = useCallback((next) => setResume(next), []);

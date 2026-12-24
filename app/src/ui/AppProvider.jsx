@@ -122,8 +122,8 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   const jobsLock = useStaleLock(JOBS_KEY);
   const reviewLock = useStaleLock(reviewKey(id));
 
-  const store = useResume(storageKey, { locked: resumeLock.locked });
-  const jobs = useJobs({ locked: jobsLock.locked });
+  const store = useResume(storageKey, resumeLock);
+  const jobs = useJobs(jobsLock);
   // Every change to the resume, by the person or an AI, for the undo toast and the review.
   const log = useChangeLog(store);
   const review = useReview(id, store, { go: nav.go, log, locked: reviewLock.locked });

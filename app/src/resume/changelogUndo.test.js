@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyResume, normalizeResume } from "./model";
 import { emptyLog, record } from "./changelog";
-import { ownSteps, stepLabel, undoStep } from "./changelogUndo";
+import { ownSteps, stepLabel, undoStep, undoneText } from "./changelogUndo";
 
 function base() {
   const r = emptyResume();
@@ -129,5 +129,13 @@ describe("stepLabel", () => {
     expect(stepLabel(one)).toBe("About you › name changed");
     const three = record(emptyLog(), a, edit(a, (r) => (r.skills = ["Rust"])), ai, 0).steps[0];
     expect(stepLabel(three)).toBe(`${three.changes[0].text}, and 2 more`);
+  });
+});
+
+describe("undoneText", () => {
+  it("says what the toast says once a step is taken back", () => {
+    expect(undoneText({ partial: true }, {})).toBe("Undone, except what was changed since");
+    expect(undoneText({ partial: false }, { undo: true })).toBe("Change put back");
+    expect(undoneText({ partial: false }, {})).toBe("Change undone");
   });
 });

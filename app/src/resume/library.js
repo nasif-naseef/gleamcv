@@ -10,6 +10,7 @@ import { fromJsonResume, isJsonResume, toJsonResume } from "./jsonresume";
 import { toPlainText } from "./plaintext";
 import { browserPaper } from "./paper";
 import { newResume } from "./styles";
+import { browserStore } from "./browserStore";
 import { problems } from "../import/errors";
 
 export const INDEX_KEY = "resumes:index";
@@ -21,12 +22,7 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
 export function loadIndex(storage = window.localStorage) {
-  let raw;
-  try {
-    raw = JSON.parse(storage.getItem(INDEX_KEY));
-  } catch {
-    raw = null;
-  }
+  const raw = browserStore(storage).load(INDEX_KEY)?.value;
   const seen = new Set();
   const items = (isObject(raw) && Array.isArray(raw.items) ? raw.items : [])
     .filter((i) => isObject(i) && typeof i.id === "string" && /^[\w-]+$/.test(i.id) && !seen.has(i.id) && seen.add(i.id))
@@ -36,14 +32,7 @@ export function loadIndex(storage = window.localStorage) {
   return { active, items };
 }
 
-export function saveIndex(index, storage = window.localStorage) {
-  try {
-    storage.setItem(INDEX_KEY, JSON.stringify(index));
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const saveIndex = (index, storage = window.localStorage) => browserStore(storage).save(INDEX_KEY, index).ok;
 
 // What the switcher shows for a resume: its own name, else the person's name.
 // `resume`, here and in the functions below: the one on screen, which is given
@@ -116,9 +105,7 @@ const isOwnKey = (key) => key === STORAGE_KEY || key.startsWith(`${STORAGE_KEY}:
 export function eraseEverything(storage = window.localStorage, session = window.sessionStorage) {
   for (const area of [storage, session]) {
     try {
-      const keys = [];
-      for (let i = 0; i < area.length; i++) keys.push(area.key(i));
-      for (const key of keys) if (key !== null && isOwnKey(key)) area.removeItem(key);
+      for (const key of browserStore(area).list()) if (isOwnKey(key)) area.removeItem(key);
     } catch {
       // A browser that blocks site data has nothing kept to erase.
     }

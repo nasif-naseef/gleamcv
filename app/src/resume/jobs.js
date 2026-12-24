@@ -1,8 +1,10 @@
 // The job tracker: applications across all resumes, kept in this browser.
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 export const JOBS_KEY = "jobs:v1";
 import { blankContact, blankInterview, blankJob, mergeJobs, normalizeJobs } from "./applications.js";
+import { browserStore } from "./browserStore.js";
+import { useSaved } from "./useSaved.js";
 
 export {
   STATUSES,
@@ -23,22 +25,17 @@ export {
   today,
 } from "./applications.js";
 
-export function loadJobs(storage = window.localStorage) {
-  try {
-    return normalizeJobs(JSON.parse(storage.getItem(JOBS_KEY)));
-  } catch {
-    return [];
-  }
+export const loadJobs = (storage = window.localStorage) => readJobs(storage).value;
+
+// The list and the version it was read at (browserStore.js), like readResume.
+export function readJobs(storage = window.localStorage) {
+  const saved = browserStore(storage).load(JOBS_KEY);
+  return { value: normalizeJobs(saved?.value), version: saved?.version ?? null };
 }
 
-export function saveJobs(jobs, storage = window.localStorage) {
-  try {
-    storage.setItem(JOBS_KEY, JSON.stringify(jobs));
-    return true;
-  } catch {
-    return false;
-  }
-}
+export const saveJobs = (jobs, storage = window.localStorage) => browserStore(storage).save(JOBS_KEY, jobs).ok;
+
+const isEmptyList = (list) => !list.length;
 
 // An application with nothing typed in: removed without an undo.
 export const isBlankJob = (job) =>
@@ -57,17 +54,10 @@ const ITEM_LABELS = { interviews: "Interview removed", contacts: "Contact remove
 const isBlankItem = (item) => Object.entries(item).every(([k, v]) => k === "id" || k === "kind" || !String(v).trim());
 const mapItems = (jobId, list, fn) => (jobs) => jobs.map((j) => (j.id === jobId ? { ...j, [list]: fn(j[list]) } : j));
 
-// `locked` stops saving, like useResume's (an older tab that met a newer list).
-export function useJobs({ locked = false } = {}) {
-  const [jobs, setJobs] = useState(() => loadJobs());
-  const [saved, setSaved] = useState(true);
-  // An empty list nobody has touched is not written (see useResume).
-  const opened = useRef(jobs);
-  useEffect(() => {
-    if (locked) return;
-    if (jobs === opened.current && !jobs.length && window.localStorage.getItem(JOBS_KEY) === null) return;
-    setSaved(saveJobs(jobs));
-  }, [jobs, locked]);
+// `lock` works as useResume's (an older tab that met a newer list). An empty list nobody has touched is not
+// written (useSaved.js).
+export function useJobs(lock) {
+  const { value: jobs, setValue: setJobs, saved } = useSaved(JOBS_KEY, readJobs, lock, isEmptyList);
   // The whole list, replaced (loading the newer copy another tab saved).
   const replaceJobs = useCallback((next) => setJobs(normalizeJobs(next)), []);
 

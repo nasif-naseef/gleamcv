@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { browserStore } from "../../resume/browserStore";
 
 // Asks the browser to keep this site's data when it is short of room, after the
 // person's first real edit (not on arrival: a visitor who only looks is not
@@ -7,22 +8,15 @@ import { useEffect, useRef } from "react";
 export const PERSIST_KEY = "shortlist:persist";
 const WEEK = 7 * 24 * 3600 * 1000;
 
-const quiet = (fn, fallback = null) => {
-  try {
-    return fn();
-  } catch {
-    return fallback;
-  }
-};
-
 // Returns "granted", "denied", "unsupported" or "later" (asked recently).
 export async function askToKeep({ nav = navigator, storage = window.localStorage, now = Date.now() } = {}) {
   if (typeof nav.storage?.persist !== "function") return "unsupported";
   if (await nav.storage.persisted?.()) return "granted";
-  const last = quiet(() => JSON.parse(storage.getItem(PERSIST_KEY)));
+  const kept = browserStore(storage);
+  const last = kept.load(PERSIST_KEY)?.value;
   if (last && last.result === "denied" && now - last.at < WEEK) return "later";
   const granted = await nav.storage.persist();
-  quiet(() => storage.setItem(PERSIST_KEY, JSON.stringify({ result: granted ? "granted" : "denied", at: now })));
+  kept.save(PERSIST_KEY, { result: granted ? "granted" : "denied", at: now });
   return granted ? "granted" : "denied";
 }
 

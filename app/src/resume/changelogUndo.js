@@ -90,6 +90,10 @@ export function undoStep(resume, step) {
 
 // ---- words ----
 
+// What the toast says once `step` is taken back (`result` from undoStep).
+export const undoneText = (result, step) =>
+  result.partial ? "Undone, except what was changed since" : step.undo ? "Change put back" : "Change undone";
+
 // "About you › summary changed", or "…, and 2 more".
 export function stepLabel(step) {
   const [first, ...rest] = step.changes;

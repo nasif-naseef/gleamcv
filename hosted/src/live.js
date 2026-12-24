@@ -16,6 +16,8 @@
 // who has it can read and edit the resume until the session ends. Why there is
 // no sign-in: docs/plans/2026-12-17-ask-your-ai.md.
 
+import { RESUME_KEY, sessionStore } from "./store.js";
+
 export const IDLE_MS = 30 * 60 * 1000;
 export const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const CHECK_MS = 5 * 60 * 1000;
@@ -193,11 +195,11 @@ export class LiveSession {
     }
     if (url.pathname === "/resume" && request.method === "PUT") {
       const { resume, version } = await request.json();
-      if (version !== session.version) {
-        return json({ error: `The resume changed since version ${version} (it is at version ${session.version}); the person may be typing. Call get_resume again and redo the edit on what it returns.` }, 409);
+      // An edit that names no version is refused like a stale one: an agent always edits what it read.
+      const result = sessionStore(session).save(RESUME_KEY, resume, { version: version ?? null });
+      if (result.stale) {
+        return json({ error: `The resume changed since version ${version} (it is at version ${result.stale.version}); the person may be typing. Call get_resume again and redo the edit on what it returns.` }, 409);
       }
-      session.resume = resume;
-      session.version += 1;
       delete session.ask; // answered
       await this.save(session);
       this.broadcast({ type: "resume", by: "agent", version: session.version, resume });
@@ -228,8 +230,7 @@ export class LiveSession {
     if (message?.type !== "update" || !message.resume || typeof message.resume !== "object") return;
     if (!this.pageLimit(this.now())) return ws.send(JSON.stringify({ type: "slow-down" }));
     if (JSON.stringify(message.resume).length > MAX_RESUME) return ws.send(JSON.stringify({ type: "too-large" }));
-    session.resume = message.resume;
-    session.version += 1;
+    sessionStore(session).save(RESUME_KEY, message.resume);
     await this.save(session, true);
     ws.send(JSON.stringify({ type: "saved", version: session.version }));
     this.broadcast({ type: "resume", by: "page", version: session.version, resume: session.resume }, ws);

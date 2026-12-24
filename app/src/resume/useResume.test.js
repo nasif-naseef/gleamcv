@@ -173,3 +173,29 @@ test("stops asking once the page is gone", () => {
   expect(event.defaultPrevented).toBe(false);
   vi.restoreAllMocks();
 });
+
+test("never writes over a copy another tab saved before this one heard of it, and tells the lock", () => {
+  const onStale = vi.fn();
+  const { result } = renderHook(() => useResume(STORAGE_KEY, { found: onStale }));
+  act(() => result.current.setInfo("name", "Mine"));
+  expect(stored().info.name).toBe("Mine");
+  const theirs = JSON.stringify({ ...stored(), info: { ...stored().info, name: "Theirs" } });
+  localStorage.setItem(STORAGE_KEY, theirs); // the other tab's write; no storage event yet
+  act(() => result.current.setInfo("name", "Mine, edited"));
+  expect(localStorage.getItem(STORAGE_KEY)).toBe(theirs);
+  expect(onStale).toHaveBeenCalledWith(expect.objectContaining({ version: theirs }));
+  expect(result.current.saved).toBe(true); // not a full device
+});
+
+test("after Clear all and its undo, saving carries on over its own copy", () => {
+  const onStale = vi.fn();
+  const { result } = renderHook(() => useResume(STORAGE_KEY, { found: onStale }));
+  act(() => result.current.setInfo("name", "Jane"));
+  act(() => result.current.reset());
+  expect(stored().info.name).toBe("");
+  act(() => result.current.undoRemove());
+  expect(stored().info.name).toBe("Jane");
+  act(() => result.current.setInfo("name", "Jane D."));
+  expect(stored().info.name).toBe("Jane D.");
+  expect(onStale).not.toHaveBeenCalled();
+});
