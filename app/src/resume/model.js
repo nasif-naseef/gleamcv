@@ -6,6 +6,7 @@ import { TEMPLATE_IDS, getTemplate, inSideColumn } from "./templates";
 import { STYLE_KEYS, newResume, normalizeStyles, resetStyle, restyle } from "./styles";
 import { browserPaper } from "./paper";
 import { parseColor } from "./contrast";
+import { PAGE_SETTINGS } from "./settings";
 
 export const STORAGE_KEY = "resume:v2";
 
@@ -134,15 +135,11 @@ export const newCustomSection = (id = `${CUSTOM_PREFIX}${Math.random().toString(
 export const PAGE_OPTIONS = {
   // The printed template (templates.js); "auto" follows the audience mode.
   template: ["auto", ...TEMPLATE_IDS],
-  size: ["medium", "small", "large"],
-  spacing: ["normal", "compact", "relaxed"],
-  margins: ["normal", "narrow", "wide"],
-  align: ["left", "center"],
-  photo: ["auto", "round", "square", "hidden"],
+  // Text size, spacing, margins, header alignment, photo and paper: settings.js, the default first.
+  ...Object.fromEntries(["size", "spacing", "margins", "align", "photo"].map((k) => [k, PAGE_SETTINGS[k].values])),
   // The printed page's language (headings and fixed words); see i18n.js.
   language: ["en", "de", "fr", "es", "pt", "nl", "it", "ar", "he", "fa"],
-  // The sheet (paper.js). A4 first, so a resume saved before this stays A4.
-  paper: ["a4", "letter"],
+  paper: PAGE_SETTINGS.paper.values,
 };
 
 const defaultTheme = () => ({

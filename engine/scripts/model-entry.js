@@ -60,4 +60,6 @@ export { buildDocx, docxBuffer } from "../../app/src/resume/docx.js";
 // Check screen, the command line and both MCP servers all run this one.
 export { check, checkText } from "../../app/src/resume/check.js";
 export { LOOKS } from "../../app/src/looks/index.js";
+// Fit to page's steps, shared with the editor so both fit the same way.
+export { fitSteps } from "../../app/src/looks/steps.js";
 export { FITS } from "../../app/src/looks/parts.js";

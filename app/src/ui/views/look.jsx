@@ -12,6 +12,7 @@ import { LANGUAGES } from "../../resume/i18n";
 import { FONT_OPTIONS, ENTRY_SECTIONS, TAG_SECTIONS } from "../../resume/model";
 import { legible, weakColors } from "../../resume/contrast";
 import { TEXT_MIN_PT, bodyPoints } from "../../looks/record";
+import { PAGE_SETTINGS, choices } from "../../resume/settings";
 import { TEMPLATES } from "../../resume/templates";
 import { editedStyle } from "../../resume/styles";
 import "../finish/look.css";
@@ -88,12 +89,9 @@ export default function View() {
   const fonts = pairs.length ? pairs.map((p) => ({ value: p.value, label: short(p.label) })) : FONT_OPTIONS.slice(0, 3).map((f) => ({ value: f.value, label: short(f.label) }));
   if (!fonts.some((f) => f.value === resume.theme.fontFamily)) fonts.unshift({ value: resume.theme.fontFamily, label: short(faceLabel(resume.theme.fontFamily)) });
   const fontValue = fonts.some((f) => f.value === resume.theme.fontFamily) ? resume.theme.fontFamily : undefined;
-  const sizes = [
-    ["small", "Small"],
-    ["medium", "Medium"],
-    ["large", "Large"],
-  ].filter(([v]) => !entry.look || v !== "small" || bodyPoints(entry.look, "small") >= TEXT_MIN_PT);
-  const option = (key, list) => ({ label: key, value: resume.theme[key], options: list.map(([value, label]) => ({ value, label })), onChange: (v) => setLook({ [key]: v }) });
+  // The small text size only where the template's body stays at 9.5pt or more (older templates keep it).
+  const sizes = choices("size", (v) => !entry.look || v !== "small" || bodyPoints(entry.look, "small") >= TEXT_MIN_PT);
+  const option = (key, options = choices(key)) => ({ label: PAGE_SETTINGS[key].label, value: resume.theme[key], options, onChange: (v) => setLook({ [key]: v }) });
 
   const deal = () => {
     const card = surprise({ resume, round });
@@ -158,22 +156,22 @@ export default function View() {
         </div>
         <div className="look-row">
           <span className="look-label" aria-hidden="true">Spacing</span>
-          <Segmented label="Spacing" value={resume.theme.spacing} options={[{ value: "compact", label: "Tight" }, { value: "normal", label: "Normal" }, { value: "relaxed", label: "Roomy" }]} onChange={(v) => setLook({ spacing: v })} />
+          <Segmented {...option("spacing")} />
         </div>
         <div className="look-row">
           <span className="look-label" aria-hidden="true">Paper</span>
-          <Segmented label="Paper" value={resume.theme.paper} options={[{ value: "a4", label: "A4" }, { value: "letter", label: "US Letter" }]} onChange={(v) => setLook({ paper: v })} />
+          <Segmented {...option("paper")} />
         </div>
       </div>
 
       <details className="look-more">
         <summary>More page options</summary>
         <Subheading>Margins</Subheading>
-        <Segmented {...option("margins", [["narrow", "Narrow"], ["normal", "Normal"], ["wide", "Wide"]])} label="Margins" />
+        <Segmented {...option("margins")} />
         <Subheading>Text size</Subheading>
-        <Segmented {...option("size", sizes)} label="Text size" />
+        <Segmented {...option("size", sizes)} />
         <Subheading>Photo</Subheading>
-        <Segmented {...option("photo", [["auto", "Auto"], ["round", "Round"], ["square", "Square"], ["hidden", "Off"]])} label="Photo" />
+        <Segmented {...option("photo")} />
         <p className="look-hint">A photo shows only if you add one.</p>
         <Subheading>Page language</Subheading>
         <select className="input look-select" aria-label="Page language" value={resume.theme.language} onChange={(e) => setLook({ language: e.target.value })}>

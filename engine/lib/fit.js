@@ -1,22 +1,15 @@
 // Fits a resume to a page target by tightening the page options, never the
-// words: spacing first, then side margins, then text size, one notch at a time,
+// words: spacing first, then side margins, then text size, one notch at a time
+// (the same steps as the editor's fit to page),
 // counting pages with the editor's own preview after each. It stops at the
 // first fit. If the tightest settings still don't fit, it changes nothing,
 // because a squeezed page that is still too long is worse than a roomy one:
 // the rest is for cutting words (the resume-pdf skill's next step).
 import { readFile, writeFile } from "node:fs/promises";
 import { checkOut } from "./out.js";
-import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS, STYLE_KEYS, getMode } from "../dist/model.js";
+import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS, STYLE_KEYS, fitSteps, getMode } from "../dist/model.js";
 import { onPaper, pages } from "./render.js";
 import { ResumeFileError, parseResumeText } from "./resume-file.js";
-
-// Loosest to tightest, in the order they're tightened. Each ends at a floor
-// that still reads well (the editor's own smallest choices).
-export const LADDER = [
-  ["spacing", ["relaxed", "normal", "compact"]],
-  ["margins", ["wide", "normal", "narrow"]],
-  ["size", ["large", "medium", "small"]],
-];
 
 // What the resume's mode usually allows: students one page, others two.
 export const normPages = (resume) => (getMode(resume.mode).id === "student" ? 1 : 2);
@@ -31,19 +24,17 @@ export async function fit(resume, { pages: target = normPages(resume), count = p
   const base = { target, before, pages: before, fits: before <= target, steps: [], theme: moved };
   if (base.fits) return base;
 
-  let theme = { ...resume.theme };
+  // The editor's own steps (app/src/looks/steps.js): the same order, and never a text size that would
+  // print a template's body under 9.5pt.
   const steps = [];
   let current = before;
-  for (const [option, order] of LADDER) {
-    for (let at = Math.max(order.indexOf(theme[option]), 0) + 1; at < order.length; at++) {
-      theme = { ...theme, [option]: order[at] };
-      current = (await count({ ...resume, theme })).pages;
-      steps.push({ option, to: order[at], pages: current });
-      if (current <= target) {
-        const changed = Object.fromEntries(LADDER.map(([o]) => [o, theme[o]]).filter(([o, v]) => v !== resume.theme[o]));
-        return { ...base, pages: current, fits: true, steps, theme: { ...moved, ...changed } };
-      }
-    }
+  let previous = {};
+  for (const change of fitSteps(resume)) {
+    const [option, to] = Object.entries(change).find(([k, v]) => previous[k] !== v);
+    previous = change;
+    current = (await count({ ...resume, theme: { ...resume.theme, ...change } })).pages;
+    steps.push({ option, to, pages: current });
+    if (current <= target) return { ...base, pages: current, fits: true, steps, theme: { ...moved, ...change } };
   }
   // Doesn't fit even at the floor: report how far it got, change nothing.
   return { ...base, pages: current, fits: false, steps, theme: {} };

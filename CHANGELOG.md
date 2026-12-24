@@ -4,6 +4,10 @@ What changed in GleamCV (called Shortlist before 0.2.0), newest first. The reaso
 
 Each released version starts with a few plain sentences before its first heading: what changed for the person using it. The release workflow uses them as the GitHub release's text.
 
+## Unreleased
+
+- Fitting a resume to its pages from the command line or through your AI now takes the same steps as Fit to page in the editor. Before, it could set the small text size on an older template, where the editor never does, because the text would print under 9.5pt.
+
 ## 0.2.1 (2026-12-21)
 
 Asking your AI for help is quicker. "Ask your AI about this" now works through the connection: your AI opens the resume itself, knows which part you asked about, and its changes come back for you to keep or undo. One click opens Claude, ChatGPT or Grok with the message filled in, and you add GleamCV to your AI once, at one address.

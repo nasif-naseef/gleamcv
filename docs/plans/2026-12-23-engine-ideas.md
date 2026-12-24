@@ -17,6 +17,10 @@ Four of their ideas fit GleamCV's engine, roughly in order of value:
 
 - A drag-and-drop template designer. It could be done safely only by letting it pick parts and write a finish that goes through the same record lint and print check, which is what `npm run looks:sheet --part` and the record already do in code. Worth revisiting if people outside the project want to make templates.
 
+## Done
+
+- 2026-12-24, step (1), first part: `app/src/resume/settings.js` holds the page settings (values with the default first, labels, the Look screen's order, and how fit tightens them). `PAGE_OPTIONS`, the Look screen and fit read it, and the editor's fit steps moved to `app/src/looks/steps.js`, which the engine's `fit` now uses too. That closed a real gap: the engine's fit had its own ladder and would set the small text size on an older template, under the 9.5pt floor the editor keeps. Still to do for (1): the MCP tools' descriptions and a "set these settings" tool.
+
 ## Next step
 
 Start with (1): a `traits` list in `app/src/resume/` read by the Look screen, `styles.js`, `fit.js` and the MCP tool descriptions, with a test that every surface lists the same settings.
