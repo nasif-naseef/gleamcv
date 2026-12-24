@@ -62,6 +62,22 @@ describe("a newer copy saved by another tab", () => {
     expect(saved().info.name).toBe("Maya Okafor");
   });
 
+  it("finds a newer copy on its own next save, before the browser tells it, and writes nothing over it", async () => {
+    seed();
+    const user = userEvent.setup();
+    mount();
+    await ready();
+    localStorage.setItem("resume:v2", JSON.stringify(theirs)); // the other tab saved; no storage event yet
+    await user.type(screen.getByLabelText("Company"), "XY");
+    const notice = await screen.findByRole("region", { name: "Notices" });
+    expect(within(notice).getByText(/changed in another tab/)).toBeInTheDocument();
+    expect(saved().info.name).toBe("Their Copy");
+    expect(saved().experience[0].company).toBe("Ledgerline");
+    await user.click(screen.getByRole("button", { name: "Keep mine" }));
+    await waitFor(() => expect(saved().info.name).toBe("Maya Okafor"));
+    expect(saved().experience[0].company).toBe("LedgerlineXY");
+  });
+
   it("guards the job list and the list of resumes the same way", async () => {
     seed();
     mount();
