@@ -40,7 +40,7 @@ Add `--json` to any command for machine-readable output. Exit codes: `0` ok, `1`
 
 ## As an MCP server
 
-`gleamcv mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `render_pdf`, `export_resume`, `pdf_text`, `ats_check`, `check_resume`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style`, `share_link`, `open_editor` and `preview_resume`, plus the workspace tools. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
+`gleamcv mcp` serves the same operations as MCP tools: `resume_format`, `example_resume`, `validate_resume`, `count_pages`, `fit_to_pages`, `set_page_settings`, `render_pdf`, `export_resume`, `pdf_text`, `ats_check`, `check_resume`, `match_job_ad`, `compare_resumes`, `deal_styles`, `apply_style`, `share_link`, `open_editor` and `preview_resume`, plus the workspace tools. Paths are relative to the folder the client starts it in, or to `--dir` when you give one.
 
 It also offers four prompts, for apps that have no GleamCV skills (Claude Desktop shows them in its prompt menu): `build_resume`, `review_resume`, `tailor_resume` (takes the job ad) and `cover_letter`. Each points at the tools and carries the plugin's rules: never invent facts, ask before saving. The file format is also a resource, `gleamcv://format`.
 

@@ -5,11 +5,12 @@
 // first fit. If the tightest settings still don't fit, it changes nothing,
 // because a squeezed page that is still too long is worse than a roomy one:
 // the rest is for cutting words (the resume-pdf skill's next step).
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { checkOut } from "./out.js";
-import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS, STYLE_KEYS, fitSteps, getMode } from "../dist/model.js";
+import { fitSteps, getMode } from "../dist/model.js";
 import { onPaper, pages } from "./render.js";
-import { ResumeFileError, parseResumeText } from "./resume-file.js";
+import { parseResumeText } from "./resume-file.js";
+import { writeTheme } from "./theme-file.js";
 
 // What the resume's mode usually allows: students one page, others two.
 export const normPages = (resume) => (getMode(resume.mode).id === "student" ? 1 : 2);
@@ -48,19 +49,7 @@ export async function fitFile(path, { pages: target, out, paper, beforeWrite, co
   const { resume, format } = parseResumeText(text);
   const result = await fit(resume, { pages: target, paper, ...(count ? { count } : {}) });
   if (out && result.fits && Object.keys(result.theme).length) {
-    if (format === "jsonresume") throw new ResumeFileError("Can't write page options into a JSON Resume file: it has no place for them. Import it into GleamCV first.");
-    const data = JSON.parse(text);
-    const holder = data.format === BACKUP_FORMAT || LEGACY_BACKUP_FORMATS.includes(data.format) ? data.resume : data;
-    const own = holder.theme ?? {};
-    // The file is read through the template's look: one that names a template and no style of its
-    // own wears that template's, and one whose style was made for another template takes this one's
-    // on reading. Written as a bare page option, either would read back in another look (the default
-    // colours and font, or the template's own spacing), so the look it was measured in goes with it.
-    const settled = own.styledFor === resume.theme.styledFor && STYLE_KEYS.some((k) => k in own);
-    const look = settled ? {} : Object.fromEntries([...STYLE_KEYS, "styledFor", "styles"].filter((k) => resume.theme[k] !== undefined).map((k) => [k, resume.theme[k]]));
-    holder.theme = { ...own, ...look, ...result.theme };
-    const version = beforeWrite ? await beforeWrite() : null;
-    await writeFile(out, JSON.stringify(data, null, 2) + "\n");
+    const version = await writeTheme(out, { text, format, resume }, result.theme, { beforeWrite });
     return { ...result, out, ...(version ? { version } : {}) };
   }
   return result;

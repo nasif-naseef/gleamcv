@@ -24,3 +24,7 @@ export function fitSteps(resume) {
   }
   return steps;
 }
+
+// Whether a person may pick `size` for a template, as the Look screen offers it: the small size only
+// where the template's body stays at 9.5pt or more. Older templates (no look) keep all three.
+export const sizeAllowed = (look, size) => !look || size !== "small" || bodyPoints(look, "small") >= TEXT_MIN_PT;

@@ -11,7 +11,7 @@ import { FILTERS, allEntries, coloursOf, currentId, filterEntries, faceLabel, pa
 import { LANGUAGES } from "../../resume/i18n";
 import { FONT_OPTIONS, ENTRY_SECTIONS, TAG_SECTIONS } from "../../resume/model";
 import { legible, weakColors } from "../../resume/contrast";
-import { TEXT_MIN_PT, bodyPoints } from "../../looks/record";
+import { sizeAllowed } from "../../looks/steps";
 import { PAGE_SETTINGS, choices } from "../../resume/settings";
 import { TEMPLATES } from "../../resume/templates";
 import { editedStyle } from "../../resume/styles";
@@ -90,7 +90,7 @@ export default function View() {
   if (!fonts.some((f) => f.value === resume.theme.fontFamily)) fonts.unshift({ value: resume.theme.fontFamily, label: short(faceLabel(resume.theme.fontFamily)) });
   const fontValue = fonts.some((f) => f.value === resume.theme.fontFamily) ? resume.theme.fontFamily : undefined;
   // The small text size only where the template's body stays at 9.5pt or more (older templates keep it).
-  const sizes = choices("size", (v) => !entry.look || v !== "small" || bodyPoints(entry.look, "small") >= TEXT_MIN_PT);
+  const sizes = choices("size", (v) => sizeAllowed(entry.look, v));
   const option = (key, options = choices(key)) => ({ label: PAGE_SETTINGS[key].label, value: resume.theme[key], options, onChange: (v) => setLook({ [key]: v }) });
 
   const deal = () => {
