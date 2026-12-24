@@ -9,7 +9,7 @@
     "subfolder": "engine"
   },
   "websiteUrl": "https://gleamcv.pages.dev/",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "remotes": [
     { "type": "streamable-http", "url": "https://gleamcv.pages.dev/mcp" }
   ],
@@ -17,7 +17,7 @@
     {
       "registryType": "npm",
       "identifier": "gleamcv",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "transport": { "type": "stdio" },
       "packageArguments": [
         { "type": "positional", "value": "mcp" }

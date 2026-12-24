@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "gleamcv",
   "display_name": "GleamCV",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Validate, render and check resumes from a JSON file: the engine and MCP server behind GleamCV.",
   "long_description": "GleamCV keeps your resumes as JSON files in a folder you choose, and lets Claude write, edit, fit, tailor and check them. PDFs are printed through the GleamCV web app in a headless browser, so they match the editor's preview. Printing needs Google Chrome or Chromium on this computer (run `npx gleamcv doctor` to check). GleamCV sends nothing anywhere itself, but Claude reads what its tools return: your resumes, and the text of any PDF you ask it to read (a PDF can be one anywhere except a hidden folder), go to Claude's provider.",
   "author": {

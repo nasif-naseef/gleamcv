@@ -1,12 +1,12 @@
 {
   "name": "gleamcv",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Write, tailor and check your resume, then print it as a real, ATS-readable PDF. Local-first.",
   "contextFileName": "GLEAMCV.md",
   "mcpServers": {
     "gleamcv": {
       "command": "npx",
-      "args": ["-y", "gleamcv@0.2.1", "mcp"]
+      "args": ["-y", "gleamcv@0.2.2", "mcp"]
     }
   }
 }
