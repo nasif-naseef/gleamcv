@@ -57,7 +57,7 @@ Only tools that work on the JSON the chat passes in:
 | `export_resume` | Plain text (for application forms) or JSON Resume |
 | `share_link` | A link that opens the resume on the GleamCV website, to edit and print |
 
-In a live session, also `get_resume` and `update_resume` (above).
+In a live session, also `get_resume`, `update_resume` (above) and `set_page_settings`: the engine's tool for text size, spacing, margins, header alignment, photo and paper, on the open resume. Its fields, wording and checks come from the same list as the editor's Look screen (`app/src/resume/settings.js`, through `engine/lib/settings.js`), so it refuses a value the editor doesn't offer, and the small text size where a template's text would print under 9.5pt. It reads and writes back at once, so it needs no version; a change shows on the page to keep or undo, like any agent edit.
 
 Also the prompts `build_resume`, `review_resume`, `tailor_resume`, `cover_letter`, and the resource `gleamcv://format`.
 
