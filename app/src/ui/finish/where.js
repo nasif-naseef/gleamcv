@@ -22,6 +22,8 @@ export function showWhere(app, where) {
 export function focusField(where, { tries = 25, every = 60 } = {}) {
   let left = tries;
   const step = () => {
+    // The page can be gone before the last look (a test's page is taken down while one is waiting).
+    if (typeof document === "undefined") return;
     const panel = document.querySelector(".panel-scroll");
     if (panel) {
       let scope = panel;
