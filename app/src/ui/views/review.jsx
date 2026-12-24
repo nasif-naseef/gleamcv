@@ -1,4 +1,6 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
+import { ownSteps, stepLabel } from "../../resume/changelogUndo";
+import { revertAll, revertChange } from "../../resume/revert";
 import { useApp } from "../context";
 import { Button, Notice } from "../controls";
 import ViewFrame from "../ViewFrame";
@@ -13,14 +15,18 @@ const shown = (v) => (typeof v === "string" ? (v.length > 240 ? `${v.slice(0, 24
 export default function View() {
   const app = useApp();
   const { panel } = app.review;
-  const { changes, own } = panel;
+  const { changes, steps } = panel;
+  const own = useMemo(() => ownSteps(steps).map((step) => ({ step, text: stepLabel(step), change: step.changes[0] })), [steps]);
+  const onUndo = (c) => panel.revert(revertChange(app.resume, c), "Change undone");
+  const onUndoAll = () => panel.revert(revertAll(app.resume, changes), "Changes undone");
+  const onUndoOwn = (item) => panel.onUndoStep(item.step);
   const box = useRef(null);
   const mine = useRef(null);
   const count = changes.length === 1 ? "1 change to review" : `${changes.length} changes to review`;
 
   // After a row goes, focus lands on the next row's first button, or on the heading.
-  const act = (fn, change, at, list = box) => {
-    if (fn(change) === false) app.toast("That was changed again since, so there is nothing to undo.");
+  const act = async (fn, change, at, list = box) => {
+    if ((await fn(change)) === false) app.toast("That was changed again since, so there is nothing to undo.");
     requestAnimationFrame(() => {
       const rows = list.current?.querySelectorAll(".review-item");
       (rows?.length ? rows[Math.min(at, rows.length - 1)].querySelector("button") : document.querySelector("[data-panel-heading]"))?.focus();
@@ -40,7 +46,7 @@ export default function View() {
             <Button variant="solid" icon="check" onClick={panel.onKeepAll}>
               Keep all
             </Button>
-            <Button variant="line" onClick={panel.onUndoAll}>
+            <Button variant="line" onClick={onUndoAll}>
               Undo all
             </Button>
           </div>
@@ -53,7 +59,7 @@ export default function View() {
                 {shown(c.before) !== null && c.before !== "" && <p className="review-was">Was: {shown(c.before)}</p>}
                 {shown(c.after) !== null && c.after !== "" && <p className="review-was">Now: {shown(c.after)}</p>}
                 <div className="review-buttons">
-                  <Button variant="line" aria-label={`Undo: ${c.text}`} onClick={() => act(panel.onUndo, c, i)}>
+                  <Button variant="line" aria-label={`Undo: ${c.text}`} onClick={() => act(onUndo, c, i)}>
                     Undo
                   </Button>
                   <Button variant="line" icon="check" aria-label={`Keep: ${c.text}`} onClick={() => act(panel.onKeep, c, i)}>
@@ -81,7 +87,7 @@ export default function View() {
                   <p className="review-was">Was: {shown(item.change.before)}</p>
                 )}
                 <div className="review-buttons">
-                  <Button variant="line" aria-label={`Undo your change: ${item.text}`} onClick={() => act(panel.onUndoOwn, item, i, mine)}>
+                  <Button variant="line" aria-label={`Undo your change: ${item.text}`} onClick={() => act(onUndoOwn, item, i, mine)}>
                     Undo
                   </Button>
                 </div>

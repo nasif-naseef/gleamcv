@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { aiToastText, emptyLog, findStep, ownSteps, record, undoStep } from "../resume/changelog";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { aiToastText, emptyLog, findStep, record } from "../resume/changelog";
 
 // The change log of the open resume, for this visit (resume/changelog.js). Every change to the
 // resume is recorded once it is on screen, as the person's unless whoever makes it says otherwise
@@ -11,6 +11,8 @@ export function useChangeLog(store) {
   const [log, setLog] = useState(emptyLog);
   const logRef = useRef(log);
   const prev = useRef(resume);
+  const latest = useRef(resume);
+  latest.current = resume;
   const pending = useRef(null); // { next, meta }: what the next change on screen is
   const [toast, setToast] = useState(null); // { id, label }: the step the undo toast offers
 
@@ -42,32 +44,33 @@ export function useChangeLog(store) {
     [replaceResume]
   );
 
-  // Takes back one step. Returns false when everything it changed was changed again since.
+  // Takes back one step. Resolves to false when everything it changed was changed again since.
+  // The merge loads on first use (resume/changelogUndo.js), to keep the editor's first load small.
   const undo = useCallback(
-    (step) => {
-      const result = undoStep(resume, step);
+    async (step) => {
+      const { undoStep } = await import("../resume/changelogUndo");
+      const result = undoStep(latest.current, step);
       if (!result.done) return false;
       const text = result.partial ? "Undone, except what was changed since" : step.undo ? "Change put back" : "Change undone";
       change(result.resume, { who: "person", undo: true, undoes: step.id, text });
       return true;
     },
-    [resume, change]
+    [change]
   );
 
   const dismissToast = useCallback(() => setToast(null), []);
-  const own = useMemo(() => ownSteps(log), [log]);
 
   return {
     change,
     undo,
-    own,
+    steps: log.steps,
     toast,
     dismissToast,
-    // The toast's Undo: false when there was nothing left to take back.
+    // The toast's Undo: resolves to false when there was nothing left to take back.
     undoToast: () => {
       const step = toast && findStep(logRef.current, toast.id);
       setToast(null);
-      return step ? undo(step) : false;
+      return step ? undo(step) : Promise.resolve(false);
     },
   };
 }

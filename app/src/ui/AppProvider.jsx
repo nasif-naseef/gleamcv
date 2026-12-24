@@ -245,7 +245,7 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
     dismissChange();
   }, [jobRemoved, dismissEntry, dismissDeleted, dismissChange]);
   // An AI's edit, or an undo, from the change log: Undo takes back that one step and keeps what was typed since.
-  const undoChange = () => log.undoToast() || toast("That was changed again since, so there is nothing to undo.");
+  const undoChange = () => log.undoToast().then((done) => done || toast("That was changed again since, so there is nothing to undo."));
   const undo = changeToast
     ? { removed: changeToast, onUndo: undoChange, onDismiss: dismissChange }
     : entryRemoved

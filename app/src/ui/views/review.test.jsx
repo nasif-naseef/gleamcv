@@ -84,7 +84,7 @@ describe("Changes to review", () => {
     expect(within(mine).getByText("Was: Sam")).toBeInTheDocument();
     await user.click(within(mine).getByRole("button", { name: "Undo your change: About you › name changed" }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Sam"));
-    expect(screen.queryByRole("list", { name: "Your changes" })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole("list", { name: "Your changes" })).toBeNull());
     // The AI's change is still there to review.
     expect(screen.getByText("Skills › Excel added")).toBeInTheDocument();
   });
