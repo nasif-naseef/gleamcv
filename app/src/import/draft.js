@@ -7,7 +7,9 @@ import { applyParts } from "./apply.js";
 //
 // `base` is the page as it was when the import began. Every part has a `state` ("todo", "done",
 // "skipped"); so does every entry of a part with entries. The page is always base plus what was confirmed.
-export const draftKey = (id) => `shortlist:import:${id}`;
+// Reading and writing a draft are in draftStore.js, which the editor's first screen loads (to say an import
+// waits) without the rest of this file.
+export { clearDraft, draftKey, loadDraft, saveDraft } from "./draftStore.js";
 
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const NOUN = { experience: "job", volunteering: "role", education: "school", projects: "project", certificates: "certificate", languages: "language" };
@@ -26,33 +28,6 @@ export function makeDraft(result, { file = "", base }) {
     at: 0,
     touched: false,
   };
-}
-
-export function loadDraft(id, storage = window.localStorage) {
-  try {
-    const raw = storage.getItem(draftKey(id));
-    const draft = raw ? JSON.parse(raw) : null;
-    return draft && draft.v === 1 && Array.isArray(draft.parts) ? draft : null;
-  } catch {
-    return null;
-  }
-}
-
-export function saveDraft(id, draft, storage = window.localStorage) {
-  try {
-    storage.setItem(draftKey(id), JSON.stringify(draft));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-export function clearDraft(id, storage = window.localStorage) {
-  try {
-    storage.removeItem(draftKey(id));
-  } catch {
-    // nothing to clear
-  }
 }
 
 // One screen of confirming each: a part, or each entry of a part with several, then the lines we could not place.

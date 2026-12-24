@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useApp } from "./context";
 import { useChrome } from "./chrome";
 import { Button, Notice } from "./controls";
-import { loadDraft } from "../import/draft.js";
-import { answerMove, pendingMove } from "../move";
+import { loadDraft } from "../import/draftStore.js";
+import { pendingMove } from "../moveState";
 
 // Things that need saying and cannot wait: storage blocked, another tab saved
 // a newer copy, the file the resume saves to needs a nudge, the device is
@@ -27,9 +27,11 @@ export function Banners() {
 
   if (ask) {
     const many = ask.resumes === 1 ? "1 resume" : `${ask.resumes} resumes`;
-    const answer = (yes) => {
-      answerMove(yes);
+    // move.js is already loaded: only its takeMove leaves a move waiting.
+    const answer = async (yes) => {
       setAsked(true);
+      const { answerMove } = await import("../move");
+      answerMove(yes);
       if (yes) window.location.reload();
     };
     items.push(

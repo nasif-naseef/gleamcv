@@ -31,11 +31,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: npm run build
+      - id: build
+        run: npm run build
       # First-load weight against scripts/size-limits.json (one Chrome, no network).
       - name: First-load size
         if: matrix.node == 22
         run: npm run check:size
+      # Every file each page loads first, gzipped, so a change that crosses a limit shows which file
+      # grew. Runs when the size check fails too, as long as the build is there to measure.
+      - name: First-load size, file by file
+        if: ${{ !cancelled() && matrix.node == 22 && steps.build.outcome == 'success' }}
+        run: node scripts/check-size.mjs --measure --files
 
   engine:
     name: Engine (real PDFs, Node ${{ matrix.node }})

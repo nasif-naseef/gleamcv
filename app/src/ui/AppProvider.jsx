@@ -12,7 +12,7 @@ import { useStaleLock } from "./safety/stale";
 import { useKeepAfterFirstEdit } from "./safety/persist";
 import { downloadText, useBackupDate } from "./safety/backup";
 import { useFileSave } from "./safety/fileSave";
-import { movedNotice } from "../move";
+import { movedNotice } from "../moveState";
 import { useResume } from "../resume/useResume";
 import { JOBS_KEY, loadJobs, useJobs } from "../resume/jobs";
 import { useLiveAvailable, useLiveSession } from "../resume/live";

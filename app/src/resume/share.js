@@ -13,6 +13,11 @@
 import { normalizeResume, isResumeEmpty, ENTRY_SECTIONS, TAG_SECTIONS } from "./model";
 import { shownResume } from "./shown";
 import { BACKUP_FORMAT, LEGACY_BACKUP_FORMATS } from "./library";
+import { QR_PARAM, readShareHash, toBase64Url } from "./shareHash";
+
+// Reading the payload out of an address is in shareHash.js, which every page load needs (is this a
+// share link?) without the rest of this file.
+export { QR_MAX_DIGITS, QR_PARAM, readShareHash, toBase64Url } from "./shareHash";
 
 export const SHARE_PARAM = "r";
 // Links past this length break in some chat apps, mail clients and QR codes
@@ -32,12 +37,6 @@ const canStream = (kind) => {
     return false;
   }
 };
-
-export function toBase64Url(bytes) {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
 
 export function fromBase64Url(text) {
   if (!/^[A-Za-z0-9_-]*$/.test(text) || text.length % 4 === 1) throw new ShareError("This share link is damaged: it has characters a link can't hold.");
@@ -102,9 +101,7 @@ export const shareLink = (base, payload) => `${String(base).split("#")[0]}#${SHA
 //   - it is compressed against a list of words both sides know (QR_WORDS);
 //   - the bytes are written as one long number, because a QR code packs digits tighter than letters.
 // `deflate` is fflate's deflateSync: the browser's own compressor takes no word list. Reading needs no library.
-export const QR_PARAM = "q";
-// The most digits a QR code can hold; a longer number is not one of ours.
-export const QR_MAX_DIGITS = 7089;
+// The code's address (QR_PARAM) and reading its digits back are in shareHash.js.
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const trimmed = (v) => (Array.isArray(v) ? v.map(trimmed) : isObject(v) ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== "").map(([k, x]) => [k, trimmed(x)])) : v);
@@ -153,20 +150,6 @@ async function readShort(bytes) {
   const data = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(json));
   if (!Array.isArray(data) || !isObject(data[0])) throw new Error("not a resume");
   return { format: BACKUP_FORMAT, version: 1, name: data[1], resume: restored(data[0], QR_BASE) };
-}
-
-function fromDigits(digits) {
-  if (!/^[0-9]+$/.test(digits) || digits.length > QR_MAX_DIGITS) return "";
-  const hex = BigInt(digits).toString(16);
-  const bytes = Uint8Array.from((hex.length % 2 ? `0${hex}` : hex).match(/../g), (h) => Number.parseInt(h, 16));
-  return String.fromCharCode(bytes[0]) + toBase64Url(bytes.subarray(1));
-}
-
-// The payload in a location hash ("#r=...", or "#q=..." from a QR code), or null when it isn't a share link.
-export function readShareHash(hash) {
-  const match = /^#?([rq])=(.*)$/s.exec(typeof hash === "string" ? hash : "");
-  if (!match) return null;
-  return match[1] === QR_PARAM ? fromDigits(match[2]) : match[2];
 }
 
 // Payload back to { resume, name }. Throws ShareError with a message for the

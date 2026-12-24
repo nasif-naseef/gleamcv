@@ -5,8 +5,7 @@ import {
 } from "./model";
 import { useSaved } from "./useSaved";
 import { getMode } from "./modes";
-import { newResume, resetStyle, restyle, withAudience } from "./styles";
-import { applyCard } from "./deal";
+import { applyCard, newResume, resetStyle, restyle, withAudience } from "./styles";
 
 const isBlank = (entry) => Object.values(entry).every((v) => !v.trim());
 
