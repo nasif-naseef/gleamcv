@@ -72,6 +72,19 @@ export function restyle(resume) {
   return { ...resume, theme: { ...theme, ...templateStyle(target), ...saved, styledFor: target, styles } };
 }
 
+// Puts a card (deal.js) on the resume: its template (with that template's look), then the
+// card's colours, font and spacing as the person's changes to that template.
+export function applyCard(resume, c) {
+  if (typeof c?.template !== "string" || !Object.hasOwn(TEMPLATES, c.template)) return resume;
+  const moved = restyle({ ...resume, theme: { ...resume.theme, template: c.template } });
+  const { primary, secondary, fontFamily, size, spacing, margins, align } = c;
+  const changed = c.change || primary !== moved.theme.primary || secondary !== moved.theme.secondary;
+  return {
+    ...moved,
+    theme: { ...moved.theme, primary, secondary, fontFamily, size, spacing, margins, align, ...(changed ? { activeIndex: -1 } : {}) },
+  };
+}
+
 // Back to the template's own look.
 export const resetStyle = (resume) => ({ ...resume, theme: { ...resume.theme, ...templateStyle(getTemplate(resume).id) } });
 

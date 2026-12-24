@@ -16,7 +16,7 @@
 import { SERIF_FONTS } from "./model";
 import { MODE_TEMPLATES, TEMPLATES, TEMPLATE_IDS } from "./templates";
 import { MINIMUM, legible, parseColor, worstContrastOnWhite } from "./contrast";
-import { restyle, templateStyle } from "./styles";
+import { templateStyle } from "./styles";
 
 export const REGISTERS = [
   { id: "plain", label: "Deal again" },
@@ -393,15 +393,5 @@ const WORDS_A = ["amber", "brisk", "calm", "deep", "early", "fresh", "gentle", "
 const WORDS_B = ["harbour", "meadow", "ledger", "atlas", "comet", "river", "summit", "garden", "lantern", "compass", "orchard", "beacon"];
 export const newSeed = (rand = Math.random) => `${pick(rand, WORDS_A)}-${pick(rand, WORDS_B)}-${Math.floor(rand() * 90) + 10}`;
 
-// Puts a card on the resume: its template (with that template's look), then the
-// card's colours, font and spacing as the person's changes to that template.
-export function applyCard(resume, c) {
-  if (typeof c?.template !== "string" || !Object.hasOwn(TEMPLATES, c.template)) return resume;
-  const moved = restyle({ ...resume, theme: { ...resume.theme, template: c.template } });
-  const { primary, secondary, fontFamily, size, spacing, margins, align } = c;
-  const changed = c.change || primary !== moved.theme.primary || secondary !== moved.theme.secondary;
-  return {
-    ...moved,
-    theme: { ...moved.theme, primary, secondary, fontFamily, size, spacing, margins, align, ...(changed ? { activeIndex: -1 } : {}) },
-  };
-}
+// applyCard lives in styles.js, so the editor's first screen can put a card on without loading the deal.
+export { applyCard } from "./styles";

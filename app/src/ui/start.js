@@ -2,7 +2,7 @@ import { INDEX_KEY } from "../resume/library";
 import { STORAGE_KEY, migrateLegacyStorage } from "../resume/model";
 import { awayFromSite } from "../site";
 import { readShareHash } from "../resume/share";
-import { pendingMove } from "../move";
+import { pendingMove } from "../moveState";
 
 // Where a visit begins.
 //
