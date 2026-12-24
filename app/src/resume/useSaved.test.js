@@ -85,7 +85,7 @@ describe("useSaved", () => {
     const onStale = vi.fn();
     const { result } = renderHook(() => useSaved("k", readK, { found: onStale }));
     localStorage.removeItem("k");
-    result.current.copy.cleared();
+    result.current.cleared();
     act(() => result.current.setValue("fresh"));
     expect(text()).toBe('"fresh"');
     expect(onStale).not.toHaveBeenCalled();

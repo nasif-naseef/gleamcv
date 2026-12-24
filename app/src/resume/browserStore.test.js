@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { browserStore } from "./browserStore";
-import { heldCopy } from "./store";
 import { LEGACY_KEYS, STORAGE_KEY, loadResume, normalizeResume, readResume, saveResume } from "./model";
 import { JOBS_KEY, loadJobs, normalizeJobs, readJobs, saveJobs } from "./jobs";
 import { INDEX_KEY, keyFor, loadIndex, parseBackup } from "./library";
@@ -137,9 +136,8 @@ describe("data saved before the storage interface", () => {
   it("saves back under the same keys, as plain JSON text, over the copy that was read", () => {
     const texts = seedOlder();
     const { value: resume, version } = readResume(localStorage, STORAGE_KEY);
-    const copy = heldCopy(browserStore(localStorage), STORAGE_KEY, version);
     const edited = { ...resume, info: { ...resume.info, name: "Maya O." } };
-    expect(copy.save(edited).ok).toBe(true);
+    expect(browserStore(localStorage).save(STORAGE_KEY, edited, { version }).ok).toBe(true);
     expect(localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify(edited));
     expect(saveJobs(normalizeJobs(jobs), localStorage)).toBe(true);
     expect(JSON.parse(localStorage.getItem(JOBS_KEY))).toEqual(normalizeJobs(jobs));
@@ -156,7 +154,7 @@ describe("data saved before the storage interface", () => {
     expect(resume.skills).toEqual(["Go"]);
     expect(version).toBeNull();
     expect(LEGACY_KEYS).toContain("skills");
-    expect(heldCopy(browserStore(localStorage), STORAGE_KEY, version).save(resume).ok).toBe(true);
+    expect(browserStore(localStorage).save(STORAGE_KEY, resume, { version }).ok).toBe(true);
   });
 
   it("keeps a saved resume that is not JSON until the person's first save replaces it, as before", () => {
