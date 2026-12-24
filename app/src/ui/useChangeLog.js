@@ -23,8 +23,11 @@ export function useChangeLog(store) {
     if (meta.skip) return;
     const next = record(logRef.current, before, resume, meta);
     if (next === logRef.current) return;
+    // A new step, not typing added to the last one (or typed back away).
+    const added = next.next !== logRef.current.next;
     logRef.current = next;
     setLog(next);
+    if (!added) return;
     const step = next.steps.at(-1);
     if (step.who === "ai") setToast({ id: step.id, label: aiToastText(step) });
     else if (step.undo) setToast({ id: step.id, label: meta.text ?? "Change undone" });

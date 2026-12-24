@@ -77,7 +77,8 @@ describe("Changes to review", () => {
     mount({ initial: { view: "write/about" } });
     await user.type(await screen.findByLabelText("Your name"), " Lee");
     await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Sam Lee"));
-    await user.click(screen.getByRole("button", { name: "1 change to review" }));
+    // The review compares with the resume before the AI's edit, so the bar counts the typing too.
+    await user.click(screen.getByRole("button", { name: "2 changes to review" }));
     const mine = await screen.findByRole("list", { name: "Your changes" });
     expect(within(mine).getAllByRole("listitem")).toHaveLength(1);
     expect(within(mine).getByText("Was: Sam")).toBeInTheDocument();
