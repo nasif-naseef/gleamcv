@@ -2,7 +2,7 @@
   "mcpServers": {
     "gleamcv": {
       "command": "npx",
-      "args": ["-y", "gleamcv@0.2.1", "mcp"]
+      "args": ["-y", "gleamcv@0.2.2", "mcp"]
     }
   }
 }

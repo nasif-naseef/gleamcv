@@ -4,8 +4,11 @@ What changed in GleamCV (called Shortlist before 0.2.0), newest first. The reaso
 
 Each released version starts with a few plain sentences before its first heading: what changed for the person using it. The release workflow uses them as the GitHub release's text.
 
-## Unreleased
+## 0.2.2 (2026-12-24)
 
+Your AI can now change a resume's page settings directly: text size, spacing, margins, header alignment, photo and paper, with the same choices as the editor's Look screen. Fitting a resume to its pages from the command line or through your AI now takes the same steps as Fit to page in the editor, so it never shrinks an older template's text under 9.5pt.
+
+### What changed
 - Your AI can change the page settings directly with the new `set_page_settings` tool: text size, spacing, margins, header alignment, photo and paper, with the same choices as the Look screen. It refuses a value the editor doesn't have, and keeps the resume's look when it writes into a file.
 - Fitting a resume to its pages from the command line or through your AI now takes the same steps as Fit to page in the editor. Before, it could set the small text size on an older template, where the editor never does, because the text would print under 9.5pt.
 
