@@ -11,7 +11,7 @@ import { exampleText, EXAMPLE_MODES } from "./examples.js";
 import { changes, parseResumeText, readResumeFile } from "./resume-file.js";
 import { pages, render } from "./render.js";
 import { fit, fitFile } from "./fit.js";
-import { setSettings, setSettingsFile, settingsGuide } from "./settings.js";
+import { setSettings, setSettingsFile, settingsRules, settingsShape } from "./settings.js";
 import { matchAd } from "./match.js";
 import { checkResume } from "./check.js";
 import { extractText } from "./text.js";
@@ -35,7 +35,7 @@ import {
   workspaceFile,
   workspaceStatus,
 } from "./workspace.js";
-import { INTERVIEW_KINDS, PAGE_SETTINGS, STATUSES } from "../dist/model.js";
+import { INTERVIEW_KINDS, STATUSES } from "../dist/model.js";
 import { REGISTER_IDS, applyStyle, applyStyleFile, deal } from "./styles.js";
 import { shareLinkFor } from "./share.js";
 import { setting } from "./env.js";
@@ -205,18 +205,14 @@ export function createMcpServer({ version = "0.0.0", cwd = process.cwd(), outDir
     })
   );
 
-  // One field per page setting, from the list the editor's Look screen uses (settings.js).
-  const settingsShape = Object.fromEntries(
-    Object.entries(PAGE_SETTINGS).map(([key, s]) => [key, z.enum(s.values).optional().describe(`${s.label}: ${s.shown.map((v) => `${v} (${s.labels[v]})`).join(", ")}.`)])
-  );
   registerAppTool(
     server,
     "set_page_settings",
     {
       _meta: ui,
       title: "Change page settings",
-      description: `Changes the page settings the editor's Look screen has, and nothing else: ${settingsGuide()}. Give only the ones to change. A value the editor doesn't offer is refused with the allowed ones, and so is the small text size where a template's text would print under 9.5pt. With a path, writes them into that file and keeps everything else (the earlier file is kept as a version); with a resume object, returns the changed resume. Run count_pages after, since size, spacing, margins and paper change the length; to reach a page target, use fit_to_pages instead.`,
-      inputSchema: { ...source, settings: z.object(settingsShape).strict().describe("The settings to change, e.g. { spacing: \"compact\", paper: \"letter\" }.") },
+      description: `${settingsRules()} With a path, writes them into that file and keeps everything else (the earlier file is kept as a version); with a resume object, returns the changed resume. Run count_pages after, since size, spacing, margins and paper change the length; to reach a page target, use fit_to_pages instead.`,
+      inputSchema: { ...source, settings: z.object(settingsShape(z)).strict().describe("The settings to change, e.g. { spacing: \"compact\", paper: \"letter\" }.") },
     },
     uiTool(async ({ settings, ...args }) => {
       if (args.path && !args.resume) {
