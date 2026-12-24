@@ -31,7 +31,7 @@ import { diffResumes } from "./review";
 export { aiToastText, record } from "./changelog";
 
 // Where a resume's log is kept. Deleting the resume removes it (library.js deleteResume), and so does
-// erasing everything (every shortlist: key).
+// erasing everything (every shortlist:* key).
 export const logKey = (id) => LOG_PREFIX + id;
 
 export const BYTES = 200_000; // text kept per resume, about 4% of a browser's usual 5 MB
