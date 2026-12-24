@@ -6,6 +6,7 @@ Each released version starts with a few plain sentences before its first heading
 
 ## Unreleased
 
+- Your AI can change the page settings directly with the new `set_page_settings` tool: text size, spacing, margins, header alignment, photo and paper, with the same choices as the Look screen. It refuses a value the editor doesn't have, and keeps the resume's look when it writes into a file.
 - Fitting a resume to its pages from the command line or through your AI now takes the same steps as Fit to page in the editor. Before, it could set the small text size on an older template, where the editor never does, because the text would print under 9.5pt.
 
 ## 0.2.1 (2026-12-21)

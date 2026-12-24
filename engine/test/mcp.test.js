@@ -89,6 +89,7 @@ describe("the MCP server", () => {
       "restore_version",
       "resume_format",
       "save_resume",
+      "set_page_settings",
       "share_link",
       "tailor_resume",
       "track_application",
@@ -153,6 +154,8 @@ describe("the MCP server", () => {
     expect((await call("count_pages", { path: "seed.json" })).data).toEqual({ pages: 1, paper: "a4" });
     expect((await call("fit_to_pages", { path: "seed.json" })).data).toMatchObject({ fits: true, steps: [], theme: {} });
     expect((await call("fit_to_pages", { resume: { info: { name: "A" } }, apply: true })).isError).toBe(true);
+    expect((await call("set_page_settings", { resume: { info: { name: "A" } }, settings: { spacing: "compact", paper: "letter" } })).data.changed).toEqual({ spacing: "compact", paper: "letter" });
+    expect((await call("set_page_settings", { resume: { info: { name: "A" } }, settings: { spacing: "tiny" } })).isError).toBe(true);
     const out = join(dir, "cv.pdf");
     const rendered = await call("render_pdf", { path: "seed.json", out });
     expect(rendered.data).toMatchObject({ pages: 1, previewPages: 1, match: true });
@@ -237,7 +240,7 @@ describe("gleamcv mcp (stdio)", () => {
     const stdio = new Client({ name: "stdio-test", version: "1.0.0" });
     await stdio.connect(transport);
     try {
-      expect((await stdio.listTools()).tools.length).toBe(26);
+      expect((await stdio.listTools()).tools.length).toBe(27);
       const result = await stdio.callTool({ name: "validate_resume", arguments: { path: "seed.json" } });
       expect(JSON.parse(result.content[0].text)).toMatchObject({ ok: true, person: "Jane Doe" });
     } finally {

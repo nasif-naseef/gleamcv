@@ -42,6 +42,7 @@
     { "name": "validate_resume", "description": "Lists every value the app would drop or change in a resume file." },
     { "name": "count_pages", "description": "How many pages the resume or cover letter prints on." },
     { "name": "fit_to_pages", "description": "Tightens spacing and text size, never the words, to reach a page target." },
+    { "name": "set_page_settings", "description": "Changes text size, spacing, margins, alignment, photo or paper." },
     { "name": "deal_styles", "description": "Deals a few style ideas for the resume." },
     { "name": "apply_style", "description": "Applies one of the dealt style ideas." },
     { "name": "render_pdf", "description": "Prints the resume or cover letter to PDF." },
