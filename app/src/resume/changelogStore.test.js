@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { browserStore } from "./browserStore";
 import { LIMIT, emptyLog, record } from "./changelog";
 import { undoStep } from "./changelogUndo";
-import { BYTES, decode, encode, loadLog, pack, saveLog, unpack } from "./changelogStore";
-import { MAIN_ID, deleteResume, eraseEverything, keyFor, logKey } from "./library";
+import { BYTES, decode, encode, loadLog, logKey, pack, saveLog, unpack } from "./changelogStore";
+import { MAIN_ID, deleteResume, eraseEverything, keyFor } from "./library";
 import { emptyResume, normalizeResume } from "./model";
 
 // A device's storage, and the pages that open it: a reload or another tab is another page on the same device.

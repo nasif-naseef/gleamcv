@@ -57,14 +57,11 @@ export function renameResume(index, id, name) {
 // The hints a person put away on the check screen, kept for each resume.
 export const checkDismissedKey = (id) => `shortlist:check:dismissed:${id}`;
 
-// Its change log, so undo survives a reload (changelogStore.js). Deleting the resume removes it for good.
-export const logKey = (id) => LOG_PREFIX + id;
-
 export function deleteResume(index, id, storage = window.localStorage) {
   clearResume(storage, keyFor(id));
   storage.removeItem(reviewKey(id));
   storage.removeItem(checkDismissedKey(id));
-  storage.removeItem(logKey(id));
+  storage.removeItem(LOG_PREFIX + id); // its change log (changelogStore.js), for good
   const items = index.items.filter((i) => i.id !== id);
   if (!items.length) return { active: MAIN_ID, items: [{ id: MAIN_ID, name: "" }] };
   const at = index.items.findIndex((i) => i.id === id);

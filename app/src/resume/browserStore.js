@@ -10,7 +10,6 @@
 import { isStale, staleAnswer } from "./store";
 
 export const LOG_PREFIX = "shortlist:log:";
-const isLog = (key) => key.startsWith(LOG_PREFIX);
 
 // JSON text to a value, or undefined when it is not JSON.
 export const parse = (text) => {
@@ -52,11 +51,11 @@ export function browserStore(storage = window.localStorage, win = window) {
       try {
         storage.setItem(key, text);
       } catch (error) {
-        // Full, or blocked: a failed save never takes the editor down.
-        const logs = isLog(key) ? [] : list().filter(isLog);
-        if (!logs.length) return { ok: false, error };
+        // Full, or blocked: a failed save never takes the editor down. Anything but a log tries again
+        // without the logs.
+        if (key.startsWith(LOG_PREFIX)) return { ok: false, error };
         try {
-          for (const log of logs) storage.removeItem(log);
+          for (const log of list()) if (log.startsWith(LOG_PREFIX)) storage.removeItem(log);
           storage.setItem(key, text);
         } catch (again) {
           return { ok: false, error: again };

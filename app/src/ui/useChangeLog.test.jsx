@@ -1,7 +1,8 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
-import { MAIN_ID, keyFor, logKey } from "../resume/library";
+import { logKey } from "../resume/changelogStore";
+import { MAIN_ID, keyFor } from "../resume/library";
 import { emptyResume, normalizeResume } from "../resume/model";
 import { useChangeLog } from "./useChangeLog";
 
