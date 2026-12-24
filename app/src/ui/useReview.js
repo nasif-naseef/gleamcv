@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { loadReview, saveReview } from "../resume/library";
-import { changedPlaces, diffResumes, revertAll, revertChange } from "../resume/review";
+import { changedPlaces, diffResumes } from "../resume/review";
 import { groupOf } from "./sections";
 
 // Reviewing an agent's changes (resume/review.js): the resume before the
 // agent's edit is kept in storage until every change is kept or undone.
-// Undoing a change can itself be undone from the toast, like a removal.
+// Edits and undos go through the change log (useChangeLog.js): the undo
+// toast can take back an agent's edit or an undo, and the review screen also
+// lists the person's own changes from this visit, each with Undo. Taking a
+// change back is done on the review screen (resume/revert.js), so that code
+// loads with it.
 // `locked` stops saving the review (an older tab; see safety/stale.js).
-export function useReview(id, store, { go, locked = false }) {
+export function useReview(id, store, { go, log, locked = false }) {
   const [state, setState] = useState(() => loadReview(id));
-  const [undone, setUndone] = useState(null); // { label, resume } for the toast
-  const { resume, replaceResume } = store;
+  const { resume } = store;
+  const { change } = log;
   const changes = useMemo(() => {
     if (!state) return [];
     const kept = new Set(state.kept);
@@ -27,22 +31,14 @@ export function useReview(id, store, { go, locked = false }) {
   }, [state, changes.length, id, locked]);
 
   const keep = useCallback((keys) => setState((s) => s && { ...s, kept: [...s.kept, ...keys] }), []);
-  const revert = useCallback(
-    (next, label) => {
-      setUndone({ label, resume });
-      replaceResume(next);
-    },
-    [resume, replaceResume]
-  );
-  const dismissUndone = useCallback(() => setUndone(null), []);
   // An edit from a connected agent: review it against the resume as it was
   // before the agent's first unreviewed change.
   const applyAgentEdit = useCallback(
     (next) => {
       setState((s) => s ?? { before: resume, kept: [] });
-      replaceResume(next);
+      change(next, { who: "ai" });
     },
-    [resume, replaceResume]
+    [resume, change]
   );
   const places = useMemo(() => changedPlaces(changes), [changes]);
 
@@ -50,12 +46,6 @@ export function useReview(id, store, { go, locked = false }) {
     applyAgentEdit,
     places,
     count: changes.length,
-    undone,
-    dismissUndone,
-    redo: () => {
-      if (undone) replaceResume(undone.resume);
-      setUndone(null);
-    },
     // The review as it is saved, for the tab guard.
     snapshot: () => (state ? JSON.stringify(state) : null),
     reload: (text) => {
@@ -69,13 +59,17 @@ export function useReview(id, store, { go, locked = false }) {
       changes,
       onKeep: (c) => keep([c.key]),
       onKeepAll: () => keep(changes.map((c) => c.key)),
-      onUndo: (c) => revert(revertChange(resume, c), "Change undone"),
-      onUndoAll: () => revert(revertAll(resume, changes), "Changes undone"),
+      // Puts `next` (the resume with changes taken back) on screen, as an undo the toast offers again.
+      revert: (next, text) => change(next, { who: "person", undo: true, text }),
       // Opens the part of the resume a change is in.
       onShow: (c) => {
         const [first, second] = c.path;
         go(`write/${groupOf(first === "custom" ? (c.id ?? second) : first, resume.mode)}`);
       },
+      // The change log's steps, for the person's own changes; Undo on one resolves to false when
+      // there was nothing left to take back.
+      steps: log.steps,
+      onUndoStep: log.undo,
     },
   };
 }

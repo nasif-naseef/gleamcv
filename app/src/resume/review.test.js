@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyResume, newCustomSection, normalizeResume } from "./model";
-import { changedPlaces, diffResumes, revertAll, revertChange } from "./review";
+import { changedPlaces, diffResumes } from "./review";
+import { revertAll, revertChange } from "./revert";
 
 function base() {
   const r = emptyResume();
