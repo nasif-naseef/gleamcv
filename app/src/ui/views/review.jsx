@@ -11,7 +11,7 @@ const shown = (v) => (typeof v === "string" ? (v.length > 240 ? `${v.slice(0, 24
 
 // What an AI changed, one change at a time. Each is marked on the page (the writing screens tag the
 // entries it touched); here you keep or undo it. Nothing goes until you decide.
-// Under it, the person's own changes since the resume opened (from the change log), with Undo too.
+// Under it, the person's own changes (from the change log, which a reload keeps), with Undo too.
 export default function View() {
   const app = useApp();
   const { panel } = app.review;
@@ -76,7 +76,7 @@ export default function View() {
           <h2 className="sub" id="own-changes">
             Your changes
           </h2>
-          <p className="connect-text">Since you opened this resume, newest first. Undo takes back that one change.</p>
+          <p className="connect-text">Newest first, kept when the page reloads. Undo takes back that one change.</p>
           <ul className="review-list" aria-label="Your changes">
             {own.slice(0, OWN_SHOWN).map((item, i) => (
               <li className="review-item" key={item.step.id}>

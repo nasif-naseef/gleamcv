@@ -57,6 +57,7 @@ Other agents use the same plugin:
 - **Storage keys:**
   - The first resume is `resume:v2`. Others are `resume:v2:<id>`, listed in `resumes:index` = `{active, items: [{id, name}]}`. The first resume's id is `"main"`.
   - Applications are under `jobs:v1`.
+  - Each resume's change log (undo across reloads) is `shortlist:log:<id>` (`changelogStore.js`). It only helps: a save that finds storage full removes the logs first (`browserStore.js`).
   - Changing a key loses users' data, so add a migration instead (see `migrateLegacyStorage`).
 - **Backup file:** `{format: "shortlist", version: 1, exportedAt, name, resume}`. The old id `"custom-resume-generator"` must keep importing (`LEGACY_BACKUP_FORMATS`). Importing always creates a new resume and never overwrites one.
 - **Printed QR codes:** `app/src/resume/qrBase.js` is frozen; codes already printed are read with it. A better word list is a new payload kind in `share.js`, next to the old one.

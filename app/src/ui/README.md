@@ -14,7 +14,7 @@ Views: `start`, `write/about|experience|skills|education|more`, `look`, `check` 
 ## `useApp()`
 
 - The resume and every editing action from `resume/useResume.js`: `resume`, `setInfo`, `updateEntry`, `addEntry`, `removeEntry`, `moveEntry`, `undoRemove`, `addTag`, `setTheme`, `setMode`, `addSection` and the rest. Edits save themselves.
-- `id`, `name`, `resumeTitle`, `library` (resumes: create, switch, rename, delete with undo; `backup`, `jsonResume`, `plainText` and `word` read the stored copy, so for the open resume pass the resume on screen as the second argument: `library.backup(id, resume)`; a full device leaves the stored copy behind), `jobs` (the applications), `review` (what an agent changed, and the person's own changes this visit, from the change log in `useChangeLog.js`), `live` and `liveAvailable` (Connect your AI).
+- `id`, `name`, `resumeTitle`, `library` (resumes: create, switch, rename, delete with undo; `backup`, `jsonResume`, `plainText` and `word` read the stored copy, so for the open resume pass the resume on screen as the second argument: `library.backup(id, resume)`; a full device leaves the stored copy behind), `jobs` (the applications), `review` (what an agent changed, and the person's own changes, from the change log in `useChangeLog.js`, which a reload keeps), `live` and `liveAvailable` (Connect your AI).
 - `audience`: `{ mode, label, choice, choices, choose(mode) }`, the answer to "What is this resume for?" (`choices` are the three cards; each has `id`, `mode`, `title`, `text`; choosing sets the mode).
 - `theme`: `{ scheme, pick, set, toggle }` (light or dark; `pick` is null while following the device).
 - Where we are: `view`, `params`, `section`, `go`, `moves`, `newResume()`.

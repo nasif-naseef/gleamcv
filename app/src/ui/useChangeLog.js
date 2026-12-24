@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-// The log itself (resume/changelog.js) loads with the first change, to keep the editor's first load small.
+// The log itself (resume/changelog.js), and where it is kept (resume/changelogStore.js), load after the
+// first paint, to keep the editor's first load small.
 let changelog;
 const loadChangelog = () =>
-  (changelog ??= import("../resume/changelog").catch((error) => {
+  (changelog ??= import("../resume/changelogStore").catch((error) => {
     changelog = null; // a failed load is tried again with the next change
     throw error;
   }));
@@ -12,8 +13,9 @@ const findStep = (log, id) => log.steps.find((s) => s.id === id) ?? null;
 // resume is recorded once it is on screen, as the person's unless whoever makes it says otherwise
 // with `change(next, meta)`: an AI's edit, an undo, or a copy loaded from another tab (`skip`).
 // An AI's step and every undo get the undo toast; its Undo takes back that step only.
-// Nothing here is stored: the log starts again when the page loads or another resume opens.
-export function useChangeLog(store) {
+// The log is kept for each resume (`id`), so undo works after a reload too: it comes back after the
+// first paint, and is saved after each step.
+export function useChangeLog(store, id) {
   const { resume, replaceResume } = store;
   const [log, setLog] = useState(() => ({ steps: [], next: 1 }));
   const logRef = useRef(log);
@@ -23,6 +25,18 @@ export function useChangeLog(store) {
   const queue = useRef(Promise.resolve());
   const pending = useRef(null); // { next, meta }: what the next change on screen is
   const [toast, setToast] = useState(null); // { id, label }: the step the undo toast offers
+
+  // The log saved for this resume, rebuilt over the resume as it was read; the changes after it wait for it.
+  useEffect(() => {
+    const read = prev.current;
+    queue.current = queue.current
+      .then(loadChangelog)
+      .then(({ loadLog }) => {
+        const saved = loadLog(id, read);
+        if (saved.steps.length) setLog((logRef.current = saved));
+      })
+      .catch(() => {});
+  }, [id]);
 
   useEffect(() => {
     const before = prev.current;
@@ -35,20 +49,21 @@ export function useChangeLog(store) {
     // Each change is recorded after the one before it: the chain keeps their order while the log loads.
     queue.current = queue.current
       .then(loadChangelog)
-      .then(({ aiToastText, record }) => {
+      .then(({ aiToastText, record, saveLog }) => {
         const next = record(logRef.current, before, resume, meta, at);
         if (next === logRef.current) return;
         // A new step, not typing added to the last one (or typed back away).
         const added = next.next !== logRef.current.next;
         logRef.current = next;
         setLog(next);
+        saveLog(id, next);
         if (!added) return;
         const step = next.steps.at(-1);
         if (step.who === "ai") setToast({ id: step.id, label: aiToastText(step) });
         else if (step.undo) setToast({ id: step.id, label: meta.text ?? "Change undone" });
       })
       .catch(() => {}); // a change that could not be recorded must not stop the ones after it
-  }, [resume]);
+  }, [resume, id]);
 
   // Puts `next` on screen, recorded with `meta` ({ who, undo, undoes, text, skip }).
   const change = useCallback(
