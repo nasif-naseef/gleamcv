@@ -1,5 +1,6 @@
 // The change log (changelog.js) kept across reloads: one per resume, under logKey(id) (shortlist:log:<id>),
-// through the storage interface (browserStore.js). It loads with the log, after the editor's first paint.
+// through the storage interface (browserStore.js). It loads with the log: on the first change, or when the
+// review screen lists the steps (ui/useChangeLog.js), never with the editor.
 //
 // Kept small. A step is stored as the places it changed, not as the whole resume on each side (`pack`):
 // an object keeps only the keys that changed, a list that kept its length only the items that changed

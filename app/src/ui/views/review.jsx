@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { ownSteps, stepLabel } from "../../resume/changelogUndo";
 import { revertAll, revertChange } from "../../resume/revert";
 import { useApp } from "../context";
@@ -15,7 +15,9 @@ const shown = (v) => (typeof v === "string" ? (v.length > 240 ? `${v.slice(0, 24
 export default function View() {
   const app = useApp();
   const { panel } = app.review;
-  const { changes, steps } = panel;
+  const { changes, steps, loadSteps } = panel;
+  // The person's changes from before a reload, too.
+  useEffect(loadSteps, [loadSteps]);
   const own = useMemo(() => ownSteps(steps).map((step) => ({ step, text: stepLabel(step), change: step.changes[0] })), [steps]);
   const onUndo = (c) => panel.revert(revertChange(app.resume, c), "Change undone");
   const onUndoAll = () => panel.revert(revertAll(app.resume, changes), "Changes undone");

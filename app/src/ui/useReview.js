@@ -66,9 +66,10 @@ export function useReview(id, store, { go, log, locked = false }) {
         const [first, second] = c.path;
         go(`write/${groupOf(first === "custom" ? (c.id ?? second) : first, resume.mode)}`);
       },
-      // The change log's steps, for the person's own changes; Undo on one resolves to false when
-      // there was nothing left to take back.
+      // The change log's steps, for the person's own changes (loadSteps brings back the saved ones); Undo
+      // on one resolves to false when there was nothing left to take back.
       steps: log.steps,
+      loadSteps: log.load,
       onUndoStep: log.undo,
     },
   };

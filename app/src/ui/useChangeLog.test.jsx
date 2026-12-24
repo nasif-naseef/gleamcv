@@ -35,8 +35,10 @@ describe("the change log across a reload", () => {
     save(c);
     first.unmount();
 
-    // The page loads again.
+    // The page loads again; the review asks for the log.
     const again = renderHook(() => useEditor(c));
+    expect(again.result.current.log.steps).toHaveLength(0);
+    act(() => again.result.current.log.load());
     await waitFor(() => expect(again.result.current.log.steps).toHaveLength(2));
     const [ai, mine] = again.result.current.log.steps;
     expect(ai.who).toBe("ai");
@@ -49,6 +51,22 @@ describe("the change log across a reload", () => {
     expect(again.result.current.resume.info.name).toBe("Ada Byron");
     // The undos are steps too, saved after the ones from before the reload.
     await waitFor(() => expect(savedSteps().map((s) => s.id)).toEqual([1, 2, 3, 4]));
+  });
+
+  it("brings the saved log back with the first change after a reload, before recording it", async () => {
+    const a = resume("Sam", ["SQL"]);
+    save(a);
+    const first = renderHook(() => useEditor(a));
+    const b = { ...a, skills: ["SQL", "Excel"] };
+    act(() => first.result.current.log.change(b, { who: "ai" }));
+    await waitFor(() => expect(savedSteps()).toHaveLength(1));
+    save(b);
+    first.unmount();
+
+    const again = renderHook(() => useEditor(b));
+    act(() => again.result.current.log.change({ ...b, info: { ...b.info, name: "Sam Lee" } }, { who: "person" }));
+    await waitFor(() => expect(again.result.current.log.steps.map((s) => [s.id, s.who])).toEqual([[1, "ai"], [2, "person"]]));
+    await waitFor(() => expect(savedSteps().map((s) => s.id)).toEqual([1, 2]));
   });
 
   it("opens old saved data with no log as an empty log, and saves the first change", async () => {
