@@ -68,7 +68,7 @@ describe("the browser's store", () => {
         throw new DOMException("denied", "SecurityError");
       },
     };
-    const store = browserStore(blocked, null);
+    const store = browserStore(blocked, fakeWindow(blocked));
     expect(store.load("k")).toBeNull();
     expect(store.list()).toEqual([]);
     expect(store.watch("k", () => {})).toBeTypeOf("function");
@@ -124,19 +124,19 @@ describe("data saved before the storage interface", () => {
 
   it("loads every resume, the list of resumes and the applications unchanged, and reading writes nothing", () => {
     const texts = seedOlder();
-    expect(readResume(localStorage, STORAGE_KEY)).toEqual({ resume: normalizeResume(older), version: texts[STORAGE_KEY] });
+    expect(readResume(localStorage, STORAGE_KEY)).toEqual({ value: normalizeResume(older), version: texts[STORAGE_KEY] });
     expect(loadResume(localStorage, keyFor("k3j9x2ab")).info.name).toBe("Second");
     expect(loadResume(localStorage).experience[0]).toMatchObject({ company: "Ledgerline", expdesc: "Shipped the ledger.\nLed reviews." });
     expect(loadResume(localStorage).skills).toEqual(["Figma", "Research"]);
     expect(loadIndex(localStorage)).toEqual({ active: "k3j9x2ab", items: [{ id: "main", name: "" }, { id: "k3j9x2ab", name: "Second" }] });
-    expect(readJobs(localStorage)).toEqual({ jobs: normalizeJobs(jobs), version: texts[JOBS_KEY] });
+    expect(readJobs(localStorage)).toEqual({ value: normalizeJobs(jobs), version: texts[JOBS_KEY] });
     expect(loadJobs(localStorage)).toEqual(normalizeJobs(jobs));
     expect(snapshot()).toEqual(texts);
   });
 
   it("saves back under the same keys, as plain JSON text, over the copy that was read", () => {
     const texts = seedOlder();
-    const { resume, version } = readResume(localStorage, STORAGE_KEY);
+    const { value: resume, version } = readResume(localStorage, STORAGE_KEY);
     const copy = heldCopy(browserStore(localStorage), STORAGE_KEY, version);
     const edited = { ...resume, info: { ...resume.info, name: "Maya O." } };
     expect(copy.save(edited).ok).toBe(true);
@@ -151,7 +151,7 @@ describe("data saved before the storage interface", () => {
   it("still moves the first version's keys into the first resume, with nothing saved to expect", () => {
     localStorage.setItem("name", "Old Format");
     localStorage.setItem("skills", JSON.stringify(["Go"]));
-    const { resume, version } = readResume(localStorage, STORAGE_KEY);
+    const { value: resume, version } = readResume(localStorage, STORAGE_KEY);
     expect(resume.info.name).toBe("Old Format");
     expect(resume.skills).toEqual(["Go"]);
     expect(version).toBeNull();
@@ -161,7 +161,7 @@ describe("data saved before the storage interface", () => {
 
   it("keeps a saved resume that is not JSON until the person's first save replaces it, as before", () => {
     localStorage.setItem(STORAGE_KEY, "{broken");
-    const { resume, version } = readResume(localStorage, STORAGE_KEY);
+    const { value: resume, version } = readResume(localStorage, STORAGE_KEY);
     expect(resume.info.name).toBe("");
     expect(version).toBe("{broken");
     expect(localStorage.getItem(STORAGE_KEY)).toBe("{broken");

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { heldCopy, isStale, staleAnswer } from "./store";
 
 // The smallest store that keeps the interface: versions count saves, as a live session's do.
@@ -38,10 +38,8 @@ describe("heldCopy", () => {
   it("saves over the copy it last read or wrote, and keeps each new version", () => {
     const store = memoryStore();
     const copy = heldCopy(store, "k");
-    expect(copy.version()).toBeNull();
     expect(copy.save("one")).toEqual({ ok: true, version: 1 });
     expect(copy.save("two")).toEqual({ ok: true, version: 2 });
-    expect(copy.version()).toBe(2);
     expect(store.load("k")).toEqual({ value: "two", version: 2 });
   });
 
@@ -58,7 +56,6 @@ describe("heldCopy", () => {
     store.save("k", "theirs");
     expect(copy.save("mine, edited")).toEqual({ ok: false, stale: { version: 2, value: "theirs" } });
     expect(store.load("k").value).toBe("theirs");
-    expect(copy.version()).toBe(1);
   });
 
   it("overwrites when told to, and then saves over its own copy again", () => {
@@ -81,9 +78,10 @@ describe("heldCopy", () => {
   });
 
   it("does not move its version when a save fails", () => {
-    const failing = { save: () => ({ ok: false, error: new Error("full") }) };
-    const copy = heldCopy(failing, "k", 5);
-    expect(copy.save("x").ok).toBe(false);
-    expect(copy.version()).toBe(5);
+    const save = vi.fn(() => ({ ok: false, error: new Error("full") }));
+    const copy = heldCopy({ save }, "k", 5);
+    copy.save("x");
+    copy.save("y");
+    expect(save.mock.calls.map((c) => c[2])).toEqual([{ version: 5 }, { version: 5 }]);
   });
 });

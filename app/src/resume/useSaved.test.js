@@ -1,67 +1,93 @@
-import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSaved } from "./useSaved";
 import { browserStore } from "./browserStore";
-import { heldCopy } from "./store";
 
 beforeEach(() => localStorage.clear());
+afterEach(() => vi.restoreAllMocks());
 
-const fakeCopy = (answer = { ok: true, version: 1 }) => ({ save: vi.fn(() => answer), overwrite: vi.fn(() => ({ ok: true, version: 2 })) });
+// Reads "k" the way the editor reads a resume: the value, and the version it was read at.
+const readK = () => browserStore(localStorage).load("k") ?? { value: "", version: null };
+const text = () => localStorage.getItem("k");
 
 describe("useSaved", () => {
-  it("saves the value on first render and after every change", () => {
-    const copy = fakeCopy();
-    const hook = renderHook(({ value }) => useSaved(copy, value), { initialProps: { value: "a" } });
-    hook.rerender({ value: "b" });
-    expect(copy.save.mock.calls.map((c) => c[0])).toEqual(["a", "b"]);
-    expect(hook.result.current).toBe(true);
-  });
-
-  it("does not write a value that skip says to leave", () => {
-    const copy = fakeCopy();
-    renderHook(() => useSaved(copy, "blank", { skip: (v) => v === "blank" }));
-    expect(copy.save).not.toHaveBeenCalled();
-  });
-
-  it("says when the last save failed, and when one takes again", () => {
-    const copy = fakeCopy({ ok: false, error: new Error("full") });
-    const hook = renderHook(({ value }) => useSaved(copy, value), { initialProps: { value: "a" } });
-    expect(hook.result.current).toBe(false);
-    copy.save.mockReturnValue({ ok: true, version: 3 });
-    hook.rerender({ value: "b" });
-    expect(hook.result.current).toBe(true);
-  });
-
-  it("writes nothing while locked, then writes over what is there once unlocked", () => {
-    const copy = fakeCopy();
-    const hook = renderHook(({ value, locked }) => useSaved(copy, value, { locked }), { initialProps: { value: "a", locked: true } });
-    hook.rerender({ value: "b", locked: true });
-    expect(copy.save).not.toHaveBeenCalled();
-    hook.rerender({ value: "b", locked: false });
-    expect(copy.overwrite).toHaveBeenCalledWith("b");
-    hook.rerender({ value: "c", locked: false });
-    expect(copy.save).toHaveBeenCalledWith("c");
-    expect(copy.overwrite).toHaveBeenCalledTimes(1);
-  });
-
-  it("hands a refused (stale) save to onStale, and does not call it a failed save", () => {
-    const stale = { version: "theirs", value: { a: 2 } };
-    const copy = fakeCopy({ ok: false, stale });
-    const onStale = vi.fn();
-    const hook = renderHook(() => useSaved(copy, "mine", { onStale }));
-    expect(onStale).toHaveBeenCalledWith(stale);
-    expect(hook.result.current).toBe(true);
-  });
-
-  it("with the browser's store: never writes over another tab's copy it has not seen", () => {
+  it("reads once before the first render, and saves after every change", () => {
     localStorage.setItem("k", '"first"');
-    const copy = heldCopy(browserStore(localStorage), "k", '"first"');
+    const read = vi.fn(readK);
+    const { result } = renderHook(() => useSaved("k", read));
+    expect(result.current.value).toBe("first");
+    act(() => result.current.setValue("second"));
+    act(() => result.current.setValue("third"));
+    expect(text()).toBe('"third"');
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(result.current.saved).toBe(true);
+  });
+
+  it("does not write a blank value nobody touched when nothing was saved, and writes the first change", () => {
+    const { result } = renderHook(() => useSaved("k", readK, {}, (v) => v === ""));
+    expect(text()).toBeNull();
+    act(() => result.current.setValue("typed"));
+    expect(text()).toBe('"typed"');
+  });
+
+  it("writes a blank value over a saved copy it could not read (as before: the first save replaces it)", () => {
+    localStorage.setItem("k", "{broken");
+    renderHook(() => useSaved("k", () => ({ value: "", version: "{broken" }), {}, (v) => v === ""));
+    expect(text()).toBe('""');
+  });
+
+  it("says when the last save failed (storage full), and when one takes again", () => {
+    const { result } = renderHook(() => useSaved("k", readK));
+    const real = Storage.prototype.setItem;
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    act(() => result.current.setValue("a"));
+    expect(result.current.saved).toBe(false);
+    full.mockImplementation(function setItem(key, value) {
+      return real.call(this, key, value);
+    });
+    act(() => result.current.setValue("b"));
+    expect(result.current.saved).toBe(true);
+    expect(text()).toBe('"b"');
+  });
+
+  it("never writes over another tab's copy it has not seen, and hands it to found (not a failed save)", () => {
+    localStorage.setItem("k", '"first"');
     const onStale = vi.fn();
-    const hook = renderHook(({ value }) => useSaved(copy, value, { onStale }), { initialProps: { value: "mine" } });
-    expect(localStorage.getItem("k")).toBe('"mine"');
+    const { result } = renderHook(() => useSaved("k", readK, { found: onStale }));
     localStorage.setItem("k", '"theirs"'); // another tab, before the browser told this one
-    hook.rerender({ value: "mine, edited" });
-    expect(localStorage.getItem("k")).toBe('"theirs"');
+    act(() => result.current.setValue("mine"));
+    expect(text()).toBe('"theirs"');
     expect(onStale).toHaveBeenCalledWith(expect.objectContaining({ version: '"theirs"' }));
+    expect(onStale.mock.calls[0][0].value).toBe("theirs");
+    expect(result.current.saved).toBe(true);
+  });
+
+  it("writes nothing while locked, then writes over what is there once unlocked, then checks again", () => {
+    localStorage.setItem("k", '"first"');
+    const onStale = vi.fn();
+    const hook = renderHook(({ locked }) => useSaved("k", readK, { locked, found: onStale }), { initialProps: { locked: false } });
+    localStorage.setItem("k", '"theirs"');
+    hook.rerender({ locked: true });
+    act(() => hook.result.current.setValue("mine"));
+    expect(text()).toBe('"theirs"');
+    hook.rerender({ locked: false }); // "Keep mine"
+    expect(text()).toBe('"mine"');
+    localStorage.setItem("k", '"theirs again"');
+    act(() => hook.result.current.setValue("mine, edited"));
+    expect(text()).toBe('"theirs again"');
+    expect(onStale).toHaveBeenCalledTimes(1);
+  });
+
+  it("after the key is cleared on purpose, saves again without calling it stale", () => {
+    localStorage.setItem("k", '"first"');
+    const onStale = vi.fn();
+    const { result } = renderHook(() => useSaved("k", readK, { found: onStale }));
+    localStorage.removeItem("k");
+    result.current.copy.cleared();
+    act(() => result.current.setValue("fresh"));
+    expect(text()).toBe('"fresh"');
+    expect(onStale).not.toHaveBeenCalled();
   });
 });

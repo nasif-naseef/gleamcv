@@ -7,13 +7,13 @@ import { browserStore } from "../../resume/browserStore";
 // person picks "Load the newer one" or "Keep mine".
 //
 //   const lock = useStaleLock(storageKey);          // before the thing that saves
-//   const store = useResume(storageKey, { locked: lock.locked, onStale: lock.found });
+//   const store = useResume(storageKey, lock);           // { locked, found } is what it reads
 //   lock.bind({ current: () => JSON.stringify(store.resume), load: (text) => ... });
 //
 // The browser fires `storage` only in the other tabs, so a tab never reacts to
 // its own writes (browserStore.js watch). Copies that are the same as this tab's
 // are ignored. A save this tab tried that the store refused because the saved
-// copy changed since (useSaved.js) locks it the same way: pass `found` as onStale.
+// copy changed since (useSaved.js) locks it the same way, through `found`.
 // In this store a copy's version is its saved text.
 export function useStaleLock(key, win = window) {
   const [newer, setNewer] = useState(null); // { text } of the copy another tab saved
@@ -23,14 +23,13 @@ export function useStaleLock(key, win = window) {
     setNewer(null);
     // null: removed, or the other tab cleared everything.
     return browserStore(win.localStorage, win).watch(key, (copy) => {
-      const text = copy ? copy.version : null;
-      if (text !== null && text === impl.current.current()) return;
-      setNewer({ text });
+      const text = copy?.version ?? null;
+      if (text === null || text !== impl.current.current()) setNewer({ text });
     });
   }, [key, win]);
 
   // The store refused a save: the saved copy ({ version }) is not the one this tab last held.
-  const found = useCallback((stale) => setNewer({ text: stale?.version ?? null }), []);
+  const found = useCallback((stale) => setNewer({ text: stale.version }), []);
 
   const bind = useCallback((next) => {
     impl.current = next;

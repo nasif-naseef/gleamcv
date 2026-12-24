@@ -1,17 +1,14 @@
 import { useCallback, useState } from "react";
 import { checkDismissedKey } from "../../resume/library";
+import { browserStore } from "../../resume/browserStore";
 
 // The hints a person put away, kept for each resume. A hint's id depends on their words, so
 // one comes back only when the words it quoted change.
 export const dismissedKey = checkDismissedKey;
 
 function read(id) {
-  try {
-    const list = JSON.parse(window.localStorage.getItem(dismissedKey(id)) ?? "[]");
-    return Array.isArray(list) ? list.filter((x) => typeof x === "string").slice(-200) : [];
-  } catch {
-    return [];
-  }
+  const list = browserStore().load(dismissedKey(id))?.value;
+  return Array.isArray(list) ? list.filter((x) => typeof x === "string").slice(-200) : [];
 }
 
 export function useDismissed(id) {
@@ -19,11 +16,8 @@ export function useDismissed(id) {
   const write = useCallback(
     (next) => {
       setList(next);
-      try {
-        window.localStorage.setItem(dismissedKey(id), JSON.stringify(next.slice(-200)));
-      } catch {
-        // Not kept: the hint stays put away until this page is closed.
-      }
+      // Not kept when storage is full: the hint stays put away until this page is closed.
+      browserStore().save(dismissedKey(id), next.slice(-200));
     },
     [id]
   );

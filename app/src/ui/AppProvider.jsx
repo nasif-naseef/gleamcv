@@ -121,8 +121,8 @@ function ResumeScope({ nav, theme, library, indexLock, blocked, children }) {
   const jobsLock = useStaleLock(JOBS_KEY);
   const reviewLock = useStaleLock(reviewKey(id));
 
-  const store = useResume(storageKey, { locked: resumeLock.locked, onStale: resumeLock.found });
-  const jobs = useJobs({ locked: jobsLock.locked, onStale: jobsLock.found });
+  const store = useResume(storageKey, resumeLock);
+  const jobs = useJobs(jobsLock);
   const review = useReview(id, store, { go: nav.go, locked: reviewLock.locked });
   const { resume } = store;
 

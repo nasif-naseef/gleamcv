@@ -174,9 +174,9 @@ test("stops asking once the page is gone", () => {
   vi.restoreAllMocks();
 });
 
-test("never writes over a copy another tab saved before this one heard of it, and says so", () => {
+test("never writes over a copy another tab saved before this one heard of it, and tells the lock", () => {
   const onStale = vi.fn();
-  const { result } = renderHook(() => useResume(STORAGE_KEY, { onStale }));
+  const { result } = renderHook(() => useResume(STORAGE_KEY, { found: onStale }));
   act(() => result.current.setInfo("name", "Mine"));
   expect(stored().info.name).toBe("Mine");
   const theirs = JSON.stringify({ ...stored(), info: { ...stored().info, name: "Theirs" } });
@@ -189,7 +189,7 @@ test("never writes over a copy another tab saved before this one heard of it, an
 
 test("after Clear all and its undo, saving carries on over its own copy", () => {
   const onStale = vi.fn();
-  const { result } = renderHook(() => useResume(STORAGE_KEY, { onStale }));
+  const { result } = renderHook(() => useResume(STORAGE_KEY, { found: onStale }));
   act(() => result.current.setInfo("name", "Jane"));
   act(() => result.current.reset());
   expect(stored().info.name).toBe("");

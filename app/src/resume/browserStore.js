@@ -6,7 +6,8 @@
 // its first render. A value whose saved text is not JSON loads as undefined, with its text as the version.
 import { isStale, staleAnswer } from "./store";
 
-const parse = (text) => {
+// JSON text to a value, or undefined when it is not JSON.
+export const parse = (text) => {
   try {
     return JSON.parse(text);
   } catch {
@@ -17,7 +18,7 @@ const parse = (text) => {
 // A saved copy: the value is parsed only when asked for (a resume with a photo is megabytes of text).
 const copyOf = (text) => (text === null ? null : { version: text, get value() { return parse(text); } });
 
-export function browserStore(storage = window.localStorage, win = typeof window === "undefined" ? null : window) {
+export function browserStore(storage = window.localStorage, win = window) {
   const read = (key) => {
     try {
       return storage.getItem(key);
@@ -53,7 +54,6 @@ export function browserStore(storage = window.localStorage, win = typeof window 
 
     // The browser tells a tab only of the other tabs' writes (the `storage` event), never of its own.
     watch(key, onChange) {
-      if (!win) return () => {};
       const heard = (event) => {
         if (event.storageArea && event.storageArea !== storage) return;
         // key === null: the other tab cleared everything.

@@ -7,7 +7,7 @@ import { STYLE_KEYS, newResume, normalizeStyles, resetStyle, restyle } from "./s
 import { browserPaper } from "./paper";
 import { parseColor } from "./contrast";
 import { PAGE_SETTINGS } from "./settings";
-import { browserStore } from "./browserStore";
+import { browserStore, parse as parseJSON } from "./browserStore";
 
 export const STORAGE_KEY = "resume:v2";
 
@@ -400,14 +400,6 @@ export const LEGACY_KEYS = [
   "themes", "theme_primary", "theme_secondary", "activeColor",
 ];
 
-function parseJSON(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
 export function migrateLegacyStorage(storage) {
   if (!LEGACY_KEYS.some((k) => storage.getItem(k) !== null)) return null;
   const get = (k) => storage.getItem(k);
@@ -443,7 +435,7 @@ export function migrateLegacyStorage(storage) {
 export const normalizeResume = (raw) => normalize(raw);
 
 export function loadResume(storage = window.localStorage, key = STORAGE_KEY) {
-  return readResume(storage, key).resume;
+  return readResume(storage, key).value;
 }
 
 // The resume under `key` and the version it was read at (browserStore.js: the saved text, or null when
@@ -451,9 +443,10 @@ export function loadResume(storage = window.localStorage, key = STORAGE_KEY) {
 export function readResume(storage = window.localStorage, key = STORAGE_KEY) {
   const saved = browserStore(storage).load(key);
   const parsed = saved?.value;
-  if (parsed !== undefined) return { resume: normalize(parsed, { own: true }), version: saved.version };
-  const resume = (key === STORAGE_KEY && migrateLegacyStorage(storage)) || newResume(browserPaper());
-  return { resume, version: saved ? saved.version : null };
+  return {
+    value: parsed !== undefined ? normalize(parsed, { own: true }) : (key === STORAGE_KEY && migrateLegacyStorage(storage)) || newResume(browserPaper()),
+    version: saved?.version ?? null,
+  };
 }
 
 // Returns false instead of throwing when storage is full or unavailable,

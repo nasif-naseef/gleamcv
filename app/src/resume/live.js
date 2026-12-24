@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { normalizeResume } from "./model";
 import { merge3 } from "./merge";
+import { browserStore } from "./browserStore";
 
 const apiUrl = (path = "") => new URL(`api/live${path}`, document.baseURI);
 const socketUrl = (id) => apiUrl(`/${id}`).href.replace(/^http/, "ws");
@@ -31,21 +32,11 @@ let probe = null;
 const PROBE_KEY = "shortlist:live-probe";
 export const PROBE_HOURS = 6;
 const readProbe = (now) => {
-  try {
-    const saved = JSON.parse(window.localStorage.getItem(PROBE_KEY));
-    if (saved && typeof saved.at === "number" && now - saved.at < PROBE_HOURS * 3600_000 && now >= saved.at) return saved;
-  } catch {
-    // No storage, or not ours.
-  }
-  return null;
+  const saved = browserStore().load(PROBE_KEY)?.value; // no storage, or not ours: undefined
+  return saved && typeof saved.at === "number" && now - saved.at < PROBE_HOURS * 3600_000 && now >= saved.at ? saved : null;
 };
-const writeProbe = (now, body) => {
-  try {
-    window.localStorage.setItem(PROBE_KEY, JSON.stringify({ at: now, body }));
-  } catch {
-    // Private mode: it is asked again next time.
-  }
-};
+// Private mode: it is asked again next time.
+const writeProbe = (now, body) => browserStore().save(PROBE_KEY, { at: now, body });
 // Whether this copy of the app can start live sessions. Asked once a page load.
 export function liveAvailable(fetcher = fetch, now = Date.now()) {
   if (probe) return probe;
@@ -82,12 +73,8 @@ export function useLiveAvailable() {
 }
 
 const readSaved = (key) => {
-  try {
-    const saved = JSON.parse(window.sessionStorage.getItem(sessionKey(key)));
-    return saved && typeof saved.id === "string" && typeof saved.mcp === "string" ? saved : null;
-  } catch {
-    return null;
-  }
+  const saved = browserStore(window.sessionStorage).load(sessionKey(key))?.value;
+  return saved && typeof saved.id === "string" && typeof saved.mcp === "string" ? saved : null;
 };
 const writeSaved = (key, value) => {
   try {
