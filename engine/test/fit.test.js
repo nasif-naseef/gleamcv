@@ -57,8 +57,18 @@ describe("fit", () => {
     expect(seen[3]).toMatchObject({ spacing: "compact", margins: "normal", size: "large" });
   });
 
+  it("takes the same steps as the editor's fit to page: an older template's text is never shrunk", async () => {
+    // The editor never offers the small text size where a template's body would print under 9.5pt
+    // (app/src/looks/fit.js). The command line and the AI's fit tool used to go there anyway.
+    const result = await fit({ mode: "professional", theme: { template: "classic" } }, { pages: 1, count: async () => ({ pages: 3 }) });
+    expect(result.fits).toBe(false);
+    expect(result.steps.map((s) => s.option)).not.toContain("size");
+    const quiet = await fit({ mode: "professional", theme: { template: "quiet" } }, { pages: 1, count: async () => ({ pages: 3 }) });
+    expect(quiet.steps.map((s) => `${s.option}:${s.to}`)).toEqual(["spacing:compact", "margins:narrow", "size:small"]);
+  });
+
   it("changes nothing when even the tightest settings don't fit, and says how far it got", async () => {
-    const result = await fit({ mode: "professional", theme: { spacing: "normal", margins: "normal", size: "medium" } }, { pages: 1, count: async () => ({ pages: 3 }) });
+    const result = await fit({ mode: "professional", theme: { template: "quiet", spacing: "normal", margins: "normal", size: "medium" } }, { pages: 1, count: async () => ({ pages: 3 }) });
     expect(result).toMatchObject({ fits: false, pages: 3, theme: {} });
     expect(result.steps.map((s) => s.option)).toEqual(["spacing", "margins", "size"]);
   });
