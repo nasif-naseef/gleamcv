@@ -69,6 +69,25 @@ describe("Changes to review", () => {
     expect(await screen.findByText(/Nothing to review/)).toBeInTheDocument();
   });
 
+  it("lists the person's own changes under the AI's, and Undo takes back one of them", async () => {
+    const before = { mode: "professional", info: { name: "Sam" }, skills: ["SQL"] };
+    localStorage.setItem("resume:v2", JSON.stringify({ ...before, skills: ["SQL", "Excel"] }));
+    localStorage.setItem("shortlist:review:main", JSON.stringify({ before, kept: [] }));
+    const user = userEvent.setup();
+    mount({ initial: { view: "write/about" } });
+    await user.type(await screen.findByLabelText("Your name"), " Lee");
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Sam Lee"));
+    await user.click(screen.getByRole("button", { name: "1 change to review" }));
+    const mine = await screen.findByRole("list", { name: "Your changes" });
+    expect(within(mine).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(mine).getByText("Was: Sam")).toBeInTheDocument();
+    await user.click(within(mine).getByRole("button", { name: "Undo your change: About you › name changed" }));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Sam"));
+    expect(screen.queryByRole("list", { name: "Your changes" })).toBeNull();
+    // The AI's change is still there to review.
+    expect(screen.getByText("Skills › Excel added")).toBeInTheDocument();
+  });
+
   it("shows no review for a hand-off that has no earlier version", async () => {
     handOff(file("Ada", "x"));
     mount({ initial: { view: "review" } });

@@ -4,22 +4,25 @@ import { Button, Notice } from "../controls";
 import ViewFrame from "../ViewFrame";
 import "../finish/connect.css";
 
+const OWN_SHOWN = 10;
 const shown = (v) => (typeof v === "string" ? (v.length > 240 ? `${v.slice(0, 240)}…` : v) : null);
 
 // What an AI changed, one change at a time. Each is marked on the page (the writing screens tag the
 // entries it touched); here you keep or undo it. Nothing goes until you decide.
+// Under it, the person's own changes since the resume opened (from the change log), with Undo too.
 export default function View() {
   const app = useApp();
   const { panel } = app.review;
-  const { changes } = panel;
+  const { changes, own } = panel;
   const box = useRef(null);
+  const mine = useRef(null);
   const count = changes.length === 1 ? "1 change to review" : `${changes.length} changes to review`;
 
   // After a row goes, focus lands on the next row's first button, or on the heading.
-  const act = (fn, change, at) => {
-    fn(change);
+  const act = (fn, change, at, list = box) => {
+    if (fn(change) === false) app.toast("That was changed again since, so there is nothing to undo.");
     requestAnimationFrame(() => {
-      const rows = box.current?.querySelectorAll(".review-item");
+      const rows = list.current?.querySelectorAll(".review-item");
       (rows?.length ? rows[Math.min(at, rows.length - 1)].querySelector("button") : document.querySelector("[data-panel-heading]"))?.focus();
     });
   };
@@ -55,6 +58,31 @@ export default function View() {
                   </Button>
                   <Button variant="line" icon="check" aria-label={`Keep: ${c.text}`} onClick={() => act(panel.onKeep, c, i)}>
                     Keep
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {own.length > 0 && (
+        <section aria-labelledby="own-changes" ref={mine}>
+          <h2 className="sub" id="own-changes">
+            Your changes
+          </h2>
+          <p className="connect-text">Since you opened this resume, newest first. Undo takes back that one change.</p>
+          <ul className="review-list" aria-label="Your changes">
+            {own.slice(0, OWN_SHOWN).map((item, i) => (
+              <li className="review-item" key={item.step.id}>
+                <button type="button" className="review-label" onClick={() => panel.onShow(item.change)}>
+                  {item.text}
+                </button>
+                {item.step.changes.length === 1 && shown(item.change.before) !== null && item.change.before !== "" && (
+                  <p className="review-was">Was: {shown(item.change.before)}</p>
+                )}
+                <div className="review-buttons">
+                  <Button variant="line" aria-label={`Undo your change: ${item.text}`} onClick={() => act(panel.onUndoOwn, item, i, mine)}>
+                    Undo
                   </Button>
                 </div>
               </li>
