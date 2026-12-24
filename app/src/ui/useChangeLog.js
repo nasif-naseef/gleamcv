@@ -63,11 +63,10 @@ export function useChangeLog(store) {
   // The merge loads on first use (resume/changelogUndo.js), to keep the editor's first load small.
   const undo = useCallback(
     async (step) => {
-      const { undoStep } = await import("../resume/changelogUndo");
+      const { undoStep, undoneText } = await import("../resume/changelogUndo");
       const result = undoStep(latest.current, step);
       if (!result.done) return false;
-      const text = result.partial ? "Undone, except what was changed since" : step.undo ? "Change put back" : "Change undone";
-      change(result.resume, { who: "person", undo: true, undoes: step.id, text });
+      change(result.resume, { who: "person", undo: true, undoes: step.id, text: undoneText(result, step) });
       return true;
     },
     [change]
