@@ -51,7 +51,8 @@ describe("the top-left bar", () => {
     seed();
     mount({ initial: { view: "write/about" } });
     await waitFor(() => expect(document.querySelector("[data-panel-heading]")).not.toBeNull());
-    const open = screen.getByRole("button", { name: "Saved on this device. Your changes" });
+    // Named by the line that shows (jsdom loads no styles, so both the long and the phone's short one) and "Your changes".
+    const open = screen.getByRole("button", { name: /^Saved on this device.*\. Your changes$/ });
     expect(open).toHaveAttribute("aria-pressed", "false");
     expect(open).toHaveAttribute("title", "Your changes");
     // The line is said in a status of its own (a button's text is not announced when it changes).

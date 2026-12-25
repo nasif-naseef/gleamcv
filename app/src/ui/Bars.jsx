@@ -10,8 +10,9 @@ import { isResumeEmpty } from "../resume/model";
 const homeHref = () => (awayFromSite(window.location) ? SITE_URL : new URL("welcome/", window.location.href).href);
 
 // How saving is going. It is also the way to Your changes (the person's own edits, each with Undo), as the
-// name beside it is the way to Your resumes; the line itself is said again in a status of its own, because
-// a button's text is not announced when it changes.
+// name beside it is the way to Your resumes. Its name is the line that shows (the long one, or the short one
+// on a phone) and "Your changes"; the whole line is said again in a status of its own, because a button's
+// text is not announced when it changes.
 function SavedState({ short }) {
   const app = useApp();
   const ok = app.saveState === "saved";
@@ -27,15 +28,13 @@ function SavedState({ short }) {
         data-state={app.saveState}
         data-idle={idle || undefined}
         title="Your changes"
-        aria-label={`${line}. Your changes`}
         aria-pressed={open}
         onClick={() => app.go(open ? "write" : "changes")}
       >
         {ok && !idle && <Icon name="check" size={17} />}
         <span className="saved-long">{line}</span>
-        <span className="saved-short" aria-hidden="true">
-          {idle ? "Saves here" : short}
-        </span>
+        <span className="saved-short">{idle ? "Saves here" : short}</span>
+        <span className="visually-hidden">. Your changes</span>
       </button>
       <span className="visually-hidden" role="status">
         {line}
