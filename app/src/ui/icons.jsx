@@ -44,6 +44,13 @@ const PATHS = {
       <path d="M12 11v5M12 8h.01" />
     </>
   ),
+  // A clock turning back: the history of changes (the save status opens Your changes).
+  history: (
+    <>
+      <path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5L4.5 8.8" />
+      <path d="M4.5 4.8v4h4M12 8v4.3l3 1.7" />
+    </>
+  ),
   look: (
     <>
       <circle cx="12" cy="12" r="8.5" />

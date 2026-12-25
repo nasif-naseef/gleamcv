@@ -31,10 +31,12 @@ function SavedState({ short }) {
         aria-pressed={open}
         onClick={() => app.go(open ? "write" : "changes")}
       >
-        {ok && !idle && <Icon name="check" size={17} />}
+        {ok && !idle && <Icon name="check" size={17} className="saved-check" />}
         <span className="saved-long">{line}</span>
         <span className="saved-short">{idle ? "Saves here" : short}</span>
         <span className="visually-hidden">. Your changes</span>
+        {/* What the button opens, for those who look rather than hover. */}
+        <Icon name="history" size={17} className="history-icon" />
       </button>
       <span className="visually-hidden" role="status">
         {line}
