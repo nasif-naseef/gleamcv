@@ -9,12 +9,14 @@ The room (a moving picture of sun through a window), two glass bars, a left pane
 3. Open it with `app.go("look")` or `app.go("jobs", { id })` (params arrive as `app.params`). Back is the browser's Back (one history entry per view). Escape goes back to writing. Focus lands on the panel heading and the shell announces the title; `go(view, params, { focus: "keep" })` keeps focus where it is.
 4. Test it with `mount({ initial: { view: "look" } })` from `testing.jsx` (the whole editor in jsdom; `seed()` saves a sample resume first).
 
-Views: `start`, `write/about|experience|skills|education|more`, `look`, `check` (Save as PDF), `saved`, `import`, `connect`, `review`, `letter`, `jobs`, `resumes`, `share`. `write` alone means the section last used.
+Views: `start`, `write/about|experience|skills|education|more`, `look`, `check` (Save as PDF), `saved`, `import`, `connect`, `review`, `changes`, `letter`, `jobs`, `resumes`, `share`. `write` alone means the section last used.
+
+The top-left bar's status line opens `changes` (Your changes: the person's own edits, each with Undo); when an AI change waits, that place says "N changes to review" and opens `review`, which goes on to `changes` once nothing is left to review. Both list the person's changes with `finish/OwnChanges.jsx`.
 
 ## `useApp()`
 
 - The resume and every editing action from `resume/useResume.js`: `resume`, `setInfo`, `updateEntry`, `addEntry`, `removeEntry`, `moveEntry`, `undoRemove`, `addTag`, `setTheme`, `setMode`, `addSection` and the rest. Edits save themselves.
-- `id`, `name`, `resumeTitle`, `library` (resumes: create, switch, rename, delete with undo; `backup`, `jsonResume`, `plainText` and `word` read the stored copy, so for the open resume pass the resume on screen as the second argument: `library.backup(id, resume)`; a full device leaves the stored copy behind), `jobs` (the applications), `review` (what an agent changed, and the person's own changes, from the change log in `useChangeLog.js`, which a reload keeps), `live` and `liveAvailable` (Connect your AI).
+- `id`, `name`, `resumeTitle`, `library` (resumes: create, switch, rename, delete with undo; `backup`, `jsonResume`, `plainText` and `word` read the stored copy, so for the open resume pass the resume on screen as the second argument: `library.backup(id, resume)`; a full device leaves the stored copy behind), `jobs` (the applications), `review` (what an agent changed, and the person's own changes, from the change log in `useChangeLog.js`, which a reload keeps; `review.panel.ready` is false until the saved log is read), `live` and `liveAvailable` (Connect your AI).
 - `audience`: `{ mode, label, choice, choices, choose(mode) }`, the answer to "What is this resume for?" (`choices` are the three cards; each has `id`, `mode`, `title`, `text`; choosing sets the mode).
 - `theme`: `{ scheme, pick, set, toggle }` (light or dark; `pick` is null while following the device).
 - Where we are: `view`, `params`, `section`, `go`, `moves`, `newResume()`.

@@ -9,25 +9,42 @@ import { isResumeEmpty } from "../resume/model";
 // computer's copy (the CLI's `open`) is the site, since this copy has no landing page.
 const homeHref = () => (awayFromSite(window.location) ? SITE_URL : new URL("welcome/", window.location.href).href);
 
+// How saving is going. It is also the way to Your changes (the person's own edits, each with Undo), as the
+// name beside it is the way to Your resumes. Its name is the line that shows (the long one, or the short one
+// on a phone) and "Your changes"; the whole line is said again in a status of its own, because a button's
+// text is not announced when it changes.
 function SavedState({ short }) {
   const app = useApp();
   const ok = app.saveState === "saved";
   // Nothing written yet: say what will happen, not that something was saved.
   const idle = ok && isResumeEmpty(app.resume);
   const line = idle ? "Saves on this device" : app.savedLine;
+  const open = app.view === "changes";
   return (
-    <span className="saved" data-state={app.saveState} data-idle={idle || undefined} role="status" title={line}>
-      {ok && !idle && <Icon name="check" size={17} />}
-      <span className="saved-long">{line}</span>
-      <span className="saved-short" aria-hidden="true">
-        {idle ? "Saves here" : short}
+    <>
+      <button
+        type="button"
+        className="saved history-link press"
+        data-state={app.saveState}
+        data-idle={idle || undefined}
+        title="Your changes"
+        aria-pressed={open}
+        onClick={() => app.go(open ? "write" : "changes")}
+      >
+        {ok && !idle && <Icon name="check" size={17} />}
+        <span className="saved-long">{line}</span>
+        <span className="saved-short">{idle ? "Saves here" : short}</span>
+        <span className="visually-hidden">. Your changes</span>
+      </button>
+      <span className="visually-hidden" role="status">
+        {line}
       </span>
-    </span>
+    </>
   );
 }
 
 // Top left: the logo, the name of the resume (opens the list of resumes) and
-// how saving is going. Changes waiting for review show here too.
+// how saving is going (opens Your changes). Changes waiting for review show there instead.
 export function LeftBar({ menuOpen, onMenu, follow }) {
   const app = useApp();
   const waiting = app.review.count;

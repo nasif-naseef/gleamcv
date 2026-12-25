@@ -157,6 +157,7 @@ const VIEWS = [
   ["import", "Bring in an old resume"],
   ["connect", "Connect your AI"],
   ["review", /./],
+  ["changes", "Your changes"],
   ["letter", "Write a cover letter"],
   ["jobs", "Jobs you are applying for"],
   ["resumes", "Your resumes"],

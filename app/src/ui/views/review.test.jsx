@@ -52,13 +52,15 @@ describe("Changes to review", () => {
     expect(await within(panel).findByText("1 change to review", { selector: "p" })).toBeInTheDocument();
   });
 
-  it("puts back the earlier version with Undo all, and ends the review", async () => {
+  it("puts back the earlier version with Undo all, and ends the review: the screen becomes Your changes", async () => {
     const user = userEvent.setup();
     const panel = await openChanged();
     await user.click(within(panel).getByRole("button", { name: "Undo all" }));
     await waitFor(() => expect(saved().info.name).toBe("Ada Byron"));
-    expect(await screen.findByText(/Nothing to review/)).toBeInTheDocument();
+    const heading = await screen.findByRole("heading", { level: 1, name: "Your changes" });
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.queryByRole("region", { name: /to review/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Changes to review")).not.toBeInTheDocument();
   });
 
   it("leaves the agent's version with Keep all, and closes the list", async () => {
@@ -66,7 +68,8 @@ describe("Changes to review", () => {
     const panel = await openChanged();
     await user.click(within(panel).getByRole("button", { name: "Keep all" }));
     expect(saved().info.name).toBe("Ada Lovelace");
-    expect(await screen.findByText(/Nothing to review/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Your changes" })).toBeInTheDocument();
+    expect(await screen.findByText(/No changes yet/)).toBeInTheDocument();
   });
 
   it("lists the person's own changes under the AI's, and Undo takes back one of them", async () => {
@@ -106,10 +109,11 @@ describe("Changes to review", () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Sam"));
   });
 
-  it("shows no review for a hand-off that has no earlier version", async () => {
+  it("shows no review for a hand-off that has no earlier version, only Your changes", async () => {
     handOff(file("Ada", "x"));
     mount({ initial: { view: "review" } });
-    expect(await screen.findByText(/Nothing to review/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Your changes" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Changes to review" })).toBeNull();
   });
 });
 

@@ -14,7 +14,7 @@ const findStep = (log, id) => log.steps.find((s) => s.id === id) ?? null;
 // with `change(next, meta)`: an AI's edit, an undo, or a copy loaded from another tab (`skip`).
 // An AI's step and every undo get the undo toast; its Undo takes back that step only.
 // The log is kept for each resume (`id`), so undo works after a reload too: it is saved after each step,
-// and comes back with the first change, or when the review lists the steps (`load`).
+// and comes back with the first change, or when the review or Your changes lists the steps (`load`).
 export function useChangeLog(store, id) {
   const { resume, replaceResume } = store;
   const [log, setLog] = useState(() => ({ steps: [], next: 1 }));
@@ -26,6 +26,7 @@ export function useChangeLog(store, id) {
   const queue = useRef(Promise.resolve());
   const pending = useRef(null); // { next, meta }: what the next change on screen is
   const [toast, setToast] = useState(null); // { id, label }: the step the undo toast offers
+  const [ready, setReady] = useState(false); // the saved log has been read (or could not be)
 
   // Brings back the log saved for this resume, once; the changes after it wait for it.
   const load = useCallback(() => {
@@ -38,7 +39,8 @@ export function useChangeLog(store, id) {
         const saved = loadLog(id, first);
         if (saved.steps.length) setLog((logRef.current = saved));
       })
-      .catch(() => {});
+      .catch(() => {})
+      .then(() => setReady(true));
   }, [id]);
 
   useEffect(() => {
@@ -97,6 +99,8 @@ export function useChangeLog(store, id) {
     change,
     undo,
     load,
+    // False until the saved log has been read, so a list of the steps does not say "none" too early.
+    ready,
     steps: log.steps,
     toast,
     dismissToast,

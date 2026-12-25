@@ -144,6 +144,15 @@
 .saved-short {
   display: none;
 }
+.history-link {
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+}
+.history-link:hover,
+.history-link[aria-pressed="true"] {
+  background: var(--sel);
+}
 .review-link {
   min-height: 44px;
   padding: 0 12px;
