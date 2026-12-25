@@ -20,7 +20,7 @@ import "@fontsource-variable/archivo";
 import "./ui/toast.css";
 import App from "./App";
 import { consumeHandoff } from "./resume/library";
-import { takeMove } from "./move";
+import { hasMoveToTake } from "./moveState";
 import UpdatePrompt from "./offline/UpdatePrompt";
 import { registerWorker, shouldRegister } from "./offline/register";
 import { installStorageFallback } from "./ui/safety/storage";
@@ -31,10 +31,11 @@ import { startRoute } from "./ui/start";
 const { blocked } = installStorageFallback();
 
 // GleamCV's one home is this address; the two earlier addresses only
-// forward to it (app/forward/). Resumes that they sent are added before the editor shows.
+// forward to it (app/forward/). Resumes that they sent are added before the editor shows;
+// move.js loads only for a visit that has a move to take in.
 async function route() {
   try {
-    await takeMove();
+    if (hasMoveToTake()) await (await import("./move")).takeMove();
   } catch {
     // No storage (a locked-down browser): carry on without.
   }

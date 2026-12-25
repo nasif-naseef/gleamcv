@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { readShareHash } from "./resume/share";
+import { readShareHash } from "./resume/shareHash";
 import LoadBoundary from "./ui/LoadBoundary";
 
 // The editor and the read-only shared page are two separate pieces of code with

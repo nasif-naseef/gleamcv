@@ -43,3 +43,10 @@ export const problems = {
   encrypted: () =>
     new ImportError("password", "That file is locked with a password.", "Remove the password in the program that made it, save a copy, and bring that copy in."),
 };
+
+// The biggest backup or applications file that is read. A resume with a photo is under 3 MB, and a file
+// is refused by its size before it is read, because reading a file of hundreds of MB freezes the tab.
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export function checkFileSize(file) {
+  if (file.size > MAX_FILE_BYTES) throw problems.tooBig(MAX_FILE_BYTES);
+}

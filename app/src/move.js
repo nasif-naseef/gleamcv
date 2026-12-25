@@ -28,18 +28,18 @@ import { INDEX_KEY, MAIN_ID, backupFile, deleteResume, keyFor, loadIndex, parseB
 import { STORAGE_KEY, isResumeEmpty, loadResume, normalizeResume, saveResume } from "./resume/model";
 import { JOBS_KEY, loadJobs, mergeJobs, normalizeJobs, saveJobs } from "./resume/jobs";
 import { collect, fromBase64Url, through, toBase64Url } from "./resume/share";
+import { MOVED_IN_KEY, MOVE_PREFIX, TIDIED_KEY, moveState } from "./moveState";
+
+// What the editor says and asks after a move is in moveState.js, which the editor loads on every visit;
+// this file loads only when there is a move to take in (moveState.js, hasMoveToTake).
+export { MOVED_IN_KEY, TIDIED_KEY, movedNotice, pendingMove } from "./moveState";
 
 export const EDITOR_ORIGIN = new URL(EDITOR_URL).origin;
 // On GitHub Pages: the time the resumes were last sent. A stamp, not a decision: see above.
 export const MOVED_KEY = "shortlist:moved";
-// On the editor: the moves already taken in, so a repeated one adds nothing.
-export const MOVED_IN_KEY = "shortlist:moved-in";
 // A move's id as contentId makes it ("c" and base 36 digits), and how many taken moves are remembered.
 const MOVE_ID = /^c[a-z0-9]{1,24}$/;
 const MOVED_IN_KEPT = 20;
-// On the editor: set once the leftovers of the first, two-tab move are tidied.
-export const TIDIED_KEY = "shortlist:moved-tidied";
-const MOVE_PREFIX = "#move=";
 const MAX_MOVE_JSON = 20_000_000;
 // Browsers keep addresses of a few megabytes; past this, the editor stays here.
 export const MAX_MOVE_URL = 1_500_000;
@@ -219,16 +219,14 @@ function dropBlankMain(index, storage) {
   return deleteResume(index, MAIN_ID, storage);
 }
 
-// A move that arrived with no sign of who sent it: kept in memory, shown as a
+// A move that arrived with no sign of who sent it: kept in memory (moveState.js), shown as a
 // question (ui/Banners.jsx), and added only if the person says yes.
-let pending = null;
-export const pendingMove = () => (pending ? { resumes: pending.payload.resumes.length } : null);
 export function answerMove(accept, storage = window.localStorage) {
-  const waiting = pending;
-  pending = null;
+  const waiting = moveState.pending;
+  moveState.pending = null;
   if (!accept || !waiting) return null;
   const moved = receiveMove(waiting.payload, storage);
-  if (moved && (moved.resumes || moved.jobs || moved.full)) notice = moved;
+  if (moved && (moved.resumes || moved.jobs || moved.full)) moveState.notice = moved;
   return moved;
 }
 
@@ -236,8 +234,8 @@ export function answerMove(accept, storage = window.localStorage) {
 // sent, and once tidies what the earlier two-tab move left: a blank first
 // resume beside the moved ones, and " (imported)" after their names.
 export async function takeMove(win = window, storage = win.localStorage) {
-  notice = null;
-  pending = null;
+  moveState.notice = null;
+  moveState.pending = null;
   if (win.location.origin !== EDITOR_ORIGIN) return;
   if (win.location.hash.startsWith(MOVE_PREFIX)) {
     const hash = win.location.hash;
@@ -252,9 +250,9 @@ export async function takeMove(win = window, storage = win.localStorage) {
       const payload = await readMoveHash(hash);
       if (oldHome(from)) {
         const moved = receiveMove(payload, storage);
-        if (moved && (moved.resumes || moved.jobs || moved.full)) notice = moved;
+        if (moved && (moved.resumes || moved.jobs || moved.full)) moveState.notice = moved;
       } else if (!from && payload && Array.isArray(payload.resumes) && payload.resumes.length) {
-        pending = { payload };
+        moveState.pending = { payload };
       }
     } catch {
       // A damaged move: the resumes are still on GitHub Pages.
@@ -272,15 +270,4 @@ export async function takeMove(win = window, storage = win.localStorage) {
     saveIndex(dropBlankMain(index, storage), storage);
     storage.setItem(TIDIED_KEY, "1");
   }
-}
-
-// What the editor says after taking in a move, on that one visit: the address
-// no longer carries the move, so a reload shows nothing.
-let notice = null;
-export function movedNotice() {
-  if (!notice) return null;
-  const { resumes, jobs, full } = notice;
-  if (full) return `${resumes ? `${resumes} of your resumes came from the old address, but the rest did not fit:` : "Your resumes from the old address did not come across:"} this browser has no more room. Free some space, then open GleamCV from the old address again to add the rest. Nothing was removed there.`;
-  const things = [resumes && (resumes === 1 ? "Your resume" : "Your resumes"), jobs && (resumes ? "job applications" : "Your job applications")].filter(Boolean);
-  return `${things.join(" and ")} from the old address ${resumes === 1 && !jobs ? "is" : "are"} here now. A copy stays at the old address until you delete it there.`;
 }
