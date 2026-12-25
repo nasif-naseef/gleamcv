@@ -73,6 +73,7 @@ export default function View() {
             </li>
           ))}
         </ul>
+      </section>
       {own.length > 0 && (
         <section aria-labelledby="own-changes">
           <h2 className="sub" id="own-changes">
