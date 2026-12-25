@@ -11,7 +11,7 @@ The room (a moving picture of sun through a window), two glass bars, a left pane
 
 Views: `start`, `write/about|experience|skills|education|more`, `look`, `check` (Save as PDF), `saved`, `import`, `connect`, `review`, `changes`, `letter`, `jobs`, `resumes`, `share`. `write` alone means the section last used.
 
-The top-left bar's status line opens `changes` (Your changes: the person's own edits, each with Undo); when an AI change waits, that place says "N changes to review" and opens `review`, which goes on to `changes` once nothing is left to review. Both list the person's changes with `finish/OwnChanges.jsx`.
+The top-left bar's status line, which ends in a history icon, opens `changes` (Your changes: the person's own edits, each with Undo); when an AI change waits, that place says "N changes to review" and opens `review`, which goes on to `changes` once nothing is left to review. Both list the person's changes with `finish/OwnChanges.jsx`.
 
 ## `useApp()`
 

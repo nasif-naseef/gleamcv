@@ -19,10 +19,10 @@ describe("the top-left bar", () => {
     await waitFor(() => expect(document.querySelector("[data-panel-heading]")).not.toBeNull());
     const status = document.querySelector(".saved");
     expect(status).toHaveTextContent("Saves on this device");
-    expect(status.querySelector("svg")).toBeNull();
+    expect(status.querySelector(".saved-check")).toBeNull();
     await user.type(screen.getByLabelText("Your name"), "Sam");
     expect(status).toHaveTextContent("Saved on this device");
-    expect(status.querySelector("svg")).not.toBeNull();
+    expect(status.querySelector(".saved-check")).not.toBeNull();
   });
 
   it("keeps the name's whole text for screen readers and cuts it with an ellipsis on screen, with the status on one line", async () => {
@@ -55,6 +55,8 @@ describe("the top-left bar", () => {
     const open = screen.getByRole("button", { name: /^Saved on this device.*\. Your changes$/ });
     expect(open).toHaveAttribute("aria-pressed", "false");
     expect(open).toHaveAttribute("title", "Your changes");
+    // A history icon shows what it opens, and stays out of its name.
+    expect(open.querySelector(".history-icon")).toHaveAttribute("aria-hidden", "true");
     // The line is said in a status of its own (a button's text is not announced when it changes).
     expect(screen.getAllByRole("status").some((s) => s.textContent === "Saved on this device")).toBe(true);
     await user.click(open);

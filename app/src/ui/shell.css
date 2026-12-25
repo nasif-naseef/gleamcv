@@ -149,6 +149,9 @@
   padding: 0 8px;
   border-radius: 12px;
 }
+.history-icon {
+  margin-inline-start: 3px;
+}
 .history-link:hover,
 .history-link[aria-pressed="true"] {
   background: var(--sel);
