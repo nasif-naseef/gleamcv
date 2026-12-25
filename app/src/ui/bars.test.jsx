@@ -46,6 +46,32 @@ describe("the top-left bar", () => {
     expect(document.querySelector(".who span")).toHaveAttribute("dir", "auto");
   });
 
+  it("opens Your changes from the save status, which keeps saying how saving is going", async () => {
+    const user = userEvent.setup();
+    seed();
+    mount({ initial: { view: "write/about" } });
+    await waitFor(() => expect(document.querySelector("[data-panel-heading]")).not.toBeNull());
+    const open = screen.getByRole("button", { name: "Saved on this device. Your changes" });
+    expect(open).toHaveAttribute("aria-pressed", "false");
+    expect(open).toHaveAttribute("title", "Your changes");
+    // The line is said in a status of its own (a button's text is not announced when it changes).
+    expect(screen.getAllByRole("status").some((s) => s.textContent === "Saved on this device")).toBe(true);
+    await user.click(open);
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Your changes" })).toHaveFocus());
+    expect(open).toHaveAttribute("aria-pressed", "true");
+    // Pressed again, it goes back to writing.
+    await user.click(open);
+    expect(await screen.findByRole("heading", { level: 1, name: /who are you/i })).toBeInTheDocument();
+  });
+
+  it("shows changes to review in the same place, instead of the save status", async () => {
+    seed();
+    localStorage.setItem("shortlist:review:main", JSON.stringify({ before: { ...sampleResume, info: { ...sampleResume.info, name: "Maya Old" } }, kept: [] }));
+    mount({ initial: { view: "write/about" } });
+    expect(await screen.findByRole("button", { name: "1 change to review" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Your changes$/ })).toBeNull();
+  });
+
   it("shows a full device on one line too", async () => {
     seed();
     mount({ blocked: true, initial: { view: "write/about" } });

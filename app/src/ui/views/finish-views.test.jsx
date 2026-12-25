@@ -63,7 +63,8 @@ describe("Changes to review", () => {
     expect(within(panel).getByText("About you › name changed")).toBeTruthy();
     await user.click(within(panel).getByRole("button", { name: /undo: about you › name/i }));
     await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Maya Old"));
-    expect(await screen.findByText(/Nothing to review/)).toBeTruthy();
+    // Nothing left to review: the screen becomes Your changes.
+    expect(await screen.findByRole("heading", { level: 1, name: "Your changes" })).toBeTruthy();
   });
 });
 

@@ -16,7 +16,7 @@ const opened = (text) => waitFor(() => expect(heading()).toHaveTextContent(text)
 
 describe("the view registry", () => {
   it("has one entry per view, each with a title and a loader", () => {
-    for (const id of ["start", "look", "check", "saved", "import", "connect", "review", "letter", "jobs", "resumes", "share"]) expect(VIEW_IDS).toContain(id);
+    for (const id of ["start", "look", "check", "saved", "import", "connect", "review", "changes", "letter", "jobs", "resumes", "share"]) expect(VIEW_IDS).toContain(id);
     for (const { id } of SECTIONS) expect(VIEW_IDS).toContain(`write/${id}`);
     for (const id of VIEW_IDS) {
       expect(typeof VIEWS[id].title).toBe("string");

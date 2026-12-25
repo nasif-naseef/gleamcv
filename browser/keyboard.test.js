@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { start, visitor } from "./harness.js";
 import { see } from "./see.js";
-import { activeResume, focusState, stage, tabTo } from "./steps.js";
+import { activeResume, example, focusState, section, seed, stage, tabTo } from "./steps.js";
 
 let env;
 beforeAll(async () => (env = await start()));
@@ -58,6 +58,39 @@ describe.each(["desktop", "phone"])("keyboard only, %s", (size) => {
     await see.that(async () => (await activeResume(page)).experience[0].company, "Northwind");
     // Focus is still on the field being typed in.
     expect(await focusState(page)).toMatchObject({ lost: false, tag: "input" });
+    expect(v.problems).toEqual([]);
+    await v.close();
+  });
+
+  test("Your changes: from the top bar to Undo on one of your own changes, with no AI change waiting", async () => {
+    const v = await visitor(env, { size });
+    const resume = example();
+    await seed(v.context, resume);
+    const page = await v.open("/");
+    await see.visible(stage(page).getByRole("heading", { level: 1 }));
+    // A change to take back (the typing is not what this test is about).
+    await section(page, "About you").click();
+    await page.getByLabel("Your name").fill("Ada Quill");
+    await see.that(async () => (await activeResume(page)).info.name, "Ada Quill");
+
+    // From the field, back to the save status, which is the way to Your changes.
+    const check = (found) => {
+      for (const stop of found) {
+        expect(stop.ring, `no visible focus on "${stop.name}"`).toBe(true);
+        expect(stop.inView, `"${stop.name}" is out of view`).toBe(true);
+      }
+    };
+    check(await tabTo(page, /\. Your changes$/, { back: true }));
+    await page.keyboard.press("Enter");
+    await expect.poll(() => focusState(page)).toMatchObject({ lost: false, tag: "h1", name: "Your changes" });
+    await see.visible(page.getByRole("list", { name: "Your changes" }));
+    check(await tabTo(page, /^Undo your change: About you/));
+    await page.keyboard.press("Enter");
+    await see.that(async () => (await activeResume(page)).info.name, resume.info.name);
+    await see.text(stage(page), resume.info.name);
+    // Nothing left to undo: it says so, and focus is not lost.
+    await see.visible(page.getByText("No changes yet", { exact: false }));
+    expect(await focusState(page)).toMatchObject({ lost: false });
     expect(v.problems).toEqual([]);
     await v.close();
   });
