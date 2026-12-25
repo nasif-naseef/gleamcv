@@ -10,7 +10,7 @@ import { fromJsonResume, isJsonResume, toJsonResume } from "./jsonresume";
 import { toPlainText } from "./plaintext";
 import { browserPaper } from "./paper";
 import { newResume } from "./styles";
-import { browserStore } from "./browserStore";
+import { LOG_PREFIX, browserStore } from "./browserStore";
 
 export const INDEX_KEY = "resumes:index";
 export const MAIN_ID = "main";
@@ -60,6 +60,7 @@ export function deleteResume(index, id, storage = window.localStorage) {
   clearResume(storage, keyFor(id));
   storage.removeItem(reviewKey(id));
   storage.removeItem(checkDismissedKey(id));
+  storage.removeItem(LOG_PREFIX + id); // its change log (changelogStore.js), for good
   const items = index.items.filter((i) => i.id !== id);
   if (!items.length) return { active: MAIN_ID, items: [{ id: MAIN_ID, name: "" }] };
   const at = index.items.findIndex((i) => i.id === id);
@@ -96,7 +97,7 @@ export function undeleteResume(index, deleted, storage = window.localStorage) {
   return { active: item.id, items };
 }
 
-// Everything this site keeps in the browser: every resume, the list, the applications, the
+// Everything this site keeps in the browser: every resume, the list, the applications, the change logs, the
 // review copies, the put-away hints, the look, the backup date and the session's address. Other
 // sites' keys (on localhost, another project's) stay.
 const OWN_KEYS = [INDEX_KEY, "jobs:v1", ...LEGACY_KEYS];

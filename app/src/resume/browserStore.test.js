@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { browserStore } from "./browserStore";
+import { LOG_PREFIX, browserStore } from "./browserStore";
 import { LEGACY_KEYS, STORAGE_KEY, loadResume, normalizeResume, readResume, saveResume } from "./model";
 import { JOBS_KEY, loadJobs, normalizeJobs, readJobs, saveJobs } from "./jobs";
 import { INDEX_KEY, keyFor, loadIndex, parseBackup } from "./library";
@@ -54,6 +54,37 @@ describe("the browser's store", () => {
       throw new DOMException("full", "QuotaExceededError");
     });
     const answer = browserStore(localStorage).save("k", { a: 1 });
+    expect(answer.ok).toBe(false);
+    expect(answer.error).toBeInstanceOf(DOMException);
+  });
+
+  it("makes room for a save by removing the change logs, and never for a change log", () => {
+    // A device with room for 60 characters, keys and values together.
+    const data = new Map();
+    const used = (but) => [...data].reduce((n, [k, v]) => (k === but ? n : n + k.length + v.length), 0);
+    const small = {
+      get length() {
+        return data.size;
+      },
+      key: (i) => [...data.keys()][i] ?? null,
+      getItem: (k) => data.get(k) ?? null,
+      setItem(k, v) {
+        if (used(k) + k.length + v.length > 60) throw new DOMException("full", "QuotaExceededError");
+        data.set(k, v);
+      },
+      removeItem: (k) => void data.delete(k),
+    };
+    const store = browserStore(small, fakeWindow(small));
+    store.save("other", "x".repeat(10));
+    store.save(`${LOG_PREFIX}b2`, [1, 2, 3]);
+    // A change log that does not fit removes nothing.
+    expect(store.save(`${LOG_PREFIX}c3`, "y".repeat(30)).ok).toBe(false);
+    expect(data.has(`${LOG_PREFIX}b2`)).toBe(true);
+    // Anything else that does not fit removes the change logs, and is saved.
+    expect(store.save("resume:v2", "z".repeat(20))).toEqual({ ok: true, version: JSON.stringify("z".repeat(20)) });
+    expect([...data.keys()]).toEqual(["other", "resume:v2"]);
+    // With no change log left to remove, the answer is still "full".
+    const answer = store.save("resume:v2", "z".repeat(60));
     expect(answer.ok).toBe(false);
     expect(answer.error).toBeInstanceOf(DOMException);
   });

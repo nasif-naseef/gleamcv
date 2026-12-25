@@ -89,6 +89,23 @@ describe("Changes to review", () => {
     expect(screen.getByText("Skills › Excel added")).toBeInTheDocument();
   });
 
+  it("keeps the person's own changes after a reload, and Undo still takes one back", async () => {
+    localStorage.setItem("resume:v2", JSON.stringify({ mode: "professional", info: { name: "Sam" }, skills: ["SQL"] }));
+    const user = userEvent.setup();
+    const first = mount({ initial: { view: "write/about" } });
+    await user.type(await screen.findByLabelText("Your name"), " Lee");
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Sam Lee"));
+    await waitFor(() => expect(localStorage.getItem("shortlist:log:main")).toContain("Sam Lee"));
+    first.unmount();
+    // The page loads again.
+    mount({ initial: { view: "review" } });
+    const mine = await screen.findByRole("list", { name: "Your changes" });
+    expect(within(mine).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(mine).getByText("Was: Sam")).toBeInTheDocument();
+    await user.click(within(mine).getByRole("button", { name: "Undo your change: About you › name changed" }));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("resume:v2")).info.name).toBe("Sam"));
+  });
+
   it("shows no review for a hand-off that has no earlier version", async () => {
     handOff(file("Ada", "x"));
     mount({ initial: { view: "review" } });

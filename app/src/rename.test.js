@@ -28,7 +28,7 @@ const ALLOWED = [
   { re: /\bshortlist-resume\.json\b/g, why: "the backup file inside a printed PDF" },
   { re: /\bmeta\.shortlist\b|\{ shortlist: extras \}/g, why: "the JSON Resume block" },
   { re: /\.shortlist\b/g, why: "the history folder in a resume folder" },
-  { re: /\bshortlist:(?:theme|moved-tidied|moved-in|moved|review|live-probe|live|handoff|check|backup|persist|probe|import|\*|(?="))/g, why: "storage keys" },
+  { re: /\bshortlist:(?:theme|moved-tidied|moved-in|moved|review|log|live-probe|live|handoff|check|backup|persist|probe|import|\*|(?="))/g, why: "storage keys" },
   { re: /\b__SHORTLIST_IMPORT__\b/g, why: "the command line's hand-off to the app" },
   { re: /"?shortlist-files"?|"shortlist-meta"|"shortlist-"|shortlist-\*/g, why: "the IndexedDB and cache names", files: /^(app\/src\/(offline|ui\/safety|resume\/library)|scripts\/try-forward\.mjs$)/ },
   { re: /(?<!shortlist)@shortlist\b/g, why: "calendar event ids" },

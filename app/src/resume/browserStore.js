@@ -4,7 +4,12 @@
 //
 // The calls answer at once (localStorage is synchronous), which the editor needs: it reads the resume before
 // its first render. A value whose saved text is not JSON loads as undefined, with its text as the version.
+//
+// A change log (LOG_PREFIX + a resume's id, changelogStore.js) only helps undo, so it gives way: a save of
+// anything else that finds the device full removes every change log and tries once more.
 import { isStale, staleAnswer } from "./store";
+
+export const LOG_PREFIX = "shortlist:log:";
 
 // JSON text to a value, or undefined when it is not JSON.
 export const parse = (text) => {
@@ -26,6 +31,15 @@ export function browserStore(storage = window.localStorage, win = window) {
       return null; // storage the browser blocks reads as empty
     }
   };
+  const list = () => {
+    const keys = [];
+    try {
+      for (let i = 0; i < storage.length; i++) keys.push(storage.key(i));
+    } catch {
+      // Nothing can be listed from blocked storage.
+    }
+    return keys.filter((key) => key !== null);
+  };
   return {
     load: (key) => copyOf(read(key)),
 
@@ -37,20 +51,20 @@ export function browserStore(storage = window.localStorage, win = window) {
       try {
         storage.setItem(key, text);
       } catch (error) {
-        return { ok: false, error }; // full, or blocked: a failed save never takes the editor down
+        // Full, or blocked: a failed save never takes the editor down. Anything but a log tries again
+        // without the logs.
+        if (key.startsWith(LOG_PREFIX)) return { ok: false, error };
+        try {
+          for (const log of list()) if (log.startsWith(LOG_PREFIX)) storage.removeItem(log);
+          storage.setItem(key, text);
+        } catch (again) {
+          return { ok: false, error: again };
+        }
       }
       return { ok: true, version: text };
     },
 
-    list() {
-      const keys = [];
-      try {
-        for (let i = 0; i < storage.length; i++) keys.push(storage.key(i));
-      } catch {
-        // Nothing can be listed from blocked storage.
-      }
-      return keys.filter((key) => key !== null);
-    },
+    list,
 
     // The browser tells a tab only of the other tabs' writes (the `storage` event), never of its own.
     watch(key, onChange) {

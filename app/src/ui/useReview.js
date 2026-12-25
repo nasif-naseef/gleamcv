@@ -7,7 +7,7 @@ import { groupOf } from "./sections";
 // agent's edit is kept in storage until every change is kept or undone.
 // Edits and undos go through the change log (useChangeLog.js): the undo
 // toast can take back an agent's edit or an undo, and the review screen also
-// lists the person's own changes from this visit, each with Undo. Taking a
+// lists the person's own changes (kept across reloads), each with Undo. Taking a
 // change back is done on the review screen (resume/revert.js), so that code
 // loads with it.
 // `locked` stops saving the review (an older tab; see safety/stale.js).
@@ -66,9 +66,10 @@ export function useReview(id, store, { go, log, locked = false }) {
         const [first, second] = c.path;
         go(`write/${groupOf(first === "custom" ? (c.id ?? second) : first, resume.mode)}`);
       },
-      // The change log's steps, for the person's own changes; Undo on one resolves to false when
-      // there was nothing left to take back.
+      // The change log's steps, for the person's own changes (loadSteps brings back the saved ones); Undo
+      // on one resolves to false when there was nothing left to take back.
       steps: log.steps,
+      loadSteps: log.load,
       onUndoStep: log.undo,
     },
   };
